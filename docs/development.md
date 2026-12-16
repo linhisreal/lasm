@@ -52,11 +52,11 @@ These are written by scripts and never edited by hand.
 
 | Script | Writes | Needs |
 |---|---|---|
-| `tools/prelude/build.py` | each `libc.s`, without what a hand-written `prelude.s` already has | clang |
+| `tools/prelude/build.py` | each `libc.s`, without what a hand-written `prelude.s` already has | clang, 18 or newer. The committed ones are from 18: 20's are up to 3% slower |
 | `tools/prelude/*tables.py` | the header of the same name, on stdout | Python |
 | `tools/zones/build.py` | `Zones.luau` and `ZoneSource.luau` in `runtime/src/system/data`, from this machine's time zone rules (now tzdata 2026e, public domain) | zic |
 | `tools/locales/build.py` | `Locale*.luau` and `Collations*.luau` there, from this machine's glibc (now 2.39, whose locales claim no copyright) | localedef and its sources |
-| `tests/programs/libc/regen.sh` | the C library tests, checked against this machine's own | x86-64 with gcc, clang, arm-linux-gnueabihf-gcc, libquadmath |
+| `tests/programs/libc/regen.sh` | the C library tests, checked against this machine's own | x86-64 with gcc, clang, arm-linux-gnueabihf-gcc, libquadmath, and clang-20 for `variadic.c` |
 | `tests/programs/<arch>/c/regen.sh` | compiler output next to each `.c`, and its `.out` | gcc for x86-64; clang, ld.lld and qemu for the others, arm-linux-gnueabihf-gcc for ARM |
 | `crates/lasm-arm/tests/encodings/regen.sh` | the machine code in each `.txt` | GNU as for both ARM targets |
 

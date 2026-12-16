@@ -32,7 +32,7 @@ mkdir -p "$native/general/bits" && echo '#include <bits/libm-simd-decl-stubs.h>'
 mkdir -p "$native/riscv/sys" && echo '#define SYS_futex 422' > "$native/riscv/sys/syscall.h"
 # RISC-V has no older functions with 32-bit times, so these have their plain names.
 plain() {
-    sed -E 's/\b__(pthread_[a-z_]+|sem_[a-z_]+|nanosleep|clock_gettime|time|gettimeofday|gmtime|localtime|mktime)64\b/\1/g;
+    sed -E 's/\b__(pthread_[a-z_]+|sem_[a-z_]+|nanosleep|sigtimedwait|clock_gettime|time|gettimeofday|gmtime|localtime|mktime)64\b/\1/g;
         s/\b__clock_nanosleep_time64\b/clock_nanosleep/g'
 }
 # The counts are compared through the file that `gcov` reads, whose name comes from the compiler.
@@ -95,6 +95,11 @@ for src in ${*:-*.c *.cpp}; do
     case $name in
     maths | stdio | scan | long | streams)
         clang$plus --target=aarch64-linux-gnu -mgeneral-regs-only -isystem "$native/general" -w -S -O2 -fno-pic -ffp-contract=off $flags -o - "$src" |
+            keep "../aarch64/libc/$name-general.s"
+        ;;
+    variadic)
+        # Older versions of clang get a program's own functions wrong.
+        clang-20 --target=aarch64-linux-gnu -mgeneral-regs-only -mabi=aapcs-soft -w -S -O2 -fno-pic -o - "$src" |
             keep "../aarch64/libc/$name-general.s"
         ;;
     esac

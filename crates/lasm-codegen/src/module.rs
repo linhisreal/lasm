@@ -49,7 +49,7 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
     }
     out.push_str(&debug_table(program, source_name, options, &regions));
     let faults = !program.faults.is_empty();
-    let swaps = program.rewrites.is_some() || program.threads.is_some() || faults || forks(program);
+    let swaps = program.rewrites.is_some() || program.library.is_some() || faults || forks(program);
     let syncs = swaps && !emitter.order.is_empty();
     signature(
         &mut out,
@@ -237,19 +237,20 @@ fn fields(out: &mut String, program: &Program, uses: &Uses) {
     if program.resizes {
         out.push_str("\tresizes = true,\n");
     }
-    if let Some(threads) = &program.threads {
-        let library = addr(threads.library);
+    if let Some(library) = program.library {
+        let _ = writeln!(out, "\tlibrary = {},", addr(library));
+    }
+    if program.threads {
         let stops = program.blocks.iter().filter(|b| syncs(program, b));
         let stops: Vec<String> = stops.map(|b| addr(b.addr)).collect();
-        out.push_str("\tthreads = {\n");
-        let _ = writeln!(out, "\t\tlibrary = {library},\n\t\tsyncs = {{");
+        out.push_str("\tthreads = {\n\t\tsyncs = {\n");
         for line in stops.chunks(8) {
             let _ = writeln!(out, "\t\t\t{},", line.join(", "));
         }
         out.push_str("\t\t},\n\t},\n");
     }
     if let Some(za) = program.za
-        && (program.resizes || program.rewrites.is_some() || program.threads.is_some())
+        && (program.resizes || program.rewrites.is_some() || program.threads)
     {
         let _ = writeln!(out, "\tza = {},", addr(za));
     }

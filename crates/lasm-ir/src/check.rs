@@ -81,7 +81,8 @@ mod tests {
             vector: None,
             resizes: false,
             za: None,
-            threads: None,
+            threads: false,
+            library: None,
         }
     }
 

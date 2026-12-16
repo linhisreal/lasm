@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use lasm_ir::{Addr, Diagnostic, Threads};
+use lasm_ir::{Addr, Diagnostic};
 
 use crate::data::{Dialect, alignment};
 use crate::prelude::directive;
@@ -9,19 +9,25 @@ use crate::{Arg, Expr, Item, ItemKind};
 
 // The C library's word for exclusive accesses, linked only into programs that start threads.
 pub const MONITOR: &str = "__lasm_monitor";
+// Where a signal from another process arrives, linked only into programs that may catch one.
+const ARRIVED: &str = "__lasm_arrived";
 // Where x86-64's `%fs` points, after the program's thread-local variables.
 pub const BLOCK: &str = "__lasm_tls_block";
 
 const LEAST_ALIGN: u64 = 64;
 
-pub fn starts<I>(items: &[Item<I>]) -> bool {
-    (items.iter()).any(|item| matches!(&item.kind, ItemKind::Label(name) if name == MONITOR))
+fn has<I>(items: &[Item<I>], label: &str) -> bool {
+    (items.iter()).any(|item| matches!(&item.kind, ItemKind::Label(name) if name == label))
 }
 
-pub fn of<I>(items: &[Item<I>], pcs: &[Addr], ends: impl Fn(&I) -> bool) -> Option<Threads> {
+pub fn starts<I>(items: &[Item<I>]) -> bool {
+    has(items, MONITOR)
+}
+
+pub fn library<I>(items: &[Item<I>], pcs: &[Addr], ends: impl Fn(&I) -> bool) -> Option<Addr> {
     let end = |item: &Item<I>| matches!(&item.kind, ItemKind::Instr(i) if ends(i));
     let library = pcs[items.iter().position(end)? + 1];
-    starts(items).then_some(Threads { library })
+    (starts(items) || has(items, ARRIVED)).then_some(library)
 }
 
 #[derive(Clone, Copy, PartialEq)]

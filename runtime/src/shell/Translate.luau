@@ -34,7 +34,7 @@ type Set = {
 	classes: boolean,
 }
 
-const function read(text: string, second: boolean): (Set?, string?)
+const function read(text: string, second: boolean, warn: (text: string) -> ()): (Set?, string?)
 	-- A set of characters, or what is wrong with it.
 	const set: Set = { bytes = {}, fill = nil, place = 0, cases = {}, classes = false }
 	const bytes = set.bytes
@@ -49,10 +49,16 @@ const function read(text: string, second: boolean): (Set?, string?)
 		const octal = string.match(text, "^[0-7][0-7]?[0-7]?", at + 1)
 		if octal then
 			-- Three digits over a byte are two and one more character.
-			const digits = if tonumber(octal, 8) :: number > 255 then
-					string.sub(octal, 1, 2)
-				else
-					octal
+			const over = tonumber(octal, 8) :: number > 255
+			const digits = if over then string.sub(octal, 1, 2) else octal
+			if over then
+				warn(
+					`warning: the ambiguous octal escape \\{octal} is being\n\tinterpreted as the 2-byte sequence \\0{digits}, {string.sub(
+						octal,
+						3
+					)}`
+				)
+			end
 			at += 1 + #digits
 			return tonumber(digits, 8) :: number
 		end
@@ -179,13 +185,16 @@ export function run(at: Place.Place): number
 		)
 	end
 
-	const first, wrong = read(names[1], false)
+	const function warn(text: string)
+		Options.complain(at, text)
+	end
+	const first, wrong = read(names[1], false, warn)
 	if not first then
 		return Options.complain(at, wrong or "")
 	end
 	local second: Set? = nil
 	if names[2] then
-		const set, bad = read(names[2], true)
+		const set, bad = read(names[2], true, warn)
 		if not set then
 			return Options.complain(at, bad or "")
 		end

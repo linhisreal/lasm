@@ -1,20 +1,55 @@
 --!strict
 const CallContext = require("./CallContext")
 const Int32 = require("@lasm/math/Int32")
+const Arrivals = require("@lasm/run/Arrivals")
 const Errno = require("@lasm/system/Errno")
 
 -- The C library's own call: a new process that starts in a function, or a signal for another one.
 const OWN = 0xFF8
-const KILL, EXECUTE = 1, 2
+const KILL, EXECUTE, WATCH, RETURNED, LEAVE, AWAIT, DIRECT = 1, 2, 3, 4, 5, 6, 7
+const FOREVER = 0xFFFFFFFF
 const NO_WAIT = 1
 
 export function new(context: CallContext.Context): CallContext.Calls
 	const options, huge = context.options, context.huge
 	const processes, threads, id = options.processes, options.threads, options.id
+
+	const function await(least: number, seconds: number, nanoseconds: number): number
+		-- Until something arrives that did so much, or the clock is there.
+		const function arrived(): number?
+			const did = options.arrive()
+			return if did > Arrivals.KEPT then Errno.EINTR elseif did >= least then did else nil
+		end
+		if seconds == FOREVER then
+			return arrived() or processes.wait(threads, arrived)
+		end
+		const past = seconds + nanoseconds / 1e9
+		while true do
+			const did = arrived()
+			if did then
+				return did
+			elseif threads.sleep(past) == 0 then
+				return arrived() or Errno.EAGAIN
+			end
+		end
+	end
+
 	return {
 		[OWN] = function(args)
-			if args[1] == KILL then
+			const what = args[1]
+			if what == KILL then
 				return processes.kill(args[2], args[3])
+			elseif what == WATCH then
+				options.watch(args[2])
+				return 0
+			elseif what == LEAVE then
+				options.leave(args[2], args[3], args[4], args[5])
+				return 0
+			elseif what == AWAIT then
+				return await(args[2], args[3], args[4])
+			elseif what == DIRECT then
+				options.direct(args[2], args[3])
+				return 0
 			end
 			return options.fork(args[2], args[3], args[4])
 		end,
@@ -27,7 +62,7 @@ export function new(context: CallContext.Context): CallContext.Calls
 		[context.abi.wait] = function(args, mem, store)
 			const which, status, flags = Int32.signed(args[1]), args[2], args[3]
 			const at = if huge(2) or status ~= 0 then store(status, 4) else nil
-			const ended = processes.wait(threads, function()
+			const ended = context.wait(function()
 				const child, how = processes.ended(id, which)
 				if child == 0 and not bit32.btest(flags, NO_WAIT) then
 					return nil
@@ -39,6 +74,8 @@ export function new(context: CallContext.Context): CallContext.Calls
 			if ended > 0 and args[4] ~= 0 then
 				buffer.fill(mem, store(args[4], context.abi.usage), 0, context.abi.usage)
 			end
+			-- Its SIGCHLD has come before the call returns.
+			options.arrive()
 			return ended
 		end,
 	}
@@ -92,6 +129,9 @@ export function ending(context: CallContext.Context, calls: { [number]: CallCont
 		[OWN] = function(args: { number }, mem: buffer, store: any): (boolean, number?)
 			if args[1] == EXECUTE then
 				return execute(mem, args[2], args[3], args[4], args[5])
+			elseif args[1] == RETURNED then
+				context.options.returned(args[2])
+				return false, nil
 			end
 			return own(args, mem, store)
 		end,

@@ -1133,5 +1133,7 @@ fn threads_share_one_reservation_in_memory() {
     };
     // The load and the store each set it as well.
     assert_eq!((stores(&alone), stores(&threads)), (1, 3));
-    assert!(alone.threads.is_none() && threads.threads.is_some());
+    assert!(
+        !alone.threads && alone.library.is_none() && threads.threads && threads.library.is_some()
+    );
 }

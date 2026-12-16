@@ -16,6 +16,7 @@ typedef struct {
     long usec;
 } timeval;
 
+enum { EINTR = 4 };
 #define CLOCK(name, type, number)                    \
     int name(int which, type *t)                     \
     {                                                \
@@ -43,8 +44,7 @@ int nanosleep(const timespec *t, timespec *left)
 unsigned sleep(unsigned n)
 {
     timespec t = { n, 0 };
-    nanosleep(&t, 0);
-    return 0;
+    return nanosleep(&t, &t) ? t.sec : 0;
 }
 int usleep(unsigned n)
 {
@@ -117,12 +117,17 @@ static timespec __lasm_short_time(const timespec64 *t) { return (timespec) { t->
 int __clock_nanosleep_time64(int which, int flags, const timespec64 *t, timespec64 *left)
 {
     timespec now = __lasm_short_time(t);
-    return clock_nanosleep(which, flags, &now, 0);
+    int code = clock_nanosleep(which, flags, &now, &now);
+    if (code == EINTR && left && !flags)
+        *left = (timespec64){ now.sec, now.nsec };
+    return code;
 }
 int __nanosleep64(const timespec64 *t, timespec64 *left)
 {
-    timespec now = __lasm_short_time(t);
-    return nanosleep(&now, 0);
+    int code = __clock_nanosleep_time64(1, 0, t, left);
+    if (code)
+        __lasm_errno = code;
+    return code ? -1 : 0;
 }
 int __timespec_get64(timespec64 *t, int base)
 {

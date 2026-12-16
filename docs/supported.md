@@ -122,7 +122,7 @@ lasm has its own, and links only the functions a program calls. It is the same o
 | Complex numbers | `<complex.h>` in `float`, `double` and `long double` |
 | Regular expressions | `<regex.h>`, with glibc's extensions and submatches |
 | Command lines | `getopt`, `getopt_long` and `getopt_long_only` |
-| Jumps and signals | `<setjmp.h>`, and `<signal.h>` for signals the program sends itself and for its faults |
+| Jumps and signals | `<setjmp.h>`, and `<signal.h>` for signals from the program itself, from other processes and from its faults, with `sigwait`, `sigtimedwait`, `sigsuspend` and `pause` |
 | Memory and time | `mmap`, `munmap`, `mremap`, `mprotect`, `nanosleep`, `sleep`, `sysconf` |
 | Processes | `fork`, `vfork`, `exec` in all its forms, `posix_spawn`, `system`, `popen`, `pthread_atfork`, `wait`, `waitpid`, `wait3`, `wait4`, `pipe`, `pipe2`, `kill`, `getpid`, `getppid` |
 | Threads | `<pthread.h>`, `<threads.h>`, `<semaphore.h>`, and C++'s `<thread>`, `<mutex>`, `<condition_variable>`, `<future>`, `<atomic>`, `<latch>`, `<barrier>`, `<semaphore>` and `<stop_token>` |
@@ -132,7 +132,9 @@ lasm has its own, and links only the functions a program calls. It is the same o
 - Nothing is buffered. `getchar` makes a system call for each character.
 - `rand` and `random` give glibc's numbers.
 - Environment variables start empty, so local time is UTC until `TZ` is set.
-- `fork` copies the thread that calls it, as on Linux. A compiled program gets no SIGCHLD, and a signal from another process ends it, whatever handler it set. The shell's traps see both. The first process can't be ended by its children.
+- `fork` copies the thread that calls it, as on Linux.
+- A signal from another process, SIGCHLD included, runs the program's handler between two slices of its own code, or in the middle of a wait, which then goes on with `SA_RESTART` and returns EINTR without it. It never arrives inside the C library. Each handler running gets 64 KiB of the program's memory as its stack.
+- A process that `fork` makes inside a signal handler can't return from that handler. It can call `exec` or `_exit`.
 - `exec`, `posix_spawn`, `system` and `popen` run the programs the host gives in the `programs` run option, scripts, and lasm's own `/bin/sh`. [Runtime](runtime.md#other-programs) says what the shell can do. Without `programs`, a program can still run itself as `/proc/self/exe`.
 - `strxfrm` sorts like glibc's but gives other bytes. `strerror` and the library's other messages stay in English.
 - `long double` has each architecture's own format. Its functions are slower than the `double` ones.
@@ -140,7 +142,7 @@ lasm has its own, and links only the functions a program calls. It is the same o
 - libstdc++ is built from version 13's headers, which fall under GCC's Runtime Library Exception. Programs built with the strings from before C++11's ABI (`_GLIBCXX_USE_CXX11_ABI=0`) work too.
 - A handler gets SIGSEGV for a bad address or jump, SIGFPE for a division by zero on x86-64 or a float exception the program asked for, SIGILL for an illegal instruction and SIGTRAP for a breakpoint. It may leave with `siglongjmp` or `exit`. If it returns, the program stops as it would have without it, since what failed can't be tried again. `sigaltstack` works. The context it gets has the exact address of the instruction, the registers (vector ones and the floating-point control and status included) and the signal mask. The condition flags are in it too, on AArch32 with the Q, GE and Thumb bits. A program that never calls `sigaction` isn't slowed by this.
 - A write to a constant faults, unless `mprotect` made it writable first.
-- AArch64 code built with `-mgeneral-regs-only` gets a C library that takes floating-point values in general registers. clang 18 reads a `double` from the wrong place in a variadic function compiled that way, so a program's own `va_arg(args, double)` is wrong on a real processor too; `printf` and the rest work. Read the bits instead: `((union { long bits; double value; }){ va_arg(args, long) }).value`.
+- AArch64 code built with `-mgeneral-regs-only` gets a C library that takes floating-point values in general registers. clang 19 and newer want `-mabi=aapcs-soft` next to it. clang 18 reads a `double` from the wrong place in a variadic function compiled that way, so a program's own `va_arg(args, double)` is wrong on a real processor too. Use a newer clang, or read the bits: `((union { long bits; double value; }){ va_arg(args, long) }).value`.
 - `sleep` and the like call `yield` from the run options until the time has passed.
 
 ### Threads
@@ -150,7 +152,7 @@ lasm has its own, and links only the functions a program calls. It is the same o
 - A wait that no other thread is left to end returns EDEADLK.
 - Every thread has its own `errno`, thread-local variables, exceptions and signal mask. `uselocale` is for all threads.
 - A thread notices a cancellation only where it waits or calls `pthread_testcancel`. Cancelling and `pthread_exit` run destructors and cleanup functions, but no `catch (...)`.
-- A handler for `pthread_kill` runs in the thread that sends the signal.
+- A signal from `pthread_kill` runs its handler in the thread it was sent to.
 
 ## Assembler syntax
 

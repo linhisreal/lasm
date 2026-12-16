@@ -27,7 +27,7 @@ export type Host = {
 	enter: (origin: any, path: string, args: { string }) -> (Runner?, number),
 }
 
-const SIGPIPE, SIGSTOP = 13, 19
+const SIGKILL, SIGPIPE, SIGSTOP = 9, 13, 19
 const PIECE = 4096
 
 local run: (
@@ -52,14 +52,17 @@ const function place(
 	self.ignored, self.caught, self.arrived = call.ignored, {}, {}
 
 	const function take(signal: number): boolean
-		if self.caught[signal] and not self.ignored[signal] then
+		if signal ~= SIGKILL and self.caught[signal] and not self.ignored[signal] then
 			self.arrived[signal] = true
 			return true
 		end
-		return self.ignored[signal] or Processes.IGNORED[signal] or false
+		return signal ~= SIGKILL and self.ignored[signal] or Processes.IGNORED[signal] or false
 	end
-	processes.catches(origin.id, take)
+	processes.catches(origin.id, take, function(signal)
+		error({ status = signal }, 0)
+	end)
 
+	self.outside = processes.outside
 	function self.turn()
 		threads.pause()
 	end
@@ -168,6 +171,9 @@ run = function(
 			return false
 		end,
 		stop = function()
+		end,
+		expects = function()
+			return false
 		end,
 	})
 	const files = from.fork(host.opening(processes.outside), replaced)

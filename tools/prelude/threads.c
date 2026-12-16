@@ -639,12 +639,19 @@ int pthread_cancel(long id)
     return 0;
 }
 int raise(int signal);
+int __lasm_tell(long thread, int signal);
 int pthread_kill(long id, int signal)
 {
-    // A handler runs in the thread that sends the signal.
-    if (!__lasm_thread(id))
+    thread *t = __lasm_thread(id);
+    if (!t)
         return ESRCH;
-    return signal && raise(signal) ? EINVAL : 0;
+    if ((unsigned)signal > 64)
+        return EINVAL;
+    if (signal && t == mine())
+        raise(signal);
+    else if (signal)
+        __lasm_tell(t == &__lasm_main ? 0 : (long)t, signal);
+    return 0;
 }
 int pthread_setcancelstate(int state, int *old)
 {
@@ -748,7 +755,7 @@ int sem_clockwait(int *s, int clock, const timespec *t)
         s[1]--;
         if (code == EINTR)
             pthread_testcancel();
-        if (code == EDEADLK || code == ETIMEDOUT) {
+        if (code == EDEADLK || code == ETIMEDOUT || code == EINTR) {
             __lasm_errno = code;
             return -1;
         }

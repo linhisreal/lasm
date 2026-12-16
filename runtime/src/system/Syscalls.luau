@@ -9,6 +9,8 @@ const ProcessCalls = require("./calls/ProcessCalls")
 const SyscallAbis = require("./calls/SyscallAbis")
 const ThreadCalls = require("./calls/ThreadCalls")
 const Int32 = require("@lasm/math/Int32")
+const Arrivals = require("@lasm/run/Arrivals")
+const Threads = require("@lasm/run/Threads")
 
 export type Handler = CallContext.Handler
 export type SyscallOptions = CallContext.SyscallOptions
@@ -31,7 +33,7 @@ const function rest(
 ): number
 	-- A pipe takes the rest when it has room.
 	const files, processes = context.options.files, context.options.processes
-	return processes.wait(context.options.threads, function()
+	const result = context.wait(function()
 		const some = files.write(fd, mem, addr + done, size - done)
 		if some and some < 0 then
 			return if done > 0 then done else some
@@ -41,6 +43,7 @@ const function rest(
 		end
 		return if done == size then size else nil
 	end)
+	return if result == Errno.EINTR and done > 0 then done else result
 end
 
 const function writes(context: CallContext.Context): CallContext.Call
@@ -89,7 +92,7 @@ const function sleeps(context: CallContext.Context, began: number): CallContext.
 	const calls: CallContext.Calls = {}
 	for number, form in context.abi.sleeps do
 		const size, from = form.size, form.from
-		calls[number] = function(args, mem)
+		calls[number] = function(args, mem, store)
 			local which, flags = 1, 0
 			if from == 3 then
 				which, flags = args[1], args[2]
@@ -103,13 +106,29 @@ const function sleeps(context: CallContext.Context, began: number): CallContext.
 			elseif seconds < 0 or nanoseconds >= 1e9 then
 				return Errno.EINVAL
 			end
+			const relative = flags % 2 == 0
 			local wanted = seconds + nanoseconds / 1e9
-			if flags % 2 == 0 then
+			if relative then
 				wanted += options.clock()
 			elseif DATES[which] then
 				wanted -= began
 			end
-			return options.threads.sleep(wanted)
+			-- One that came before ends the wait as well.
+			local result = Threads.SIGNALLED
+			while result == Threads.SIGNALLED do
+				result = if options.arrive() > Arrivals.KEPT then
+						Errno.EINTR
+					else
+						options.threads.sleep(wanted)
+			end
+			const left = args[from + 1]
+			if result == Errno.EINTR and relative and left ~= 0 then
+				const at, more = store(left, size), math.max(wanted - options.clock(), 0)
+				buffer.fill(mem, at, 0, size)
+				buffer.writeu32(mem, at, more // 1)
+				buffer.writeu32(mem, at + size // 2, more % 1 * 1e9 // 1)
+			end
+			return result
 		end
 	end
 	return calls

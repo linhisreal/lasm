@@ -13,7 +13,7 @@ mod wide;
 pub use float::FloatOp;
 pub use forks::forks;
 pub use op::{BinOp, Block, Cond, MAX_SLOTS, Op, Reg, Terminator, Value};
-pub use program::{Access, Program, Rewrites, Slot, SlotKind, Source, Threads, source_text};
+pub use program::{Access, Program, Rewrites, Slot, SlotKind, Source, source_text};
 pub use protects::protects;
 pub use simd::SimdOp;
 pub use tag::TagOp;

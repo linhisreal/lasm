@@ -6,7 +6,7 @@ typedef unsigned long long u64;
 typedef long long i64;
 typedef __builtin_va_list va_list;
 
-#if defined(__aarch64__) && !defined(__ARM_FP)
+#if defined(__aarch64__) && !defined(__ARM_FP) && __clang_major__ < 19
 // Without float registers clang 18 passes these as integers, but looks for them on the stack.
 #define NEXT_DOUBLE(args) ((union { u64 bits; double d; }){ __builtin_va_arg(args, u64) }.d)
 #define NEXT_LONG(args) ((union { __int128 bits; long double d; }){ __builtin_va_arg(args, __int128) }.d)

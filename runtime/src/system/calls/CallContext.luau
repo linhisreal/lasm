@@ -3,6 +3,7 @@ const SyscallAbis = require("./SyscallAbis")
 const Tags = require("@lasm/arm/Tags")
 const ScalableState = require("@lasm/arm/scalable/ScalableState")
 const Guards = require("@lasm/riscv/Guards")
+const Arrivals = require("@lasm/run/Arrivals")
 const Processes = require("@lasm/run/Processes")
 const Threads = require("@lasm/run/Threads")
 const Errno = require("@lasm/system/Errno")
@@ -49,6 +50,16 @@ export type SyscallOptions = {
 	parent: number,
 	-- Runs another program in this one's place, or gives why it can't.
 	execute: (path: string, args: { string }, variables: { string }, mask: { number }) -> number?,
+	-- What the C library takes signals from outside with.
+	watch: (entry: number) -> (),
+	-- A signal for one of its threads.
+	direct: (thread: number, signal: number) -> (),
+	-- What a handler did.
+	returned: (did: number) -> (),
+	-- A jump out of the handlers past the first `level`.
+	leave: (level: number, entry: number, with: number, value: number) -> (),
+	-- Runs the handlers of the signals that have arrived, and says what that did.
+	arrive: () -> number,
 	-- How many threads can run at the same time.
 	processors: number,
 	-- The memory calls' record of pages, which every thread's calls share.
@@ -74,6 +85,8 @@ export type Context = {
 	text: (mem: buffer, at: number) -> string?,
 	-- Seconds, or nil out of memory, and nanoseconds, `offset` past what argument `i` points to.
 	moment: (mem: buffer, i: number, offset: number, size: number) -> (number?, number),
+	-- Tries until there is a result or a signal ends the wait.
+	wait: (try: () -> number?) -> number,
 	named: (mem: buffer, at: number, act: (path: string) -> number) -> number,
 }
 
@@ -124,6 +137,11 @@ export function new(
 		end,
 		text = text,
 		moment = moment,
+		wait = function(try)
+			return options.processes.wait(options.threads, function()
+				return try() or if options.arrive() == Arrivals.ENDS then Errno.EINTR else nil
+			end)
+		end,
 		named = function(mem, at, act)
 			const path = text(mem, at)
 			return if path then act(path) else Errno.EFAULT

@@ -61,7 +61,6 @@ end
 
 const function byName(context: CallContext.Context): { [string]: Call }
 	const abi, files = context.abi, context.options.files
-	const processes, threads = context.options.processes, context.options.threads
 	const named, text = context.named, context.text
 	const calls: { [string]: Call } = {}
 
@@ -207,7 +206,7 @@ const function byName(context: CallContext.Context): { [string]: Call }
 	function calls.read(args, mem, store)
 		const size = args[3]
 		const at = if size > 0 then store(args[2], size) else 0
-		return files.read(args[1], mem, at, size) or processes.wait(threads, function()
+		return files.read(args[1], mem, at, size) or context.wait(function()
 			return files.read(args[1], mem, at, size)
 		end)
 	end

@@ -33,19 +33,19 @@ main:
 	.cfi_def_cfa_offset 16
 	.cfi_offset 15, -16
 	leaq	.LC0(%rip), %rcx
+	leaq	.LC2(%rip), %r15
 	pushq	%r14
 	.cfi_def_cfa_offset 24
 	.cfi_offset 14, -24
 	movq	%rcx, %xmm0
-	leaq	.LC8(%rip), %r14
 	pushq	%r13
 	.cfi_def_cfa_offset 32
 	.cfi_offset 13, -32
-	leaq	.LC9(%rip), %r13
+	leaq	.LC8(%rip), %r13
 	pushq	%r12
 	.cfi_def_cfa_offset 40
 	.cfi_offset 12, -40
-	leaq	.LC2(%rip), %r12
+	leaq	.LC9(%rip), %r12
 	pushq	%rbp
 	.cfi_def_cfa_offset 48
 	.cfi_offset 6, -48
@@ -59,7 +59,7 @@ main:
 	movq	%fs:40, %rax
 	movq	%rax, 40(%rsp)
 	leaq	.LC1(%rip), %rax
-	leaq	12(%rsp), %r15
+	leaq	12(%rsp), %r14
 	movq	$0, 32(%rsp)
 	movq	%rax, %xmm1
 	punpcklqdq	%xmm1, %xmm0
@@ -68,7 +68,7 @@ main:
 	.p2align 3
 .L3:
 	movl	%ebx, %esi
-	movq	%r12, %rdi
+	movq	%r15, %rdi
 	xorl	%eax, %eax
 	call	printf@PLT
 	xorl	%edi, %edi
@@ -82,11 +82,11 @@ main:
 	testl	%eax, %eax
 	je	.L8
 	xorl	%edx, %edx
-	movq	%r15, %rsi
+	movq	%r14, %rsi
 	addl	$1, %ebx
 	call	waitpid@PLT
 	movl	12(%rsp), %eax
-	movq	%r14, %rdi
+	movq	%r13, %rdi
 	movl	%eax, %edx
 	movzbl	%ah, %esi
 	xorl	%eax, %eax
@@ -94,9 +94,9 @@ main:
 	call	printf@PLT
 	xorl	%edi, %edi
 	call	fflush@PLT
-	movq	%r13, %rdi
+	movq	%r12, %rdi
 	call	system@PLT
-	cmpl	$16, %ebx
+	cmpl	$21, %ebx
 	jne	.L3
 	movq	40(%rsp), %rax
 	subq	%fs:40, %rax
@@ -274,10 +274,199 @@ main:
 	.align 8
 .LC25:
 	.string	"trap \"\" TERM; (kill $$); sh -c 'kill $$; echo alive'; trap - TERM; echo ok\nsh -c 'trap \"echo t; exit 3\" TERM; sleep 0.3; echo late' & sleep 0.1; kill $!; wait $!; echo $?\nsleep 5 & kill $!; wait $!; echo $?\n(kill $$; sleep 1); echo no"
+	.align 8
+.LC26:
+	.ascii	"export LC_ALL=C.UTF-8\nprintf '%s\\n' 'abc' | grep -oP 'a|ab"
+	.ascii	"|abc'; echo $?\nprintf '%s\\n' 'xabcab' | grep -oP 'a|ab|abc"
+	.ascii	"'; echo $?\nprintf '%s\\n' 'abcd' | grep -oP '(a|ab)(c|bcd)("
+	.ascii	"d*)'; echo $?\nprintf '%s\\n' 'aabbc' | grep -oP 'a+?b*?c'; "
+	.ascii	"echo $?\nprintf '%s\\n' '<a><b>' | grep -oP '<.+?>'; echo $?"
+	.ascii	"\nprintf '%s\\n' 'aaab' | grep -oP 'a++b'; echo $?\nprintf '"
+	.ascii	"%s\\n' 'aaa' | grep -oP 'a++b'; echo $?\nprintf '%s\\n' 'aaa"
+	.ascii	"b' | grep -oP '(?>a+)ab'; echo $?\nprintf '%s\\n' '12345' | "
+	.ascii	"grep -oP '\\d{2,4}?'; echo $?\nprintf '%s\\n' 'foobar xbar' "
+	.ascii	"| grep -oP '(?<=foo)bar'; echo $?\nprintf '%s\\n' 'foobar xb"
+	.ascii	"ar' | grep -oP '(?<!foo)bar'; echo $?\nprintf '%s\\n' 'fooba"
+	.ascii	"r foox' | grep -oP 'foo(?=bar)'; echo $?\nprintf '%s\\n' 'fo"
+	.ascii	"obar foox' | grep -oP 'foo(?!bar)'; echo $?\nprintf '%s\\n' "
+	.ascii	"'ax bcx cx' | grep -oP '(?<=a|bc)x'; echo $?\nprintf '%s\\n'"
+	.ascii	" 'ax' | grep -oP '(?<=a+)x'; echo $?\nprintf '%s\\n' 'foo af"
+	.ascii	"oo foo_ foo' | grep -oP '\\bfoo\\b'; echo $?\nprintf '%s\\n'"
+	.ascii	" 'foo o' | grep -oP '\\Bo'; echo $?\nprintf '%s\\n' 'hello b"
+	.ascii	"ook' | grep -oP '(\\w)\\1'; echo $?\nprintf '%s\\n' 'aabbc' "
+	.ascii	"| grep -oP '(?<x>.)\\k<x>'; echo $?\nprintf '%s\\n' 'aaabbb'"
+	.ascii	" | grep -oP '(?'\\''x'\\''.)\\k'\\''x'\\''\\k{x}'; echo $?\n"
+	.ascii	"printf '%s\\n' 'aa' | grep -oP '(?P<y>a)(?P=y)'; echo $?\npr"
+	.ascii	"intf '%s\\n' 'aaaa' | grep -oP '(a)\\g1\\g{1}\\g{-1}'; echo "
+	.ascii	"$?\nprintf '%s\\n' 'say hello HELLO' | grep -oP '(?i)HeLLo';"
+	.ascii	" echo $?\nprintf '%s\\n' 'aBc abC abc' | grep -oP 'a(?i)b(?-"
+	.ascii	"i)c'; echo $?\nprintf '%s\\n' 'aBc aBC' | grep -oP 'a(?i:b)c"
+	.ascii	"'; echo $?\nprintf '%s\\n' 'Ac Bc BC' | grep -oP '(?i:a|b)c'"
+	.ascii	"; echo $?\nprintf '%s\\n' 'f(a(b)c)(d' | grep -oP '\\((?:[^("
+	.ascii	")]++|(?R))*\\)'; echo $?\nprintf '%s\\n' '(((' | grep -oP '\\"
+	.ascii	"((?:[^()]++|(?R))*\\)'; echo $?\nprintf '%s\\n' '(a(b)(c))' "
+	.ascii	"| grep -oP '^(?<p>\\((?:[^()]|(?&p))*\\))$'; echo $?\nprintf"
+	.ascii	" '%s\\n' '(a' | grep -oP '^(?<p>\\((?:[^()]|(?&p))*\\))$'; e"
+	.ascii	"cho $?\nprintf '%s\\n' 'racecar abba xyz' | grep -oP '(\\w)("
+	.ascii	"?:(?R)|\\w?)\\1'; echo $?\nprintf '%s\\n' 'aba' | grep -oP '"
+	.ascii	"(?1)(a|b)(?1)'; echo $?\nprintf '%s\\n' '12-345' | grep -oP "
+	.ascii	"'(?(DEFINE)(?<n>\\d+))(?&n)-(?P>n)'; echo $?\nprintf '"
+	.ascii	"%s\\n' 'ab c b' | grep -oP '(a)?(?(1)b|c)'; echo $?\nprintf "
+	.ascii	"'%s\\n' '\"abc\" def \"gh' | grep -oP '(?<q>\")?\\w+(?(q)\")"
+	.ascii	"'; echo $?\nprintf '%s\\n' 'ab cd ad' | grep -oP '(?(?=a)ab|"
+	.ascii	"cd)'; echo $?\nprintf '%s\\n' 'ab cd ad' | grep -oP '(?(?!a)"
+	.ascii	"cd|ab)'; echo $?\nprintf '%s\\n' 'foobar' | grep -oP 'foo\\K"
+	.ascii	"bar'; echo $?\nprintf '%s\\n' 'abc' | grep -oP 'a\\Kb|c'; ec"
+	.ascii	"ho $?\nprintf '%s\\n' 'aa' | grep -oP '\\Aa'; echo $?\nprint"
+	.ascii	"f '%s\\n' 'aa' | grep -oP 'a\\z'; echo $?\nprintf '%s\\n' 'a"
+	.ascii	"a' | grep -oP 'a\\Z'; echo $?\nprintf '%s\\n' 'aaba' | grep "
+	.ascii	"-oP '\\Ga'; echo $?\nprintf '%s\\n' 'a.bbb axb' | grep -oP '"
+	.ascii	"\\Qa.b\\E+'; echo $?\nprintf '%s\\n' '[x]' | grep -oP '\\Q[x"
+	.ascii	"]\\E'; echo $?\nprintf '%s\\n' 'a]b' | grep -oP '[\\Qa]\\E]+"
+	.ascii	"'; echo $?\nprintf '%s\\n' 'ABCD' | grep -oP '\\x41\\x{42}\\"
+	.ascii	"o{103}\\104'; echo $?\nprintf '%s\\n' 'a\tb\001' | grep -oP "
+	.ascii	"'\\cA|\\t|\\e'; echo $?\nprintf '%s\\n' 'ab1 c' | grep -oP '"
+	.ascii	"[[:alpha:]]+[^[:space:]]'; echo $?\nprintf '%s\\n' '1-x2 a' "
+	.ascii	"| grep -oP '[\\d\\-x]+'; echo $?\nprintf '%s\\n' 'a]b' | gre"
+	.ascii	"p -oP '[a\\]b]+'; echo $?\nprintf '%s\\n' ']a' | grep -oP '["
+	.ascii	"]a]+'; echo $?\nprintf '%s\\n' "
+	.string	"']ab' | grep -oP '[^]a]+'; echo $?\nprintf '%s\\n' 'me@x.org, you@y-z.net' | grep -oP '[\\w.-]+@[\\w.-]+'; echo $?\nprintf '%s\\n' 'a  b c' | grep -oP '\\h+\\H\\s\\S'; echo $?\nprintf '%s\\n' 'abc' | grep -oP '\\N+'; echo $?\nprintf '%s\\n' 'a\rb' | grep -oP '\\R'; echo $?"
+	.align 8
+.LC27:
+	.ascii	"export LC_ALL=C.UTF-8\nprintf '%s\\n' 'a' | grep -oP '(*SKIP"
+	.ascii	")a'; echo $?\nprintf '%s\\n' 'abac' | grep -oP 'a(*SKIP)(*FA"
+	.ascii	"IL)|\\w'; echo $?\nprintf '%s\\n' 'a \"b c\" d' | grep -oP '"
+	.ascii	"\"[^\"]*\"(*SKIP)(*F)|\\w+'; echo $?\nprintf '%s\\n' 'aac aa"
+	.ascii	"b' | grep -oP 'a+(*COMMIT)b'; echo $?\nprintf '%s\\n' 'ac' |"
+	.ascii	" grep -oP 'a(*THEN)b|ac'; echo $?\nprintf '%s\\n' 'ab a' | g"
+	.ascii	"rep -oP '(a(*ACCEPT)b)c'; echo $?\nprintf '%s\\n' 'ab' | gre"
+	.ascii	"p -oP '(?x) a b # c'; echo $?\nprintf '%s\\n' 'a b ' | grep "
+	.ascii	"-oP '(?x)a\\ b [ ]'; echo $?\nprintf '%s\\n' 'aa bb ab' | gr"
+	.ascii	"ep -oP '(?|(a)|(b))\\1'; echo $?\nprintf '%s\\n' 'a' | grep "
+	.ascii	"-oP '(?#hi)a'; echo $?\nprintf '%s\\n' 'abac' | grep -oP '(?"
+	.ascii	":a|b)+?c'; echo $?\nprintf '%s\\n' 'aaab' | grep -oP '(a*)*b"
+	.ascii	"'; echo $?\nprintf '%s\\n' 'aaac' | grep -oP '(a*)*b'; echo "
+	.ascii	"$?\nprintf '%s\\n' 'aab' | grep -oP '(a*)+'; echo $?\nprintf"
+	.ascii	" '%s\\n' 'a' | grep -oP '(?:)*a'; echo $?\nprintf '%s\\n' 'a"
+	.ascii	"bc' | grep -oP '(a|b)*?c'; echo $?\nprintf '%s\\n' 'axxb' | "
+	.ascii	"grep -oP 'x*'; echo $?\nprintf '%s\\n' 'a' | grep -oP '^'; e"
+	.ascii	"cho $?\nprintf '%s\\n' 'a' | grep -oP '$'; echo $?\nprintf '"
+	.ascii	"%s\\n' 'abc:' | grep -oP '(?=(\\w+))\\1:'; echo $?\nprintf '"
+	.ascii	"%s\\n' 'a' | grep -oP '(?!)'; echo $?\nprintf '%s\\n' 'a' | "
+	.ascii	"grep -oP '(?=)a'; echo $?\nprintf '%s\\n' 'abcdefg' | grep -"
+	.ascii	"oP '.{3}'; echo $?\nprintf '%s\\n' 'aaa a{,3}' | grep -oP 'a"
+	.ascii	"{,3}'; echo $?\nprintf '%s\\n' 'aaaaa' | grep -oP 'a{2}{2}';"
+	.ascii	" echo $?\nprintf '%s\\n' 'a{x}' | grep -oP 'a{x}'; echo $?\n"
+	.ascii	"printf '%s\\n' 'a{2' | grep -oP 'a{2'; echo $?\nprintf '%s\\"
+	.ascii	"n' 'Hello World' | grep -oP '\\p{Lu}\\p{Ll}+'; echo $?\nprin"
+	.ascii	"tf '%s\\n' 'abc1' | grep -oP '\\p{L}+'; echo $?\nprintf '%s\\"
+	.ascii	"n' 'a12' | grep -oP '\\pN+'; echo $?\nprintf '%s\\n' 'ab12c'"
+	.ascii	" | grep -oP '\\P{L}+'; echo $?\nprintf '%s\\n' 'a1' | grep -"
+	.ascii	"oP '\\p{^L}'; echo $?\nprintf '%s\\n' 'abc \316\261\316\262\316"
+	.ascii	"\263' | grep -oP '\\p{Greek}+'; echo $?\nprintf '%s\\n' 'x \346"
+	.ascii	"\274\242\345\255\227 y' | grep -oP '\\p{Han}+'; echo $?\npri"
+	.ascii	"ntf '%s\\n' 'a\320\266' | grep -oP '\\p{Cyrillic}'; echo $?\n"
+	.ascii	"printf '%s\\n' '\303\251\303\251a' | grep -oP '\303\251+'; e"
+	.ascii	"cho $?\nprintf '%s\\n' '\303\251\346\274\242a' | grep -oP '."
+	.ascii	"'; echo $?\nprintf '%s\\n' 'na\303\257ve caf\303\251' | grep"
+	.ascii	" -oP '\\w+'; ech"
+	.ascii	"o $?\nprintf '%s\\n' '\303\251' | grep -oP '(?i)\303\211'; e"
+	.ascii	"cho $?\nprintf '%s\\n' '\320\237\320\240\320\230\320\222\320"
+	.ascii	"\225\320\242' | grep -oP '(?i)\320\277\321\200\320\270\320\262"
+	.ascii	"\320\265\321\202'; echo $?\nprintf '%s\\n' 'a\303\251\303\274"
+	.ascii	"z' | grep -oP '[\303\251-\303\274]+'; echo $?\nprintf '%s\\n"
+	.ascii	"' '\303\251a' | grep -oP '(?<=\303\251)a'; echo $?\nprintf '"
+	.ascii	"%s\\n' '\303\251a' | grep -oP '\\X'; echo $?\nprintf '%s\\n'"
+	.ascii	" 'a.,!\342\200\224b' | grep -oP '\\p{P}+'; echo $?\nprintf '"
+	.ascii	"%s\\n' 'a$' | grep -oP '\\p{Sc}'; echo $?\nprintf '%s\\n' 'a"
+	.ascii	" b' | grep -oP '\\p{Z}'; echo $?\nprintf '%s\\n' '\303\251 a"
+	.ascii	"' | grep -oP '\\b\303\251'; echo $?\nprintf '%s\\n' '\331\243"
+	.ascii	"12' | grep -oP '\\d+'; echo $?\nprintf '%s\\n' '\303\211A' |"
+	.ascii	" grep -oP '[[:upper:]]+'; echo $?\nprintf '%s\\n' 'a' | grep"
+	.ascii	" -oP '\\p{Foo}'; echo $?\nprintf '%s\\n' 'a' | grep -oP '\\p"
+	.ascii	"'; echo $?\nprintf '%s\\n'"
+	.string	" 'a' | grep -oP '('; echo $?\nprintf '%s\\n' 'a' | grep -oP 'a)'; echo $?\nprintf '%s\\n' 'a' | grep -oP '[a'; echo $?\nprintf '%s\\n' 'a' | grep -oP '*a'; echo $?\nprintf '%s\\n' 'a' | grep -oP 'a**'; echo $?\nprintf '%s\\n' 'a' | grep -oP '(?<a>x)(?<a>y)'; echo $?"
+	.align 8
+.LC28:
+	.ascii	"export LC_ALL=C.UTF-8\nprintf '%s\\n' 'a' | grep -oP '\\1'; "
+	.ascii	"echo $?\nprintf '%s\\n' 'a' | grep -oP '(?z)'; echo $?\nprin"
+	.ascii	"tf '%s\\n' 'a' | grep -oP '\\'; echo $?\nprintf '%s\\n' 'a' "
+	.ascii	"| grep -oP '(?P<1>a)'; echo $?\nprintf '%s\\n' 'a' | grep -o"
+	.ascii	"P 'a{3,1}'; echo $?\nprintf '%s\\n' 'a' | grep -oP '[b-a]'; "
+	.ascii	"echo $?\nprintf '%s\\n' 'a' | grep -oP '(?1)'; echo $?\nprin"
+	.ascii	"tf '%s\\n' 'a' | grep -oP '(?&x)'; echo $?\nprintf '%s\\n' '"
+	.ascii	"a' | grep -oP '\\k<z>'; echo $?\nprintf '%s\\n' 'a' | grep -"
+	.ascii	"oP '\\i'; echo $?\nprintf '%s\\n' 'a' | grep -oP '[[:foo:]]'"
+	.ascii	"; echo $?\nprintf '%s\\n' 'a' | grep -oP '(?<=a*)b'; echo $?"
+	.ascii	"\nprintf '%s\\n' 'a' | grep -oP '(*FOO)'; echo $?\nprintf '%"
+	.ascii	"s\\n' 'a' | grep -oP '(?<n'; echo $?\nprintf '%s\\n' 'a' | g"
+	.ascii	"rep -oP 'a{99999}'; echo $?\nprintf '%s\\n' 'a' | grep -oP '"
+	.ascii	"\\x{110000}'; echo $?\nprintf '%s\\n' 'a' | grep -oP '\\g'; "
+	.ascii	"echo $?\nprintf '%s\\n' 'a' | grep -oP '\\c'; echo $?\nprint"
+	.ascii	"f '%s\\n' 'foobar foo' | grep -oP -w 'foo|foobar'; echo $?\n"
+	.ascii	"printf '%s\\n' 'FOO' | grep -oP -w 'foo|foobar'; echo $?\npr"
+	.ascii	"intf '%s\\n' 'foo o' | grep -oP -w 'o+'; echo $?\nprintf '%s"
+	.ascii	"\\n' 'a b' | grep -oP -w '^a|b$'; echo $?\nprintf '%s\\n' 'f"
+	.ascii	"oobar foo' | grep -oP -x 'foo|foobar'; echo $?\nprintf '%s\\"
+	.ascii	"n' 'FOO' | grep -oP -x 'foo|foobar'; echo $?\nprintf '%s\\n'"
+	.ascii	" 'foo o' | grep -oP -x 'o+'; echo $?\nprintf '%s\\n' 'a b' |"
+	.ascii	" grep -oP -x '^a|b$'; echo $?\nprintf '%s\\n' 'foobar foo' |"
+	.ascii	" grep -oP -i 'foo|foobar'; echo $?\nprintf '%s\\n' 'FOO' | g"
+	.ascii	"rep -oP -i 'foo|foobar'; echo $?\nprintf '%s\\n' 'foo o' | g"
+	.ascii	"rep -oP -i 'o+'; echo $?\nprintf '%s\\n' 'a b' | grep -oP -i"
+	.ascii	" '^a|b$'; echo $?\nprintf '%s\\n' 'foobar foo' | grep -P -v "
+	.ascii	"'foo|foobar'; echo $?\nprintf '%s\\n' 'FOO' | grep -P -v 'fo"
+	.ascii	"o|foobar'; echo $?\nprintf '%s\\n' 'foo o' | grep -P -v 'o+'"
+	.ascii	"; echo $?\nprintf '%s\\n' 'a b' | grep -P -v '^a|b$'; echo $"
+	.ascii	"?\nprintf '%s\\n' 'foobar foo' | grep -P -c 'foo|foobar'; ec"
+	.ascii	"ho $?\nprintf '%s\\n' 'FOO' | grep -P -c 'foo|foobar'; echo "
+	.ascii	"$?\nprintf '%s\\n' 'foo o' | grep -P -c 'o+'; echo $?\nprint"
+	.ascii	"f '%s\\n' 'a b' | grep -P -c '^a|b$'; echo $?\nprintf '%s\\n"
+	.ascii	"' 'foobar foo' | grep -oP -n 'foo|foobar'; ec"
+	.ascii	"ho $?\nprintf '%s\\n' 'FOO' | grep -oP -n 'foo|foobar'; echo"
+	.ascii	" $?\nprintf '%s\\n' 'foo o' | grep -oP -n 'o+'; echo $?\npri"
+	.ascii	"ntf '%s\\n' 'a b' | grep -oP -n '^a|b$'; echo $?\nprintf '%s"
+	.ascii	"\\n' 'foobar foo' | grep -oP -b 'foo|foobar'; echo $?\nprint"
+	.ascii	"f '%s\\n' 'FOO' | grep -oP -b 'foo|foobar'; echo $?\nprintf "
+	.ascii	"'%s\\n' 'foo o' | grep -oP -b 'o+'; echo $?\nprintf '%s\\n' "
+	.ascii	"'a b' | grep -oP -b '^a|b$'; echo $?\nprintf '%s\\n' 'foobar"
+	.ascii	" foo' | grep -oP -z 'foo|foobar'; echo $?\nprintf '%s\\n' 'F"
+	.ascii	"OO' | grep -oP -z 'foo|foobar'; echo $?\nprintf '%s\\n' 'foo"
+	.ascii	" o' | grep -oP -z 'o+'; echo $?\nprintf '%s\\n' 'a b"
+	.string	"' | grep -oP -z '^a|b$'; echo $?\nprintf '%s\\n' 'foobar foo' | grep -oP -iw 'foo|foobar'; echo $?\nprintf '%s\\n' 'FOO' | grep -oP -iw 'foo|foobar'; echo $?\nprintf '%s\\n' 'foo o' | grep -oP -iw 'o+'; echo $?\nprintf '%s\\n' 'a b' | grep -oP -iw '^a|b$'; echo $?"
+	.align 8
+.LC29:
+	.ascii	"line=x; i=0; while [ $i -lt 13 ]; do line=$line$line; i=$((i"
+	.ascii	"+1)); done\necho \"$line\" | grep -cP '(x|y)*z'; echo $?\nec"
+	.ascii	"ho \"$line\" | grep -cP '(x|y)*$'; echo $?\nprintf 'one\\ntw"
+	.ascii	"o\\n' > f; printf 'two2\\n' > g; grep -nP 't(?=w)' f g; grep"
+	.ascii	" -P -e"
+	.string	" a -e b f; echo $?\ngrep -zoP 'one\\ntwo' f | tr '\\0' '!'; grep -FP a f; echo $?; grep -E -F a f; echo $?; grep -P '^t' -c f\ngrep -c -f /dev/null f; echo $?; grep -L -m0 o f; echo $?; grep -vc -f /dev/null f\necho aabb | tr '\\400' x; echo aabb | tr '\\777a' xy"
+	.align 8
+.LC30:
+	.ascii	"echo bbb | sed -E 's/(b|bb{1,2})*/<\\1>/'\necho aaa | sed -E"
+	.ascii	" 's/b|a{2,}(a?|a){0,2}c?/<\\1>/'\necho aaaabab | sed -E 's/("
+	.ascii	"(a{0,2}b){0,2}((aa{2,}a|bc|b)a?a|(c?b|a){1,2})*)+/<\\1,\\2,\\"
+	.ascii	"3,\\4,\\5>/'\necho abaaaab | sed -E 's/a?((b{2,}(c+|bbb{0,2}"
+	.ascii	")){0,2}((b+)|caa)?){2}|b{1,2}/<\\1,\\2,\\3,\\4,\\5>/'\necho "
+	.ascii	"cba | sed -E 's/(c?)?b/<\\1>/'\necho ccba | sed -E 's/((c?))"
+	.ascii	"?b/<\\1,\\2>/'\necho cba | sed -E 's/(c?)*b/<\\1>/'\necho cc"
+	.ascii	"ba | sed -E 's/((c?))*b/<\\1,\\2>/'\necho cba | sed -E 's/(c"
+	.ascii	"?)+b/<\\1>/'\necho ccba | sed -E 's/((c?))+b/<\\1,\\2>/'\nec"
+	.ascii	"ho cba | sed -E 's/(c?){1,2}b/<\\1>/'\necho ccba | sed -E 's"
+	.ascii	"/((c?)){1,2}b/<\\1,\\2>/'\necho cba | sed -E 's/(c?){1,3}b/<"
+	.ascii	"\\1>/'\necho ccba | sed -E 's/((c?)){1,3}b/<\\1,\\2>/'\necho"
+	.ascii	" cba | sed -E 's/(c?){0,2}b/<\\1>/'\necho ccba | sed -E 's/("
+	.ascii	"(c?)){0,2}b/<\\1,\\2>/'\necho cba | sed -E 's/(c?){0,3}b/<\\"
+	.ascii	"1>/'\necho ccba | sed -E 's/((c?)){0,3}b/<\\1,\\2>/'\necho c"
+	.ascii	"ba | sed -E 's/(c?){2,}b/<\\1>/'\necho ccba | sed -E 's/((c?"
+	.ascii	")){2,}b/<\\1,\\2>/'\necho cba | sed -E 's/((a)b|c?)*/<\\1,\\"
+	.ascii	"2>/'\necho aab | sed -E '"
+	.string	"s/(a|(b))*/<\\1,\\2>/'\necho aab | sed -E 's/((a)|b)*/<\\1,\\2>/'\necho abab | sed -E 's/((a)(b)?)*/<\\1,\\2,\\3>/'\necho xyz | sed -E 's/(x|(y))*z/<\\1,\\2>/'\necho b | sed -E 's/(a*)*/<\\1>/'\necho b | sed -E 's/(a*)+/<\\1>/'\necho ab | sed -E 's/(a|ab)(c|bcd)?/<\\1,\\2>/'"
 	.section	.data.rel.ro.local,"aw"
 	.align 32
 	.type	scripts, @object
-	.size	scripts, 128
+	.size	scripts, 168
 scripts:
 	.quad	.LC10
 	.quad	.LC11
@@ -295,6 +484,11 @@ scripts:
 	.quad	.LC23
 	.quad	.LC24
 	.quad	.LC25
+	.quad	.LC26
+	.quad	.LC27
+	.quad	.LC28
+	.quad	.LC29
+	.quad	.LC30
 	.ident	"GCC: (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0"
 	.section	.note.GNU-stack,"",@progbits
 	.section	.note.gnu.property,"a"

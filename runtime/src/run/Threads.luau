@@ -27,6 +27,8 @@ export type Threads = {
 	wait: (at: number, value: number, past: number?) -> number,
 	wake: (at: number, count: number) -> number,
 	interrupt: (id: number) -> (),
+	-- Ends every wait with SIGNALLED, so that each thread looks at what has arrived.
+	signal: () -> (),
 	sleep: (past: number) -> number,
 	-- Gives the others a turn, and then the engine.
 	pause: () -> (),
@@ -42,6 +44,8 @@ export type Threads = {
 	away: (start: (back: () -> ()) -> ()) -> (),
 }
 
+-- What a wait gives when a signal arrived, which no program sees.
+export const SIGNALLED = -512
 -- How many short turns go by before the engine gets one.
 const SHORT_TURNS = 100
 
@@ -54,6 +58,8 @@ export function new(
 		-- Whether the program ended while another thread ran, which the first has to know.
 		ended: () -> boolean,
 		stop: () -> (),
+		-- Gives other processes a turn. False if no signal can come from any.
+		expects: () -> boolean,
 		-- Memory that every thread has for itself: SME's `za`.
 		own: { base: number, size: number }?,
 	}
@@ -161,11 +167,12 @@ export function new(
 				for _, thread in others do
 					dated = dated or thread.past ~= nil or thread.away == true
 				end
-				if not dated then
+				if dated then
+					breathe()
+				elseif not options.expects() then
 					wakeUp(main, Errno.EDEADLK)
 					return
 				end
-				breathe()
 			end
 			late(main)
 		end
@@ -230,6 +237,17 @@ export function new(
 			end
 			if id == main.id and main.waits and not main.away then
 				wakeUp(main, Errno.EINTR)
+			end
+		end,
+		signal = function()
+			const function stir(thread: Thread)
+				if thread.waits and not thread.away then
+					wakeUp(thread, SIGNALLED)
+				end
+			end
+			stir(main)
+			for _, thread in others do
+				stir(thread)
 			end
 		end,
 		sleep = function(past)

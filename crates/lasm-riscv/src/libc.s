@@ -10928,15 +10928,26 @@ __lasm_fork:
     addi a0, sp, 1040
     call _setjmp
     beqz a0, .l340_3
-    lui a2, %hi(__lasm_process)
-    lw a3, %lo(__lasm_process)(a2)
-    lui a1, %hi(__lasm_on_child)
-    lw a1, %lo(__lasm_on_child)(a1)
+    lui a1, %hi(__lasm_process)
+    lw a2, %lo(__lasm_process)(a1)
+    li a3, 0
     lui a4, %hi(__lasm_parent)
-    sw a3, %lo(__lasm_parent)(a4)
-    sw a0, %lo(__lasm_process)(a2)
-    beqz a1, .l340_4
-    jalr a1
+    sw a2, %lo(__lasm_parent)(a4)
+    sw a0, %lo(__lasm_process)(a1)
+    lui a0, %tprel_hi(__lasm_depth)
+    add a0, a0, tp, %tprel_add(__lasm_depth)
+    sw zero, %tprel_lo(__lasm_depth)(a0)
+    lui a0, %tprel_hi(__lasm_held)
+    add a1, a0, tp, %tprel_add(__lasm_held)
+    sw zero, %tprel_lo(__lasm_held+4)(a1)
+    lui a0, %hi(__lasm_on_child)
+    lw a0, %lo(__lasm_on_child)(a0)
+    sw zero, %tprel_lo(__lasm_held)(a1)
+    lui a1, %hi(__lasm_pending)
+    sw zero, %lo(__lasm_pending+4)(a1)
+    sw zero, %lo(__lasm_pending)(a1)
+    beqz a0, .l340_4
+    jalr a0
 .l340_4:
     li a0, 0
     beqz s0, .l340_5
@@ -11988,33 +11999,40 @@ __lasm_spawn:
     call close
     lw a0, 192(sp)
     beqz a0, .l381_3
+    li a6, -4
     li a7, 260
-    li a1, 0
     li a2, 0
     li a3, 0
     li a4, 0
     li a5, 0
+.l381_4:
+    li a1, 0
     mv a0, s7
     ecall
-    j .l381_4
+    bgez a0, .l381_5
+    neg a1, a0
+    sw a1, 0(s8)
+    beq a0, a6, .l381_4
+.l381_5:
+    lw a0, 192(sp)
+    j .l381_6
 .l381_0:
     neg a0, a0
-    j .l381_5
+    j .l381_7
 .l381_1:
     lw a0, 196(sp)
     call close
     lw a0, 200(sp)
     call close
     lw a0, 0(s8)
-    sw a0, 192(sp)
-    j .l381_4
+    j .l381_6
 .l381_3:
-    beqz s6, .l381_4
+    li a0, 0
+    beqz s6, .l381_6
     sw s7, 0(s6)
-.l381_4:
+.l381_6:
     sw s9, 0(s8)
-    lw a0, 192(sp)
-.l381_5:
+.l381_7:
     lw ra, 252(sp)
     lw s0, 248(sp)
     lw s1, 244(sp)
@@ -12033,17 +12051,17 @@ __lasm_spawn:
 .l381_2:
     lw a0, 196(sp)
     call close
-    beqz s5, .l381_6
+    beqz s5, .l381_8
     lhu a0, 0(s5)
     andi a1, a0, 4
-    beqz a1, .l381_7
+    beqz a1, .l381_9
     mv a0, sp
     li a2, 192
     li a1, 0
     call memset
     li s6, 0
     li s7, 64
-.l381_8:
+.l381_10:
     slli a0, s6, 24
     srai a0, a0, 24
     slli a0, a0, 17
@@ -12057,128 +12075,128 @@ __lasm_spawn:
     srl a0, a0, s6
     andi a0, a0, 1
     addi s6, s6, 1
-    beqz a0, .l381_9
+    beqz a0, .l381_11
     mv a1, sp
     mv a0, s6
     li a2, 0
     call sigaction
-.l381_9:
-    bne s6, s7, .l381_8
+.l381_11:
+    bne s6, s7, .l381_10
     lhu a0, 0(s5)
-.l381_7:
+.l381_9:
     andi a0, a0, 8
-    beqz a0, .l381_6
+    beqz a0, .l381_8
     lw a0, 140(s5)
     lw a1, 136(s5)
     lui a2, %tprel_hi(__lasm_mask)
     add a2, a2, tp, %tprel_add(__lasm_mask)
     sw a0, %tprel_lo(__lasm_mask+4)(a2)
     sw a1, %tprel_lo(__lasm_mask)(a2)
-.l381_6:
-    beqz s4, .l381_10
+.l381_8:
+    beqz s4, .l381_12
     lw a0, 4(s4)
-    blez a0, .l381_10
+    blez a0, .l381_12
     li s7, 0
     li s10, 1
     li s11, 1024
-.l381_11:
+.l381_13:
     lw s6, 8(s4)
     li a0, 24
     mul a0, s7, a0
     add s6, s6, a0
     lw a0, 0(s6)
     addi s9, s6, 4
-    beq a0, s10, .l381_12
+    beq a0, s10, .l381_14
     mv a1, s9
-    j .l381_13
-.l381_12:
+    j .l381_15
+.l381_14:
     addi a1, s6, 8
-.l381_13:
+.l381_15:
     lw s5, 0(a1)
     addi a1, a0, -1
-    bltu s10, a1, .l381_14
+    bltu s10, a1, .l381_16
     lw a1, 200(sp)
-    bne s5, a1, .l381_14
+    bne s5, a1, .l381_16
     addi a2, s5, 1
     li a1, 1030
     mv a0, s5
     call fcntl
     sw a0, 200(sp)
     lw a0, 0(s6)
-.l381_14:
-    bge s10, a0, .l381_15
+.l381_16:
+    bge s10, a0, .l381_17
     li a1, 2
-    beq a0, a1, .l381_16
+    beq a0, a1, .l381_18
     li a1, 3
-    beq a0, a1, .l381_17
+    beq a0, a1, .l381_19
     li a1, 4
-    bne a0, a1, .l381_18
+    bne a0, a1, .l381_20
     lw a0, 0(s9)
     call fchdir
-    bgez a0, .l381_19
-    j .l381_20
-.l381_15:
-    beqz a0, .l381_21
-    bne a0, s10, .l381_18
+    bgez a0, .l381_21
+    j .l381_22
+.l381_17:
+    beqz a0, .l381_23
+    bne a0, s10, .l381_20
     lw a0, 0(s9)
-    bne a0, s5, .l381_22
+    bne a0, s5, .l381_24
     li a1, 2
     mv a0, s5
     li a2, 0
     call fcntl
-    bgez a0, .l381_19
-    j .l381_20
-.l381_16:
+    bgez a0, .l381_21
+    j .l381_22
+.l381_18:
     mv a0, s5
     call close
     lw a0, 20(s6)
     lw a1, 12(s6)
     lw a2, 16(s6)
     call open
-    bltz a0, .l381_20
+    bltz a0, .l381_22
     mv s6, a0
-    beq a0, s5, .l381_19
+    beq a0, s5, .l381_21
     mv a0, s6
     mv a1, s5
     call dup2
-    bgez a0, .l381_23
-    j .l381_20
-.l381_17:
+    bgez a0, .l381_25
+    j .l381_22
+.l381_19:
     lw a0, 20(s6)
     call chdir
-    bgez a0, .l381_19
-    j .l381_20
-.l381_21:
+    bgez a0, .l381_21
+    j .l381_22
+.l381_23:
     lw s6, 0(s9)
     lw a0, 200(sp)
-    beq s6, a0, .l381_19
-.l381_23:
+    beq s6, a0, .l381_21
+.l381_25:
     mv a0, s6
     call close
-    j .l381_19
-.l381_18:
+    j .l381_21
+.l381_20:
     lw s5, 0(s9)
     li a0, 1023
-    blt a0, s5, .l381_19
-.l381_24:
+    blt a0, s5, .l381_21
+.l381_26:
     lw a0, 200(sp)
-    beq s5, a0, .l381_25
+    beq s5, a0, .l381_27
     mv a0, s5
     call close
-.l381_25:
+.l381_27:
     addi s5, s5, 1
-    bne s5, s11, .l381_24
-    j .l381_19
-.l381_22:
+    bne s5, s11, .l381_26
+    j .l381_21
+.l381_24:
     mv a1, s5
     call dup2
-    bltz a0, .l381_20
-.l381_19:
+    bltz a0, .l381_22
+.l381_21:
     lw a0, 4(s4)
     addi s7, s7, 1
-    blt s7, a0, .l381_11
-.l381_10:
-    bnez s3, .l381_26
+    blt s7, a0, .l381_13
+.l381_12:
+    bnez s3, .l381_28
     lui a0, %tprel_hi(__lasm_mask)
     add a0, a0, tp, %tprel_add(__lasm_mask)
     addi a4, a0, %tprel_lo(__lasm_mask)
@@ -12192,14 +12210,14 @@ __lasm_spawn:
     ecall
     neg a0, a0
     sw a0, 0(s8)
-    j .l381_20
-.l381_26:
+    j .l381_22
+.l381_28:
     mv a0, s2
     mv a1, s1
     mv a2, s0
     li a3, 0
     call __lasm_search
-.l381_20:
+.l381_22:
     lw a1, 0(s8)
     lw a0, 200(sp)
     sw a1, 192(sp)
@@ -12219,69 +12237,110 @@ posix_spawnp:
     tail __lasm_spawn
 
 system:
-    addi sp, sp, -48
-    sw ra, 44(sp)
-    sw s0, 40(sp)
+    addi sp, sp, -512
+    sw ra, 508(sp)
+    sw s0, 504(sp)
+    sw s1, 500(sp)
+    sw s2, 496(sp)
+    sw s3, 492(sp)
     beqz a0, .l384_0
     lui a1, %hi(.l384_1)
     addi a1, a1, %lo(.l384_1)
-    sw a1, 20(sp)
+    sw a1, 472(sp)
     lui a1, %hi(.l384_2)
     addi a1, a1, %lo(.l384_2)
-    sw a1, 24(sp)
+    sw a1, 476(sp)
     lui a1, %hi(.l384_3)
     addi a1, a1, %lo(.l384_3)
-    sw a1, 28(sp)
-    sw a0, 32(sp)
-    sw zero, 36(sp)
-    lui a0, %hi(environ)
-    lw a5, %lo(environ)(a0)
+    sw a1, 480(sp)
+    sw a0, 484(sp)
     lui a0, 8
-    addi s0, a0, -256
-    sw s0, 12(sp)
+    lui a1, %tprel_hi(__lasm_mask)
+    add s0, a1, tp, %tprel_add(__lasm_mask)
+    lw s1, %tprel_lo(__lasm_mask+4)(s0)
+    lw s2, %tprel_lo(__lasm_mask)(s0)
+    addi a0, a0, -256
+    sw a0, 464(sp)
+    sw zero, 488(sp)
+    addi a0, sp, 128
+    li a2, 336
+    li a1, 0
+    call memset
+    li a0, 8
+    sh a0, 128(sp)
+    sw s2, 264(sp)
+    sw s1, 268(sp)
+    lui a0, 16
+    lui a1, %hi(environ)
+    lw a5, %lo(environ)(a1)
+    or a0, s2, a0
+    sw s1, %tprel_lo(__lasm_mask+4)(s0)
+    sw a0, %tprel_lo(__lasm_mask)(s0)
     lui a0, %hi(.l384_4)
     addi a1, a0, %lo(.l384_4)
-    addi a0, sp, 16
-    addi a4, sp, 20
+    addi a0, sp, 468
+    addi a3, sp, 128
+    addi a4, sp, 472
     li a2, 0
-    li a3, 0
     li a6, 0
     call __lasm_spawn
-    beqz a0, .l384_5
-    lui a1, %tprel_hi(__lasm_errno)
-    add a1, a1, tp, %tprel_add(__lasm_errno)
-    sw a0, %tprel_lo(__lasm_errno)(a1)
-    j .l384_6
+    mv s0, a0
+    li s3, 0
+    bnez a0, .l384_5
+    lw a6, 468(sp)
+    lui a0, %tprel_hi(__lasm_errno)
+    add a0, a0, tp, %tprel_add(__lasm_errno)
+    addi t0, a0, %tprel_lo(__lasm_errno)
+    li t1, -4
+    li a7, 260
+    li a2, 0
+    li a3, 0
+    li a4, 0
+    li a5, 0
+.l384_6:
+    addi a1, sp, 464
+    mv a0, a6
+    ecall
+    srli s3, a0, 31
+    bgez a0, .l384_5
+    neg a1, a0
+    sw a1, 0(t0)
+    beq a0, t1, .l384_6
+.l384_5:
+    addi a0, sp, 8
+    li a2, 120
+    li a1, 0
+    call memset
+    sw s2, 0(sp)
+    sw s1, 4(sp)
+    li a0, 2
+    mv a1, sp
+    li a2, 0
+    call sigprocmask
+    beqz s0, .l384_7
+    lui a0, %tprel_hi(__lasm_errno)
+    add a0, a0, tp, %tprel_add(__lasm_errno)
+    sw s0, %tprel_lo(__lasm_errno)(a0)
+    lw a0, 464(sp)
+    j .l384_8
 .l384_0:
     lui a0, %hi(.l384_4)
     addi a0, a0, %lo(.l384_4)
     li a1, 1
     call access
-    seqz s0, a0
-    j .l384_6
-.l384_5:
-    lw a0, 16(sp)
-    li a7, 260
-    addi a1, sp, 12
-    li a2, 0
-    li a3, 0
-    li a4, 0
-    li a5, 0
-    ecall
-    bltz a0, .l384_7
-    lw s0, 12(sp)
-    j .l384_6
+    seqz a0, a0
+    j .l384_8
 .l384_7:
-    neg a0, a0
-    lui a1, %tprel_hi(__lasm_errno)
-    add a1, a1, tp, %tprel_add(__lasm_errno)
-    sw a0, %tprel_lo(__lasm_errno)(a1)
-    li s0, -1
-.l384_6:
-    mv a0, s0
-    lw ra, 44(sp)
-    lw s0, 40(sp)
-    addi sp, sp, 48
+    lw a0, 464(sp)
+    neg a1, s3
+    or a0, a1, a0
+.l384_8:
+    lw ra, 508(sp)
+    lw s0, 504(sp)
+    lw s1, 500(sp)
+    lw s2, 496(sp)
+    lw s3, 492(sp)
+    addi sp, sp, 512
     ret
     .section .rodata
 .l384_1:
@@ -12538,29 +12597,33 @@ pclose:
     beqz s0, .l386_0
     sw zero, 0(a1)
     call close
+    lui a0, %tprel_hi(__lasm_errno)
+    add a0, a0, tp, %tprel_add(__lasm_errno)
+    addi a6, a0, %tprel_lo(__lasm_errno)
+    li t0, -4
     li a7, 260
-    addi a1, sp, 4
     li a2, 0
     li a3, 0
     li a4, 0
     li a5, 0
+.l386_1:
+    addi a1, sp, 4
     mv a0, s0
     ecall
-    bltz a0, .l386_1
-    lw a0, 4(sp)
-    j .l386_2
+    bgez a0, .l386_2
+    neg a1, a0
+    sw a1, 0(a6)
+    beq a0, t0, .l386_1
+    li a0, -1
+    j .l386_3
 .l386_0:
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     tail close
-.l386_1:
-    neg a0, a0
-    lui a1, %tprel_hi(__lasm_errno)
-    add a1, a1, tp, %tprel_add(__lasm_errno)
-    sw a0, %tprel_lo(__lasm_errno)(a1)
-    li a0, -1
 .l386_2:
+    lw a0, 4(sp)
+.l386_3:
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
@@ -30611,19 +30674,22 @@ sleep:
 .l728_0:
     li a7, 407
     addi a2, sp, 8
+    addi a3, sp, 8
     li a0, 1
     li a1, 0
-    li a3, 0
     li a4, 0
     li a5, 0
     ecall
     beqz a0, .l728_1
-    neg a0, a0
-    lui a1, %tprel_hi(__lasm_errno)
-    add a1, a1, tp, %tprel_add(__lasm_errno)
-    sw a0, %tprel_lo(__lasm_errno)(a1)
+    neg a1, a0
+    lui a2, %tprel_hi(__lasm_errno)
+    add a2, a2, tp, %tprel_add(__lasm_errno)
+    sw a1, %tprel_lo(__lasm_errno)(a2)
 .l728_1:
-    li a0, 0
+    lw a1, 8(sp)
+    seqz a0, a0
+    addi a0, a0, -1
+    and a0, a0, a1
     lw ra, 28(sp)
     addi sp, sp, 32
     ret
@@ -77502,8 +77568,10 @@ __lasm_deliver:
     lui a0, 69600
     srl a0, a0, s0
     andi a0, a0, 1
-    bnez a0, .l1321_0
-    j .l1321_2
+    beqz a0, .l1321_2
+.l1321_0:
+    li a0, 0
+    j .l1321_3
 .l1321_1:
     beqz s3, .l1321_2
     lui a4, %tprel_hi(__lasm_mask)
@@ -77531,49 +77599,51 @@ __lasm_deliver:
     or a2, a2, a5
     sw a3, %tprel_lo(__lasm_mask)(a4)
     sw a2, %tprel_lo(__lasm_mask+4)(a4)
-    bgez a1, .l1321_3
+    bgez a1, .l1321_4
     sw zero, 0(a0)
-.l1321_3:
+.l1321_4:
     andi a1, a1, 4
     addi s6, a4, %tprel_lo(__lasm_mask)
-    bnez a1, .l1321_4
+    bnez a1, .l1321_5
     mv a0, s0
     jalr s3
-    j .l1321_5
-.l1321_4:
+    j .l1321_6
+.l1321_5:
     addi a0, sp, 980
     li a2, 124
     li a1, 0
     call memset
+    lw a0, 0(s2)
     sw s0, 976(sp)
-    sw s2, 984(sp)
+    sw a0, 984(sp)
     addi a0, sp, 16
     li a2, 960
     li a1, 0
     call memset
     sw s5, 36(sp)
     sw s4, 40(sp)
-    beqz s1, .l1321_6
+    beqz s1, .l1321_7
     lw a0, 8(s1)
     sw a0, 988(sp)
     addi a0, sp, 16
     mv a1, s1
     call __lasm_describe_fault
-    j .l1321_7
-.l1321_6:
-    lui a0, %hi(__lasm_process)
-    lw a0, %lo(__lasm_process)(a0)
-    sw a0, 992(sp)
-    sw a0, 988(sp)
+    j .l1321_8
 .l1321_7:
+    lw a0, 4(s2)
+    lw a1, 8(s2)
+    sw a0, 988(sp)
+    sw a1, 996(sp)
+.l1321_8:
     addi a1, sp, 976
     addi a2, sp, 16
     mv a0, s0
     jalr s3
-.l1321_5:
+.l1321_6:
     sw s5, 0(s6)
     sw s4, 4(s6)
-.l1321_0:
+    li a0, 1
+.l1321_3:
     lw ra, 1132(sp)
     lw s0, 1128(sp)
     lw s1, 1124(sp)
@@ -77588,24 +77658,24 @@ __lasm_deliver:
     lui a0, %hi(__lasm_process)
     lw a0, %lo(__lasm_process)(a0)
     li a1, 1
-    blt a1, a0, .l1321_8
+    blt a1, a0, .l1321_9
     addi a0, s0, 128
     call _exit
-.l1321_8:
+.l1321_9:
     lui a0, 312624
     or a0, s0, a0
     call _exit
 
 __lasm_faulted:
-    addi sp, sp, -848
-    sw ra, 844(sp)
-    sw s0, 840(sp)
+    addi sp, sp, -864
+    sw ra, 860(sp)
+    sw s0, 856(sp)
     lui s0, %hi(__lasm_last_fault)
     addi a1, s0, %lo(__lasm_last_fault)
-    addi a0, sp, 8
+    addi a0, sp, 24
     li a2, 832
     call memcpy
-    lw a0, 8(sp)
+    lw a0, 24(sp)
     li a1, 140
     mul a1, a0, a1
     lui a2, %hi(__lasm_actions)
@@ -77633,8 +77703,12 @@ __lasm_faulted:
 .l1322_2:
     andi a1, a1, 1
     bnez a1, .l1322_0
-    lw a1, 12(sp)
-    addi a2, sp, 8
+    lw a1, 28(sp)
+    sw a1, 12(sp)
+    sw zero, 16(sp)
+    sw zero, 20(sp)
+    addi a1, sp, 12
+    addi a2, sp, 24
     call __lasm_deliver
 .l1322_0:
     lui a7, 1
@@ -77657,96 +77731,343 @@ __lasm_fault:
     call __lasm_faulted
 
 __lasm_deliver_waiting:
-    addi sp, sp, -32
-    sw ra, 28(sp)
-    sw s0, 24(sp)
-    sw s1, 20(sp)
-    sw s2, 16(sp)
-    sw s3, 12(sp)
-    lui a0, %tprel_hi(__lasm_mask)
-    add a4, a0, tp, %tprel_add(__lasm_mask)
-    lui s0, %hi(__lasm_pending)
-    lw a0, %tprel_lo(__lasm_mask)(a4)
-    lw a3, %tprel_lo(__lasm_mask+4)(a4)
-    lw a1, %lo(__lasm_pending+4)(s0)
-    lw a2, %lo(__lasm_pending)(s0)
-    not a5, a0
-    not a0, a3
-    and a0, a1, a0
-    and a3, a2, a5
-    or a5, a3, a0
-    beqz a5, .l1324_0
-    addi s1, a4, %tprel_lo(__lasm_mask)
-    lui a4, 30667
-    addi s2, a4, 1329
-    lui a4, %hi(.l1324_1)
-    addi s3, a4, %lo(.l1324_1)
+    addi sp, sp, -48
+    sw ra, 44(sp)
+    sw s0, 40(sp)
+    sw s1, 36(sp)
+    sw s2, 32(sp)
+    sw s3, 28(sp)
+    sw s4, 24(sp)
+    sw s5, 20(sp)
+    sw s6, 16(sp)
+    sw s7, 12(sp)
+    lui a0, %tprel_hi(__lasm_held)
+    add a0, a0, tp, %tprel_add(__lasm_held)
+    lui a1, %tprel_hi(__lasm_mask)
+    add a5, a1, tp, %tprel_add(__lasm_mask)
+    lui s1, %hi(__lasm_pending)
+    lw a1, %lo(__lasm_pending+4)(s1)
+    lw a2, %lo(__lasm_pending)(s1)
+    lw a3, %tprel_lo(__lasm_held)(a0)
+    lw a4, %tprel_lo(__lasm_held+4)(a0)
+    lw a6, %tprel_lo(__lasm_mask)(a5)
+    lw a7, %tprel_lo(__lasm_mask+4)(a5)
+    or t0, a3, a2
+    or a4, a4, a1
+    not a6, a6
+    not a3, a7
+    and a3, a4, a3
+    and a4, t0, a6
+    li s0, 0
+    or a6, a4, a3
+    beqz a6, .l1324_0
+    addi s2, a0, %tprel_lo(__lasm_held)
+    addi s3, a5, %tprel_lo(__lasm_mask)
+    lui a0, 30667
+    addi s4, a0, 1329
+    lui a0, %hi(.l1324_1)
+    addi s5, a0, %lo(.l1324_1)
+    li s6, 12
+    lui a0, %hi(__lasm_origins)
+    addi s7, a0, %lo(__lasm_origins)
 .l1324_2:
-    li a4, 1
-    li a5, 33
-    beqz a3, .l1324_3
-    mv a0, a3
     li a5, 1
+    li a0, 33
+    beqz a4, .l1324_3
+    mv a3, a4
+    li a0, 1
 .l1324_3:
-    neg a3, a0
-    and a0, a0, a3
-    mul a0, a0, s2
-    srli a0, a0, 27
-    add a0, s3, a0
-    lbu a0, 0(a0)
-    add a0, a0, a5
+    neg a4, a3
+    and a3, a3, a4
+    mul a3, a3, s4
+    srli a3, a3, 27
+    add a3, s5, a3
+    lbu a3, 0(a3)
+    add a0, a3, a0
     addi a3, a0, -1
-    sll a3, a4, a3
-    addi a5, a0, -33
-    slti a6, a5, 0
-    neg a7, a6
-    and a3, a7, a3
-    sll a4, a4, a5
-    addi a6, a6, -1
-    and a4, a6, a4
-    not a4, a4
+    addi a4, a0, -33
+    sll a6, a5, a4
+    slti a4, a4, 0
+    addi a7, a4, -1
+    and a6, a7, a6
+    sll a3, a5, a3
+    neg a4, a4
+    and a3, a4, a3
     not a3, a3
-    and a2, a2, a3
+    not a4, a6
     and a1, a1, a4
-    sw a1, %lo(__lasm_pending+4)(s0)
-    sw a2, %lo(__lasm_pending)(s0)
-    li a1, -6
+    and a2, a2, a3
+    sw a2, %lo(__lasm_pending)(s1)
+    sw a1, %lo(__lasm_pending+4)(s1)
+    lw a1, 4(s2)
+    lw a2, 0(s2)
+    and a1, a1, a4
+    and a2, a2, a3
+    sw a2, 0(s2)
+    sw a1, 4(s2)
+    mul a1, a0, s6
+    add a1, s7, a1
     li a2, 0
     call __lasm_deliver
-    lw a0, 0(s1)
-    lw a3, 4(s1)
-    lw a1, %lo(__lasm_pending+4)(s0)
-    lw a2, %lo(__lasm_pending)(s0)
-    not a4, a0
-    not a0, a3
-    and a0, a1, a0
-    and a3, a2, a4
-    or a4, a3, a0
-    bnez a4, .l1324_2
+    lw a1, %lo(__lasm_pending+4)(s1)
+    lw a3, 4(s2)
+    lw a2, %lo(__lasm_pending)(s1)
+    lw a4, 4(s3)
+    lw a5, 0(s2)
+    or a3, a3, a1
+    lw a6, 0(s3)
+    not a4, a4
+    and a3, a3, a4
+    or a5, a5, a2
+    not a4, a6
+    and a4, a5, a4
+    or a5, a4, a3
+    or s0, a0, s0
+    bnez a5, .l1324_2
 .l1324_0:
-    lw ra, 28(sp)
-    lw s0, 24(sp)
-    lw s1, 20(sp)
-    lw s2, 16(sp)
-    lw s3, 12(sp)
-    addi sp, sp, 32
+    mv a0, s0
+    lw ra, 44(sp)
+    lw s0, 40(sp)
+    lw s1, 36(sp)
+    lw s2, 32(sp)
+    lw s3, 28(sp)
+    lw s4, 24(sp)
+    lw s5, 20(sp)
+    lw s6, 16(sp)
+    lw s7, 12(sp)
+    addi sp, sp, 48
     ret
     .section .rodata
 .l1324_1:
     .ascii "\000\001\034\002\035\016\030\003\036\026\024\017\031\021\004\b\037\033\r\027\025\023\020\007\032\f\022\006\013\005\n\t"
     .balign 4
 
+__lasm_arrived:
+    addi sp, sp, -32
+    sw ra, 28(sp)
+    sw s0, 24(sp)
+    sw s1, 20(sp)
+    sw s2, 16(sp)
+    mv a3, a0
+    andi a4, a0, 512
+    slli a0, a0, 22
+    srai a0, a0, 31
+    andi a0, a0, -6
+    sw a0, 4(sp)
+    beqz a4, .l1325_0
+    lui a0, %hi(__lasm_process)
+    lw a1, %lo(__lasm_process)(a0)
+.l1325_0:
+    sw a1, 8(sp)
+    andi a0, a3, 1024
+    sw zero, 12(sp)
+    beqz a0, .l1325_1
+    andi a0, a2, 127
+    snez a1, a0
+    addi a1, a1, 1
+    sw a1, 4(sp)
+    bnez a0, .l1325_2
+    slli a0, a2, 16
+    srli a0, a0, 24
+.l1325_2:
+    sw a0, 12(sp)
+.l1325_1:
+    andi a0, a3, 255
+    andi a2, a3, 256
+    li a1, 1
+    bnez a2, .l1325_3
+    lui a2, %tprel_hi(__lasm_mask)
+    add a2, a2, tp, %tprel_add(__lasm_mask)
+    lw a5, %tprel_lo(__lasm_mask+4)(a2)
+    lw a6, %tprel_lo(__lasm_mask)(a2)
+    addi a3, a0, -1
+    addi a7, a0, -33
+    sll a2, a1, a7
+    slti t0, a7, 0
+    addi t0, t0, -1
+    and a2, t0, a2
+    sll a1, a1, a3
+    srai a3, a7, 31
+    and a3, a3, a1
+    and a1, a6, a3
+    and a5, a5, a2
+    or a1, a1, a5
+    beqz a1, .l1325_4
+    li a1, 140
+    mul a1, a0, a1
+    lui a5, %hi(__lasm_actions)
+    addi a5, a5, %lo(__lasm_actions)
+    add a1, a5, a1
+    lw a5, 0(a1)
+    li a1, 1
+    beq a5, a1, .l1325_5
+    li a5, 12
+    mul a0, a0, a5
+    lui a5, %hi(__lasm_origins)
+    addi a5, a5, %lo(__lasm_origins)
+    lw a6, 12(sp)
+    lw a7, 8(sp)
+    lw t0, 4(sp)
+    add a0, a5, a0
+    sw a6, 8(a0)
+    sw a7, 4(a0)
+    sw t0, 0(a0)
+    bnez a4, .l1325_6
+    lui a0, %hi(__lasm_pending)
+    lw a4, %lo(__lasm_pending+4)(a0)
+    lw a5, %lo(__lasm_pending)(a0)
+    or a2, a4, a2
+    or a3, a5, a3
+    sw a3, %lo(__lasm_pending)(a0)
+    sw a2, %lo(__lasm_pending+4)(a0)
+    j .l1325_5
+.l1325_3:
+    lui a2, %hi(__lasm_pending)
+    lw a4, %lo(__lasm_pending+4)(a2)
+    lw a5, %lo(__lasm_pending)(a2)
+    addi a3, a0, -1
+    addi a6, a0, -33
+    sll a2, a1, a6
+    slti a7, a6, 0
+    addi a7, a7, -1
+    and a2, a7, a2
+    sll a1, a1, a3
+    srai a3, a6, 31
+    and a3, a3, a1
+    and a1, a5, a3
+    and a6, a4, a2
+    or a1, a1, a6
+    beqz a1, .l1325_5
+    lui a1, %tprel_hi(__lasm_mask)
+    add a1, a1, tp, %tprel_add(__lasm_mask)
+    lw a6, %tprel_lo(__lasm_mask+4)(a1)
+    lw a1, %tprel_lo(__lasm_mask)(a1)
+    and a6, a6, a2
+    and a1, a1, a3
+    or a6, a1, a6
+    li a1, 1
+    bnez a6, .l1325_5
+    j .l1325_7
+.l1325_4:
+    lui a1, %hi(__lasm_pending)
+    lw a4, %lo(__lasm_pending+4)(a1)
+    lw a5, %lo(__lasm_pending)(a1)
+.l1325_7:
+    li a1, 140
+    mul a1, a0, a1
+    lui a6, %hi(__lasm_actions)
+    addi a6, a6, %lo(__lasm_actions)
+    add a1, a6, a1
+    lw s1, 132(a1)
+    not a1, a3
+    not a2, a2
+    and a2, a4, a2
+    and a1, a5, a1
+    lui a3, %tprel_hi(__lasm_depth)
+    add s2, a3, tp, %tprel_add(__lasm_depth)
+    lw a3, %tprel_lo(__lasm_depth)(s2)
+    lui a4, %hi(__lasm_pending)
+    sw a1, %lo(__lasm_pending)(a4)
+    sw a2, %lo(__lasm_pending+4)(a4)
+    addi a3, a3, 1
+    sw a3, %tprel_lo(__lasm_depth)(s2)
+    addi a1, sp, 4
+    li a2, 0
+    call __lasm_deliver
+    mv s0, a0
+    call __lasm_deliver_waiting
+    or a0, a0, s0
+    seqz a0, a0
+    lui a1, 65536
+    and a1, s1, a1
+    seqz a1, a1
+    lw a2, %tprel_lo(__lasm_depth)(s2)
+    addi a1, a1, 2
+    addi a0, a0, -1
+    and a1, a0, a1
+    addi a2, a2, -1
+    sw a2, %tprel_lo(__lasm_depth)(s2)
+    j .l1325_5
+.l1325_6:
+    lui a0, %tprel_hi(__lasm_held)
+    add a0, a0, tp, %tprel_add(__lasm_held)
+    lw a4, %tprel_lo(__lasm_held+4)(a0)
+    lw a5, %tprel_lo(__lasm_held)(a0)
+    or a2, a4, a2
+    or a3, a5, a3
+    sw a3, %tprel_lo(__lasm_held)(a0)
+    sw a2, %tprel_lo(__lasm_held+4)(a0)
+.l1325_5:
+    lui a7, 1
+    addi a7, a7, -8
+    li a2, 0
+.l1325_8:
+    li a0, 4
+    ecall
+    j .l1325_8
+
+__lasm_watch:
+    lui a3, %hi(__lasm_watched)
+    lw a0, %lo(__lasm_watched)(a3)
+    bnez a0, .l1326_0
+    lui a0, %hi(__lasm_arrived)
+    addi a1, a0, %lo(__lasm_arrived)
+    lui a7, 1
+    addi a7, a7, -8
+    li a0, 3
+    li a2, 0
+    ecall
+.l1326_0:
+    li a0, 1
+    sw a0, %lo(__lasm_watched)(a3)
+    lui a7, 1
+    addi a7, a7, -8
+    li a0, 6
+    li a1, 0
+    li a2, 0
+    li a3, 0
+    li a4, 0
+    li a5, 0
+    ecall
+    ret
+
+__lasm_tell:
+    addi sp, sp, -16
+    sw ra, 12(sp)
+    sw s0, 8(sp)
+    sw s1, 4(sp)
+    mv s0, a1
+    mv s1, a0
+    call __lasm_watch
+    lui a7, 1
+    addi a7, a7, -8
+    li a0, 7
+    mv a1, s1
+    mv a2, s0
+    ecall
+    lw ra, 12(sp)
+    lw s0, 8(sp)
+    lw s1, 4(sp)
+    addi sp, sp, 16
+    ret
+
 __lasm_send:
     li a2, 65
-    bltu a0, a2, .l1325_0
+    bltu a0, a2, .l1328_0
     lui a0, %tprel_hi(__lasm_errno)
     add a0, a0, tp, %tprel_add(__lasm_errno)
     li a1, 22
     sw a1, %tprel_lo(__lasm_errno)(a0)
     li a0, -1
     ret
-.l1325_0:
-    beqz a0, .l1325_1
+.l1328_0:
+    beqz a0, .l1328_1
+    addi sp, sp, -16
+    sw ra, 12(sp)
+    lui a2, %hi(__lasm_process)
+    lw a2, %lo(__lasm_process)(a2)
+    sw a1, 0(sp)
+    sw a2, 4(sp)
     lui a2, %tprel_hi(__lasm_mask)
     add a2, a2, tp, %tprel_add(__lasm_mask)
     lw a5, %tprel_lo(__lasm_mask+4)(a2)
@@ -77764,36 +78085,55 @@ __lasm_send:
     and a6, a6, a2
     and a5, a5, a3
     or a5, a6, a5
-    beqz a5, .l1325_2
-    li a1, 140
-    mul a0, a0, a1
-    lui a1, %hi(__lasm_actions)
-    addi a1, a1, %lo(__lasm_actions)
-    add a0, a1, a0
-    lw a0, 0(a0)
-    beq a0, a4, .l1325_3
-    lui a1, %hi(__lasm_pending)
-    lw a4, %lo(__lasm_pending+4)(a1)
-    lw a5, %lo(__lasm_pending)(a1)
-    li a0, 0
-    or a3, a4, a3
-    or a2, a5, a2
-    sw a2, %lo(__lasm_pending)(a1)
-    sw a3, %lo(__lasm_pending+4)(a1)
-    ret
-.l1325_2:
-    addi sp, sp, -16
-    sw ra, 12(sp)
+    sw zero, 8(sp)
+    beqz a5, .l1328_2
+    li a5, 140
+    mul a5, a0, a5
+    lui a6, %hi(__lasm_actions)
+    addi a6, a6, %lo(__lasm_actions)
+    add a5, a6, a5
+    lw a5, 0(a5)
+    beq a5, a4, .l1328_3
+    li a4, 12
+    mul a0, a0, a4
+    lui a4, %hi(__lasm_origins)
+    addi a4, a4, %lo(__lasm_origins)
+    lw a5, 8(sp)
+    lw a6, 4(sp)
+    lw a7, 0(sp)
+    add a0, a4, a0
+    sw a5, 8(a0)
+    sw a6, 4(a0)
+    sw a7, 0(a0)
+    beqz a1, .l1328_4
+    lui a0, %tprel_hi(__lasm_held)
+    add a0, a0, tp, %tprel_add(__lasm_held)
+    lw a1, %tprel_lo(__lasm_held+4)(a0)
+    lw a4, %tprel_lo(__lasm_held)(a0)
+    or a1, a1, a3
+    or a2, a4, a2
+    sw a2, %tprel_lo(__lasm_held)(a0)
+    sw a1, %tprel_lo(__lasm_held+4)(a0)
+    j .l1328_3
+.l1328_2:
+    mv a1, sp
     li a2, 0
     call __lasm_deliver
     call __lasm_deliver_waiting
+    j .l1328_3
+.l1328_4:
+    lui a0, %hi(__lasm_pending)
+    lw a1, %lo(__lasm_pending+4)(a0)
+    lw a4, %lo(__lasm_pending)(a0)
+    or a1, a1, a3
+    or a2, a4, a2
+    sw a2, %lo(__lasm_pending)(a0)
+    sw a1, %lo(__lasm_pending+4)(a0)
+.l1328_3:
     li a0, 0
     lw ra, 12(sp)
     addi sp, sp, 16
-.l1325_1:
-    ret
-.l1325_3:
-    li a0, 0
+.l1328_1:
     ret
 
 raise:
@@ -77816,27 +78156,34 @@ getppid:
     ret
 
 kill:
-    mv a3, a0
-    addi a0, a0, 1
-    li a4, 2
+    lui a2, %hi(__lasm_process)
+    lw a4, %lo(__lasm_process)(a2)
     mv a2, a1
-    bltu a0, a4, .l1330_0
-    lui a0, %hi(__lasm_process)
-    lw a0, %lo(__lasm_process)(a0)
-    beq a0, a3, .l1330_0
+    beq a4, a0, .l1333_0
+    mv a3, a0
+    bltz a0, .l1333_1
+    mv a1, a3
+    j .l1333_2
+.l1333_1:
+    addi a0, a3, 1
+    seqz a0, a0
+    neg a1, a3
+    addi a0, a0, -1
+    and a1, a0, a1
+.l1333_2:
     lui a7, 1
     addi a7, a7, -8
     li a0, 1
-    mv a1, a3
     ecall
-    bltz a0, .l1330_1
+    beqz a3, .l1333_0
+    bltz a0, .l1333_3
     li a0, 0
     ret
-.l1330_0:
+.l1333_0:
     mv a0, a2
     li a1, 0
     tail __lasm_send
-.l1330_1:
+.l1333_3:
     neg a0, a0
     lui a1, %tprel_hi(__lasm_errno)
     add a1, a1, tp, %tprel_add(__lasm_errno)
@@ -77859,13 +78206,13 @@ __lasm_choose_stack:
     li a1, 1240
     lui a2, 30667
     addi a2, a2, 1329
-    lui a3, %hi(.l1332_0)
-    addi a3, a3, %lo(.l1332_0)
+    lui a3, %hi(.l1335_0)
+    addi a3, a3, %lo(.l1335_0)
     li a4, 140
     lui a5, %hi(__lasm_actions)
     addi a5, a5, %lo(__lasm_actions)
     lui a6, 32768
-.l1332_1:
+.l1335_1:
     neg a7, a1
     and a7, a1, a7
     mul a7, a7, a2
@@ -77879,25 +78226,25 @@ __lasm_choose_stack:
     addi t0, a1, -1
     and a1, t0, a1
     or a0, a7, a0
-    bnez a1, .l1332_1
-    beqz a0, .l1332_2
+    bnez a1, .l1335_1
+    beqz a0, .l1335_2
     lui a0, %hi(__lasm_other_stack)
     addi a1, a0, %lo(__lasm_other_stack)
     lbu a2, 4(a1)
     andi a2, a2, 2
-    bnez a2, .l1332_3
+    bnez a2, .l1335_3
     lw a0, %lo(__lasm_other_stack)(a0)
     lw a1, 8(a1)
     add a0, a0, a1
-    j .l1332_2
-.l1332_3:
+    j .l1335_2
+.l1335_3:
     li a0, 0
-.l1332_2:
+.l1335_2:
     lui a1, %hi(__lasm_fault_stack)
     sw a0, %lo(__lasm_fault_stack)(a1)
     ret
     .section .rodata
-.l1332_0:
+.l1335_0:
     .ascii "\000\001\034\002\035\016\030\003\036\026\024\017\031\021\004\b\037\033\r\027\025\023\020\007\032\f\022\006\013\005\n\t"
     .balign 4
 
@@ -77914,28 +78261,28 @@ sigaltstack:
     sw a3, 12(sp)
     sw a4, 20(sp)
     sw a2, 16(sp)
-    beqz a0, .l1333_0
+    beqz a0, .l1336_0
     lw a1, 4(a0)
     li a2, 4
-    bgeu a1, a2, .l1333_1
+    bgeu a1, a2, .l1336_1
     li a2, 1
-    bltu a2, a1, .l1333_2
+    bltu a2, a1, .l1336_2
     lw a1, 8(a0)
     li a2, 2047
-    bltu a2, a1, .l1333_2
+    bltu a2, a1, .l1336_2
     lui a0, %tprel_hi(__lasm_errno)
     add a0, a0, tp, %tprel_add(__lasm_errno)
     li a1, 12
-    j .l1333_3
-.l1333_1:
+    j .l1336_3
+.l1336_1:
     lui a0, %tprel_hi(__lasm_errno)
     add a0, a0, tp, %tprel_add(__lasm_errno)
     li a1, 22
-.l1333_3:
+.l1336_3:
     sw a1, %tprel_lo(__lasm_errno)(a0)
     li a0, -1
-    j .l1333_4
-.l1333_2:
+    j .l1336_4
+.l1336_2:
     lw a1, 8(a0)
     lui a2, %hi(__lasm_other_stack)
     addi a3, a2, %lo(__lasm_other_stack)
@@ -77945,8 +78292,8 @@ sigaltstack:
     lw a0, 0(a0)
     sw a0, %lo(__lasm_other_stack)(a2)
     call __lasm_choose_stack
-.l1333_0:
-    beqz s0, .l1333_5
+.l1336_0:
+    beqz s0, .l1336_5
     lw a1, 20(sp)
     lw a2, 16(sp)
     lw a3, 12(sp)
@@ -77954,10 +78301,10 @@ sigaltstack:
     sw a1, 8(s0)
     sw a2, 4(s0)
     sw a3, 0(s0)
-    j .l1333_4
-.l1333_5:
+    j .l1336_4
+.l1336_5:
     li a0, 0
-.l1333_4:
+.l1336_4:
     lw ra, 28(sp)
     lw s0, 24(sp)
     addi sp, sp, 32
@@ -77973,22 +78320,22 @@ sigaction:
     mv s1, a0
     addi a0, a0, -65
     li a3, -64
-    bgeu a0, a3, .l1334_0
-.l1334_1:
+    bgeu a0, a3, .l1337_0
+.l1337_1:
     lui a0, %tprel_hi(__lasm_errno)
     add a0, a0, tp, %tprel_add(__lasm_errno)
     li a1, 22
     sw a1, %tprel_lo(__lasm_errno)(a0)
     li a0, -1
-    j .l1334_2
-.l1334_0:
+    j .l1337_2
+.l1337_0:
     mv s0, a2
     mv s2, a1
-    beqz a1, .l1334_3
+    beqz a1, .l1337_3
     li a0, 19
-    beq s1, a0, .l1334_1
+    beq s1, a0, .l1337_1
     li a0, 9
-    beq s1, a0, .l1334_1
+    beq s1, a0, .l1337_1
     li a0, 140
     mul s3, s1, a0
     lui a0, %hi(__lasm_actions)
@@ -77998,6 +78345,7 @@ sigaction:
     li a2, 140
     mv a1, s3
     call memcpy
+    call __lasm_watch
     li a2, 140
     mv a0, s3
     mv a1, s2
@@ -78012,7 +78360,7 @@ sigaction:
     sw a1, 8(s3)
     li a1, 1
     addi a0, s1, -1
-    bne a2, a1, .l1334_4
+    bne a2, a1, .l1337_4
     sll a2, a1, a0
     addi a3, s1, -33
     slti a4, a3, 0
@@ -78026,23 +78374,31 @@ sigaction:
     lw a5, %lo(__lasm_pending+4)(a3)
     not a2, a2
     not a1, a1
+    and a4, a4, a2
+    and a5, a5, a1
+    sw a4, %lo(__lasm_pending)(a3)
+    sw a5, %lo(__lasm_pending+4)(a3)
+    lui a3, %tprel_hi(__lasm_held)
+    add a3, a3, tp, %tprel_add(__lasm_held)
+    lw a4, %tprel_lo(__lasm_held)(a3)
+    lw a5, %tprel_lo(__lasm_held+4)(a3)
     and a2, a4, a2
     and a1, a5, a1
-    sw a2, %lo(__lasm_pending)(a3)
-    sw a1, %lo(__lasm_pending+4)(a3)
-.l1334_4:
+    sw a2, %tprel_lo(__lasm_held)(a3)
+    sw a1, %tprel_lo(__lasm_held+4)(a3)
+.l1337_4:
     lui a1, %hi(__lasm_raise_abort)
     addi a1, a1, %lo(__lasm_raise_abort)
     lui a2, %hi(__lasm_on_abort)
     li a3, 13
     sw a1, %lo(__lasm_on_abort)(a2)
-    bne s1, a3, .l1334_5
+    bne s1, a3, .l1337_5
     lui a1, %hi(__lasm_send_broken)
     addi a1, a1, %lo(__lasm_send_broken)
     lui a2, %hi(__lasm_on_broken)
     sw a1, %lo(__lasm_on_broken)(a2)
-    j .l1334_6
-.l1334_3:
+    j .l1337_6
+.l1337_3:
     li a0, 140
     mul a1, s1, a0
     lui a0, %hi(__lasm_actions)
@@ -78051,15 +78407,15 @@ sigaction:
     mv a0, sp
     li a2, 140
     call memcpy
-.l1334_7:
-    beqz s0, .l1334_8
+.l1337_7:
+    beqz s0, .l1337_8
     mv a1, sp
     li a2, 140
     mv a0, s0
     call memcpy
-.l1334_8:
+.l1337_8:
     li a0, 0
-.l1334_2:
+.l1337_2:
     lw ra, 156(sp)
     lw s0, 152(sp)
     lw s1, 148(sp)
@@ -78067,14 +78423,14 @@ sigaction:
     lw s3, 140(sp)
     addi sp, sp, 160
     ret
-.l1334_5:
+.l1337_5:
     li a1, 31
-    bltu a1, s1, .l1334_7
-.l1334_6:
+    bltu a1, s1, .l1337_7
+.l1337_6:
     li a1, 1240
     srl a0, a1, a0
     andi a0, a0, 1
-    beqz a0, .l1334_7
+    beqz a0, .l1337_7
     call __lasm_choose_stack
     lui a0, %hi(__lasm_last_fault)
     addi a1, a0, %lo(__lasm_last_fault)
@@ -78084,7 +78440,7 @@ sigaction:
     addi a7, a7, -5
     li a2, 0
     ecall
-    j .l1334_7
+    j .l1337_7
 
 __lasm_signal:
     addi sp, sp, -304
@@ -78102,7 +78458,7 @@ __lasm_signal:
     sw s2, 148(sp)
     li a0, -1
     sw s1, 280(sp)
-    beq s2, a0, .l1335_0
+    beq s2, a0, .l1338_0
     addi a1, sp, 148
     addi a2, sp, 8
     mv a0, s0
@@ -78111,13 +78467,13 @@ __lasm_signal:
     seqz a0, a0
     addi a0, a0, -1
     or a0, a0, a1
-    j .l1335_1
-.l1335_0:
+    j .l1338_1
+.l1338_0:
     lui a1, %tprel_hi(__lasm_errno)
     add a1, a1, tp, %tprel_add(__lasm_errno)
     li a2, 22
     sw a2, %tprel_lo(__lasm_errno)(a1)
-.l1335_1:
+.l1338_1:
     lw ra, 300(sp)
     lw s0, 296(sp)
     lw s1, 292(sp)
@@ -78143,34 +78499,34 @@ sysv_signal:
 
 sigemptyset:
     addi a1, a0, 128
-.l1340_0:
+.l1343_0:
     sw zero, 0(a0)
     addi a0, a0, 4
-    bne a0, a1, .l1340_0
+    bne a0, a1, .l1343_0
     li a0, 0
     ret
 
 sigfillset:
     addi a1, a0, 128
     li a2, -1
-.l1341_0:
+.l1344_0:
     sw a2, 0(a0)
     addi a0, a0, 4
-    bne a0, a1, .l1341_0
+    bne a0, a1, .l1344_0
     li a0, 0
     ret
 
 sigaddset:
     addi a2, a1, -65
     li a3, -65
-    bltu a3, a2, .l1342_0
+    bltu a3, a2, .l1345_0
     lui a0, %tprel_hi(__lasm_errno)
     add a0, a0, tp, %tprel_add(__lasm_errno)
     li a1, 22
     sw a1, %tprel_lo(__lasm_errno)(a0)
     li a2, -1
-    j .l1342_1
-.l1342_0:
+    j .l1345_1
+.l1345_0:
     li a2, 0
     lw a3, 0(a0)
     addi a4, a1, -1
@@ -78188,21 +78544,21 @@ sigaddset:
     or a3, a3, a4
     sw a3, 0(a0)
     sw a1, 4(a0)
-.l1342_1:
+.l1345_1:
     mv a0, a2
     ret
 
 sigdelset:
     addi a2, a1, -65
     li a3, -65
-    bltu a3, a2, .l1343_0
+    bltu a3, a2, .l1346_0
     lui a0, %tprel_hi(__lasm_errno)
     add a0, a0, tp, %tprel_add(__lasm_errno)
     li a1, 22
     sw a1, %tprel_lo(__lasm_errno)(a0)
     li a2, -1
-    j .l1343_1
-.l1343_0:
+    j .l1346_1
+.l1346_0:
     li a2, 0
     lw a3, 0(a0)
     addi a4, a1, -1
@@ -78222,27 +78578,27 @@ sigdelset:
     and a1, a7, a1
     sw a3, 0(a0)
     sw a1, 4(a0)
-.l1343_1:
+.l1346_1:
     mv a0, a2
     ret
 
 sigismember:
     addi a2, a1, -65
     li a3, -65
-    bltu a3, a2, .l1344_0
+    bltu a3, a2, .l1347_0
     lui a0, %tprel_hi(__lasm_errno)
     add a0, a0, tp, %tprel_add(__lasm_errno)
     li a1, 22
     sw a1, %tprel_lo(__lasm_errno)(a0)
     li a0, -1
     ret
-.l1344_0:
+.l1347_0:
     lw a2, 4(a0)
     addi a3, a1, -33
-    bltz a3, .l1344_1
+    bltz a3, .l1347_1
     srl a0, a2, a3
-    j .l1344_2
-.l1344_1:
+    j .l1347_2
+.l1347_1:
     lw a0, 0(a0)
     addi a3, a1, -1
     srl a0, a0, a3
@@ -78250,77 +78606,108 @@ sigismember:
     slli a2, a2, 1
     sll a1, a2, a1
     or a0, a0, a1
-.l1344_2:
+.l1347_2:
     andi a0, a0, 1
     ret
 
 sigpending:
-    addi a1, a0, 128
-    mv a2, a0
-.l1345_0:
-    sw zero, 0(a2)
-    addi a2, a2, 4
-    bne a2, a1, .l1345_0
-    lui a1, %hi(__lasm_pending)
-    lw a2, %lo(__lasm_pending)(a1)
-    lw a1, %lo(__lasm_pending+4)(a1)
-    sw a2, 0(a0)
-    sw a1, 4(a0)
+    addi sp, sp, -16
+    sw ra, 12(sp)
+    sw s0, 8(sp)
+    mv s0, a0
+    call __lasm_watch
+    addi a0, s0, 128
+    mv a1, s0
+.l1348_0:
+    sw zero, 0(a1)
+    addi a1, a1, 4
+    bne a1, a0, .l1348_0
+    lui a0, %hi(__lasm_pending)
+    lw a1, %lo(__lasm_pending)(a0)
+    lw a0, %lo(__lasm_pending+4)(a0)
+    lui a2, %tprel_hi(__lasm_held)
+    add a2, a2, tp, %tprel_add(__lasm_held)
+    lw a3, %tprel_lo(__lasm_held+4)(a2)
+    lw a2, %tprel_lo(__lasm_held)(a2)
+    or a0, a3, a0
+    or a1, a2, a1
+    sw a1, 0(s0)
+    sw a0, 4(s0)
     li a0, 0
+    lw ra, 12(sp)
+    lw s0, 8(sp)
+    addi sp, sp, 16
     ret
 
 sigprocmask:
+    addi sp, sp, -32
+    sw ra, 28(sp)
+    sw s0, 24(sp)
+    sw s1, 20(sp)
+    sw s2, 16(sp)
+    sw s3, 12(sp)
+    sw s4, 8(sp)
+    sw s5, 4(sp)
     lui a3, %tprel_hi(__lasm_mask)
-    add a7, a3, tp, %tprel_add(__lasm_mask)
-    lw a3, %tprel_lo(__lasm_mask+4)(a7)
-    lw a4, %tprel_lo(__lasm_mask)(a7)
-    beqz a1, .l1346_0
-    li a5, 2
-    bltu a5, a0, .l1346_1
-    lw a5, 0(a1)
-    lw a6, 4(a1)
-    li t0, 1
-    addi a1, a7, %tprel_lo(__lasm_mask)
-    beq a0, t0, .l1346_2
-    bnez a0, .l1346_3
-    or a5, a5, a4
-    or a6, a6, a3
-    j .l1346_3
-.l1346_1:
+    add s5, a3, tp, %tprel_add(__lasm_mask)
+    lw s3, %tprel_lo(__lasm_mask+4)(s5)
+    lw s4, %tprel_lo(__lasm_mask)(s5)
+    mv s0, a2
+    beqz a1, .l1349_0
+    mv s2, a1
+    mv s1, a0
+    call __lasm_watch
+    li a0, 2
+    bltu a0, s1, .l1349_1
+    lw a1, 0(s2)
+    lw a2, 4(s2)
+    li a3, 1
+    addi a0, s5, %tprel_lo(__lasm_mask)
+    beq s1, a3, .l1349_2
+    bnez s1, .l1349_3
+    or a1, a1, s4
+    or a2, a2, s3
+    j .l1349_3
+.l1349_1:
     lui a0, %tprel_hi(__lasm_errno)
     add a0, a0, tp, %tprel_add(__lasm_errno)
     li a1, 22
     sw a1, %tprel_lo(__lasm_errno)(a0)
     li a0, -1
-    ret
-.l1346_2:
-    not a0, a6
-    not a5, a5
-    and a5, a4, a5
-    and a6, a3, a0
-.l1346_3:
-    lui a0, 1048512
-    addi a0, a0, -257
-    and a0, a5, a0
-    sw a6, 4(a1)
-    sw a0, 0(a1)
-.l1346_0:
-    addi sp, sp, -16
-    sw ra, 12(sp)
-    beqz a2, .l1346_4
-    addi a0, a2, 128
-    mv a1, a2
-.l1346_5:
+    j .l1349_4
+.l1349_2:
+    not a2, a2
+    not a1, a1
+    and a1, s4, a1
+    and a2, s3, a2
+.l1349_3:
+    lui a3, 1048512
+    addi a3, a3, -257
+    and a1, a1, a3
+    sw a2, 4(a0)
+    sw a1, 0(a0)
+.l1349_0:
+    beqz s0, .l1349_5
+    addi a0, s0, 128
+    mv a1, s0
+.l1349_6:
     sw zero, 0(a1)
     addi a1, a1, 4
-    bne a1, a0, .l1346_5
-    sw a4, 0(a2)
-    sw a3, 4(a2)
-.l1346_4:
+    bne a1, a0, .l1349_6
+    sw s4, 0(s0)
+    sw s3, 4(s0)
+.l1349_5:
     call __lasm_deliver_waiting
     li a0, 0
-    lw ra, 12(sp)
-    addi sp, sp, 16
+.l1349_4:
+    lw ra, 28(sp)
+    lw s0, 24(sp)
+    lw s1, 20(sp)
+    lw s2, 16(sp)
+    lw s3, 12(sp)
+    lw s4, 8(sp)
+    lw s5, 4(sp)
+    addi sp, sp, 32
     ret
 
 pthread_sigmask:
@@ -78334,19 +78721,326 @@ pthread_sigmask:
     addi sp, sp, 16
     ret
 
+pause:
+    addi sp, sp, -16
+    sw ra, 12(sp)
+    call __lasm_watch
+    lui a7, 1
+    addi a7, a7, -8
+    li a1, 2
+    li a2, -1
+    li a0, 6
+    li a3, 0
+    li a4, 0
+    li a5, 0
+    ecall
+    neg a1, a0
+    lui a0, %tprel_hi(__lasm_errno)
+    add a2, a0, tp, %tprel_add(__lasm_errno)
+    li a0, -1
+    sw a1, %tprel_lo(__lasm_errno)(a2)
+    lw ra, 12(sp)
+    addi sp, sp, 16
+    ret
+
+sigsuspend:
+    addi sp, sp, -32
+    sw ra, 28(sp)
+    sw s0, 24(sp)
+    sw s1, 20(sp)
+    sw s2, 16(sp)
+    sw s3, 12(sp)
+    mv s0, a0
+    call __lasm_watch
+    lui a0, %tprel_hi(__lasm_mask)
+    add a0, a0, tp, %tprel_add(__lasm_mask)
+    addi s1, a0, %tprel_lo(__lasm_mask)
+    lw s2, %tprel_lo(__lasm_mask+4)(a0)
+    lw s3, %tprel_lo(__lasm_mask)(a0)
+    lw a1, 0(s0)
+    lw a2, 4(s0)
+    lui a3, 1048512
+    addi a3, a3, -257
+    and a1, a1, a3
+    sw a2, %tprel_lo(__lasm_mask+4)(a0)
+    sw a1, %tprel_lo(__lasm_mask)(a0)
+    call __lasm_deliver_waiting
+    li s0, -4
+    bnez a0, .l1352_0
+    lui a7, 1
+    addi a7, a7, -8
+    li a1, 2
+    li a2, -1
+    li a0, 6
+    li a3, 0
+    li a4, 0
+    li a5, 0
+    ecall
+    mv s0, a0
+.l1352_0:
+    sw s3, 0(s1)
+    sw s2, 4(s1)
+    call __lasm_deliver_waiting
+    neg a1, s0
+    lui a0, %tprel_hi(__lasm_errno)
+    add a2, a0, tp, %tprel_add(__lasm_errno)
+    li a0, -1
+    sw a1, %tprel_lo(__lasm_errno)(a2)
+    lw ra, 28(sp)
+    lw s0, 24(sp)
+    lw s1, 20(sp)
+    lw s2, 16(sp)
+    lw s3, 12(sp)
+    addi sp, sp, 32
+    ret
+
+sigtimedwait:
+    addi sp, sp, -64
+    sw ra, 60(sp)
+    sw s0, 56(sp)
+    sw s1, 52(sp)
+    sw s2, 48(sp)
+    sw s3, 44(sp)
+    sw s4, 40(sp)
+    sw s5, 36(sp)
+    sw s6, 32(sp)
+    sw s7, 28(sp)
+    sw s8, 24(sp)
+    lui a3, %tprel_hi(__lasm_mask)
+    add s3, a3, tp, %tprel_add(__lasm_mask)
+    lw s4, %tprel_lo(__lasm_mask+4)(s3)
+    lw s5, %tprel_lo(__lasm_mask)(s3)
+    lw s7, 0(a0)
+    lw s8, 4(a0)
+    mv s0, a1
+    beqz a2, .l1353_0
+    mv s1, a2
+    lw a0, 8(a2)
+    lui s2, 244141
+    addi a1, s2, -1537
+    bgeu a1, a0, .l1353_1
+    lui a0, %tprel_hi(__lasm_errno)
+    add a0, a0, tp, %tprel_add(__lasm_errno)
+    li a1, 22
+    sw a1, %tprel_lo(__lasm_errno)(a0)
+    j .l1353_2
+.l1353_0:
+    li s2, 0
+    li s1, -1
+    j .l1353_3
+.l1353_1:
+    li a0, 1
+    addi a1, sp, 8
+    call clock_gettime
+    lw a0, 16(sp)
+    lw a1, 8(s1)
+    lw a2, 8(sp)
+    lw a3, 0(s1)
+    add a0, a1, a0
+    add a2, a3, a2
+    lui a1, 281475
+    addi a1, a1, -95
+    mulh a1, a0, a1
+    srli a3, a1, 31
+    srai a1, a1, 28
+    add a1, a1, a3
+    add s1, a1, a2
+    addi a2, s2, -1536
+    mul a1, a1, a2
+    sub s2, a0, a1
+.l1353_3:
+    addi s6, s3, %tprel_lo(__lasm_mask)
+    call __lasm_watch
+    lw a0, 4(s6)
+    lw a1, 0(s6)
+    or a0, a0, s8
+    or a1, a1, s7
+    sw a1, 0(s6)
+    sw a0, 4(s6)
+    lui a0, %tprel_hi(__lasm_held)
+    add a0, a0, tp, %tprel_add(__lasm_held)
+    addi a6, a0, %tprel_lo(__lasm_held)
+    lui t0, %hi(__lasm_pending)
+    lui a7, 1
+    addi a7, a7, -8
+    li a5, 0
+.l1353_4:
+    lw a1, %lo(__lasm_pending+4)(t0)
+    lw a0, %lo(__lasm_pending)(t0)
+    lw a2, 0(a6)
+    lw a3, 4(a6)
+    or a2, a2, a0
+    or a3, a3, a1
+    and a3, a3, s8
+    and a4, a2, s7
+    or a2, a4, a3
+    bnez a2, .l1353_5
+    li a1, 1
+    li a0, 6
+    mv a2, s1
+    mv a3, s2
+    li a4, 0
+    ecall
+    bgez a0, .l1353_4
+    mv s3, a0
+    sw s5, 0(s6)
+    sw s4, 4(s6)
+    call __lasm_deliver_waiting
+    neg a0, s3
+    lui a1, %tprel_hi(__lasm_errno)
+    add a1, a1, tp, %tprel_add(__lasm_errno)
+    sw a0, %tprel_lo(__lasm_errno)(a1)
+.l1353_2:
+    li s1, -1
+    j .l1353_6
+.l1353_5:
+    li a2, 1
+    li s1, 33
+    beqz a4, .l1353_7
+    mv a3, a4
+    li s1, 1
+.l1353_7:
+    neg a4, a3
+    and a3, a3, a4
+    lui a4, 30667
+    addi a4, a4, 1329
+    mul a3, a3, a4
+    srli a3, a3, 27
+    lui a4, %hi(.l1353_8)
+    addi a4, a4, %lo(.l1353_8)
+    add a3, a4, a3
+    lbu a3, 0(a3)
+    add s1, a3, s1
+    addi a3, s1, -1
+    addi a4, s1, -33
+    sll a5, a2, a4
+    slti a4, a4, 0
+    addi a7, a4, -1
+    and a5, a7, a5
+    sll a2, a2, a3
+    neg a3, a4
+    and a2, a3, a2
+    not a2, a2
+    not a3, a5
+    and a1, a1, a3
+    and a0, a0, a2
+    lui a4, %hi(__lasm_pending)
+    sw a0, %lo(__lasm_pending)(a4)
+    sw a1, %lo(__lasm_pending+4)(a4)
+    lw a0, 4(a6)
+    lw a1, 0(a6)
+    and a0, a0, a3
+    and a1, a1, a2
+    sw a1, 0(a6)
+    sw a0, 4(a6)
+    beqz s0, .l1353_9
+    li a0, 12
+    mul a0, s1, a0
+    lui a1, %hi(__lasm_origins)
+    addi a1, a1, %lo(__lasm_origins)
+    add s2, a1, a0
+    lw a0, 0(s2)
+    sw s1, 0(s0)
+    sw zero, 4(s0)
+    sw a0, 8(s0)
+    addi a0, s0, 12
+    li a2, 116
+    li a1, 0
+    call memset
+    lw a0, 4(s2)
+    sw a0, 12(s0)
+    lw a0, 8(s2)
+    sw a0, 20(s0)
+.l1353_9:
+    sw s5, 0(s6)
+    sw s4, 4(s6)
+    call __lasm_deliver_waiting
+.l1353_6:
+    mv a0, s1
+    lw ra, 60(sp)
+    lw s0, 56(sp)
+    lw s1, 52(sp)
+    lw s2, 48(sp)
+    lw s3, 44(sp)
+    lw s4, 40(sp)
+    lw s5, 36(sp)
+    lw s6, 32(sp)
+    lw s7, 28(sp)
+    lw s8, 24(sp)
+    addi sp, sp, 64
+    ret
+    .section .rodata
+.l1353_8:
+    .ascii "\000\001\034\002\035\016\030\003\036\026\024\017\031\021\004\b\037\033\r\027\025\023\020\007\032\f\022\006\013\005\n\t"
+    .balign 4
+
+sigwaitinfo:
+    li a2, 0
+    tail sigtimedwait
+
+sigwait:
+    addi sp, sp, -32
+    sw ra, 28(sp)
+    sw s0, 24(sp)
+    sw s1, 20(sp)
+    sw s2, 16(sp)
+    sw s3, 12(sp)
+    mv s0, a1
+    mv s1, a0
+    lui a0, %tprel_hi(__lasm_errno)
+    add a0, a0, tp, %tprel_add(__lasm_errno)
+    addi s2, a0, %tprel_lo(__lasm_errno)
+    li s3, 4
+.l1355_0:
+    mv a0, s1
+    li a1, 0
+    li a2, 0
+    call sigtimedwait
+    bgez a0, .l1355_1
+    lw a1, 0(s2)
+    beq a1, s3, .l1355_0
+    j .l1355_2
+.l1355_1:
+    li a1, 0
+    sw a0, 0(s0)
+.l1355_2:
+    mv a0, a1
+    lw ra, 28(sp)
+    lw s0, 24(sp)
+    lw s1, 20(sp)
+    lw s2, 16(sp)
+    lw s3, 12(sp)
+    addi sp, sp, 32
+    ret
+
 __lasm_keep_mask:
-    snez a2, a1
-    sw a2, 0(a0)
-    beqz a1, .l1348_0
-    lui a1, %tprel_hi(__lasm_mask)
-    add a1, a1, tp, %tprel_add(__lasm_mask)
-    lw a2, %tprel_lo(__lasm_mask)(a1)
-    lw a1, %tprel_lo(__lasm_mask+4)(a1)
-    sw a2, 4(a0)
-    sw a1, 8(a0)
-.l1348_0:
+    beqz a1, .l1356_0
+    lui a1, %tprel_hi(__lasm_depth)
+    add a1, a1, tp, %tprel_add(__lasm_depth)
+    lw a1, %tprel_lo(__lasm_depth)(a1)
+    lui a2, %tprel_hi(__lasm_mask)
+    add a2, a2, tp, %tprel_add(__lasm_mask)
+    lw a3, %tprel_lo(__lasm_mask)(a2)
+    lw a2, %tprel_lo(__lasm_mask+4)(a2)
+    addi a1, a1, 1
+    sw a3, 4(a0)
+    sw a2, 8(a0)
+.l1356_0:
+    sw a1, 0(a0)
     li a0, 0
     ret
+
+__lasm_jumped_out:
+    addi sp, sp, -16
+    sw ra, 12(sp)
+    sw s0, 8(sp)
+    sw s1, 4(sp)
+    mv s0, a1
+    mv s1, a0
+    call __lasm_deliver_waiting
+    mv a0, s1
+    mv a1, s0
+    call longjmp
 
 siglongjmp:
     addi sp, sp, -16
@@ -78356,15 +79050,32 @@ siglongjmp:
     mv s0, a0
     lw a0, 152(a0)
     mv s1, a1
-    beqz a0, .l1349_0
-    lw a0, 160(s0)
-    lw a1, 156(s0)
-    lui a2, %tprel_hi(__lasm_mask)
-    add a2, a2, tp, %tprel_add(__lasm_mask)
-    sw a0, %tprel_lo(__lasm_mask+4)(a2)
-    sw a1, %tprel_lo(__lasm_mask)(a2)
+    beqz a0, .l1358_0
+    lw a2, 156(s0)
+    lw a3, 160(s0)
+    lui a1, %tprel_hi(__lasm_depth)
+    add a1, a1, tp, %tprel_add(__lasm_depth)
+    lw a4, %tprel_lo(__lasm_depth)(a1)
+    lui a5, %tprel_hi(__lasm_mask)
+    add a5, a5, tp, %tprel_add(__lasm_mask)
+    sw a3, %tprel_lo(__lasm_mask+4)(a5)
+    sw a2, %tprel_lo(__lasm_mask)(a5)
+    blt a4, a0, .l1358_1
+    addi a2, a1, %tprel_lo(__lasm_depth)
+    addi a1, a0, -1
+    sw a1, 0(a2)
+    lui a0, %hi(__lasm_jumped_out)
+    addi a2, a0, %lo(__lasm_jumped_out)
+    lui a7, 1
+    addi a7, a7, -8
+    li a0, 5
+    mv a3, s0
+    mv a4, s1
+    li a5, 0
+    ecall
+.l1358_1:
     call __lasm_deliver_waiting
-.l1349_0:
+.l1358_0:
     mv a0, s0
     mv a1, s1
     call longjmp
@@ -78398,6 +79109,24 @@ __lasm_pending:
     .quad 0
     .balign 4
 
+__lasm_held:
+    .section .tdata
+    .quad 0
+    .balign 4
+
+__lasm_origins:
+    .zero 780
+    .balign 4
+
+__lasm_depth:
+    .section .tdata
+    .word 0
+    .balign 4
+
+__lasm_watched:
+    .word 0
+    .balign 4
+
 __lasm_fault_stack:
     .word 0
     .balign 4
@@ -78407,16 +79136,16 @@ _ZN9__gnu_cxx27__verbose_terminate_handlerEv:
     sw ra, 12(sp)
     lui a0, %hi(__lasm_describe)
     lw a0, %lo(__lasm_describe)(a0)
-    beqz a0, .l1358_0
+    beqz a0, .l1371_0
     jalr a0
-.l1358_0:
-    lui a0, %hi(.l1358_1)
-    addi a0, a0, %lo(.l1358_1)
+.l1371_0:
+    lui a0, %hi(.l1371_1)
+    addi a0, a0, %lo(.l1371_1)
     li a1, 2
     call fputs
     call abort
     .section .rodata
-.l1358_1:
+.l1371_1:
     .asciz "terminate called without an active exception\n"
     .balign 4
 
@@ -78425,9 +79154,9 @@ _ZSt9terminatev:
     sw ra, 12(sp)
     lui a0, %hi(__lasm_terminate)
     lw a0, %lo(__lasm_terminate)(a0)
-    bnez a0, .l1359_0
+    bnez a0, .l1372_0
     call _ZN9__gnu_cxx27__verbose_terminate_handlerEv
-.l1359_0:
+.l1372_0:
     jalr a0
     call abort
 
@@ -78435,20 +79164,20 @@ _ZSt13set_terminatePFvvE:
     lui a2, %hi(__lasm_terminate)
     lw a1, %lo(__lasm_terminate)(a2)
     sw a0, %lo(__lasm_terminate)(a2)
-    bnez a1, .l1360_0
+    bnez a1, .l1373_0
     lui a0, %hi(abort)
     addi a1, a0, %lo(abort)
-.l1360_0:
+.l1373_0:
     mv a0, a1
     ret
 
 _ZSt13get_terminatev:
     lui a0, %hi(__lasm_terminate)
     lw a0, %lo(__lasm_terminate)(a0)
-    bnez a0, .l1361_0
+    bnez a0, .l1374_0
     lui a0, %hi(abort)
     addi a0, a0, %lo(abort)
-.l1361_0:
+.l1374_0:
     ret
 
 _ZSt15set_new_handlerPFvvE:
@@ -78471,58 +79200,58 @@ __lasm_threw_more:
     sw s2, 0(sp)
     lui a3, %hi(__lasm_terminate)
     lw a3, %lo(__lasm_terminate)(a3)
-    bnez a3, .l1364_0
+    bnez a3, .l1377_0
     mv s0, a2
     mv s1, a1
     mv s2, a0
-    lui a0, %hi(.l1364_1)
-    addi a0, a0, %lo(.l1364_1)
+    lui a0, %hi(.l1377_1)
+    addi a0, a0, %lo(.l1377_1)
     li a1, 2
     call fputs
     li a1, 2
     mv a0, s2
     call fputs
-    lui a0, %hi(.l1364_2)
-    addi a0, a0, %lo(.l1364_2)
+    lui a0, %hi(.l1377_2)
+    addi a0, a0, %lo(.l1377_2)
     li a1, 2
     call fputs
     li a1, 2
     mv a0, s1
     call fputs
     lbu a0, 0(s0)
-    beqz a0, .l1364_3
-    lui a0, %hi(.l1364_4)
-    addi a0, a0, %lo(.l1364_4)
+    beqz a0, .l1377_3
+    lui a0, %hi(.l1377_4)
+    addi a0, a0, %lo(.l1377_4)
     li a1, 2
     call fputs
-.l1364_3:
+.l1377_3:
     li a1, 2
     mv a0, s0
     call fputs
-    lui a0, %hi(.l1364_5)
-    addi a0, a0, %lo(.l1364_5)
+    lui a0, %hi(.l1377_5)
+    addi a0, a0, %lo(.l1377_5)
     li a1, 2
     call fputs
     call abort
-.l1364_0:
+.l1377_0:
     call _ZSt9terminatev
     .section .rodata
-.l1364_1:
+.l1377_1:
     .asciz "terminate called after throwing an instance of 'std::"
-.l1364_2:
+.l1377_2:
     .asciz "'\n  what():  "
-.l1364_4:
+.l1377_4:
     .asciz ": "
-.l1364_5:
+.l1377_5:
     .asciz "\n"
     .balign 4
 
 __lasm_threw:
-    lui a2, %hi(.l1365_0)
-    addi a2, a2, %lo(.l1365_0)
+    lui a2, %hi(.l1378_0)
+    addi a2, a2, %lo(.l1378_0)
     call __lasm_threw_more
     .section .rodata
-.l1365_0:
+.l1378_0:
     .zero 1
     .balign 4
 
@@ -78540,27 +79269,27 @@ __lasm_new:
     add s2, s2, a0
     li s3, 17
     lui s4, %hi(__lasm_no_memory)
-    bltu a1, s3, .l1366_0
-.l1366_1:
+    bltu a1, s3, .l1379_0
+.l1379_1:
     mv a0, s1
     mv a1, s2
     call aligned_alloc
-    beqz a0, .l1366_2
-    j .l1366_3
-.l1366_0:
+    beqz a0, .l1379_2
+    j .l1379_3
+.l1379_0:
     mv a0, s2
     call malloc
-    bnez a0, .l1366_3
-.l1366_2:
+    bnez a0, .l1379_3
+.l1379_2:
     lw a1, %lo(__lasm_no_memory)(s4)
-    beqz s0, .l1366_4
-    beqz a1, .l1366_3
-.l1366_4:
-    beqz a1, .l1366_5
+    beqz s0, .l1379_4
+    beqz a1, .l1379_3
+.l1379_4:
+    beqz a1, .l1379_5
     jalr a1
-    bltu s1, s3, .l1366_0
-    j .l1366_1
-.l1366_3:
+    bltu s1, s3, .l1379_0
+    j .l1379_1
+.l1379_3:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -78569,16 +79298,16 @@ __lasm_new:
     lw s4, 8(sp)
     addi sp, sp, 32
     ret
-.l1366_5:
-    lui a0, %hi(.l1366_6)
-    addi a0, a0, %lo(.l1366_6)
-    lui a1, %hi(.l1366_7)
-    addi a1, a1, %lo(.l1366_7)
+.l1379_5:
+    lui a0, %hi(.l1379_6)
+    addi a0, a0, %lo(.l1379_6)
+    lui a1, %hi(.l1379_7)
+    addi a1, a1, %lo(.l1379_7)
     call __lasm_threw
     .section .rodata
-.l1366_6:
+.l1379_6:
     .asciz "bad_alloc"
-.l1366_7:
+.l1379_7:
     .asciz "std::bad_alloc"
     .balign 4
 
@@ -78657,185 +79386,56 @@ _ZdaPvjSt11align_val_t:
 __cxa_pure_virtual:
     addi sp, sp, -16
     sw ra, 12(sp)
-    lui a0, %hi(.l1387_0)
-    addi a0, a0, %lo(.l1387_0)
+    lui a0, %hi(.l1400_0)
+    addi a0, a0, %lo(.l1400_0)
     li a1, 2
     call fputs
     call _ZSt9terminatev
     .section .rodata
-.l1387_0:
+.l1400_0:
     .asciz "pure virtual method called\n"
     .balign 4
 
 __cxa_deleted_virtual:
     addi sp, sp, -16
     sw ra, 12(sp)
-    lui a0, %hi(.l1388_0)
-    addi a0, a0, %lo(.l1388_0)
+    lui a0, %hi(.l1401_0)
+    addi a0, a0, %lo(.l1401_0)
     li a1, 2
     call fputs
     call _ZSt9terminatev
     .section .rodata
-.l1388_0:
+.l1401_0:
     .asciz "deleted virtual method called\n"
     .balign 4
 
 __cxa_bad_cast:
-    lui a0, %hi(.l1389_0)
-    addi a0, a0, %lo(.l1389_0)
-    lui a1, %hi(.l1389_1)
-    addi a1, a1, %lo(.l1389_1)
+    lui a0, %hi(.l1402_0)
+    addi a0, a0, %lo(.l1402_0)
+    lui a1, %hi(.l1402_1)
+    addi a1, a1, %lo(.l1402_1)
     call __lasm_threw
     .section .rodata
-.l1389_0:
+.l1402_0:
     .asciz "bad_cast"
-.l1389_1:
+.l1402_1:
     .asciz "std::bad_cast"
     .balign 4
 
 __cxa_bad_typeid:
-    lui a0, %hi(.l1390_0)
-    addi a0, a0, %lo(.l1390_0)
-    lui a1, %hi(.l1390_1)
-    addi a1, a1, %lo(.l1390_1)
+    lui a0, %hi(.l1403_0)
+    addi a0, a0, %lo(.l1403_0)
+    lui a1, %hi(.l1403_1)
+    addi a1, a1, %lo(.l1403_1)
     call __lasm_threw
     .section .rodata
-.l1390_0:
+.l1403_0:
     .asciz "bad_typeid"
-.l1390_1:
+.l1403_1:
     .asciz "std::bad_typeid"
     .balign 4
 
 __cxa_throw_bad_array_new_length:
-    lui a0, %hi(.l1391_0)
-    addi a0, a0, %lo(.l1391_0)
-    lui a1, %hi(.l1391_1)
-    addi a1, a1, %lo(.l1391_1)
-    call __lasm_threw
-    .section .rodata
-.l1391_0:
-    .asciz "bad_array_new_length"
-.l1391_1:
-    .asciz "std::bad_array_new_length"
-    .balign 4
-
-_ZSt17__throw_bad_allocv:
-    lui a0, %hi(.l1392_0)
-    addi a0, a0, %lo(.l1392_0)
-    lui a1, %hi(.l1392_1)
-    addi a1, a1, %lo(.l1392_1)
-    call __lasm_threw
-    .section .rodata
-.l1392_0:
-    .asciz "bad_alloc"
-.l1392_1:
-    .asciz "std::bad_alloc"
-    .balign 4
-
-_ZSt28__throw_bad_array_new_lengthv:
-    call __cxa_throw_bad_array_new_length
-
-_ZSt25__throw_bad_function_callv:
-    lui a0, %hi(.l1394_0)
-    addi a0, a0, %lo(.l1394_0)
-    mv a1, a0
-    call __lasm_threw
-    .section .rodata
-.l1394_0:
-    .asciz "bad_function_call"
-    .balign 4
-
-_ZSt20__throw_length_errorPKc:
-    mv a1, a0
-    lui a0, %hi(.l1395_0)
-    addi a0, a0, %lo(.l1395_0)
-    call __lasm_threw
-    .section .rodata
-.l1395_0:
-    .asciz "length_error"
-    .balign 4
-
-_ZSt19__throw_logic_errorPKc:
-    mv a1, a0
-    lui a0, %hi(.l1396_0)
-    addi a0, a0, %lo(.l1396_0)
-    call __lasm_threw
-    .section .rodata
-.l1396_0:
-    .asciz "logic_error"
-    .balign 4
-
-_ZSt20__throw_out_of_rangePKc:
-    mv a1, a0
-    lui a0, %hi(.l1397_0)
-    addi a0, a0, %lo(.l1397_0)
-    call __lasm_threw
-    .section .rodata
-.l1397_0:
-    .asciz "out_of_range"
-    .balign 4
-
-_ZSt20__throw_domain_errorPKc:
-    mv a1, a0
-    lui a0, %hi(.l1398_0)
-    addi a0, a0, %lo(.l1398_0)
-    call __lasm_threw
-    .section .rodata
-.l1398_0:
-    .asciz "domain_error"
-    .balign 4
-
-_ZSt24__throw_invalid_argumentPKc:
-    mv a1, a0
-    lui a0, %hi(.l1399_0)
-    addi a0, a0, %lo(.l1399_0)
-    call __lasm_threw
-    .section .rodata
-.l1399_0:
-    .asciz "invalid_argument"
-    .balign 4
-
-_ZSt21__throw_runtime_errorPKc:
-    mv a1, a0
-    lui a0, %hi(.l1400_0)
-    addi a0, a0, %lo(.l1400_0)
-    call __lasm_threw
-    .section .rodata
-.l1400_0:
-    .asciz "runtime_error"
-    .balign 4
-
-_ZSt19__throw_range_errorPKc:
-    mv a1, a0
-    lui a0, %hi(.l1401_0)
-    addi a0, a0, %lo(.l1401_0)
-    call __lasm_threw
-    .section .rodata
-.l1401_0:
-    .asciz "range_error"
-    .balign 4
-
-_ZSt22__throw_overflow_errorPKc:
-    mv a1, a0
-    lui a0, %hi(.l1402_0)
-    addi a0, a0, %lo(.l1402_0)
-    call __lasm_threw
-    .section .rodata
-.l1402_0:
-    .asciz "overflow_error"
-    .balign 4
-
-_ZSt23__throw_underflow_errorPKc:
-    mv a1, a0
-    lui a0, %hi(.l1403_0)
-    addi a0, a0, %lo(.l1403_0)
-    call __lasm_threw
-    .section .rodata
-.l1403_0:
-    .asciz "underflow_error"
-    .balign 4
-
-_ZSt16__throw_bad_castv:
     lui a0, %hi(.l1404_0)
     addi a0, a0, %lo(.l1404_0)
     lui a1, %hi(.l1404_1)
@@ -78843,12 +79443,12 @@ _ZSt16__throw_bad_castv:
     call __lasm_threw
     .section .rodata
 .l1404_0:
-    .asciz "bad_cast"
+    .asciz "bad_array_new_length"
 .l1404_1:
-    .asciz "std::bad_cast"
+    .asciz "std::bad_array_new_length"
     .balign 4
 
-_ZSt18__throw_bad_typeidv:
+_ZSt17__throw_bad_allocv:
     lui a0, %hi(.l1405_0)
     addi a0, a0, %lo(.l1405_0)
     lui a1, %hi(.l1405_1)
@@ -78856,21 +79456,150 @@ _ZSt18__throw_bad_typeidv:
     call __lasm_threw
     .section .rodata
 .l1405_0:
-    .asciz "bad_typeid"
+    .asciz "bad_alloc"
 .l1405_1:
+    .asciz "std::bad_alloc"
+    .balign 4
+
+_ZSt28__throw_bad_array_new_lengthv:
+    call __cxa_throw_bad_array_new_length
+
+_ZSt25__throw_bad_function_callv:
+    lui a0, %hi(.l1407_0)
+    addi a0, a0, %lo(.l1407_0)
+    mv a1, a0
+    call __lasm_threw
+    .section .rodata
+.l1407_0:
+    .asciz "bad_function_call"
+    .balign 4
+
+_ZSt20__throw_length_errorPKc:
+    mv a1, a0
+    lui a0, %hi(.l1408_0)
+    addi a0, a0, %lo(.l1408_0)
+    call __lasm_threw
+    .section .rodata
+.l1408_0:
+    .asciz "length_error"
+    .balign 4
+
+_ZSt19__throw_logic_errorPKc:
+    mv a1, a0
+    lui a0, %hi(.l1409_0)
+    addi a0, a0, %lo(.l1409_0)
+    call __lasm_threw
+    .section .rodata
+.l1409_0:
+    .asciz "logic_error"
+    .balign 4
+
+_ZSt20__throw_out_of_rangePKc:
+    mv a1, a0
+    lui a0, %hi(.l1410_0)
+    addi a0, a0, %lo(.l1410_0)
+    call __lasm_threw
+    .section .rodata
+.l1410_0:
+    .asciz "out_of_range"
+    .balign 4
+
+_ZSt20__throw_domain_errorPKc:
+    mv a1, a0
+    lui a0, %hi(.l1411_0)
+    addi a0, a0, %lo(.l1411_0)
+    call __lasm_threw
+    .section .rodata
+.l1411_0:
+    .asciz "domain_error"
+    .balign 4
+
+_ZSt24__throw_invalid_argumentPKc:
+    mv a1, a0
+    lui a0, %hi(.l1412_0)
+    addi a0, a0, %lo(.l1412_0)
+    call __lasm_threw
+    .section .rodata
+.l1412_0:
+    .asciz "invalid_argument"
+    .balign 4
+
+_ZSt21__throw_runtime_errorPKc:
+    mv a1, a0
+    lui a0, %hi(.l1413_0)
+    addi a0, a0, %lo(.l1413_0)
+    call __lasm_threw
+    .section .rodata
+.l1413_0:
+    .asciz "runtime_error"
+    .balign 4
+
+_ZSt19__throw_range_errorPKc:
+    mv a1, a0
+    lui a0, %hi(.l1414_0)
+    addi a0, a0, %lo(.l1414_0)
+    call __lasm_threw
+    .section .rodata
+.l1414_0:
+    .asciz "range_error"
+    .balign 4
+
+_ZSt22__throw_overflow_errorPKc:
+    mv a1, a0
+    lui a0, %hi(.l1415_0)
+    addi a0, a0, %lo(.l1415_0)
+    call __lasm_threw
+    .section .rodata
+.l1415_0:
+    .asciz "overflow_error"
+    .balign 4
+
+_ZSt23__throw_underflow_errorPKc:
+    mv a1, a0
+    lui a0, %hi(.l1416_0)
+    addi a0, a0, %lo(.l1416_0)
+    call __lasm_threw
+    .section .rodata
+.l1416_0:
+    .asciz "underflow_error"
+    .balign 4
+
+_ZSt16__throw_bad_castv:
+    lui a0, %hi(.l1417_0)
+    addi a0, a0, %lo(.l1417_0)
+    lui a1, %hi(.l1417_1)
+    addi a1, a1, %lo(.l1417_1)
+    call __lasm_threw
+    .section .rodata
+.l1417_0:
+    .asciz "bad_cast"
+.l1417_1:
+    .asciz "std::bad_cast"
+    .balign 4
+
+_ZSt18__throw_bad_typeidv:
+    lui a0, %hi(.l1418_0)
+    addi a0, a0, %lo(.l1418_0)
+    lui a1, %hi(.l1418_1)
+    addi a1, a1, %lo(.l1418_1)
+    call __lasm_threw
+    .section .rodata
+.l1418_0:
+    .asciz "bad_typeid"
+.l1418_1:
     .asciz "std::bad_typeid"
     .balign 4
 
 _ZSt21__throw_bad_exceptionv:
-    lui a0, %hi(.l1406_0)
-    addi a0, a0, %lo(.l1406_0)
-    lui a1, %hi(.l1406_1)
-    addi a1, a1, %lo(.l1406_1)
+    lui a0, %hi(.l1419_0)
+    addi a0, a0, %lo(.l1419_0)
+    lui a1, %hi(.l1419_1)
+    addi a1, a1, %lo(.l1419_1)
     call __lasm_threw
     .section .rodata
-.l1406_0:
+.l1419_0:
     .asciz "bad_exception"
-.l1406_1:
+.l1419_1:
     .asciz "std::bad_exception"
     .balign 4
 
@@ -78880,8 +79609,8 @@ __lasm_fill_in:
     sw s1, 40(sp)
     sw s2, 36(sp)
     lbu t5, 0(a2)
-    beqz t5, .l1407_0
-    bgeu a0, a1, .l1407_0
+    beqz t5, .l1420_0
+    bgeu a0, a1, .l1420_0
     li a4, 37
     li a5, 122
     lui a6, 838861
@@ -78892,36 +79621,36 @@ __lasm_fill_in:
     li t2, 24
     li t3, 22
     li t4, 115
-.l1407_1:
+.l1420_1:
     andi t6, t5, 255
-    bne t6, a4, .l1407_2
+    bne t6, a4, .l1420_2
     lbu t5, 1(a2)
-    beq t5, a5, .l1407_3
+    beq t5, a5, .l1420_3
     addi a2, a2, 1
-    bne t5, t4, .l1407_4
+    bne t5, t4, .l1420_4
     lw t6, 0(a3)
     lbu t5, 0(t6)
     addi a3, a3, 4
-    beqz t5, .l1407_5
-    bgeu a0, a1, .l1407_5
+    beqz t5, .l1420_5
+    bgeu a0, a1, .l1420_5
     addi t6, t6, 1
-.l1407_6:
+.l1420_6:
     sb t5, 0(a0)
     lbu t5, 0(t6)
     addi a0, a0, 1
-    beqz t5, .l1407_5
+    beqz t5, .l1420_5
     addi t6, t6, 1
-    bltu a0, a1, .l1407_6
-    j .l1407_5
-.l1407_2:
+    bltu a0, a1, .l1420_6
+    j .l1420_5
+.l1420_2:
     addi t6, a0, 1
     sb t5, 0(a0)
     mv a0, t6
-    j .l1407_5
-.l1407_3:
+    j .l1420_5
+.l1420_3:
     lw t6, 0(a3)
     li t5, 23
-.l1407_7:
+.l1420_7:
     mv s0, t6
     mulhu t6, t6, a6
     srli t6, t6, 3
@@ -78931,33 +79660,33 @@ __lasm_fill_in:
     add s2, t0, t5
     sb s1, 0(s2)
     addi t5, t5, -1
-    bltu t1, s0, .l1407_7
+    bltu t1, s0, .l1420_7
     addi t6, t5, 2
-    blt t2, t6, .l1407_8
-    bgeu a0, a1, .l1407_8
+    blt t2, t6, .l1420_8
+    bgeu a0, a1, .l1420_8
     addi t5, t5, 1
-.l1407_9:
+.l1420_9:
     add t6, t0, t5
     lbu t6, 0(t6)
     sb t6, 0(a0)
     addi a0, a0, 1
-    blt t3, t5, .l1407_8
+    blt t3, t5, .l1420_8
     addi t5, t5, 1
-    bltu a0, a1, .l1407_9
-.l1407_8:
+    bltu a0, a1, .l1420_9
+.l1420_8:
     addi a2, a2, 2
     addi a3, a3, 4
-    j .l1407_5
-.l1407_4:
+    j .l1420_5
+.l1420_4:
     addi t5, a0, 1
     sb a4, 0(a0)
     mv a0, t5
-.l1407_5:
+.l1420_5:
     lbu t5, 1(a2)
-    beqz t5, .l1407_0
+    beqz t5, .l1420_0
     addi a2, a2, 1
-    bltu a0, a1, .l1407_1
-.l1407_0:
+    bltu a0, a1, .l1420_1
+.l1420_0:
     sb zero, 0(a0)
     lw s0, 44(sp)
     lw s1, 40(sp)
@@ -78983,26 +79712,26 @@ _ZSt24__throw_out_of_range_fmtPKcz:
     addi a3, sp, 532
     mv a2, t0
     call __lasm_fill_in
-    lui a0, %hi(.l1408_0)
-    addi a0, a0, %lo(.l1408_0)
+    lui a0, %hi(.l1421_0)
+    addi a0, a0, %lo(.l1421_0)
     addi a1, sp, 12
     call __lasm_threw
     .section .rodata
-.l1408_0:
+.l1421_0:
     .asciz "out_of_range"
     .balign 4
 
 _ZSt19__throw_ios_failurePKc:
     mv a1, a0
-    lui a0, %hi(.l1409_0)
-    addi a0, a0, %lo(.l1409_0)
-    lui a2, %hi(.l1409_1)
-    addi a2, a2, %lo(.l1409_1)
+    lui a0, %hi(.l1422_0)
+    addi a0, a0, %lo(.l1422_0)
+    lui a2, %hi(.l1422_1)
+    addi a2, a2, %lo(.l1422_1)
     call __lasm_threw_more
     .section .rodata
-.l1409_0:
+.l1422_0:
     .asciz "__ios_failure"
-.l1409_1:
+.l1422_1:
     .asciz "iostream error"
     .balign 4
 
@@ -79011,23 +79740,23 @@ _ZSt19__throw_ios_failurePKci:
     sw ra, 12(sp)
     sw s0, 8(sp)
     mv s0, a0
-    bnez a1, .l1410_0
-    lui a0, %hi(.l1410_1)
-    addi a2, a0, %lo(.l1410_1)
-    j .l1410_2
-.l1410_0:
+    bnez a1, .l1423_0
+    lui a0, %hi(.l1423_1)
+    addi a2, a0, %lo(.l1423_1)
+    j .l1423_2
+.l1423_0:
     mv a0, a1
     call strerror
     mv a2, a0
-.l1410_2:
-    lui a0, %hi(.l1410_3)
-    addi a0, a0, %lo(.l1410_3)
+.l1423_2:
+    lui a0, %hi(.l1423_3)
+    addi a0, a0, %lo(.l1423_3)
     mv a1, s0
     call __lasm_threw_more
     .section .rodata
-.l1410_1:
+.l1423_1:
     .asciz "iostream error"
-.l1410_3:
+.l1423_3:
     .asciz "__ios_failure"
     .balign 4
 
@@ -79036,11 +79765,11 @@ _ZSt20__throw_system_errori:
     sw ra, 12(sp)
     call strerror
     mv a1, a0
-    lui a0, %hi(.l1411_0)
-    addi a0, a0, %lo(.l1411_0)
+    lui a0, %hi(.l1424_0)
+    addi a0, a0, %lo(.l1424_0)
     call __lasm_threw
     .section .rodata
-.l1411_0:
+.l1424_0:
     .asciz "system_error"
     .balign 4
 
@@ -79056,16 +79785,16 @@ __gcc_personality_v0:
 _ZNKSt9type_infoeqERKS_:
     lw a0, 4(a0)
     lw a1, 4(a1)
-    beq a0, a1, .l1415_0
+    beq a0, a1, .l1428_0
     lbu a2, 0(a0)
     li a3, 42
-    bne a2, a3, .l1415_1
+    bne a2, a3, .l1428_1
     li a0, 0
     ret
-.l1415_0:
+.l1428_0:
     li a0, 1
     ret
-.l1415_1:
+.l1428_1:
     addi sp, sp, -16
     sw ra, 12(sp)
     call strcmp
@@ -79094,67 +79823,67 @@ __lasm_bases:
     lui a0, %hi(_ZTVN10__cxxabiv120__si_class_type_infoE+8)
     addi s6, a0, %lo(_ZTVN10__cxxabiv120__si_class_type_infoE+8)
     li s7, 42
-.l1416_0:
+.l1429_0:
     lw a1, 8(s0)
     lw a0, 4(s2)
     lw a1, 4(a1)
-    beq a0, a1, .l1416_1
+    beq a0, a1, .l1429_1
     lbu a2, 0(a0)
-    beq a2, s7, .l1416_2
+    beq a2, s7, .l1429_2
     call strcmp
-    beqz a0, .l1416_1
-.l1416_2:
+    beqz a0, .l1429_1
+.l1429_2:
     lw a0, 0(s0)
-    bne a0, s1, .l1416_3
+    bne a0, s1, .l1429_3
     lw a1, 4(s0)
     lw a0, 4(s2)
     lw a1, 4(a1)
-    beq a0, a1, .l1416_4
+    beq a0, a1, .l1429_4
     lbu a2, 0(a0)
-    beq a2, s7, .l1416_3
+    beq a2, s7, .l1429_3
     call strcmp
-    bnez a0, .l1416_3
-    j .l1416_4
-.l1416_1:
+    bnez a0, .l1429_3
+    j .l1429_4
+.l1429_1:
     lw a0, 16(s0)
-    beq a0, s1, .l1416_5
+    beq a0, s1, .l1429_5
     lw a1, 24(s0)
     li a0, 0
     addi a1, a1, 1
     sw a1, 24(s0)
     sw s1, 16(s0)
-    j .l1416_6
-.l1416_5:
+    j .l1429_6
+.l1429_5:
     lw a0, 28(s0)
-.l1416_6:
+.l1429_6:
     or a0, a0, s4
     sw a0, 28(s0)
     li s5, 1
     mv s3, s1
-.l1416_3:
+.l1429_3:
     lw a0, 0(s2)
-    bne a0, s6, .l1416_7
+    bne a0, s6, .l1429_7
     lw s2, 8(s2)
-    j .l1416_0
-.l1416_7:
+    j .l1429_0
+.l1429_7:
     lui a1, %hi(_ZTVN10__cxxabiv121__vmi_class_type_infoE+8)
     addi a1, a1, %lo(_ZTVN10__cxxabiv121__vmi_class_type_infoE+8)
-    bne a0, a1, .l1416_8
+    bne a0, a1, .l1429_8
     lw a0, 12(s2)
-    beqz a0, .l1416_8
+    beqz a0, .l1429_8
     li s6, 0
     addi s7, s2, 20
     snez s4, s4
     snez s5, s5
-.l1416_9:
+.l1429_9:
     lw a0, 0(s7)
     andi a1, a0, 1
     srai a2, a0, 8
-    beqz a1, .l1416_10
+    beqz a1, .l1429_10
     lw a1, 0(s1)
     add a1, a1, a2
     lw a2, 0(a1)
-.l1416_10:
+.l1429_10:
     slli a0, a0, 30
     srli a0, a0, 31
     lw a1, -4(s7)
@@ -79167,22 +79896,22 @@ __lasm_bases:
     lw a0, 12(s2)
     addi s6, s6, 1
     addi s7, s7, 8
-    bltu s6, a0, .l1416_9
-    j .l1416_8
-.l1416_4:
-    beqz s3, .l1416_11
-    beqz s5, .l1416_11
+    bltu s6, a0, .l1429_9
+    j .l1429_8
+.l1429_4:
+    beqz s3, .l1429_11
+    beqz s5, .l1429_11
     lw a0, 12(s0)
-    beq a0, s3, .l1416_11
+    beq a0, s3, .l1429_11
     lw a0, 20(s0)
     addi a0, a0, 1
     sw a0, 20(s0)
     sw s3, 12(s0)
-.l1416_11:
+.l1429_11:
     lw a0, 32(s0)
     or a0, a0, s4
     sw a0, 32(s0)
-.l1416_8:
+.l1429_8:
     lw ra, 44(sp)
     lw s0, 40(sp)
     lw s1, 36(sp)
@@ -79221,10 +79950,10 @@ __dynamic_cast:
     li a3, 0
     call __lasm_bases
     lw a0, 24(sp)
-    bne a0, s0, .l1417_0
+    bne a0, s0, .l1430_0
     lw a0, 16(sp)
-    j .l1417_1
-.l1417_0:
+    j .l1430_1
+.l1430_0:
     lw a1, 28(sp)
     xori a1, a1, 1
     lw a2, 32(sp)
@@ -79238,7 +79967,7 @@ __dynamic_cast:
     and a0, a1, a0
     neg a0, a0
     and a0, a0, a3
-.l1417_1:
+.l1430_1:
     lw ra, 44(sp)
     lw s0, 40(sp)
     addi sp, sp, 48
@@ -79266,9 +79995,9 @@ _ZTVN10__cxxabiv123__fundamental_type_infoE:
 
 _ZTIv:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1423_0
+    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1436_0
     .section .rodata
-.l1423_0:
+.l1436_0:
     .asciz "v"
     .balign 4
 
@@ -79278,545 +80007,545 @@ _ZTVN10__cxxabiv119__pointer_type_infoE:
 
 _ZTIPv:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1425_0, 0, _ZTIv
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1438_0, 0, _ZTIv
     .section .rodata
-.l1425_0:
+.l1438_0:
     .asciz "Pv"
     .balign 4
 
 _ZTIPKv:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1426_0, 1, _ZTIv
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1439_0, 1, _ZTIv
     .section .rodata
-.l1426_0:
+.l1439_0:
     .asciz "PKv"
     .balign 4
 
 _ZTIb:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1427_0
+    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1440_0
     .section .rodata
-.l1427_0:
+.l1440_0:
     .asciz "b"
     .balign 4
 
 _ZTIPb:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1428_0, 0, _ZTIb
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1441_0, 0, _ZTIb
     .section .rodata
-.l1428_0:
+.l1441_0:
     .asciz "Pb"
     .balign 4
 
 _ZTIPKb:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1429_0, 1, _ZTIb
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1442_0, 1, _ZTIb
     .section .rodata
-.l1429_0:
+.l1442_0:
     .asciz "PKb"
     .balign 4
 
 _ZTIw:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1430_0
+    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1443_0
     .section .rodata
-.l1430_0:
+.l1443_0:
     .asciz "w"
     .balign 4
 
 _ZTIPw:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1431_0, 0, _ZTIw
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1444_0, 0, _ZTIw
     .section .rodata
-.l1431_0:
+.l1444_0:
     .asciz "Pw"
     .balign 4
 
 _ZTIPKw:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1432_0, 1, _ZTIw
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1445_0, 1, _ZTIw
     .section .rodata
-.l1432_0:
+.l1445_0:
     .asciz "PKw"
     .balign 4
 
 _ZTIc:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1433_0
+    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1446_0
     .section .rodata
-.l1433_0:
+.l1446_0:
     .asciz "c"
     .balign 4
 
 _ZTIPc:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1434_0, 0, _ZTIc
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1447_0, 0, _ZTIc
     .section .rodata
-.l1434_0:
+.l1447_0:
     .asciz "Pc"
     .balign 4
 
 _ZTIPKc:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1435_0, 1, _ZTIc
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1448_0, 1, _ZTIc
     .section .rodata
-.l1435_0:
+.l1448_0:
     .asciz "PKc"
     .balign 4
 
 _ZTIa:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1436_0
+    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1449_0
     .section .rodata
-.l1436_0:
+.l1449_0:
     .asciz "a"
     .balign 4
 
 _ZTIPa:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1437_0, 0, _ZTIa
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1450_0, 0, _ZTIa
     .section .rodata
-.l1437_0:
+.l1450_0:
     .asciz "Pa"
     .balign 4
 
 _ZTIPKa:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1438_0, 1, _ZTIa
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1451_0, 1, _ZTIa
     .section .rodata
-.l1438_0:
+.l1451_0:
     .asciz "PKa"
     .balign 4
 
 _ZTIh:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1439_0
+    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1452_0
     .section .rodata
-.l1439_0:
+.l1452_0:
     .asciz "h"
     .balign 4
 
 _ZTIPh:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1440_0, 0, _ZTIh
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1453_0, 0, _ZTIh
     .section .rodata
-.l1440_0:
+.l1453_0:
     .asciz "Ph"
     .balign 4
 
 _ZTIPKh:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1441_0, 1, _ZTIh
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1454_0, 1, _ZTIh
     .section .rodata
-.l1441_0:
+.l1454_0:
     .asciz "PKh"
     .balign 4
 
 _ZTIs:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1442_0
+    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1455_0
     .section .rodata
-.l1442_0:
+.l1455_0:
     .asciz "s"
     .balign 4
 
 _ZTIPs:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1443_0, 0, _ZTIs
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1456_0, 0, _ZTIs
     .section .rodata
-.l1443_0:
+.l1456_0:
     .asciz "Ps"
     .balign 4
 
 _ZTIPKs:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1444_0, 1, _ZTIs
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1457_0, 1, _ZTIs
     .section .rodata
-.l1444_0:
+.l1457_0:
     .asciz "PKs"
     .balign 4
 
 _ZTIt:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1445_0
+    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1458_0
     .section .rodata
-.l1445_0:
+.l1458_0:
     .asciz "t"
     .balign 4
 
 _ZTIPt:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1446_0, 0, _ZTIt
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1459_0, 0, _ZTIt
     .section .rodata
-.l1446_0:
+.l1459_0:
     .asciz "Pt"
     .balign 4
 
 _ZTIPKt:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1447_0, 1, _ZTIt
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1460_0, 1, _ZTIt
     .section .rodata
-.l1447_0:
+.l1460_0:
     .asciz "PKt"
     .balign 4
 
 _ZTIi:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1448_0
+    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1461_0
     .section .rodata
-.l1448_0:
+.l1461_0:
     .asciz "i"
     .balign 4
 
 _ZTIPi:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1449_0, 0, _ZTIi
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1462_0, 0, _ZTIi
     .section .rodata
-.l1449_0:
+.l1462_0:
     .asciz "Pi"
     .balign 4
 
 _ZTIPKi:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1450_0, 1, _ZTIi
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1463_0, 1, _ZTIi
     .section .rodata
-.l1450_0:
+.l1463_0:
     .asciz "PKi"
     .balign 4
 
 _ZTIj:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1451_0
+    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1464_0
     .section .rodata
-.l1451_0:
+.l1464_0:
     .asciz "j"
     .balign 4
 
 _ZTIPj:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1452_0, 0, _ZTIj
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1465_0, 0, _ZTIj
     .section .rodata
-.l1452_0:
+.l1465_0:
     .asciz "Pj"
     .balign 4
 
 _ZTIPKj:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1453_0, 1, _ZTIj
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1466_0, 1, _ZTIj
     .section .rodata
-.l1453_0:
+.l1466_0:
     .asciz "PKj"
     .balign 4
 
 _ZTIl:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1454_0
+    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1467_0
     .section .rodata
-.l1454_0:
+.l1467_0:
     .asciz "l"
     .balign 4
 
 _ZTIPl:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1455_0, 0, _ZTIl
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1468_0, 0, _ZTIl
     .section .rodata
-.l1455_0:
+.l1468_0:
     .asciz "Pl"
     .balign 4
 
 _ZTIPKl:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1456_0, 1, _ZTIl
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1469_0, 1, _ZTIl
     .section .rodata
-.l1456_0:
+.l1469_0:
     .asciz "PKl"
     .balign 4
 
 _ZTIm:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1457_0
+    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1470_0
     .section .rodata
-.l1457_0:
+.l1470_0:
     .asciz "m"
     .balign 4
 
 _ZTIPm:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1458_0, 0, _ZTIm
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1471_0, 0, _ZTIm
     .section .rodata
-.l1458_0:
+.l1471_0:
     .asciz "Pm"
     .balign 4
 
 _ZTIPKm:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1459_0, 1, _ZTIm
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1472_0, 1, _ZTIm
     .section .rodata
-.l1459_0:
+.l1472_0:
     .asciz "PKm"
     .balign 4
 
 _ZTIx:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1460_0
+    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1473_0
     .section .rodata
-.l1460_0:
+.l1473_0:
     .asciz "x"
     .balign 4
 
 _ZTIPx:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1461_0, 0, _ZTIx
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1474_0, 0, _ZTIx
     .section .rodata
-.l1461_0:
+.l1474_0:
     .asciz "Px"
     .balign 4
 
 _ZTIPKx:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1462_0, 1, _ZTIx
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1475_0, 1, _ZTIx
     .section .rodata
-.l1462_0:
+.l1475_0:
     .asciz "PKx"
     .balign 4
 
 _ZTIy:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1463_0
+    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1476_0
     .section .rodata
-.l1463_0:
+.l1476_0:
     .asciz "y"
     .balign 4
 
 _ZTIPy:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1464_0, 0, _ZTIy
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1477_0, 0, _ZTIy
     .section .rodata
-.l1464_0:
+.l1477_0:
     .asciz "Py"
     .balign 4
 
 _ZTIPKy:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1465_0, 1, _ZTIy
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1478_0, 1, _ZTIy
     .section .rodata
-.l1465_0:
+.l1478_0:
     .asciz "PKy"
     .balign 4
 
 _ZTIn:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1466_0
+    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1479_0
     .section .rodata
-.l1466_0:
+.l1479_0:
     .asciz "n"
     .balign 4
 
 _ZTIPn:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1467_0, 0, _ZTIn
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1480_0, 0, _ZTIn
     .section .rodata
-.l1467_0:
+.l1480_0:
     .asciz "Pn"
     .balign 4
 
 _ZTIPKn:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1468_0, 1, _ZTIn
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1481_0, 1, _ZTIn
     .section .rodata
-.l1468_0:
+.l1481_0:
     .asciz "PKn"
     .balign 4
 
 _ZTIo:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1469_0
+    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1482_0
     .section .rodata
-.l1469_0:
+.l1482_0:
     .asciz "o"
     .balign 4
 
 _ZTIPo:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1470_0, 0, _ZTIo
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1483_0, 0, _ZTIo
     .section .rodata
-.l1470_0:
+.l1483_0:
     .asciz "Po"
     .balign 4
 
 _ZTIPKo:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1471_0, 1, _ZTIo
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1484_0, 1, _ZTIo
     .section .rodata
-.l1471_0:
+.l1484_0:
     .asciz "PKo"
     .balign 4
 
 _ZTIf:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1472_0
+    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1485_0
     .section .rodata
-.l1472_0:
+.l1485_0:
     .asciz "f"
     .balign 4
 
 _ZTIPf:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1473_0, 0, _ZTIf
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1486_0, 0, _ZTIf
     .section .rodata
-.l1473_0:
+.l1486_0:
     .asciz "Pf"
     .balign 4
 
 _ZTIPKf:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1474_0, 1, _ZTIf
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1487_0, 1, _ZTIf
     .section .rodata
-.l1474_0:
+.l1487_0:
     .asciz "PKf"
     .balign 4
 
 _ZTId:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1475_0
+    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1488_0
     .section .rodata
-.l1475_0:
+.l1488_0:
     .asciz "d"
     .balign 4
 
 _ZTIPd:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1476_0, 0, _ZTId
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1489_0, 0, _ZTId
     .section .rodata
-.l1476_0:
+.l1489_0:
     .asciz "Pd"
     .balign 4
 
 _ZTIPKd:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1477_0, 1, _ZTId
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1490_0, 1, _ZTId
     .section .rodata
-.l1477_0:
+.l1490_0:
     .asciz "PKd"
     .balign 4
 
 _ZTIe:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1478_0
+    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1491_0
     .section .rodata
-.l1478_0:
+.l1491_0:
     .asciz "e"
     .balign 4
 
 _ZTIPe:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1479_0, 0, _ZTIe
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1492_0, 0, _ZTIe
     .section .rodata
-.l1479_0:
+.l1492_0:
     .asciz "Pe"
     .balign 4
 
 _ZTIPKe:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1480_0, 1, _ZTIe
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1493_0, 1, _ZTIe
     .section .rodata
-.l1480_0:
+.l1493_0:
     .asciz "PKe"
     .balign 4
 
 _ZTIDn:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1481_0
+    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1494_0
     .section .rodata
-.l1481_0:
+.l1494_0:
     .asciz "Dn"
     .balign 4
 
 _ZTIPDn:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1482_0, 0, _ZTIDn
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1495_0, 0, _ZTIDn
     .section .rodata
-.l1482_0:
+.l1495_0:
     .asciz "PDn"
     .balign 4
 
 _ZTIPKDn:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1483_0, 1, _ZTIDn
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1496_0, 1, _ZTIDn
     .section .rodata
-.l1483_0:
+.l1496_0:
     .asciz "PKDn"
     .balign 4
 
 _ZTIDu:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1484_0
+    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1497_0
     .section .rodata
-.l1484_0:
+.l1497_0:
     .asciz "Du"
     .balign 4
 
 _ZTIPDu:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1485_0, 0, _ZTIDu
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1498_0, 0, _ZTIDu
     .section .rodata
-.l1485_0:
+.l1498_0:
     .asciz "PDu"
     .balign 4
 
 _ZTIPKDu:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1486_0, 1, _ZTIDu
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1499_0, 1, _ZTIDu
     .section .rodata
-.l1486_0:
+.l1499_0:
     .asciz "PKDu"
     .balign 4
 
 _ZTIDs:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1487_0
+    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1500_0
     .section .rodata
-.l1487_0:
+.l1500_0:
     .asciz "Ds"
     .balign 4
 
 _ZTIPDs:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1488_0, 0, _ZTIDs
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1501_0, 0, _ZTIDs
     .section .rodata
-.l1488_0:
+.l1501_0:
     .asciz "PDs"
     .balign 4
 
 _ZTIPKDs:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1489_0, 1, _ZTIDs
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1502_0, 1, _ZTIDs
     .section .rodata
-.l1489_0:
+.l1502_0:
     .asciz "PKDs"
     .balign 4
 
 _ZTIDi:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1490_0
+    .word _ZTVN10__cxxabiv123__fundamental_type_infoE+8, .l1503_0
     .section .rodata
-.l1490_0:
+.l1503_0:
     .asciz "Di"
     .balign 4
 
 _ZTIPDi:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1491_0, 0, _ZTIDi
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1504_0, 0, _ZTIDi
     .section .rodata
-.l1491_0:
+.l1504_0:
     .asciz "PDi"
     .balign 4
 
 _ZTIPKDi:
     .section .data.rel.ro
-    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1492_0, 1, _ZTIDi
+    .word _ZTVN10__cxxabiv119__pointer_type_infoE+8, .l1505_0, 1, _ZTIDi
     .section .rodata
-.l1492_0:
+.l1505_0:
     .asciz "PKDi"
     .balign 4
 
@@ -79858,14 +80587,14 @@ __cxa_allocate_exception:
     addi a1, a0, 64
     li a0, 1
     call calloc
-    beqz a0, .l1501_0
+    beqz a0, .l1514_0
     addi a1, a0, 64
     sw a1, 8(a0)
     mv a0, a1
     lw ra, 12(sp)
     addi sp, sp, 16
     ret
-.l1501_0:
+.l1514_0:
     call _ZSt9terminatev
 
 __cxa_free_exception:
@@ -79876,17 +80605,17 @@ __lasm_unshare:
     lw a1, -36(a0)
     addi a1, a1, -1
     sw a1, -36(a0)
-    beqz a1, .l1503_0
+    beqz a1, .l1516_0
     ret
-.l1503_0:
+.l1516_0:
     addi sp, sp, -16
     sw ra, 12(sp)
     sw s0, 8(sp)
     lw a1, -60(a0)
     addi s0, a0, -64
-    beqz a1, .l1503_1
+    beqz a1, .l1516_1
     jalr a1
-.l1503_1:
+.l1516_1:
     mv a0, s0
     lw ra, 12(sp)
     lw s0, 8(sp)
@@ -79899,10 +80628,10 @@ __lasm_discard:
     sw s0, 8(sp)
     lw s0, -24(a1)
     addi a0, a1, 32
-    beq s0, a0, .l1504_0
+    beq s0, a0, .l1517_0
     addi a0, a1, -32
     call free
-.l1504_0:
+.l1517_0:
     mv a0, s0
     lw ra, 12(sp)
     lw s0, 8(sp)
@@ -79930,7 +80659,7 @@ __lasm_uleb:
     li a1, 0
     li a2, 0
     addi a3, a3, 1
-.l1506_0:
+.l1519_0:
     sw a3, 0(a0)
     lb a4, -1(a3)
     sltiu a5, a2, 32
@@ -79941,7 +80670,7 @@ __lasm_uleb:
     or a1, a5, a1
     addi a2, a2, 7
     addi a3, a3, 1
-    bltz a4, .l1506_0
+    bltz a4, .l1519_0
     mv a0, a1
     ret
 
@@ -79950,7 +80679,7 @@ __lasm_sleb:
     li a1, 0
     addi a3, a3, 1
     li a2, -7
-.l1507_0:
+.l1520_0:
     sw a3, 0(a0)
     lb a4, -1(a3)
     addi a2, a2, 7
@@ -79961,7 +80690,7 @@ __lasm_sleb:
     and a5, a5, a6
     or a1, a5, a1
     addi a3, a3, 1
-    bltz a4, .l1507_0
+    bltz a4, .l1520_0
     andi a0, a4, 255
     sltiu a3, a2, 25
     xori a3, a3, 1
@@ -79992,7 +80721,7 @@ __lasm_computed:
     lbu a3, 0(a0)
     mv s1, a2
     sw a2, 8(sp)
-    beqz a3, .l1508_0
+    beqz a3, .l1521_0
     mv s0, a1
     li s2, 0
     add a3, a0, a3
@@ -80008,118 +80737,118 @@ __lasm_computed:
     li s10, 12
     li s11, 33
     li s4, 35
-.l1508_1:
+.l1521_1:
     lbu a1, 0(a0)
     addi a2, a0, 1
     addi a3, a1, -112
     andi a3, a3, 255
     sw a2, 72(sp)
-    bltu s6, a3, .l1508_2
+    bltu s6, a3, .l1521_2
     slli a1, a1, 2
     add a1, a1, s0
     lw s1, -448(a1)
-.l1508_3:
+.l1521_3:
     addi a0, sp, 72
     call __lasm_sleb
     add s1, a0, s1
-    j .l1508_4
-.l1508_2:
+    j .l1521_4
+.l1521_2:
     addi s1, a1, -48
     andi a2, s1, 255
-    bltu s6, a2, .l1508_5
-.l1508_4:
+    bltu s6, a2, .l1521_5
+.l1521_4:
     addi s2, s2, 1
     slli a0, s2, 2
     add a0, s9, a0
-.l1508_6:
+.l1521_6:
     sw s1, 0(a0)
-.l1508_7:
+.l1521_7:
     lw a0, 72(sp)
-    bltu a0, s3, .l1508_1
-    j .l1508_0
-.l1508_5:
+    bltu a0, s3, .l1521_1
+    j .l1521_0
+.l1521_5:
     slli s5, s2, 2
     add s5, s9, s5
     lw s1, 0(s5)
-    blt s7, a1, .l1508_8
-    bge s8, a1, .l1508_9
-    bge s10, a1, .l1508_10
+    blt s7, a1, .l1521_8
+    bge s8, a1, .l1521_9
+    bge s10, a1, .l1521_10
     li a2, 13
-    beq a1, a2, .l1508_11
+    beq a1, a2, .l1521_11
     li a0, 16
-    beq a1, a0, .l1508_12
-    bne a1, s7, .l1508_13
+    beq a1, a0, .l1521_12
+    bne a1, s7, .l1521_13
     addi a0, sp, 72
     call __lasm_sleb
-    j .l1508_14
-.l1508_8:
-    bge s11, a1, .l1508_15
-    bge s4, a1, .l1508_16
+    j .l1521_14
+.l1521_8:
+    bge s11, a1, .l1521_15
+    bge s4, a1, .l1521_16
     li a0, 36
-    beq a1, a0, .l1508_17
+    beq a1, a0, .l1521_17
     li a0, 37
-    beq a1, a0, .l1508_18
+    beq a1, a0, .l1521_18
     li a0, 146
-    bne a1, a0, .l1508_13
+    bne a1, a0, .l1521_13
     addi a0, sp, 72
     call __lasm_uleb
     lw s1, 4(sp)
     li a1, 46
-    beq a0, a1, .l1508_3
-    bltu s6, a0, .l1508_19
+    beq a0, a1, .l1521_3
+    bltu s6, a0, .l1521_19
     slli a0, a0, 2
     add a0, s0, a0
     lw s1, 0(a0)
-    j .l1508_3
-.l1508_9:
+    j .l1521_3
+.l1521_9:
     li a2, 8
-    blt a2, a1, .l1508_20
+    blt a2, a1, .l1521_20
     li a2, 6
-    beq a1, a2, .l1508_21
+    beq a1, a2, .l1521_21
     li a2, 8
-    bne a1, a2, .l1508_13
+    bne a1, a2, .l1521_13
     addi a1, a0, 2
     sw a1, 72(sp)
     lbu s1, 1(a0)
-    j .l1508_4
-.l1508_15:
+    j .l1521_4
+.l1521_15:
     li a0, 27
-    blt a0, a1, .l1508_22
+    blt a0, a1, .l1521_22
     li a0, 18
-    beq a1, a0, .l1508_4
+    beq a1, a0, .l1521_4
     li a0, 26
-    bne a1, a0, .l1508_13
+    bne a1, a0, .l1521_13
     addi s2, s2, -1
     slli a0, s2, 2
     add a0, s9, a0
     lw a1, 0(a0)
     and s1, a1, s1
-    j .l1508_6
-.l1508_20:
+    j .l1521_6
+.l1521_20:
     li a2, 9
-    beq a1, a2, .l1508_23
-    bne a1, s8, .l1508_13
+    beq a1, a2, .l1521_23
+    bne a1, s8, .l1521_13
     lbu a1, 2(a0)
     lbu a2, 1(a0)
     slli a1, a1, 8
     or s1, a1, a2
-    j .l1508_24
-.l1508_22:
+    j .l1521_24
+.l1521_22:
     li a0, 28
-    beq a1, a0, .l1508_25
+    beq a1, a0, .l1521_25
     li a0, 30
-    bne a1, a0, .l1508_13
+    bne a1, a0, .l1521_13
     addi s2, s2, -1
     slli a0, s2, 2
     add a0, s9, a0
     lw a1, 0(a0)
     mul s1, a1, s1
-    j .l1508_6
-.l1508_10:
+    j .l1521_6
+.l1521_10:
     li a2, 11
-    beq a1, a2, .l1508_26
-    bne a1, s10, .l1508_13
-.l1508_11:
+    beq a1, a2, .l1521_26
+    bne a1, s10, .l1521_13
+.l1521_11:
     lbu a1, 2(a0)
     lbu a2, 1(a0)
     lbu a3, 3(a0)
@@ -80135,79 +80864,79 @@ __lasm_computed:
     add a1, s9, a1
     sw s1, 0(a1)
     addi a0, a0, 5
-    j .l1508_27
-.l1508_16:
+    j .l1521_27
+.l1521_16:
     li a0, 34
-    beq a1, a0, .l1508_28
-    bne a1, s4, .l1508_13
+    beq a1, a0, .l1521_28
+    bne a1, s4, .l1521_13
     addi a0, sp, 72
     call __lasm_uleb
     add s1, a0, s1
-    j .l1508_29
-.l1508_17:
+    j .l1521_29
+.l1521_17:
     addi s2, s2, -1
     slli a0, s2, 2
     add a0, s9, a0
     lw a1, 0(a0)
     sll s1, a1, s1
-    j .l1508_6
-.l1508_12:
+    j .l1521_6
+.l1521_12:
     addi a0, sp, 72
     call __lasm_uleb
-.l1508_14:
+.l1521_14:
     mv s1, a0
-    j .l1508_4
-.l1508_18:
+    j .l1521_4
+.l1521_18:
     addi s2, s2, -1
     slli a0, s2, 2
     add a0, s9, a0
     lw a1, 0(a0)
     srl s1, a1, s1
-    j .l1508_6
-.l1508_21:
+    j .l1521_6
+.l1521_21:
     lw s1, 0(s1)
-.l1508_29:
+.l1521_29:
     sw s1, 0(s5)
-    j .l1508_7
-.l1508_23:
+    j .l1521_7
+.l1521_23:
     addi a1, a0, 2
     sw a1, 72(sp)
     lb s1, 1(a0)
-    j .l1508_4
-.l1508_25:
+    j .l1521_4
+.l1521_25:
     addi s2, s2, -1
     slli a0, s2, 2
     add a0, s9, a0
     lw a1, 0(a0)
     sub s1, a1, s1
-    j .l1508_6
-.l1508_26:
+    j .l1521_6
+.l1521_26:
     lbu a1, 1(a0)
     lbu a2, 2(a0)
     slli a1, a1, 16
     slli a2, a2, 24
     or a1, a2, a1
     srai s1, a1, 16
-.l1508_24:
+.l1521_24:
     addi s2, s2, 1
     slli a1, s2, 2
     add a1, s9, a1
     sw s1, 0(a1)
     addi a0, a0, 3
-.l1508_27:
+.l1521_27:
     sw a0, 72(sp)
-    j .l1508_7
-.l1508_28:
+    j .l1521_7
+.l1521_28:
     addi s2, s2, -1
     slli a0, s2, 2
     add a0, s9, a0
     lw a1, 0(a0)
     add s1, a1, s1
-    j .l1508_6
-.l1508_19:
+    j .l1521_6
+.l1521_19:
     li s1, 0
-    j .l1508_3
-.l1508_0:
+    j .l1521_3
+.l1521_0:
     mv a0, s1
     lw ra, 124(sp)
     lw s0, 120(sp)
@@ -80224,7 +80953,7 @@ __lasm_computed:
     lw s11, 76(sp)
     addi sp, sp, 128
     ret
-.l1508_13:
+.l1521_13:
     call abort
 
 __lasm_find:
@@ -80232,8 +80961,8 @@ __lasm_find:
     addi a2, a1, %lo(__lasm_frames_end)
     lui a1, %hi(__lasm_frames)
     addi a1, a1, %lo(__lasm_frames)
-    bgeu a1, a2, .l1509_0
-.l1509_1:
+    bgeu a1, a2, .l1522_0
+.l1522_1:
     sub a3, a2, a1
     srai a4, a3, 4
     srli a3, a3, 31
@@ -80243,24 +80972,24 @@ __lasm_find:
     add a3, a1, a3
     lw a4, 0(a3)
     andi a4, a4, -2
-    bltu a0, a4, .l1509_2
+    bltu a0, a4, .l1522_2
     addi a1, a3, 16
-    bltu a1, a2, .l1509_1
-    j .l1509_3
-.l1509_2:
+    bltu a1, a2, .l1522_1
+    j .l1522_3
+.l1522_2:
     mv a2, a3
-    bltu a1, a3, .l1509_1
-.l1509_3:
+    bltu a1, a3, .l1522_1
+.l1522_3:
     lui a0, %hi(__lasm_frames)
     addi a0, a0, %lo(__lasm_frames)
-    beq a1, a0, .l1509_0
+    beq a1, a0, .l1522_0
     lw a0, -12(a1)
     addi a1, a1, -16
     seqz a0, a0
     addi a0, a0, -1
     and a0, a0, a1
     ret
-.l1509_0:
+.l1522_0:
     li a0, 0
     ret
 
@@ -80272,25 +81001,25 @@ __lasm_look:
     lw a0, 8(a0)
     call __lasm_find
     sw a0, 4(s0)
-    beqz a0, .l1510_0
+    beqz a0, .l1523_0
     lw a0, 12(a0)
     lw a1, 0(a0)
-    bltz a1, .l1510_1
+    bltz a1, .l1523_1
     lw a2, 0(s0)
     slli a1, a1, 2
     add a1, a2, a1
     lw a1, 0(a1)
     lw a0, 4(a0)
     add a0, a0, a1
-    j .l1510_2
-.l1510_1:
+    j .l1523_2
+.l1523_1:
     lw a0, 4(a0)
     lw a1, 0(s0)
     li a2, 0
     call __lasm_computed
-.l1510_2:
+.l1523_2:
     sw a0, 12(s0)
-.l1510_0:
+.l1523_0:
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
@@ -80322,7 +81051,7 @@ __lasm_leave:
     lw s1, 12(s0)
     sw s1, 8(s2)
     lw a0, 8(s4)
-    beqz a0, .l1511_0
+    beqz a0, .l1524_0
     lui s2, 16
     addi s2, s2, -32
     addi s4, s4, 16
@@ -80333,24 +81062,24 @@ __lasm_leave:
     li s8, 32
     li s9, 1
     li s10, 31
-.l1511_1:
+.l1524_1:
     lw s11, -4(s4)
     lw a0, 0(s4)
     srai s3, s11, 16
-    blt s3, s7, .l1511_2
+    blt s3, s7, .l1524_2
     addi a1, sp, 8
     mv a2, s1
     call __lasm_computed
-    j .l1511_3
-.l1511_2:
+    j .l1524_3
+.l1524_2:
     add a0, a0, s1
-.l1511_3:
+.l1524_3:
     and a2, s11, s2
     and a1, s11, s6
-    bne a2, s8, .l1511_4
-    beq s3, s7, .l1511_5
-    bne s3, s9, .l1511_6
-.l1511_5:
+    bne a2, s8, .l1524_4
+    beq s3, s7, .l1524_5
+    bne s3, s9, .l1524_6
+.l1524_5:
     lw a2, 0(s0)
     lw a3, 0(a0)
     lw a0, 4(a0)
@@ -80358,54 +81087,54 @@ __lasm_leave:
     add a1, a1, a2
     sw a3, -128(a1)
     sw a0, -124(a1)
-    j .l1511_6
-.l1511_4:
-    bltu s10, a1, .l1511_6
+    j .l1524_6
+.l1524_4:
+    bltu s10, a1, .l1524_6
     li a2, 2
-    blt a2, s3, .l1511_7
-    beqz s3, .l1511_8
-    beq s3, s9, .l1511_9
-    j .l1511_10
-.l1511_7:
+    blt a2, s3, .l1524_7
+    beqz s3, .l1524_8
+    beq s3, s9, .l1524_9
+    j .l1524_10
+.l1524_7:
     li a2, 3
-    beq s3, a2, .l1511_11
-    beq s3, s7, .l1511_9
-.l1511_10:
+    beq s3, a2, .l1524_11
+    beq s3, s7, .l1524_9
+.l1524_10:
     lw a2, 0(s0)
-    j .l1511_12
-.l1511_8:
+    j .l1524_12
+.l1524_8:
     lw a0, 0(s0)
     slli a1, a1, 2
     add a0, a0, a1
     sw zero, 0(a0)
-    j .l1511_6
-.l1511_11:
+    j .l1524_6
+.l1524_11:
     lw a0, 0(s4)
     slli a0, a0, 2
     addi a2, sp, 8
     add a0, a2, a0
-.l1511_9:
+.l1524_9:
     lw a2, 0(s0)
     lw a0, 0(a0)
-.l1511_12:
+.l1524_12:
     slli a1, a1, 2
     add a1, a2, a1
     sw a0, 0(a1)
-.l1511_6:
+.l1524_6:
     addi s4, s4, 8
-    bne s4, s5, .l1511_1
+    bne s4, s5, .l1524_1
     lw s2, 0(s0)
-.l1511_0:
+.l1524_0:
     lw a1, 8(s0)
     lw a0, 4(s2)
-    bne a1, a0, .l1511_13
+    bne a1, a0, .l1524_13
     lw a2, 8(s2)
     lw a3, 16(sp)
     mv a0, a1
-    bne a2, a3, .l1511_13
+    bne a2, a3, .l1524_13
     li a0, 0
     sw zero, 4(s2)
-.l1511_13:
+.l1524_13:
     sw a0, 8(s0)
     lw ra, 444(sp)
     lw s0, 440(sp)
@@ -80432,48 +81161,48 @@ __lasm_encoded:
     lw s1, 0(a0)
     andi a1, a1, 15
     li a2, 8
-    blt a2, a1, .l1512_0
+    blt a2, a1, .l1525_0
     li a2, 2
-    blt a2, a1, .l1512_1
+    blt a2, a1, .l1525_1
     li a2, 1
-    beq a1, a2, .l1512_2
+    beq a1, a2, .l1525_2
     li a2, 2
-    bne a1, a2, .l1512_3
+    bne a1, a2, .l1525_3
     lhu a1, 0(s1)
-    j .l1512_4
-.l1512_0:
+    j .l1525_4
+.l1525_0:
     li a2, 10
-    blt a2, a1, .l1512_5
+    blt a2, a1, .l1525_5
     li a2, 9
-    beq a1, a2, .l1512_6
+    beq a1, a2, .l1525_6
     li a2, 10
-    bne a1, a2, .l1512_3
+    bne a1, a2, .l1525_3
     lh a1, 0(s1)
-.l1512_4:
+.l1525_4:
     addi a2, s1, 2
-    j .l1512_7
-.l1512_1:
+    j .l1525_7
+.l1525_1:
     li a2, 3
-    beq a1, a2, .l1512_3
+    beq a1, a2, .l1525_3
     li a2, 4
-    beq a1, a2, .l1512_8
-    j .l1512_3
-.l1512_5:
+    beq a1, a2, .l1525_8
+    j .l1525_3
+.l1525_5:
     li a2, 11
-    beq a1, a2, .l1512_3
+    beq a1, a2, .l1525_3
     li a2, 12
-    bne a1, a2, .l1512_3
-.l1512_8:
+    bne a1, a2, .l1525_3
+.l1525_8:
     lw a1, 0(s1)
     addi a2, s1, 8
-    j .l1512_7
-.l1512_3:
+    j .l1525_7
+.l1525_3:
     lw a1, 0(s1)
     addi a2, s1, 4
-.l1512_7:
+.l1525_7:
     sw a2, 0(a0)
-    beqz a1, .l1512_9
-.l1512_10:
+    beqz a1, .l1525_9
+.l1525_10:
     andi a0, s0, 112
     addi a0, a0, -16
     snez a0, a0
@@ -80481,21 +81210,21 @@ __lasm_encoded:
     and a0, a0, s1
     slli s0, s0, 24
     add a0, a1, a0
-    bgez s0, .l1512_11
-    beqz a0, .l1512_11
+    bgez s0, .l1525_11
+    beqz a0, .l1525_11
     lw a0, 0(a0)
-    j .l1512_11
-.l1512_2:
+    j .l1525_11
+.l1525_2:
     call __lasm_uleb
-    j .l1512_12
-.l1512_6:
+    j .l1525_12
+.l1525_6:
     call __lasm_sleb
-.l1512_12:
+.l1525_12:
     mv a1, a0
-    bnez a0, .l1512_10
-.l1512_9:
+    bnez a0, .l1525_10
+.l1525_9:
     li a0, 0
-.l1512_11:
+.l1525_11:
     lw ra, 12(sp)
     lw s0, 8(sp)
     lw s1, 4(sp)
@@ -80520,18 +81249,18 @@ __lasm_above:
     mv a0, a1
     mv a1, a2
     call _ZNKSt9type_infoeqERKS_
-    bnez a0, .l1513_0
+    bnez a0, .l1526_0
     lui a0, %hi(_ZTVN10__cxxabiv120__si_class_type_infoE+8)
     addi s5, a0, %lo(_ZTVN10__cxxabiv120__si_class_type_infoE+8)
-.l1513_1:
+.l1526_1:
     lw a0, 0(s3)
-    bne a0, s5, .l1513_2
+    bne a0, s5, .l1526_2
     lw s3, 8(s3)
     mv a0, s3
     mv a1, s2
     call _ZNKSt9type_infoeqERKS_
-    beqz a0, .l1513_1
-.l1513_0:
+    beqz a0, .l1526_1
+.l1526_0:
     lw a0, 0(s1)
     snez a1, a0
     xor a0, a0, s0
@@ -80544,7 +81273,7 @@ __lasm_above:
     sw s0, 0(s1)
     or a0, a1, s4
     sw a0, 4(s1)
-.l1513_3:
+.l1526_3:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -80555,24 +81284,24 @@ __lasm_above:
     lw s6, 0(sp)
     addi sp, sp, 32
     ret
-.l1513_2:
+.l1526_2:
     lui a1, %hi(_ZTVN10__cxxabiv121__vmi_class_type_infoE+8)
     addi a1, a1, %lo(_ZTVN10__cxxabiv121__vmi_class_type_infoE+8)
-    bne a0, a1, .l1513_3
+    bne a0, a1, .l1526_3
     lw a0, 12(s3)
-    beqz a0, .l1513_3
+    beqz a0, .l1526_3
     li s5, 0
     addi s6, s3, 20
     snez s4, s4
-.l1513_4:
+.l1526_4:
     lw a0, 0(s6)
     andi a1, a0, 1
     srai a3, a0, 8
-    beqz a1, .l1513_5
+    beqz a1, .l1526_5
     lw a1, 0(s0)
     add a1, a1, a3
     lw a3, 0(a1)
-.l1513_5:
+.l1526_5:
     lw a1, -4(s6)
     add a3, s0, a3
     slli a0, a0, 30
@@ -80584,8 +81313,8 @@ __lasm_above:
     lw a0, 12(s3)
     addi s5, s5, 1
     addi s6, s6, 8
-    bltu s5, a0, .l1513_4
-    j .l1513_3
+    bltu s5, a0, .l1526_4
+    j .l1526_3
 
 __lasm_catches:
     addi sp, sp, -64
@@ -80607,18 +81336,18 @@ __lasm_catches:
     lui a1, %hi(_ZTVN10__cxxabiv119__pointer_type_infoE+8)
     addi s5, a1, %lo(_ZTVN10__cxxabiv119__pointer_type_infoE+8)
     mv s0, a2
-    bne a0, s5, .l1514_0
+    bne a0, s5, .l1527_0
     lw a0, 0(s0)
     lw a0, 0(a0)
     sw a0, 0(s0)
-.l1514_0:
+.l1527_0:
     mv a0, s2
     mv a1, s1
     call _ZNKSt9type_infoeqERKS_
-    beqz a0, .l1514_1
-.l1514_2:
+    beqz a0, .l1527_1
+.l1527_2:
     li a0, 1
-.l1514_3:
+.l1527_3:
     lw ra, 60(sp)
     lw s0, 56(sp)
     lw s1, 52(sp)
@@ -80632,19 +81361,19 @@ __lasm_catches:
     lw s9, 20(sp)
     addi sp, sp, 64
     ret
-.l1514_1:
+.l1527_1:
     lui a0, %hi(_ZTVN10__cxxabiv119__pointer_type_infoE+8)
     addi a0, a0, %lo(_ZTVN10__cxxabiv119__pointer_type_infoE+8)
-    beq s3, a0, .l1514_4
+    beq s3, a0, .l1527_4
     lui a0, %hi(_ZTVN10__cxxabiv129__pointer_to_member_type_infoE+8)
     addi a0, a0, %lo(_ZTVN10__cxxabiv129__pointer_to_member_type_infoE+8)
-    bne s3, a0, .l1514_5
-.l1514_4:
+    bne s3, a0, .l1527_5
+.l1527_4:
     lui a0, %hi(_ZTIDn)
     addi a1, a0, %lo(_ZTIDn)
     mv a0, s1
     call _ZNKSt9type_infoeqERKS_
-    beqz a0, .l1514_5
+    beqz a0, .l1527_5
     lui a0, %hi(_ZTVN10__cxxabiv119__pointer_type_infoE+8)
     addi a0, a0, %lo(_ZTVN10__cxxabiv119__pointer_type_infoE+8)
     xor a0, s3, a0
@@ -80653,18 +81382,18 @@ __lasm_catches:
     lui a1, %hi(__lasm_catches.none)
     addi a1, a1, %lo(__lasm_catches.none)
     and a0, a0, a1
-    j .l1514_6
-.l1514_5:
+    j .l1527_6
+.l1527_5:
     lw a1, 0(s2)
     lui a0, %hi(_ZTVN10__cxxabiv117__class_type_infoE+8)
     addi a0, a0, %lo(_ZTVN10__cxxabiv117__class_type_infoE+8)
-    beq a1, a0, .l1514_7
+    beq a1, a0, .l1527_7
     lui a2, %hi(_ZTVN10__cxxabiv120__si_class_type_infoE+8)
     addi a2, a2, %lo(_ZTVN10__cxxabiv120__si_class_type_infoE+8)
-    beq a1, a2, .l1514_7
+    beq a1, a2, .l1527_7
     lui a2, %hi(_ZTVN10__cxxabiv121__vmi_class_type_infoE+8)
     addi s4, a2, %lo(_ZTVN10__cxxabiv121__vmi_class_type_infoE+8)
-    beq a1, s4, .l1514_7
+    beq a1, s4, .l1527_7
     xor a0, s3, s5
     seqz s9, a0
     lui a0, %hi(_ZTVN10__cxxabiv119__pointer_type_infoE+8)
@@ -80675,60 +81404,60 @@ __lasm_catches:
     addi s6, a0, %lo(_ZTVN10__cxxabiv117__class_type_infoE+8)
     lui a0, %hi(_ZTVN10__cxxabiv120__si_class_type_infoE+8)
     addi s7, a0, %lo(_ZTVN10__cxxabiv120__si_class_type_infoE+8)
-.l1514_8:
+.l1527_8:
     lw a0, 0(s2)
-    bne a0, s5, .l1514_9
+    bne a0, s5, .l1527_9
     lw a0, 0(s1)
-    bne a0, s5, .l1514_9
+    bne a0, s5, .l1527_9
     mv s8, s2
     lw a0, 8(s2)
     lw a1, 8(s1)
     not a2, a0
     and a2, a1, a2
     andi a2, a2, 7
-    bnez a2, .l1514_9
+    bnez a2, .l1527_9
     not a1, a1
     and a0, a1, a0
     andi a0, a0, 96
-    bnez a0, .l1514_9
+    bnez a0, .l1527_9
     lw s2, 12(s8)
     lw s1, 12(s1)
     mv a0, s2
     mv a1, s1
     call _ZNKSt9type_infoeqERKS_
-    bnez a0, .l1514_2
+    bnez a0, .l1527_2
     andi a0, s9, 1
-    beqz a0, .l1514_10
+    beqz a0, .l1527_10
     mv a0, s2
     mv a1, s3
     call _ZNKSt9type_infoeqERKS_
-    bnez a0, .l1514_11
+    bnez a0, .l1527_11
     lw a0, 0(s2)
-    beq a0, s6, .l1514_12
-    beq a0, s7, .l1514_12
-    bne a0, s4, .l1514_10
-.l1514_12:
+    beq a0, s6, .l1527_12
+    beq a0, s7, .l1527_12
+    bne a0, s4, .l1527_10
+.l1527_12:
     lw a0, 0(s1)
-    beq a0, s6, .l1514_13
-    beq a0, s7, .l1514_13
-    beq a0, s4, .l1514_13
-.l1514_10:
+    beq a0, s6, .l1527_13
+    beq a0, s7, .l1527_13
+    beq a0, s4, .l1527_13
+.l1527_10:
     lbu a0, 8(s8)
     andi a1, a0, 1
     li s9, 0
     li a0, 0
-    bnez a1, .l1514_8
-    j .l1514_3
-.l1514_7:
+    bnez a1, .l1527_8
+    j .l1527_3
+.l1527_7:
     lw a1, 0(s1)
-    beq a1, a0, .l1514_14
+    beq a1, a0, .l1527_14
     lui a0, %hi(_ZTVN10__cxxabiv120__si_class_type_infoE+8)
     addi a0, a0, %lo(_ZTVN10__cxxabiv120__si_class_type_infoE+8)
-    beq a1, a0, .l1514_14
+    beq a1, a0, .l1527_14
     lui a0, %hi(_ZTVN10__cxxabiv121__vmi_class_type_infoE+8)
     addi a0, a0, %lo(_ZTVN10__cxxabiv121__vmi_class_type_infoE+8)
-    bne a1, a0, .l1514_9
-.l1514_14:
+    bne a1, a0, .l1527_9
+.l1527_14:
     lw a3, 0(s0)
     sw zero, 16(sp)
     sw zero, 12(sp)
@@ -80739,43 +81468,43 @@ __lasm_catches:
     mv a2, s2
     call __lasm_above
     lw a0, 8(sp)
-    beqz a0, .l1514_15
+    beqz a0, .l1527_15
     lw a1, 16(sp)
-    bnez a1, .l1514_15
+    bnez a1, .l1527_15
     lw a1, 12(sp)
-    beqz a1, .l1514_15
-.l1514_6:
+    beqz a1, .l1527_15
+.l1527_6:
     sw a0, 0(s0)
-    j .l1514_2
-.l1514_15:
+    j .l1527_2
+.l1527_15:
     lw a0, 4(s1)
-    lui a1, %hi(.l1514_16)
-    addi a1, a1, %lo(.l1514_16)
+    lui a1, %hi(.l1527_16)
+    addi a1, a1, %lo(.l1527_16)
     call strcmp
-    bnez a0, .l1514_9
+    bnez a0, .l1527_9
     lw a0, 4(s2)
-    lui a1, %hi(.l1514_17)
-    addi a1, a1, %lo(.l1514_17)
+    lui a1, %hi(.l1527_17)
+    addi a1, a1, %lo(.l1527_17)
     call strcmp
-    beqz a0, .l1514_18
-.l1514_9:
+    beqz a0, .l1527_18
+.l1527_9:
     li a0, 0
-    j .l1514_3
-.l1514_11:
+    j .l1527_3
+.l1527_11:
     lw a0, 0(s1)
     lui a1, %hi(_ZTVN10__cxxabiv120__function_type_infoE+8)
     addi a1, a1, %lo(_ZTVN10__cxxabiv120__function_type_infoE+8)
     xor a0, a0, a1
     snez a0, a0
-    j .l1514_3
-.l1514_18:
+    j .l1527_3
+.l1527_18:
     lw a0, 0(s0)
     addi a0, a0, 16
-    j .l1514_6
-.l1514_13:
+    j .l1527_6
+.l1527_13:
     lw a3, 0(s0)
     li a0, 1
-    beqz a3, .l1514_3
+    beqz a3, .l1527_3
     sw zero, 16(sp)
     sw zero, 12(sp)
     sw zero, 8(sp)
@@ -80792,13 +81521,13 @@ __lasm_catches:
     snez a2, a2
     and a2, a3, a2
     and a0, a2, a0
-    beqz a0, .l1514_3
+    beqz a0, .l1527_3
     sw a1, 0(s0)
-    j .l1514_3
+    j .l1527_3
     .section .rodata
-.l1514_16:
+.l1527_16:
     .asciz "St13__ios_failure"
-.l1514_17:
+.l1527_17:
     .asciz "NSt8ios_base7failureE"
     .balign 4
 
@@ -80822,11 +81551,11 @@ __lasm_allowed:
     lui a0, %hi(__lasm_type_at.sizes)
     addi a0, a0, %lo(__lasm_type_at.sizes)
     add s5, a0, s5
-.l1515_0:
+.l1528_0:
     addi a0, sp, 12
     call __lasm_uleb
     mv s4, a0
-    beqz a0, .l1515_1
+    beqz a0, .l1528_1
     lbu a0, 0(s5)
     sw s0, 8(sp)
     mul a0, s4, a0
@@ -80838,8 +81567,8 @@ __lasm_allowed:
     lw a1, 0(s1)
     addi a2, sp, 8
     call __lasm_catches
-    beqz a0, .l1515_0
-.l1515_1:
+    beqz a0, .l1528_0
+.l1528_1:
     snez a0, s4
     lw ra, 44(sp)
     lw s0, 40(sp)
@@ -80873,7 +81602,7 @@ __lasm_decide:
     sw zero, 8(s0)
     sw zero, 4(s0)
     sw zero, 0(s0)
-    beqz a0, .l1516_0
+    beqz a0, .l1529_0
     mv s4, a2
     lw s5, 4(a3)
     lw s6, 8(a1)
@@ -80894,27 +81623,27 @@ __lasm_decide:
     li s3, 255
     sw a2, 20(sp)
     mv s11, s5
-    beq a1, s3, .l1516_1
+    beq a1, s3, .l1529_1
     addi a0, sp, 20
     call __lasm_encoded
     lw a2, 20(sp)
     mv s11, a0
-.l1516_1:
+.l1529_1:
     lbu s1, 0(a2)
     addi s2, s4, -32
     addi s7, s7, -1
     addi a1, a2, 1
     sw a1, 20(sp)
-    beq s1, s3, .l1516_2
+    beq s1, s3, .l1529_2
     addi a0, sp, 20
     call __lasm_uleb
     lw a1, 20(sp)
     add a0, a1, a0
     sw a0, 12(sp)
-    j .l1516_3
-.l1516_2:
+    j .l1529_3
+.l1529_2:
     sw zero, 12(sp)
-.l1516_3:
+.l1529_3:
     addi s10, s6, -1
     lbu s6, 0(a1)
     and a0, s7, s2
@@ -80927,9 +81656,9 @@ __lasm_decide:
     add s3, s3, a0
     li a0, 3
     sw a0, 12(s0)
-.l1516_4:
+.l1529_4:
     lw a0, 20(sp)
-    bgeu a0, s3, .l1516_0
+    bgeu a0, s3, .l1529_0
     addi a0, sp, 20
     mv a1, s6
     call __lasm_encoded
@@ -80945,10 +81674,10 @@ __lasm_decide:
     addi a0, sp, 20
     call __lasm_uleb
     add s9, s9, s5
-    bltu s10, s9, .l1516_0
+    bltu s10, s9, .l1529_0
     add s8, s9, s8
-    bgeu s10, s8, .l1516_4
-    beqz s7, .l1516_5
+    bgeu s10, s8, .l1529_4
+    beqz s7, .l1529_5
     add s7, s7, s11
     sw s7, 0(s0)
     seqz a1, a0
@@ -80959,7 +81688,7 @@ __lasm_decide:
     sw a1, 16(sp)
     li a1, 1
     sw a1, 12(s0)
-    beqz a0, .l1516_0
+    beqz a0, .l1529_0
     andi s7, s1, 7
     lui a0, %hi(__lasm_type_at.sizes)
     addi a0, a0, %lo(__lasm_type_at.sizes)
@@ -80975,7 +81704,7 @@ __lasm_decide:
     lw a2, 4(sp)
     xor a1, a2, a1
     or s9, a1, a0
-.l1516_6:
+.l1529_6:
     addi a0, sp, 16
     call __lasm_sleb
     lw s10, 16(sp)
@@ -80983,7 +81712,7 @@ __lasm_decide:
     addi a0, sp, 16
     call __lasm_sleb
     mv s6, a0
-    blez s5, .l1516_7
+    blez s5, .l1529_7
     lbu a0, 0(s7)
     mul a0, s5, a0
     lw a1, 12(sp)
@@ -80992,19 +81721,19 @@ __lasm_decide:
     addi a0, sp, 24
     mv a1, s1
     call __lasm_encoded
-    bnez s9, .l1516_8
+    bnez s9, .l1529_8
     lw a1, 8(sp)
     lw a1, 8(a1)
     sw a1, 0(s4)
-    beqz a0, .l1516_9
+    beqz a0, .l1529_9
     lw a1, 0(s2)
     mv a2, s4
     call __lasm_catches
-    beqz a0, .l1516_10
-    j .l1516_9
-.l1516_7:
-    bgez s5, .l1516_10
-    bnez s9, .l1516_11
+    beqz a0, .l1529_10
+    j .l1529_9
+.l1529_7:
+    bgez s5, .l1529_10
+    bnez s9, .l1529_11
     lw a0, 8(sp)
     lw a4, 8(a0)
     lw a0, 12(sp)
@@ -81012,33 +81741,33 @@ __lasm_decide:
     mv a2, s5
     mv a3, s2
     call __lasm_allowed
-    bnez a0, .l1516_10
-    j .l1516_12
-.l1516_8:
+    bnez a0, .l1529_10
+    j .l1529_12
+.l1529_8:
     sw s8, 0(s4)
-    beqz a0, .l1516_9
-.l1516_10:
-    beqz s6, .l1516_0
+    beqz a0, .l1529_9
+.l1529_10:
+    beqz s6, .l1529_0
     add s6, s10, s6
     sw s6, 16(sp)
-    j .l1516_6
-.l1516_5:
+    j .l1529_6
+.l1529_5:
     li a0, 0
-    j .l1516_13
-.l1516_11:
+    j .l1529_13
+.l1529_11:
     li a0, 0
-    j .l1516_14
-.l1516_12:
+    j .l1529_14
+.l1529_12:
     lw a0, 8(sp)
     lw a0, 8(a0)
-.l1516_14:
+.l1529_14:
     sw a0, 0(s4)
-.l1516_9:
+.l1529_9:
     sw s5, 4(s0)
     li a0, 2
-.l1516_13:
+.l1529_13:
     sw a0, 12(s0)
-.l1516_0:
+.l1529_0:
     lw ra, 76(sp)
     lw s0, 72(sp)
     lw s1, 68(sp)
@@ -81081,14 +81810,14 @@ __lasm_descend:
     addi a0, sp, 24
     call __lasm_look
     lw a0, 28(sp)
-    beqz a0, .l1518_0
+    beqz a0, .l1531_0
     li s1, 1
     li s2, 3
     lui a0, 312341
     addi s3, a0, 845
     lui a0, 283876
     addi s4, a0, 1024
-.l1518_1:
+.l1531_1:
     addi a0, sp, 8
     addi a1, sp, 24
     mv a2, s0
@@ -81096,27 +81825,27 @@ __lasm_descend:
     lw a0, 36(sp)
     lw a1, 20(sp)
     lw a2, 16(s0)
-    beq a1, s1, .l1518_2
+    beq a1, s1, .l1531_2
     xor a3, a0, a2
     xori a4, a1, 2
     or a3, a4, a3
     seqz a3, a3
-    bnez a3, .l1518_2
-    bne a1, s2, .l1518_3
+    bnez a3, .l1531_2
+    bne a1, s2, .l1531_3
     lw a0, 4(s0)
     lw a1, 0(s0)
     xor a0, a0, s3
     xor a1, a1, s4
     or a0, a1, a0
-    bnez a0, .l1518_4
-.l1518_3:
+    bnez a0, .l1531_4
+.l1531_3:
     addi a0, sp, 24
     call __lasm_leave
     addi a0, sp, 24
     call __lasm_look
     lw a0, 28(sp)
-    bnez a0, .l1518_1
-.l1518_0:
+    bnez a0, .l1531_1
+.l1531_0:
     li a0, 2
     lw ra, 60(sp)
     lw s0, 56(sp)
@@ -81126,8 +81855,8 @@ __lasm_descend:
     lw s4, 40(sp)
     addi sp, sp, 64
     ret
-.l1518_2:
-    bne a0, a2, .l1518_5
+.l1531_2:
+    bne a0, a2, .l1531_5
     lw a0, 4(s0)
     lw a1, 0(s0)
     lui a2, 292069
@@ -81137,15 +81866,15 @@ __lasm_descend:
     addi a2, a2, -1280
     xor a1, a1, a2
     or a0, a1, a0
-    bnez a0, .l1518_5
+    bnez a0, .l1531_5
     lw a0, 16(sp)
     sw a0, -12(s0)
-.l1518_5:
+.l1531_5:
     addi a0, sp, 24
     addi a2, sp, 8
     mv a1, s0
     call __lasm_arrive
-.l1518_4:
+.l1531_4:
     mv a0, s0
     call __cxa_begin_catch
     call _ZSt9terminatev
@@ -81165,7 +81894,7 @@ __cxa_begin_catch:
     xor a5, a5, a6
     or a4, a5, a4
     addi a3, a3, %tprel_lo(__lasm_exceptions)
-    bnez a4, .l1519_0
+    bnez a4, .l1532_0
     lw a4, -8(a0)
     srai a5, a4, 31
     xor a4, a4, a5
@@ -81175,18 +81904,18 @@ __cxa_begin_catch:
     sw a4, -8(a0)
     addi a6, a6, -1
     sw a6, 4(a3)
-    beq a1, a2, .l1519_1
+    beq a1, a2, .l1532_1
     sw a2, -20(a0)
     sw a1, 0(a3)
-.l1519_1:
+.l1532_1:
     lw a0, -12(a0)
     ret
-.l1519_0:
-    bnez a2, .l1519_2
+.l1532_0:
+    bnez a2, .l1532_2
     sw a1, 0(a3)
     addi a0, a0, 32
     ret
-.l1519_2:
+.l1532_2:
     addi sp, sp, -16
     sw ra, 12(sp)
     call _ZSt9terminatev
@@ -81215,24 +81944,24 @@ __lasm_unwind_throws:
     call __lasm_look
     lw a0, 28(sp)
     li s2, 5
-    beqz a0, .l1521_0
+    beqz a0, .l1534_0
     li s3, 2
-.l1521_1:
+.l1534_1:
     addi a0, sp, 8
     addi a1, sp, 24
     mv a2, s1
     call __lasm_decide
     lw a0, 20(sp)
     andi a0, a0, -2
-    beq a0, s3, .l1521_2
+    beq a0, s3, .l1534_2
     addi a0, sp, 24
     call __lasm_leave
     addi a0, sp, 24
     call __lasm_look
     lw a0, 28(sp)
-    bnez a0, .l1521_1
-    j .l1521_0
-.l1521_2:
+    bnez a0, .l1534_1
+    j .l1534_0
+.l1534_2:
     lw a0, 36(sp)
     sw zero, 12(s1)
     sw a0, 16(s1)
@@ -81240,7 +81969,7 @@ __lasm_unwind_throws:
     mv a1, s0
     call __lasm_descend
     li s2, 2
-.l1521_0:
+.l1534_0:
     mv a0, s2
     lw ra, 444(sp)
     lw s0, 440(sp)
@@ -81270,14 +81999,14 @@ __lasm_resume:
     addi a2, a2, 1024
     xor a1, a1, a2
     or a0, a1, a0
-    bnez a0, .l1523_0
+    bnez a0, .l1536_0
     lui a0, %tprel_hi(__lasm_ending)
     add a0, a0, tp, %tprel_add(__lasm_ending)
     addi a0, a0, %tprel_lo(__lasm_ending)
     lw a1, 64(a0)
     lw a0, 68(a0)
     jalr a1
-.l1523_0:
+.l1536_0:
     call abort
 
 __lasm_unwind_all:
@@ -81350,7 +82079,7 @@ __lasm_rethrow:
     lui a0, %tprel_hi(__lasm_exceptions)
     add a0, a0, tp, %tprel_add(__lasm_exceptions)
     lw a1, %tprel_lo(__lasm_exceptions)(a0)
-    beqz a1, .l1529_0
+    beqz a1, .l1542_0
     addi a0, a0, %tprel_lo(__lasm_exceptions)
     lw a2, 36(a1)
     lw a4, 32(a1)
@@ -81362,7 +82091,7 @@ __lasm_rethrow:
     xor a4, a4, a5
     or a2, a4, a2
     addi s0, a1, 32
-    bnez a2, .l1529_1
+    bnez a2, .l1542_1
     lw a2, 24(a1)
     neg a2, a2
     sw a2, 24(a1)
@@ -81378,9 +82107,9 @@ __lasm_rethrow:
     call __lasm_unwind
     mv a0, s0
     call __cxa_begin_catch
-.l1529_0:
+.l1542_0:
     call _ZSt9terminatev
-.l1529_1:
+.l1542_1:
     sw zero, 0(a0)
     mv a0, s0
     mv a1, a3
@@ -81445,7 +82174,7 @@ __cxa_end_catch:
     lui a0, %tprel_hi(__lasm_exceptions)
     add a1, a0, tp, %tprel_add(__lasm_exceptions)
     lw a0, %tprel_lo(__lasm_exceptions)(a1)
-    beqz a0, .l1534_0
+    beqz a0, .l1547_0
     lw a2, 36(a0)
     lw a3, 32(a0)
     lui a4, 292069
@@ -81456,29 +82185,29 @@ __cxa_end_catch:
     xor a3, a3, a4
     or a2, a3, a2
     addi a1, a1, %tprel_lo(__lasm_exceptions)
-    bnez a2, .l1534_1
+    bnez a2, .l1547_1
     lw a2, 24(a0)
-    bltz a2, .l1534_2
+    bltz a2, .l1547_2
     addi a2, a2, -1
     sw a2, 24(a0)
-    beqz a2, .l1534_3
-.l1534_0:
+    beqz a2, .l1547_3
+.l1547_0:
     ret
-.l1534_1:
+.l1547_1:
     lw t1, 40(a0)
     sw zero, 0(a1)
-    beqz t1, .l1534_0
+    beqz t1, .l1547_0
     addi a1, a0, 32
     li a0, 1
     jr t1
-.l1534_2:
+.l1547_2:
     addi a2, a2, 1
     sw a2, 24(a0)
-    bnez a2, .l1534_0
+    bnez a2, .l1547_0
     lw a0, 12(a0)
     sw a0, 0(a1)
     ret
-.l1534_3:
+.l1547_3:
     addi sp, sp, -16
     sw ra, 12(sp)
     sw s0, 8(sp)
@@ -81486,9 +82215,9 @@ __cxa_end_catch:
     lw s0, 8(a0)
     addi a3, a0, 64
     sw a2, 0(a1)
-    beq s0, a3, .l1534_4
+    beq s0, a3, .l1547_4
     call free
-.l1534_4:
+.l1547_4:
     mv a0, s0
     lw ra, 12(sp)
     lw s0, 8(sp)
@@ -81526,7 +82255,7 @@ __cxa_current_exception_type:
     lui a0, %tprel_hi(__lasm_exceptions)
     add a0, a0, tp, %tprel_add(__lasm_exceptions)
     lw a0, %tprel_lo(__lasm_exceptions)(a0)
-    beqz a0, .l1539_0
+    beqz a0, .l1552_0
     lw a1, 36(a0)
     lw a2, 32(a0)
     lui a3, 292069
@@ -81536,40 +82265,40 @@ __cxa_current_exception_type:
     addi a3, a3, -1280
     xor a2, a2, a3
     or a1, a2, a1
-    bnez a1, .l1539_1
+    bnez a1, .l1552_1
     lw a0, 0(a0)
-.l1539_0:
+.l1552_0:
     ret
-.l1539_1:
+.l1552_1:
     li a0, 0
     ret
 
 __cxa_call_terminate:
     addi sp, sp, -16
     sw ra, 12(sp)
-    beqz a0, .l1540_0
+    beqz a0, .l1553_0
     call __cxa_begin_catch
-.l1540_0:
+.l1553_0:
     call _ZSt9terminatev
 
 _ZSt14set_unexpectedPFvvE:
     lui a2, %hi(__lasm_unexpected)
     lw a1, %lo(__lasm_unexpected)(a2)
     sw a0, %lo(__lasm_unexpected)(a2)
-    bnez a1, .l1541_0
+    bnez a1, .l1554_0
     lui a0, %hi(_ZSt9terminatev)
     addi a1, a0, %lo(_ZSt9terminatev)
-.l1541_0:
+.l1554_0:
     mv a0, a1
     ret
 
 _ZSt14get_unexpectedv:
     lui a0, %hi(__lasm_unexpected)
     lw a0, %lo(__lasm_unexpected)(a0)
-    bnez a0, .l1542_0
+    bnez a0, .l1555_0
     lui a0, %hi(_ZSt9terminatev)
     addi a0, a0, %lo(_ZSt9terminatev)
-.l1542_0:
+.l1555_0:
     ret
 
 _ZSt10unexpectedv:
@@ -81577,9 +82306,9 @@ _ZSt10unexpectedv:
     sw ra, 12(sp)
     lui a0, %hi(__lasm_unexpected)
     lw a0, %lo(__lasm_unexpected)(a0)
-    beqz a0, .l1543_0
+    beqz a0, .l1556_0
     jalr a0
-.l1543_0:
+.l1556_0:
     call _ZSt9terminatev
 
 __cxa_call_unexpected:
@@ -81597,7 +82326,7 @@ __lasm_current:
     lui a0, %tprel_hi(__lasm_exceptions)
     add a0, a0, tp, %tprel_add(__lasm_exceptions)
     lw a0, %tprel_lo(__lasm_exceptions)(a0)
-    beqz a0, .l1546_0
+    beqz a0, .l1559_0
     lw a1, 36(a0)
     lw a2, 32(a0)
     lui a3, 292069
@@ -81607,14 +82336,14 @@ __lasm_current:
     addi a3, a3, -1280
     xor a2, a2, a3
     or a1, a2, a1
-    bnez a1, .l1546_1
+    bnez a1, .l1559_1
     lw a0, 8(a0)
     lw a1, -36(a0)
     addi a1, a1, 1
     sw a1, -36(a0)
-.l1546_0:
+.l1559_0:
     ret
-.l1546_1:
+.l1559_1:
     li a0, 0
     ret
 
@@ -81643,22 +82372,22 @@ __lasm_trace:
     call __lasm_look
     lw a0, 4(sp)
     li s1, 5
-    beqz a0, .l1549_0
-.l1549_1:
+    beqz a0, .l1562_0
+.l1562_1:
     mv a0, sp
     mv a1, s0
     jalr s2
-    bnez a0, .l1549_2
+    bnez a0, .l1562_2
     mv a0, sp
     call __lasm_leave
     mv a0, sp
     call __lasm_look
     lw a0, 4(sp)
-    bnez a0, .l1549_1
-    j .l1549_0
-.l1549_2:
+    bnez a0, .l1562_1
+    j .l1562_0
+.l1562_2:
     li s1, 3
-.l1549_0:
+.l1562_0:
     mv a0, s1
     lw ra, 28(sp)
     lw s0, 24(sp)
@@ -81669,11 +82398,11 @@ __lasm_trace:
 
 _Unwind_DeleteException:
     lw t1, 8(a0)
-    beqz t1, .l1550_0
+    beqz t1, .l1563_0
     mv a1, a0
     li a0, 1
     jr t1
-.l1550_0:
+.l1563_0:
     ret
 
 _Unwind_GetIP:
@@ -81692,13 +82421,13 @@ _Unwind_GetCFA:
 
 _Unwind_GetGR:
     li a2, 31
-    blt a2, a1, .l1554_0
+    blt a2, a1, .l1567_0
     lw a0, 0(a0)
     slli a1, a1, 2
     add a0, a0, a1
     lw a0, 0(a0)
     ret
-.l1554_0:
+.l1567_0:
     li a0, 0
     ret
 
@@ -81716,9 +82445,9 @@ _Unwind_FindEnclosingFunction:
     addi sp, sp, -16
     sw ra, 12(sp)
     call __lasm_find
-    beqz a0, .l1557_0
+    beqz a0, .l1570_0
     lw a0, 4(a0)
-.l1557_0:
+.l1570_0:
     lw ra, 12(sp)
     addi sp, sp, 16
     ret
@@ -81726,7 +82455,7 @@ _Unwind_FindEnclosingFunction:
 __lasm_note:
     lw a3, 8(a1)
     lw a2, 4(a1)
-    bge a3, a2, .l1558_0
+    bge a3, a2, .l1571_0
     lw a0, 8(a0)
     lw a4, 0(a1)
     slli a5, a3, 2
@@ -81734,7 +82463,7 @@ __lasm_note:
     sw a3, 8(a1)
     add a4, a4, a5
     sw a0, 0(a4)
-.l1558_0:
+.l1571_0:
     xor a2, a3, a2
     seqz a0, a2
     ret
@@ -81745,16 +82474,16 @@ backtrace:
     sw a0, 0(sp)
     sw a1, 4(sp)
     sw zero, 8(sp)
-    blez a1, .l1559_0
+    blez a1, .l1572_0
     lui a0, %hi(__lasm_note)
     addi a0, a0, %lo(__lasm_note)
     mv a1, sp
     call _Unwind_Backtrace
     lw a0, 8(sp)
-    j .l1559_1
-.l1559_0:
+    j .l1572_1
+.l1572_0:
     li a0, 0
-.l1559_1:
+.l1572_1:
     lw ra, 12(sp)
     addi sp, sp, 16
     ret
@@ -81767,7 +82496,7 @@ __lasm_name_thrown:
     lui a0, %tprel_hi(__lasm_exceptions)
     add a0, a0, tp, %tprel_add(__lasm_exceptions)
     lw s1, %tprel_lo(__lasm_exceptions)(a0)
-    beqz s1, .l1560_0
+    beqz s1, .l1573_0
     lw a0, 36(s1)
     lw a1, 32(s1)
     lui a2, 292069
@@ -81777,14 +82506,14 @@ __lasm_name_thrown:
     addi a2, a2, -1280
     xor a1, a1, a2
     or a0, a1, a0
-    beqz a0, .l1560_1
-.l1560_0:
+    beqz a0, .l1573_1
+.l1573_0:
     lw ra, 1052(sp)
     lw s0, 1048(sp)
     lw s1, 1044(sp)
     addi sp, sp, 1056
     ret
-.l1560_1:
+.l1573_1:
     lw s0, 0(s1)
     lw a0, 4(s0)
     lbu a1, 0(a0)
@@ -81794,15 +82523,15 @@ __lasm_name_thrown:
     addi a1, sp, 20
     li a2, 1024
     call __lasm_type_name
-    lui a0, %hi(.l1560_2)
-    addi a0, a0, %lo(.l1560_2)
+    lui a0, %hi(.l1573_2)
+    addi a0, a0, %lo(.l1573_2)
     li a1, 2
     call fputs
     addi a0, sp, 20
     li a1, 2
     call fputs
-    lui a0, %hi(.l1560_3)
-    addi a0, a0, %lo(.l1560_3)
+    lui a0, %hi(.l1573_3)
+    addi a0, a0, %lo(.l1573_3)
     li a1, 2
     call fputs
     lw a0, 8(s1)
@@ -81812,32 +82541,32 @@ __lasm_name_thrown:
     addi a2, sp, 16
     mv a1, s0
     call __lasm_catches
-    beqz a0, .l1560_4
+    beqz a0, .l1573_4
     lw s0, 16(sp)
     lw a0, 0(s0)
     lw s1, 8(a0)
-    lui a0, %hi(.l1560_5)
-    addi a0, a0, %lo(.l1560_5)
+    lui a0, %hi(.l1573_5)
+    addi a0, a0, %lo(.l1573_5)
     li a1, 2
     call fputs
     mv a0, s0
     jalr s1
     li a1, 2
     call fputs
-    lui a0, %hi(.l1560_6)
-    addi a0, a0, %lo(.l1560_6)
+    lui a0, %hi(.l1573_6)
+    addi a0, a0, %lo(.l1573_6)
     li a1, 2
     call fputs
-.l1560_4:
+.l1573_4:
     call abort
     .section .rodata
-.l1560_2:
+.l1573_2:
     .asciz "terminate called after throwing an instance of '"
-.l1560_3:
+.l1573_3:
     .asciz "'\n"
-.l1560_5:
+.l1573_5:
     .asciz "  what():  "
-.l1560_6:
+.l1573_6:
     .asciz "\n"
     .balign 4
 
@@ -81901,13 +82630,13 @@ __lasm_joined:
     add a1, s7, s6
     add a1, s8, a1
     sub a0, a0, s2
-    bgeu a0, a1, .l1567_0
+    bgeu a0, a1, .l1580_0
     li a0, 1
     sw a0, 788(s0)
-    lui a0, %hi(.l1567_1)
-    addi s2, a0, %lo(.l1567_1)
-    j .l1567_2
-.l1567_0:
+    lui a0, %hi(.l1580_1)
+    addi s2, a0, %lo(.l1580_1)
+    j .l1580_2
+.l1580_0:
     mv a0, s2
     mv a1, s5
     mv a2, s7
@@ -81925,7 +82654,7 @@ __lasm_joined:
     add s4, s6, s4
     addi s4, s4, 1
     sw s4, 4(s0)
-.l1567_2:
+.l1580_2:
     mv a0, s2
     lw ra, 44(sp)
     lw s0, 40(sp)
@@ -81940,7 +82669,7 @@ __lasm_joined:
     addi sp, sp, 48
     ret
     .section .rodata
-.l1567_1:
+.l1580_1:
     .zero 1
     .balign 4
 
@@ -81957,23 +82686,23 @@ __lasm_digits_of_name:
     andi a1, a0, 255
     li a2, 9
     mv a0, s1
-    bltu a2, a1, .l1568_0
+    bltu a2, a1, .l1581_0
     addi a0, s1, 1
     li a1, 10
-.l1568_1:
+.l1581_1:
     sw a0, 0(s0)
     lbu a2, 0(a0)
     addi a2, a2, -48
     andi a2, a2, 255
     addi a0, a0, 1
-    bltu a2, a1, .l1568_1
+    bltu a2, a1, .l1581_1
     addi a0, a0, -1
-.l1568_0:
+.l1581_0:
     lw s2, 4(s0)
     lw a1, 8(s0)
     sub a2, a0, s1
     sub a0, a1, s2
-    bge a2, a0, .l1568_2
+    bge a2, a0, .l1581_2
     mv a0, s2
     mv a1, s1
     call memcpy
@@ -81986,13 +82715,13 @@ __lasm_digits_of_name:
     add a0, s2, a0
     addi a0, a0, 1
     sw a0, 4(s0)
-    j .l1568_3
-.l1568_2:
+    j .l1581_3
+.l1581_2:
     li a0, 1
     sw a0, 788(s0)
-    lui a0, %hi(.l1568_4)
-    addi s2, a0, %lo(.l1568_4)
-.l1568_3:
+    lui a0, %hi(.l1581_4)
+    addi s2, a0, %lo(.l1581_4)
+.l1581_3:
     mv a0, s2
     lw ra, 12(sp)
     lw s0, 8(sp)
@@ -82001,7 +82730,7 @@ __lasm_digits_of_name:
     addi sp, sp, 16
     ret
     .section .rodata
-.l1568_4:
+.l1581_4:
     .zero 1
     .balign 4
 
@@ -82009,52 +82738,52 @@ __lasm_place:
     lw a4, 0(a0)
     lbu a7, 0(a4)
     li a3, 95
-    bne a7, a3, .l1569_0
+    bne a7, a3, .l1582_0
     li a1, 0
     addi a4, a4, 1
     sw a4, 0(a0)
-    j .l1569_1
-.l1569_0:
+    j .l1582_1
+.l1582_0:
     li a2, 0
     addi a4, a4, 1
     li a5, 58
     lui a6, 2
     addi a6, a6, 1808
-.l1569_2:
+.l1582_2:
     andi a7, a7, 255
-    beqz a7, .l1569_3
-    beq a7, a3, .l1569_4
+    beqz a7, .l1582_3
+    beq a7, a3, .l1582_4
     sw a4, 0(a0)
     lbu t0, -1(a4)
     li a7, -48
-    bltu t0, a5, .l1569_5
+    bltu t0, a5, .l1582_5
     li a7, -55
-.l1569_5:
+.l1582_5:
     add t0, a7, t0
-    bltz t0, .l1569_6
-    bge t0, a1, .l1569_6
-    bge a2, a6, .l1569_6
+    bltz t0, .l1582_6
+    bge t0, a1, .l1582_6
+    bge a2, a6, .l1582_6
     lbu a7, 0(a4)
     mul a2, a2, a1
     add a2, t0, a2
     addi a4, a4, 1
-    j .l1569_2
-.l1569_6:
+    j .l1582_2
+.l1582_6:
     li a1, 1
     sw a1, 788(a0)
-    j .l1569_1
-.l1569_4:
+    j .l1582_1
+.l1582_4:
     li a1, 0
     sw a4, 0(a0)
-    j .l1569_7
-.l1569_3:
+    j .l1582_7
+.l1582_3:
     li a1, 1
-.l1569_7:
+.l1582_7:
     lw a3, 788(a0)
     or a1, a3, a1
     sw a1, 788(a0)
     addi a1, a2, 1
-.l1569_1:
+.l1582_1:
     mv a0, a1
     ret
 
@@ -82064,8 +82793,8 @@ __lasm_whole_of_name:
     sw s0, 8(sp)
     mv s0, a0
     call __lasm_named_type
-    lui a2, %hi(.l1570_0)
-    addi a3, a2, %lo(.l1570_0)
+    lui a2, %hi(.l1583_0)
+    addi a3, a2, %lo(.l1583_0)
     mv a2, a0
     mv a4, a1
     mv a0, s0
@@ -82076,7 +82805,7 @@ __lasm_whole_of_name:
     addi sp, sp, 16
     tail __lasm_joined
     .section .rodata
-.l1570_0:
+.l1583_0:
     .zero 1
     .balign 4
 
@@ -82090,19 +82819,19 @@ __lasm_named_type:
     sw s4, 8(sp)
     mv s0, a0
     lw a0, 788(a0)
-    bnez a0, .l1571_0
+    bnez a0, .l1584_0
     lw s4, 792(s0)
     addi a0, s4, 1
     li a1, 100
     sw a0, 792(s0)
-    blt s4, a1, .l1571_1
-.l1571_0:
+    blt s4, a1, .l1584_1
+.l1584_0:
     li a0, 1
-    lui a1, %hi(.l1571_2)
-    addi s1, a1, %lo(.l1571_2)
+    lui a1, %hi(.l1584_2)
+    addi s1, a1, %lo(.l1584_2)
     sw a0, 788(s0)
     mv s2, s1
-.l1571_3:
+.l1584_3:
     mv a0, s1
     mv a1, s2
     lw ra, 28(sp)
@@ -82113,32 +82842,32 @@ __lasm_named_type:
     lw s4, 8(sp)
     addi sp, sp, 32
     ret
-.l1571_1:
+.l1584_1:
     lw s2, 0(s0)
     lbu s3, 0(s2)
     mv a0, s3
     call __lasm_builtin
-    beqz a0, .l1571_4
+    beqz a0, .l1584_4
     mv s1, a0
     addi s2, s2, 1
-.l1571_5:
+.l1584_5:
     sw s2, 0(s0)
     sw s4, 792(s0)
-.l1571_6:
-    lui a0, %hi(.l1571_2)
-    addi s2, a0, %lo(.l1571_2)
-    j .l1571_3
-.l1571_4:
+.l1584_6:
+    lui a0, %hi(.l1584_2)
+    addi s2, a0, %lo(.l1584_2)
+    j .l1584_3
+.l1584_4:
     li a0, 78
-    blt a0, s3, .l1571_7
+    blt a0, s3, .l1584_7
     li a0, 69
-    bge a0, s3, .l1571_8
+    bge a0, s3, .l1584_8
     li a0, 70
-    beq s3, a0, .l1571_9
+    beq s3, a0, .l1584_9
     li a0, 75
-    beq s3, a0, .l1571_10
+    beq s3, a0, .l1584_10
     li a0, 77
-    bne s3, a0, .l1571_11
+    bne s3, a0, .l1584_11
     addi s2, s2, 1
     sw s2, 0(s0)
     mv a0, s0
@@ -82150,19 +82879,19 @@ __lasm_named_type:
     lbu a1, 0(a1)
     li a2, 40
     mv s3, a0
-    beq a1, a2, .l1571_12
-    lui a0, %hi(.l1571_13)
-    addi a1, a0, %lo(.l1571_13)
-    j .l1571_14
-.l1571_7:
+    beq a1, a2, .l1584_12
+    lui a0, %hi(.l1584_13)
+    addi a1, a0, %lo(.l1584_13)
+    j .l1584_14
+.l1584_7:
     li a0, 83
-    blt a0, s3, .l1571_15
+    blt a0, s3, .l1584_15
     addi a0, s3, -79
     li a1, 2
-    bltu a0, a1, .l1571_16
+    bltu a0, a1, .l1584_16
     li a0, 82
-    bne s3, a0, .l1571_11
-.l1571_16:
+    bne s3, a0, .l1584_11
+.l1584_16:
     addi s2, s2, 1
     sw s2, 0(s0)
     mv a0, s0
@@ -82170,33 +82899,33 @@ __lasm_named_type:
     li a3, 82
     mv a2, a0
     mv a4, a1
-    beq s3, a3, .l1571_17
-    lui a0, %hi(.l1571_18)
-    addi a3, a0, %lo(.l1571_18)
-    j .l1571_19
-.l1571_8:
+    beq s3, a3, .l1584_17
+    lui a0, %hi(.l1584_18)
+    addi a3, a0, %lo(.l1584_18)
+    j .l1584_19
+.l1584_8:
     li a0, 65
-    beq s3, a0, .l1571_20
+    beq s3, a0, .l1584_20
     li a0, 68
-    bne s3, a0, .l1571_11
+    bne s3, a0, .l1584_11
     lbu a0, 1(s2)
     li a1, 109
-    bge a1, a0, .l1571_21
+    bge a1, a0, .l1584_21
     li a1, 110
-    beq a0, a1, .l1571_22
+    beq a0, a1, .l1584_22
     li a1, 115
-    beq a0, a1, .l1571_23
+    beq a0, a1, .l1584_23
     li a1, 117
-    bne a0, a1, .l1571_0
-    lui a0, %hi(.l1571_24)
-    addi s1, a0, %lo(.l1571_24)
-    j .l1571_25
-.l1571_15:
+    bne a0, a1, .l1584_0
+    lui a0, %hi(.l1584_24)
+    addi s1, a0, %lo(.l1584_24)
+    j .l1584_25
+.l1584_15:
     li a0, 84
-    beq s3, a0, .l1571_26
+    beq s3, a0, .l1584_26
     li a0, 86
-    bne s3, a0, .l1571_11
-.l1571_10:
+    bne s3, a0, .l1584_11
+.l1584_10:
     addi s2, s2, 1
     sw s2, 0(s0)
     mv a0, s0
@@ -82205,24 +82934,24 @@ __lasm_named_type:
     lbu a1, 0(a1)
     li a2, 75
     mv s1, a0
-    beq s3, a2, .l1571_27
-    lui a0, %hi(.l1571_28)
-    addi a2, a0, %lo(.l1571_28)
-    j .l1571_29
-.l1571_17:
-    lui a0, %hi(.l1571_30)
-    addi a3, a0, %lo(.l1571_30)
-.l1571_19:
+    beq s3, a2, .l1584_27
+    lui a0, %hi(.l1584_28)
+    addi a2, a0, %lo(.l1584_28)
+    j .l1584_29
+.l1584_17:
+    lui a0, %hi(.l1584_30)
+    addi a3, a0, %lo(.l1584_30)
+.l1584_19:
     li a0, 80
-    bne s3, a0, .l1571_31
-    lui a0, %hi(.l1571_32)
-    addi a3, a0, %lo(.l1571_32)
-.l1571_31:
+    bne s3, a0, .l1584_31
+    lui a0, %hi(.l1584_32)
+    addi a3, a0, %lo(.l1584_32)
+.l1584_31:
     mv a0, s0
     mv a1, a2
     mv a2, a4
-    j .l1571_33
-.l1571_20:
+    j .l1584_33
+.l1584_20:
     addi s2, s2, 1
     sw s2, 0(s0)
     mv a0, s0
@@ -82232,11 +82961,11 @@ __lasm_named_type:
     mv s2, a0
     li a3, 95
     li a0, 1
-    bne a2, a3, .l1571_34
+    bne a2, a3, .l1584_34
     li a0, 0
     addi a1, a1, 1
     sw a1, 0(s0)
-.l1571_34:
+.l1584_34:
     lw a1, 788(s0)
     or a0, a1, a0
     sw a0, 788(s0)
@@ -82247,129 +82976,129 @@ __lasm_named_type:
     addi a2, a2, -32
     seqz s3, a2
     add s3, a1, s3
-    lui a0, %hi(.l1571_35)
-    addi a1, a0, %lo(.l1571_35)
-    lui a0, %hi(.l1571_36)
-    addi a3, a0, %lo(.l1571_36)
+    lui a0, %hi(.l1584_35)
+    addi a1, a0, %lo(.l1584_35)
+    lui a0, %hi(.l1584_36)
+    addi a3, a0, %lo(.l1584_36)
     mv a0, s0
     mv a2, s2
     call __lasm_joined
     mv a1, a0
-    lui a0, %hi(.l1571_2)
-    addi a3, a0, %lo(.l1571_2)
+    lui a0, %hi(.l1584_2)
+    addi a3, a0, %lo(.l1584_2)
     mv a0, s0
     mv a2, s3
-    j .l1571_37
-.l1571_26:
+    j .l1584_37
+.l1584_26:
     addi s2, s2, 1
     sw s2, 0(s0)
     li a1, 10
     mv a0, s0
     call __lasm_place
     lw a1, 784(s0)
-    bge a0, a1, .l1571_38
+    bge a0, a1, .l1584_38
     slli a0, a0, 3
     add a0, s0, a0
     lw s1, 524(a0)
     lw s2, 528(a0)
-    j .l1571_39
-.l1571_27:
-    lui a0, %hi(.l1571_40)
-    addi a2, a0, %lo(.l1571_40)
-.l1571_29:
+    j .l1584_39
+.l1584_27:
+    lui a0, %hi(.l1584_40)
+    addi a2, a0, %lo(.l1584_40)
+.l1584_29:
     li a0, 40
-    bne a1, a0, .l1571_41
-    lui a0, %hi(.l1571_2)
-    addi a3, a0, %lo(.l1571_2)
+    bne a1, a0, .l1584_41
+    lui a0, %hi(.l1584_2)
+    addi a3, a0, %lo(.l1584_2)
     mv a0, s0
     mv a1, s2
-    j .l1571_37
-.l1571_41:
-    lui a0, %hi(.l1571_2)
-    addi a3, a0, %lo(.l1571_2)
+    j .l1584_37
+.l1584_41:
+    lui a0, %hi(.l1584_2)
+    addi a3, a0, %lo(.l1584_2)
     mv a0, s0
     mv a1, s1
     call __lasm_joined
     mv s1, a0
-    j .l1571_39
-.l1571_9:
+    j .l1584_39
+.l1584_9:
     addi a0, s2, 1
     sw a0, 0(s0)
     lbu a0, 1(s2)
     li a1, 89
-    bne a0, a1, .l1571_42
+    bne a0, a1, .l1584_42
     addi s2, s2, 2
     sw s2, 0(s0)
-.l1571_42:
+.l1584_42:
     mv a0, s0
     call __lasm_named_type
     mv s1, a0
     mv s2, a1
-    lui a0, %hi(.l1571_43)
-    addi a1, a0, %lo(.l1571_43)
-    lui a0, %hi(.l1571_44)
-    addi a2, a0, %lo(.l1571_44)
-    lui a0, %hi(.l1571_45)
-    addi a3, a0, %lo(.l1571_45)
+    lui a0, %hi(.l1584_43)
+    addi a1, a0, %lo(.l1584_43)
+    lui a0, %hi(.l1584_44)
+    addi a2, a0, %lo(.l1584_44)
+    lui a0, %hi(.l1584_45)
+    addi a3, a0, %lo(.l1584_45)
     mv a0, s0
     call __lasm_list
     lbu a1, 0(s2)
     mv s3, a0
-    lui a0, %hi(.l1571_2)
-    addi s4, a0, %lo(.l1571_2)
-    beqz a1, .l1571_46
+    lui a0, %hi(.l1584_2)
+    addi s4, a0, %lo(.l1584_2)
+    beqz a1, .l1584_46
     mv a2, s4
-    j .l1571_47
-.l1571_11:
+    j .l1584_47
+.l1584_11:
     li a0, 83
-    bne s3, a0, .l1571_48
+    bne s3, a0, .l1584_48
     lbu a0, 1(s2)
     addi a1, a0, -65
     andi a1, a1, 255
     li a2, 26
-    bltu a1, a2, .l1571_49
+    bltu a1, a2, .l1584_49
     li a1, 95
-    beq a0, a1, .l1571_49
+    beq a0, a1, .l1584_49
     addi a0, a0, -48
     andi a0, a0, 255
     li a1, 9
-    bltu a1, a0, .l1571_48
-.l1571_49:
+    bltu a1, a0, .l1584_48
+.l1584_49:
     addi a0, s2, 1
     sw a0, 0(s0)
     li a1, 36
     mv a0, s0
     call __lasm_place
     lw a1, 780(s0)
-    bge a0, a1, .l1571_50
+    bge a0, a1, .l1584_50
     lw a1, 0(s0)
     lbu a1, 0(a1)
     li a2, 73
-    bne a1, a2, .l1571_51
-.l1571_50:
+    bne a1, a2, .l1584_51
+.l1584_50:
     sw s2, 0(s0)
-.l1571_48:
+.l1584_48:
     addi a1, sp, 4
     mv a0, s0
     call __lasm_full_name
     lw a1, 4(sp)
     mv s1, a0
-    beqz a1, .l1571_52
+    beqz a1, .l1584_52
     lw a0, 792(s0)
     addi a0, a0, -1
     sw a0, 792(s0)
-    j .l1571_6
-.l1571_38:
+    j .l1584_6
+.l1584_38:
     li a0, 1
-    lui a1, %hi(.l1571_2)
-    addi s1, a1, %lo(.l1571_2)
+    lui a1, %hi(.l1584_2)
+    addi s1, a1, %lo(.l1584_2)
     sw a0, 788(s0)
     mv s2, s1
-    j .l1571_39
-.l1571_46:
-    lui a0, %hi(.l1571_13)
-    addi a2, a0, %lo(.l1571_13)
-.l1571_47:
+    j .l1584_39
+.l1584_46:
+    lui a0, %hi(.l1584_13)
+    addi a2, a0, %lo(.l1584_13)
+.l1584_47:
     mv a0, s0
     mv a1, s1
     mv a3, s4
@@ -82379,16 +83108,16 @@ __lasm_named_type:
     mv a1, s3
     mv a2, s2
     mv a3, s4
-.l1571_37:
+.l1584_37:
     call __lasm_joined
     mv s2, a0
-    j .l1571_39
-.l1571_12:
-    lui a0, %hi(.l1571_2)
-    addi a1, a0, %lo(.l1571_2)
-.l1571_14:
-    lui a0, %hi(.l1571_53)
-    addi a3, a0, %lo(.l1571_53)
+    j .l1584_39
+.l1584_12:
+    lui a0, %hi(.l1584_2)
+    addi a1, a0, %lo(.l1584_2)
+.l1584_14:
+    lui a0, %hi(.l1584_53)
+    addi a3, a0, %lo(.l1584_53)
     mv a0, s0
     mv a2, s2
     call __lasm_joined
@@ -82396,56 +83125,56 @@ __lasm_named_type:
     mv a0, s0
     mv a1, s3
     mv a2, s1
-.l1571_33:
+.l1584_33:
     call __lasm_around
     mv s1, a0
     mv s2, a1
-.l1571_39:
+.l1584_39:
     lw a0, 780(s0)
     li a1, 64
-    bne a0, a1, .l1571_54
+    bne a0, a1, .l1584_54
     li a0, 1
     sw a0, 788(s0)
-    j .l1571_55
-.l1571_54:
+    j .l1584_55
+.l1584_54:
     addi a1, a0, 1
     sw a1, 780(s0)
     slli a0, a0, 3
     add a0, s0, a0
     sw s1, 12(a0)
     sw s2, 16(a0)
-.l1571_55:
+.l1584_55:
     lw a0, 792(s0)
     addi a0, a0, -1
     sw a0, 792(s0)
-    j .l1571_3
-.l1571_21:
+    j .l1584_3
+.l1584_21:
     li a1, 97
-    beq a0, a1, .l1571_56
+    beq a0, a1, .l1584_56
     li a1, 105
-    bne a0, a1, .l1571_0
-    lui a0, %hi(.l1571_57)
-    addi s1, a0, %lo(.l1571_57)
-    j .l1571_25
-.l1571_52:
-    lui a0, %hi(.l1571_2)
-    addi s2, a0, %lo(.l1571_2)
-    j .l1571_39
-.l1571_22:
-    lui a0, %hi(.l1571_58)
-    addi s1, a0, %lo(.l1571_58)
-    j .l1571_25
-.l1571_23:
-    lui a0, %hi(.l1571_59)
-    addi s1, a0, %lo(.l1571_59)
-    j .l1571_25
-.l1571_56:
-    lui a0, %hi(.l1571_60)
-    addi s1, a0, %lo(.l1571_60)
-.l1571_25:
+    bne a0, a1, .l1584_0
+    lui a0, %hi(.l1584_57)
+    addi s1, a0, %lo(.l1584_57)
+    j .l1584_25
+.l1584_52:
+    lui a0, %hi(.l1584_2)
+    addi s2, a0, %lo(.l1584_2)
+    j .l1584_39
+.l1584_22:
+    lui a0, %hi(.l1584_58)
+    addi s1, a0, %lo(.l1584_58)
+    j .l1584_25
+.l1584_23:
+    lui a0, %hi(.l1584_59)
+    addi s1, a0, %lo(.l1584_59)
+    j .l1584_25
+.l1584_56:
+    lui a0, %hi(.l1584_60)
+    addi s1, a0, %lo(.l1584_60)
+.l1584_25:
     addi s2, s2, 2
-    j .l1571_5
-.l1571_51:
+    j .l1584_5
+.l1584_51:
     lw a1, 792(s0)
     addi a1, a1, -1
     sw a1, 792(s0)
@@ -82453,43 +83182,43 @@ __lasm_named_type:
     add a0, s0, a0
     lw s1, 12(a0)
     lw s2, 16(a0)
-    j .l1571_3
+    j .l1584_3
     .section .rodata
-.l1571_2:
+.l1584_2:
     .zero 1
-.l1571_13:
+.l1584_13:
     .asciz " "
-.l1571_18:
+.l1584_18:
     .asciz "&&"
-.l1571_24:
+.l1584_24:
     .asciz "char8_t"
-.l1571_28:
+.l1584_28:
     .asciz " volatile"
-.l1571_30:
+.l1584_30:
     .asciz "&"
-.l1571_32:
+.l1584_32:
     .asciz "*"
-.l1571_35:
+.l1584_35:
     .asciz " ["
-.l1571_36:
+.l1584_36:
     .asciz "]"
-.l1571_40:
+.l1584_40:
     .asciz " const"
-.l1571_43:
+.l1584_43:
     .asciz "("
-.l1571_44:
+.l1584_44:
     .asciz ")"
-.l1571_45:
+.l1584_45:
     .asciz "E"
-.l1571_53:
+.l1584_53:
     .asciz "::*"
-.l1571_57:
+.l1584_57:
     .asciz "char32_t"
-.l1571_58:
+.l1584_58:
     .asciz "decltype(nullptr)"
-.l1571_59:
+.l1584_59:
     .asciz "char16_t"
-.l1571_60:
+.l1584_60:
     .asciz "auto"
     .balign 4
 
@@ -82513,25 +83242,25 @@ __lasm_list:
     li a1, 0
     li s5, 46
     li s6, 69
-    lui a0, %hi(.l1572_0)
-    addi s7, a0, %lo(.l1572_0)
-    lui a0, %hi(.l1572_1)
-    addi s8, a0, %lo(.l1572_1)
+    lui a0, %hi(.l1585_0)
+    addi s7, a0, %lo(.l1585_0)
+    lui a0, %hi(.l1585_1)
+    addi s8, a0, %lo(.l1585_1)
     li s9, 118
-.l1572_2:
+.l1585_2:
     lw a0, 0(s1)
     lbu a2, 0(a0)
-    beqz a2, .l1572_3
-    beq a2, s5, .l1572_3
-    beq a2, s6, .l1572_3
+    beqz a2, .l1585_3
+    beq a2, s5, .l1585_3
+    beq a2, s6, .l1585_3
     lw a3, 788(s1)
-    bnez a3, .l1572_3
+    bnez a3, .l1585_3
     andi a1, a1, 1
     mv s4, s7
-    bnez a1, .l1572_4
+    bnez a1, .l1585_4
     mv s4, s8
-    beq a2, s9, .l1572_5
-.l1572_4:
+    beq a2, s9, .l1585_5
+.l1585_4:
     mv a0, s1
     call __lasm_whole_of_name
     mv a3, a0
@@ -82541,26 +83270,26 @@ __lasm_list:
     call __lasm_joined
     mv s2, a0
     li a1, 1
-    j .l1572_2
-.l1572_5:
+    j .l1585_2
+.l1585_5:
     addi a0, a0, 1
     sw a0, 0(s1)
-.l1572_3:
-    beqz s3, .l1572_6
+.l1585_3:
+    beqz s3, .l1585_6
     lbu a2, 0(a0)
     li a3, 69
     li a1, 1
-    bne a2, a3, .l1572_7
+    bne a2, a3, .l1585_7
     li a1, 0
     addi a0, a0, 1
     sw a0, 0(s1)
-.l1572_7:
+.l1585_7:
     lw a0, 788(s1)
     or a0, a0, a1
     sw a0, 788(s1)
-.l1572_6:
-    lui a0, %hi(.l1572_1)
-    addi a3, a0, %lo(.l1572_1)
+.l1585_6:
+    lui a0, %hi(.l1585_1)
+    addi a3, a0, %lo(.l1585_1)
     mv a0, s1
     mv a1, s2
     mv a2, s0
@@ -82578,9 +83307,9 @@ __lasm_list:
     addi sp, sp, 48
     tail __lasm_joined
     .section .rodata
-.l1572_0:
+.l1585_0:
     .asciz ", "
-.l1572_1:
+.l1585_1:
     .zero 1
     .balign 4
 
@@ -82590,16 +83319,16 @@ __lasm_builtin:
     lui a2, %hi(__lasm_builtin_letters)
     addi a2, a2, %lo(__lasm_builtin_letters)
     li a3, 21
-.l1573_0:
+.l1586_0:
     lbu a4, 0(a2)
-    beq a4, a0, .l1573_1
+    beq a4, a0, .l1586_1
     addi a1, a1, 4
     addi a3, a3, -1
     addi a2, a2, 1
-    bnez a3, .l1573_0
+    bnez a3, .l1586_0
     li a0, 0
     ret
-.l1573_1:
+.l1586_1:
     lw a0, 0(a1)
     ret
 
@@ -82615,10 +83344,10 @@ __lasm_literal:
     lw a0, 0(a0)
     lbu s4, 0(a0)
     li a1, 95
-    bne s4, a1, .l1574_0
+    bne s4, a1, .l1587_0
     lbu a1, 1(a0)
     li a2, 90
-    bne a1, a2, .l1574_0
+    bne a1, a2, .l1587_0
     addi a0, a0, 2
     sw a0, 0(s0)
     mv a0, s0
@@ -82627,15 +83356,15 @@ __lasm_literal:
     lbu a3, 0(a1)
     li a4, 69
     li a2, 1
-    bne a3, a4, .l1574_1
+    bne a3, a4, .l1587_1
     li a2, 0
     addi a1, a1, 1
     sw a1, 0(s0)
-.l1574_1:
+.l1587_1:
     lw a1, 788(s0)
     or a1, a1, a2
     sw a1, 788(s0)
-.l1574_2:
+.l1587_2:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -82644,23 +83373,23 @@ __lasm_literal:
     lw s4, 8(sp)
     addi sp, sp, 32
     ret
-.l1574_0:
+.l1587_0:
     mv a0, s0
     call __lasm_whole_of_name
     lw a1, 0(s0)
     lbu a2, 0(a1)
     li a3, 110
     mv s3, a0
-    bne a2, a3, .l1574_3
+    bne a2, a3, .l1587_3
     addi a1, a1, 1
     sw a1, 0(s0)
-    lui a0, %hi(.l1574_4)
-    addi s2, a0, %lo(.l1574_4)
-    j .l1574_5
-.l1574_3:
-    lui a0, %hi(.l1574_6)
-    addi s2, a0, %lo(.l1574_6)
-.l1574_5:
+    lui a0, %hi(.l1587_4)
+    addi s2, a0, %lo(.l1587_4)
+    j .l1587_5
+.l1587_3:
+    lui a0, %hi(.l1587_6)
+    addi s2, a0, %lo(.l1587_6)
+.l1587_5:
     mv a0, s0
     call __lasm_digits_of_name
     lw a1, 0(s0)
@@ -82668,60 +83397,60 @@ __lasm_literal:
     mv s1, a0
     li a3, 69
     li a0, 1
-    bne a2, a3, .l1574_7
+    bne a2, a3, .l1587_7
     li a0, 0
     addi a1, a1, 1
     sw a1, 0(s0)
-.l1574_7:
+.l1587_7:
     lw a1, 788(s0)
     or a0, a1, a0
     li a1, 107
     sw a0, 788(s0)
-    bge a1, s4, .l1574_8
+    bge a1, s4, .l1587_8
     li a0, 119
-    blt a0, s4, .l1574_9
+    blt a0, s4, .l1587_9
     li a0, 108
-    beq s4, a0, .l1574_10
+    beq s4, a0, .l1587_10
     li a0, 109
-    bne s4, a0, .l1574_11
-    lui a0, %hi(.l1574_12)
-    addi a2, a0, %lo(.l1574_12)
-    j .l1574_13
-.l1574_8:
+    bne s4, a0, .l1587_11
+    lui a0, %hi(.l1587_12)
+    addi a2, a0, %lo(.l1587_12)
+    j .l1587_13
+.l1587_8:
     li a0, 98
-    beq s4, a0, .l1574_14
+    beq s4, a0, .l1587_14
     li a0, 105
-    beq s4, a0, .l1574_15
+    beq s4, a0, .l1587_15
     li a0, 106
-    bne s4, a0, .l1574_11
-    lui a0, %hi(.l1574_16)
-    addi a2, a0, %lo(.l1574_16)
-    j .l1574_13
-.l1574_9:
+    bne s4, a0, .l1587_11
+    lui a0, %hi(.l1587_16)
+    addi a2, a0, %lo(.l1587_16)
+    j .l1587_13
+.l1587_9:
     li a0, 120
-    beq s4, a0, .l1574_17
+    beq s4, a0, .l1587_17
     li a0, 121
-    bne s4, a0, .l1574_11
-    lui a0, %hi(.l1574_18)
-    addi a2, a0, %lo(.l1574_18)
-.l1574_13:
-    lui a0, %hi(.l1574_6)
-    addi a3, a0, %lo(.l1574_6)
+    bne s4, a0, .l1587_11
+    lui a0, %hi(.l1587_18)
+    addi a2, a0, %lo(.l1587_18)
+.l1587_13:
+    lui a0, %hi(.l1587_6)
+    addi a3, a0, %lo(.l1587_6)
     mv a0, s0
     mv a1, s1
-    j .l1574_19
-.l1574_14:
+    j .l1587_19
+.l1587_14:
     lbu a0, 0(s1)
     li a1, 48
-    beq a0, a1, .l1574_20
-    lui a0, %hi(.l1574_21)
-    addi a0, a0, %lo(.l1574_21)
-    j .l1574_2
-.l1574_11:
-    lui a0, %hi(.l1574_22)
-    addi a1, a0, %lo(.l1574_22)
-    lui a0, %hi(.l1574_23)
-    addi a3, a0, %lo(.l1574_23)
+    beq a0, a1, .l1587_20
+    lui a0, %hi(.l1587_21)
+    addi a0, a0, %lo(.l1587_21)
+    j .l1587_2
+.l1587_11:
+    lui a0, %hi(.l1587_22)
+    addi a1, a0, %lo(.l1587_22)
+    lui a0, %hi(.l1587_23)
+    addi a3, a0, %lo(.l1587_23)
     mv a0, s0
     mv a2, s3
     call __lasm_joined
@@ -82729,23 +83458,23 @@ __lasm_literal:
     mv a0, s0
     mv a2, s2
     mv a3, s1
-    j .l1574_19
-.l1574_10:
-    lui a0, %hi(.l1574_24)
-    addi a3, a0, %lo(.l1574_24)
-    j .l1574_25
-.l1574_17:
-    lui a0, %hi(.l1574_26)
-    addi a3, a0, %lo(.l1574_26)
-    j .l1574_25
-.l1574_15:
-    lui a0, %hi(.l1574_6)
-    addi a3, a0, %lo(.l1574_6)
-.l1574_25:
+    j .l1587_19
+.l1587_10:
+    lui a0, %hi(.l1587_24)
+    addi a3, a0, %lo(.l1587_24)
+    j .l1587_25
+.l1587_17:
+    lui a0, %hi(.l1587_26)
+    addi a3, a0, %lo(.l1587_26)
+    j .l1587_25
+.l1587_15:
+    lui a0, %hi(.l1587_6)
+    addi a3, a0, %lo(.l1587_6)
+.l1587_25:
     mv a0, s0
     mv a1, s2
     mv a2, s1
-.l1574_19:
+.l1587_19:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -82754,32 +83483,32 @@ __lasm_literal:
     lw s4, 8(sp)
     addi sp, sp, 32
     tail __lasm_joined
-.l1574_20:
-    lui a0, %hi(.l1574_27)
-    addi a0, a0, %lo(.l1574_27)
-    j .l1574_2
+.l1587_20:
+    lui a0, %hi(.l1587_27)
+    addi a0, a0, %lo(.l1587_27)
+    j .l1587_2
     .section .rodata
-.l1574_4:
+.l1587_4:
     .asciz "-"
-.l1574_6:
+.l1587_6:
     .zero 1
-.l1574_12:
+.l1587_12:
     .asciz "ul"
-.l1574_16:
+.l1587_16:
     .asciz "u"
-.l1574_18:
+.l1587_18:
     .asciz "ull"
-.l1574_21:
+.l1587_21:
     .asciz "true"
-.l1574_22:
+.l1587_22:
     .asciz "("
-.l1574_23:
+.l1587_23:
     .asciz ")"
-.l1574_24:
+.l1587_24:
     .asciz "l"
-.l1574_26:
+.l1587_26:
     .asciz "ll"
-.l1574_27:
+.l1587_27:
     .asciz "false"
     .balign 4
 
@@ -82800,38 +83529,38 @@ __lasm_encoding:
     lui a4, %hi(__lasm_encoding.special)
     addi a4, a4, %lo(__lasm_encoding.special)
     li a5, 4
-.l1575_0:
-    bne a1, a3, .l1575_1
+.l1588_0:
+    bne a1, a3, .l1588_1
     lbu a7, 1(a0)
     slli a6, a2, 3
     add t0, a4, a6
     lbu t0, 1(t0)
-    beq a7, t0, .l1575_2
+    beq a7, t0, .l1588_2
     addi a2, a2, 1
-    bne a2, a5, .l1575_0
-    j .l1575_3
-.l1575_1:
+    bne a2, a5, .l1588_0
+    j .l1588_3
+.l1588_1:
     addi a2, a2, 1
-    bne a2, a5, .l1575_0
-.l1575_4:
+    bne a2, a5, .l1588_0
+.l1588_4:
     li a2, 71
-    bne a1, a2, .l1575_5
+    bne a1, a2, .l1588_5
     lbu a1, 1(a0)
     li a2, 86
-    bne a1, a2, .l1575_5
+    bne a1, a2, .l1588_5
     addi a0, a0, 2
     sw a0, 0(s0)
     addi a1, sp, 16
     mv a0, s0
     call __lasm_full_name
-    lui a1, %hi(.l1575_6)
-    addi a1, a1, %lo(.l1575_6)
-    lui a2, %hi(.l1575_7)
-    addi a3, a2, %lo(.l1575_7)
+    lui a1, %hi(.l1588_6)
+    addi a1, a1, %lo(.l1588_6)
+    lui a2, %hi(.l1588_7)
+    addi a3, a2, %lo(.l1588_7)
     mv a2, a0
     mv a0, s0
-    j .l1575_8
-.l1575_2:
+    j .l1588_8
+.l1588_2:
     lui a1, %hi(__lasm_encoding.special)
     addi a1, a1, %lo(__lasm_encoding.special)
     add a1, a1, a6
@@ -82840,12 +83569,12 @@ __lasm_encoding:
     sw a0, 0(s0)
     mv a0, s0
     call __lasm_whole_of_name
-    j .l1575_9
-.l1575_3:
+    j .l1588_9
+.l1588_3:
     lbu a2, 1(a0)
     li a3, 104
-    bne a2, a3, .l1575_10
-.l1575_11:
+    bne a2, a3, .l1588_10
+.l1588_11:
     addi a1, a0, 2
     sw a1, 0(s0)
     lbu s1, 1(a0)
@@ -82854,40 +83583,40 @@ __lasm_encoding:
     li s3, 95
     addi a0, s1, -118
     seqz s4, a0
-.l1575_12:
+.l1588_12:
     lbu a0, 0(a1)
-    bne a0, s2, .l1575_13
+    bne a0, s2, .l1588_13
     addi a1, a1, 1
     sw a1, 0(s0)
-.l1575_13:
+.l1588_13:
     mv a0, s0
     call __lasm_digits_of_name
     lw a1, 0(s0)
     lbu a2, 0(a1)
     li a0, 1
-    bne a2, s3, .l1575_14
+    bne a2, s3, .l1588_14
     li a0, 0
     addi a1, a1, 1
     sw a1, 0(s0)
-.l1575_14:
+.l1588_14:
     lw a2, 788(s0)
     or a0, a2, a0
     and a2, s5, s4
     sw a0, 788(s0)
     li s5, 0
-    bnez a2, .l1575_12
+    bnez a2, .l1588_12
     li a0, 118
-    beq s1, a0, .l1575_15
-    lui a0, %hi(.l1575_16)
-    addi s1, a0, %lo(.l1575_16)
-    j .l1575_17
-.l1575_10:
+    beq s1, a0, .l1588_15
+    lui a0, %hi(.l1588_16)
+    addi s1, a0, %lo(.l1588_16)
+    j .l1588_17
+.l1588_10:
     li a2, 84
-    bne a1, a2, .l1575_4
+    bne a1, a2, .l1588_4
     lbu a1, 1(a0)
     li a2, 118
-    beq a1, a2, .l1575_11
-.l1575_5:
+    beq a1, a2, .l1588_11
+.l1588_5:
     lw s2, 792(s0)
     li s3, 1
     sw s3, 792(s0)
@@ -82897,47 +83626,47 @@ __lasm_encoding:
     mv s1, a0
     sw s2, 792(s0)
     addi a0, a0, 1
-    lui a1, %hi(.l1575_7)
-    addi s2, a1, %lo(.l1575_7)
-.l1575_18:
+    lui a1, %hi(.l1588_7)
+    addi s2, a1, %lo(.l1588_7)
+.l1588_18:
     lbu a1, -1(a0)
-    beq a1, s3, .l1575_19
-    bnez a1, .l1575_20
-    j .l1575_21
-.l1575_19:
+    beq a1, s3, .l1588_19
+    bnez a1, .l1588_20
+    j .l1588_21
+.l1588_19:
     sb zero, -1(a0)
     mv s2, a0
-.l1575_20:
+.l1588_20:
     addi a0, a0, 1
-    j .l1575_18
-.l1575_21:
+    j .l1588_18
+.l1588_21:
     lw a0, 0(s0)
     lbu a0, 0(a0)
-    beqz a0, .l1575_22
+    beqz a0, .l1588_22
     li a1, 46
-    beq a0, a1, .l1575_22
+    beq a0, a1, .l1588_22
     li a1, 69
-    bne a0, a1, .l1575_23
-.l1575_22:
-    lui a0, %hi(.l1575_7)
-    addi a3, a0, %lo(.l1575_7)
+    bne a0, a1, .l1588_23
+.l1588_22:
+    lui a0, %hi(.l1588_7)
+    addi a3, a0, %lo(.l1588_7)
     mv a0, s0
     mv a1, s1
     mv a2, s2
-    j .l1575_8
-.l1575_15:
-    lui a0, %hi(.l1575_24)
-    addi s1, a0, %lo(.l1575_24)
-.l1575_17:
+    j .l1588_8
+.l1588_15:
+    lui a0, %hi(.l1588_24)
+    addi s1, a0, %lo(.l1588_24)
+.l1588_17:
     mv a0, s0
     call __lasm_encoding
-.l1575_9:
-    lui a1, %hi(.l1575_7)
-    addi a3, a1, %lo(.l1575_7)
+.l1588_9:
+    lui a1, %hi(.l1588_7)
+    addi a3, a1, %lo(.l1588_7)
     mv a2, a0
     mv a0, s0
     mv a1, s1
-.l1575_8:
+.l1588_8:
     lw ra, 44(sp)
     lw s0, 40(sp)
     lw s1, 36(sp)
@@ -82947,43 +83676,43 @@ __lasm_encoding:
     lw s5, 20(sp)
     addi sp, sp, 48
     tail __lasm_joined
-.l1575_23:
+.l1588_23:
     mv a0, s1
     call strlen
     lw a1, 800(s0)
-    lui a2, %hi(.l1575_7)
-    addi s3, a2, %lo(.l1575_7)
-    beqz a1, .l1575_25
+    lui a2, %hi(.l1588_7)
+    addi s3, a2, %lo(.l1588_7)
+    beqz a1, .l1588_25
     lw a1, 804(s0)
-    bnez a1, .l1575_25
+    bnez a1, .l1588_25
     mv s4, s3
-    blez a0, .l1575_26
+    blez a0, .l1588_26
     add a0, s1, a0
     lbu a0, -1(a0)
     li a1, 62
-    lui s4, %hi(.l1575_7)
-    bne a0, a1, .l1575_27
+    lui s4, %hi(.l1588_7)
+    bne a0, a1, .l1588_27
     mv a0, s0
     call __lasm_named_type
     mv a4, a0
     mv s3, a1
-    lui a0, %hi(.l1575_28)
-    addi a2, a0, %lo(.l1575_28)
-    addi a3, s4, %lo(.l1575_7)
+    lui a0, %hi(.l1588_28)
+    addi a2, a0, %lo(.l1588_28)
+    addi a3, s4, %lo(.l1588_7)
     mv a0, s0
     mv a1, a4
     call __lasm_joined
     mv s4, a0
-    j .l1575_26
-.l1575_27:
-    addi s3, s4, %lo(.l1575_7)
-.l1575_25:
+    j .l1588_26
+.l1588_27:
+    addi s3, s4, %lo(.l1588_7)
+.l1588_25:
     mv s4, s3
-.l1575_26:
-    lui a0, %hi(.l1575_29)
-    addi a1, a0, %lo(.l1575_29)
-    lui a0, %hi(.l1575_30)
-    addi a2, a0, %lo(.l1575_30)
+.l1588_26:
+    lui a0, %hi(.l1588_29)
+    addi a1, a0, %lo(.l1588_29)
+    lui a0, %hi(.l1588_30)
+    addi a2, a0, %lo(.l1588_30)
     mv a0, s0
     li a3, 0
     call __lasm_list
@@ -82996,21 +83725,21 @@ __lasm_encoding:
     mv a0, s0
     mv a2, s2
     mv a3, s3
-    j .l1575_8
+    j .l1588_8
     .section .rodata
-.l1575_6:
+.l1588_6:
     .asciz "guard variable for "
-.l1575_7:
+.l1588_7:
     .zero 1
-.l1575_16:
+.l1588_16:
     .asciz "non-virtual thunk to "
-.l1575_24:
+.l1588_24:
     .asciz "virtual thunk to "
-.l1575_28:
+.l1588_28:
     .asciz " "
-.l1575_29:
+.l1588_29:
     .asciz "("
-.l1575_30:
+.l1588_30:
     .asciz ")"
     .balign 4
 
@@ -83030,62 +83759,62 @@ __lasm_arguments:
     sw s10, 272(sp)
     sw s11, 268(sp)
     mv s0, a0
-    beqz a1, .l1576_0
-    lui a0, %hi(.l1576_1)
-    addi s1, a0, %lo(.l1576_1)
-    j .l1576_2
-.l1576_0:
-    lui a0, %hi(.l1576_3)
-    addi s1, a0, %lo(.l1576_3)
-.l1576_2:
+    beqz a1, .l1589_0
+    lui a0, %hi(.l1589_1)
+    addi s1, a0, %lo(.l1589_1)
+    j .l1589_2
+.l1589_0:
+    lui a0, %hi(.l1589_3)
+    addi s1, a0, %lo(.l1589_3)
+.l1589_2:
     li s6, 0
     lw a0, 796(s0)
     sw a0, 8(sp)
     li s8, 69
     li s9, 88
     li s7, 1
-    lui a0, %hi(.l1576_4)
-    addi s2, a0, %lo(.l1576_4)
+    lui a0, %hi(.l1589_4)
+    addi s2, a0, %lo(.l1589_4)
     addi s10, sp, 12
-    lui a0, %hi(.l1576_5)
-    addi s11, a0, %lo(.l1576_5)
+    lui a0, %hi(.l1589_5)
+    addi s11, a0, %lo(.l1589_5)
     li s5, 76
-.l1576_6:
+.l1589_6:
     lw a1, 0(s0)
     lbu a0, 0(a1)
-    beqz a0, .l1576_7
-    beq a0, s8, .l1576_8
+    beqz a0, .l1589_7
+    beq a0, s8, .l1589_8
     lw a2, 788(s0)
-    bnez a2, .l1576_7
-    beq a0, s9, .l1576_9
-    beq a0, s5, .l1576_10
+    bnez a2, .l1589_7
+    beq a0, s9, .l1589_9
+    beq a0, s5, .l1589_10
     li a2, 74
-    bne a0, a2, .l1576_11
+    bne a0, a2, .l1589_11
     addi a1, a1, 1
     sw a1, 0(s0)
     mv s3, s2
-.l1576_12:
+.l1589_12:
     lbu a0, 0(a1)
     li a2, 1
-    beqz a0, .l1576_13
-    beq a0, s8, .l1576_14
+    beqz a0, .l1589_13
+    beq a0, s8, .l1589_14
     lw a3, 788(s0)
-    bnez a3, .l1576_13
+    bnez a3, .l1589_13
     lbu a2, 0(s3)
     mv s4, s2
-    beqz a2, .l1576_15
+    beqz a2, .l1589_15
     mv s4, s11
-.l1576_15:
-    bne a0, s5, .l1576_16
+.l1589_15:
+    bne a0, s5, .l1589_16
     addi a1, a1, 1
     sw a1, 0(s0)
     mv a0, s0
     call __lasm_literal
-    j .l1576_17
-.l1576_16:
+    j .l1589_17
+.l1589_16:
     mv a0, s0
     call __lasm_whole_of_name
-.l1576_17:
+.l1589_17:
     mv a3, a0
     mv a0, s0
     mv a1, s3
@@ -83093,93 +83822,93 @@ __lasm_arguments:
     call __lasm_joined
     lw a1, 0(s0)
     mv s3, a0
-    j .l1576_12
-.l1576_10:
+    j .l1589_12
+.l1589_10:
     addi a1, a1, 1
     sw a1, 0(s0)
     mv a0, s0
     call __lasm_literal
     mv s3, a0
-    j .l1576_18
-.l1576_9:
+    j .l1589_18
+.l1589_9:
     sw s7, 788(s0)
     mv s3, s2
-    j .l1576_18
-.l1576_11:
+    j .l1589_18
+.l1589_11:
     mv a0, s0
     call __lasm_named_type
     mv s3, a0
     mv s4, a1
-    j .l1576_19
-.l1576_14:
+    j .l1589_19
+.l1589_14:
     li a2, 0
     addi a1, a1, 1
     sw a1, 0(s0)
-.l1576_13:
+.l1589_13:
     lw a0, 788(s0)
     or a0, a0, a2
     sw a0, 788(s0)
-.l1576_18:
+.l1589_18:
     mv s4, s2
-.l1576_19:
+.l1589_19:
     mv a0, s0
     mv a1, s3
     mv a2, s4
     mv a3, s2
     call __lasm_joined
     mv a3, a0
-    beqz s6, .l1576_20
+    beqz s6, .l1589_20
     lbu a0, 0(a3)
     andi a0, a0, 255
     mv a2, s2
-    beqz a0, .l1576_21
+    beqz a0, .l1589_21
     mv a2, s11
-.l1576_21:
+.l1589_21:
     mv a0, s0
     mv a1, s1
     call __lasm_joined
     mv s1, a0
     li a0, 32
-    bne s6, a0, .l1576_22
+    bne s6, a0, .l1589_22
     sw s7, 788(s0)
     li s6, 32
-    j .l1576_6
-.l1576_20:
+    j .l1589_6
+.l1589_20:
     mv a0, s0
     mv a1, s1
     mv a2, s2
     call __lasm_joined
     mv s1, a0
-.l1576_22:
+.l1589_22:
     slli a0, s6, 3
     addi s6, s6, 1
     add a0, s10, a0
     sw s3, 0(a0)
     sw s4, 4(a0)
-    j .l1576_6
-.l1576_8:
+    j .l1589_6
+.l1589_8:
     li s7, 0
     addi a1, a1, 1
     sw a1, 0(s0)
-.l1576_7:
+.l1589_7:
     lw a0, 788(s0)
     or a0, a0, s7
     sw a0, 788(s0)
     sw s6, 784(s0)
-    blez s6, .l1576_23
+    blez s6, .l1589_23
     addi a0, s0, 524
     slli a2, s6, 3
     addi a1, sp, 12
     add a2, a1, a2
-.l1576_24:
+.l1589_24:
     lw a3, 4(a1)
     lw a4, 0(a1)
     sw a3, 4(a0)
     sw a4, 0(a0)
     addi a1, a1, 8
     addi a0, a0, 8
-    bne a1, a2, .l1576_24
-.l1576_23:
+    bne a1, a2, .l1589_24
+.l1589_23:
     lw a0, 8(sp)
     sw a0, 796(s0)
     mv a0, s1
@@ -83187,16 +83916,16 @@ __lasm_arguments:
     add a0, a0, s1
     lbu a0, -1(a0)
     li a1, 62
-    beq a0, a1, .l1576_25
-    lui a0, %hi(.l1576_26)
-    addi a2, a0, %lo(.l1576_26)
-    j .l1576_27
-.l1576_25:
-    lui a0, %hi(.l1576_28)
-    addi a2, a0, %lo(.l1576_28)
-.l1576_27:
-    lui a0, %hi(.l1576_4)
-    addi a3, a0, %lo(.l1576_4)
+    beq a0, a1, .l1589_25
+    lui a0, %hi(.l1589_26)
+    addi a2, a0, %lo(.l1589_26)
+    j .l1589_27
+.l1589_25:
+    lui a0, %hi(.l1589_28)
+    addi a2, a0, %lo(.l1589_28)
+.l1589_27:
+    lui a0, %hi(.l1589_4)
+    addi a3, a0, %lo(.l1589_4)
     mv a0, s0
     mv a1, s1
     lw ra, 316(sp)
@@ -83215,17 +83944,17 @@ __lasm_arguments:
     addi sp, sp, 320
     tail __lasm_joined
     .section .rodata
-.l1576_1:
+.l1589_1:
     .asciz " <"
-.l1576_3:
+.l1589_3:
     .asciz "<"
-.l1576_4:
+.l1589_4:
     .zero 1
-.l1576_5:
+.l1589_5:
     .asciz ", "
-.l1576_26:
+.l1589_26:
     .asciz ">"
-.l1576_28:
+.l1589_28:
     .asciz " >"
     .balign 4
 
@@ -83245,16 +83974,16 @@ __lasm_one_name:
     sw zero, 800(a0)
     lbu a0, 0(a1)
     li a2, 76
-    bne a0, a2, .l1577_0
+    bne a0, a2, .l1590_0
     addi a2, a1, 1
     sw a2, 0(s0)
     lbu a0, 1(a1)
     mv a1, a2
-.l1577_0:
+.l1590_0:
     addi a2, a0, -48
     andi a2, a2, 255
     li a3, 9
-    bltu a3, a2, .l1577_1
+    bltu a3, a2, .l1590_1
     li s2, 0
     addi a1, a1, 1
     li a2, 57
@@ -83262,10 +83991,10 @@ __lasm_one_name:
     addi a3, a3, 1695
     li a4, 10
     li a5, 47
-.l1577_2:
+.l1590_2:
     andi a0, a0, 255
-    bltu a2, a0, .l1577_3
-    bltu a3, s2, .l1577_3
+    bltu a2, a0, .l1590_3
+    bltu a3, s2, .l1590_3
     sw a1, 0(s0)
     lbu a6, -1(a1)
     lbu a0, 0(a1)
@@ -83273,16 +84002,16 @@ __lasm_one_name:
     add a6, a7, a6
     addi s2, a6, -48
     addi a1, a1, 1
-    bltu a5, a0, .l1577_2
-.l1577_3:
+    bltu a5, a0, .l1590_2
+.l1590_3:
     addi a0, a1, -1
     call strlen
-    bltu a0, s2, .l1577_4
+    bltu a0, s2, .l1590_4
     lw a0, 8(s0)
     lw s1, 4(s0)
     addi s3, s2, 1
     sub a0, a0, s1
-    bltu a0, s3, .l1577_4
+    bltu a0, s3, .l1590_4
     lw a1, 0(s0)
     mv a0, s1
     mv a2, s2
@@ -83295,28 +84024,28 @@ __lasm_one_name:
     sw a0, 4(s0)
     add a1, a1, s2
     sw a1, 0(s0)
-    lui a0, %hi(.l1577_5)
-    addi a1, a0, %lo(.l1577_5)
+    lui a0, %hi(.l1590_5)
+    addi a1, a0, %lo(.l1590_5)
     li a2, 11
     mv a0, s1
     call strncmp
-    bnez a0, .l1577_6
-    lui a0, %hi(.l1577_7)
-    addi s1, a0, %lo(.l1577_7)
-.l1577_6:
+    bnez a0, .l1590_6
+    lui a0, %hi(.l1590_7)
+    addi s1, a0, %lo(.l1590_7)
+.l1590_6:
     lw a1, 0(s0)
     sw s1, 796(s0)
     lbu a0, 0(a1)
     li s6, 66
-    bne a0, s6, .l1577_8
-    lui a0, %hi(.l1577_9)
-    addi s2, a0, %lo(.l1577_9)
-    lui a0, %hi(.l1577_10)
-    addi s3, a0, %lo(.l1577_10)
-    lui a0, %hi(.l1577_11)
-    addi s4, a0, %lo(.l1577_11)
+    bne a0, s6, .l1590_8
+    lui a0, %hi(.l1590_9)
+    addi s2, a0, %lo(.l1590_9)
+    lui a0, %hi(.l1590_10)
+    addi s3, a0, %lo(.l1590_10)
+    lui a0, %hi(.l1590_11)
+    addi s4, a0, %lo(.l1590_11)
     mv s5, s1
-.l1577_12:
+.l1590_12:
     addi a1, a1, 1
     sw a1, 0(s0)
     mv a0, s0
@@ -83335,63 +84064,63 @@ __lasm_one_name:
     sw s1, 796(s0)
     lbu a2, 0(a1)
     mv s5, a0
-    beq a2, s6, .l1577_12
-    j .l1577_13
-.l1577_1:
+    beq a2, s6, .l1590_12
+    j .l1590_13
+.l1590_1:
     li a2, 84
-    blt a2, a0, .l1577_14
+    blt a2, a0, .l1590_14
     li a2, 67
-    beq a0, a2, .l1577_15
+    beq a0, a2, .l1590_15
     li a2, 68
-    bne a0, a2, .l1577_16
+    bne a0, a2, .l1590_16
     lbu a2, 1(a1)
     addi a2, a2, -48
     andi a2, a2, 255
     li a3, 9
-    bltu a3, a2, .l1577_16
-.l1577_15:
+    bltu a3, a2, .l1590_16
+.l1590_15:
     li a2, 1
     sw a2, 804(s0)
     addi a1, a1, 2
     sw a1, 0(s0)
-    lui a1, %hi(.l1577_11)
+    lui a1, %hi(.l1590_11)
     li a2, 68
-    addi a3, a1, %lo(.l1577_11)
-    beq a0, a2, .l1577_17
+    addi a3, a1, %lo(.l1590_11)
+    beq a0, a2, .l1590_17
     mv a1, a3
-    j .l1577_18
-.l1577_14:
+    j .l1590_18
+.l1590_14:
     li a2, 85
-    beq a0, a2, .l1577_19
+    beq a0, a2, .l1590_19
     li a2, 99
-    bne a0, a2, .l1577_16
+    bne a0, a2, .l1590_16
     lbu a2, 1(a1)
     li a3, 118
-    bne a2, a3, .l1577_16
+    bne a2, a3, .l1590_16
     addi a1, a1, 2
     sw a1, 0(s0)
     mv a0, s0
     call __lasm_whole_of_name
     mv a2, a0
     li a0, 1
-    lui a1, %hi(.l1577_20)
-    addi a1, a1, %lo(.l1577_20)
-    lui a3, %hi(.l1577_11)
-    addi a3, a3, %lo(.l1577_11)
+    lui a1, %hi(.l1590_20)
+    addi a1, a1, %lo(.l1590_20)
+    lui a3, %hi(.l1590_11)
+    addi a3, a3, %lo(.l1590_11)
     sw a0, 804(s0)
-    j .l1577_21
-.l1577_19:
+    j .l1590_21
+.l1590_19:
     lbu a2, 1(a1)
     li a3, 108
-    bne a2, a3, .l1577_22
+    bne a2, a3, .l1590_22
     addi a1, a1, 2
     sw a1, 0(s0)
-    lui a0, %hi(.l1577_23)
-    addi a1, a0, %lo(.l1577_23)
-    lui a0, %hi(.l1577_24)
-    addi a2, a0, %lo(.l1577_24)
-    lui a0, %hi(.l1577_25)
-    addi a3, a0, %lo(.l1577_25)
+    lui a0, %hi(.l1590_23)
+    addi a1, a0, %lo(.l1590_23)
+    lui a0, %hi(.l1590_24)
+    addi a2, a0, %lo(.l1590_24)
+    lui a0, %hi(.l1590_25)
+    addi a3, a0, %lo(.l1590_25)
     mv a0, s0
     call __lasm_list
     mv s1, a0
@@ -83405,7 +84134,7 @@ __lasm_one_name:
     lui a1, 419430
     addi a1, a1, 1639
     li a2, 18
-.l1577_26:
+.l1590_26:
     mulh a3, a0, a1
     srli a4, a3, 31
     srai a3, a3, 2
@@ -83417,33 +84146,33 @@ __lasm_one_name:
     addi a4, a0, 9
     addi s2, s2, -1
     mv a0, a3
-    bltu a2, a4, .l1577_26
-    lui a0, %hi(.l1577_27)
-    addi a1, a0, %lo(.l1577_27)
-    lui a0, %hi(.l1577_28)
-    addi a3, a0, %lo(.l1577_28)
+    bltu a2, a4, .l1590_26
+    lui a0, %hi(.l1590_27)
+    addi a1, a0, %lo(.l1590_27)
+    lui a0, %hi(.l1590_28)
+    addi a3, a0, %lo(.l1590_28)
     mv a0, s0
     mv a2, s1
     call __lasm_joined
     mv a1, a0
-    lui a0, %hi(.l1577_29)
-    addi a3, a0, %lo(.l1577_29)
+    lui a0, %hi(.l1590_29)
+    addi a3, a0, %lo(.l1590_29)
     mv a0, s0
     mv a2, s2
-    j .l1577_30
-.l1577_17:
-    lui a0, %hi(.l1577_31)
-    addi a1, a0, %lo(.l1577_31)
-.l1577_18:
+    j .l1590_30
+.l1590_17:
+    lui a0, %hi(.l1590_31)
+    addi a1, a0, %lo(.l1590_31)
+.l1590_18:
     lw a2, 796(s0)
-    j .l1577_21
-.l1577_8:
+    j .l1590_21
+.l1590_8:
     mv s5, s1
-    j .l1577_13
-.l1577_22:
+    j .l1590_13
+.l1590_22:
     lbu a2, 1(a1)
     li a3, 116
-    bne a2, a3, .l1577_16
+    bne a2, a3, .l1590_16
     addi a1, a1, 2
     sw a1, 0(s0)
     li a1, 10
@@ -83467,36 +84196,36 @@ __lasm_one_name:
     xori a0, a0, 1
     or a0, a1, a0
     sw a0, 788(s0)
-    lui a0, %hi(.l1577_32)
-    addi a1, a0, %lo(.l1577_32)
-    lui a0, %hi(.l1577_29)
-    addi a3, a0, %lo(.l1577_29)
+    lui a0, %hi(.l1590_32)
+    addi a1, a0, %lo(.l1590_32)
+    lui a0, %hi(.l1590_29)
+    addi a3, a0, %lo(.l1590_29)
     addi a2, sp, 2
     mv a0, s0
-.l1577_30:
+.l1590_30:
     call __lasm_joined
     mv s5, a0
-    j .l1577_13
-.l1577_16:
+    j .l1590_13
+.l1590_16:
     lui a2, %hi(__lasm_operators)
     addi a2, a2, %lo(__lasm_operators)
     li a3, 47
-.l1577_33:
+.l1590_33:
     lbu a4, 0(a2)
-    bne a0, a4, .l1577_34
+    bne a0, a4, .l1590_34
     lbu a4, 1(a1)
     lbu a5, 1(a2)
-    beq a4, a5, .l1577_35
-.l1577_34:
+    beq a4, a5, .l1590_35
+.l1590_34:
     addi a3, a3, -1
     addi a2, a2, 8
-    bnez a3, .l1577_33
-.l1577_4:
+    bnez a3, .l1590_33
+.l1590_4:
     li a0, 1
     sw a0, 788(s0)
-    lui a0, %hi(.l1577_11)
-    addi s5, a0, %lo(.l1577_11)
-.l1577_13:
+    lui a0, %hi(.l1590_11)
+    addi s5, a0, %lo(.l1590_11)
+.l1590_13:
     mv a0, s5
     lw ra, 44(sp)
     lw s0, 40(sp)
@@ -83508,15 +84237,15 @@ __lasm_one_name:
     lw s6, 16(sp)
     addi sp, sp, 48
     ret
-.l1577_35:
+.l1590_35:
     addi a0, a1, 2
     lw a2, 4(a2)
-    lui a1, %hi(.l1577_36)
-    addi a1, a1, %lo(.l1577_36)
-    lui a3, %hi(.l1577_11)
-    addi a3, a3, %lo(.l1577_11)
+    lui a1, %hi(.l1590_36)
+    addi a1, a1, %lo(.l1590_36)
+    lui a3, %hi(.l1590_11)
+    addi a3, a3, %lo(.l1590_11)
     sw a0, 0(s0)
-.l1577_21:
+.l1590_21:
     mv a0, s0
     lw ra, 44(sp)
     lw s0, 40(sp)
@@ -83529,35 +84258,35 @@ __lasm_one_name:
     addi sp, sp, 48
     tail __lasm_joined
     .section .rodata
-.l1577_5:
+.l1590_5:
     .asciz "_GLOBAL__N_"
-.l1577_7:
+.l1590_7:
     .asciz "(anonymous namespace)"
-.l1577_9:
+.l1590_9:
     .asciz "[abi:"
-.l1577_10:
+.l1590_10:
     .asciz "]"
-.l1577_11:
+.l1590_11:
     .zero 1
-.l1577_20:
+.l1590_20:
     .asciz "operator "
-.l1577_23:
+.l1590_23:
     .asciz "("
-.l1577_24:
+.l1590_24:
     .asciz ")"
-.l1577_25:
+.l1590_25:
     .asciz "E"
-.l1577_27:
+.l1590_27:
     .asciz "{lambda"
-.l1577_28:
+.l1590_28:
     .asciz "#"
-.l1577_29:
+.l1590_29:
     .asciz "}"
-.l1577_31:
+.l1590_31:
     .asciz "~"
-.l1577_32:
+.l1590_32:
     .asciz "{unnamed type#"
-.l1577_36:
+.l1590_36:
     .asciz "operator"
     .balign 4
 
@@ -83578,76 +84307,76 @@ __lasm_known:
     lui a5, %hi(__lasm_known.codes)
     addi a5, a5, %lo(__lasm_known.codes)
     li a6, 6
-.l1578_0:
+.l1591_0:
     add a7, a5, a0
     lbu a7, 0(a7)
-    beq a4, a7, .l1578_1
+    beq a4, a7, .l1591_1
     addi a0, a0, 1
     addi a1, a1, 4
     addi a3, a3, 4
-    bne a0, a6, .l1578_0
+    bne a0, a6, .l1591_0
     li a1, 36
     mv a0, s0
     call __lasm_place
     lw a1, 780(s0)
-    bge a0, a1, .l1578_2
+    bge a0, a1, .l1591_2
     slli a0, a0, 3
     add a0, s0, a0
     lw a1, 12(a0)
     lw a2, 16(a0)
-    lui a0, %hi(.l1578_3)
-    addi a3, a0, %lo(.l1578_3)
-    j .l1578_4
-.l1578_1:
+    lui a0, %hi(.l1591_3)
+    addi a3, a0, %lo(.l1591_3)
+    j .l1591_4
+.l1591_1:
     addi a4, a2, 1
     sw a4, 0(s0)
     lw a2, 0(a3)
     li a3, 2
     sw a2, 796(s0)
-    bltu a0, a3, .l1578_5
+    bltu a0, a3, .l1591_5
     lbu a3, 0(a4)
     addi a3, a3, -67
     andi a3, a3, 255
     li a4, 1
-    bltu a4, a3, .l1578_5
+    bltu a4, a3, .l1591_5
     li a1, 2
-    beq a0, a1, .l1578_6
-    lui a0, %hi(.l1578_7)
-    addi a3, a0, %lo(.l1578_7)
-    j .l1578_8
-.l1578_5:
+    beq a0, a1, .l1591_6
+    lui a0, %hi(.l1591_7)
+    addi a3, a0, %lo(.l1591_7)
+    j .l1591_8
+.l1591_5:
     lw a0, 0(a1)
-    j .l1578_9
-.l1578_2:
+    j .l1591_9
+.l1591_2:
     li a0, 1
     sw a0, 788(s0)
-    lui a0, %hi(.l1578_3)
-    addi a0, a0, %lo(.l1578_3)
-.l1578_9:
+    lui a0, %hi(.l1591_3)
+    addi a0, a0, %lo(.l1591_3)
+.l1591_9:
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.l1578_6:
-    lui a0, %hi(.l1578_10)
-    addi a3, a0, %lo(.l1578_10)
-.l1578_8:
-    lui a0, %hi(.l1578_11)
-    addi a1, a0, %lo(.l1578_11)
-.l1578_4:
+.l1591_6:
+    lui a0, %hi(.l1591_10)
+    addi a3, a0, %lo(.l1591_10)
+.l1591_8:
+    lui a0, %hi(.l1591_11)
+    addi a1, a0, %lo(.l1591_11)
+.l1591_4:
     mv a0, s0
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     tail __lasm_joined
     .section .rodata
-.l1578_3:
+.l1591_3:
     .zero 1
-.l1578_7:
+.l1591_7:
     .asciz "<char, std::char_traits<char> >"
-.l1578_10:
+.l1591_10:
     .asciz "<char, std::char_traits<char>, std::allocator<char> >"
-.l1578_11:
+.l1591_11:
     .asciz "std::"
     .balign 4
 
@@ -83673,86 +84402,86 @@ __lasm_full_name:
     sw zero, 800(s0)
     lbu a1, 0(a0)
     li a2, 90
-    beq a1, a2, .l1579_0
+    beq a1, a2, .l1592_0
     li a2, 83
-    beq a1, a2, .l1579_1
+    beq a1, a2, .l1592_1
     li a2, 78
-    bne a1, a2, .l1579_2
+    bne a1, a2, .l1592_2
     sw s1, 4(sp)
     addi a0, a0, 1
     sw a0, 0(s0)
-    lui a1, %hi(.l1579_3)
-    addi s3, a1, %lo(.l1579_3)
+    lui a1, %hi(.l1592_3)
+    addi s3, a1, %lo(.l1592_3)
     li s8, 81
     li s9, 75
-    lui a1, %hi(.l1579_4)
-    addi s4, a1, %lo(.l1579_4)
+    lui a1, %hi(.l1592_4)
+    addi s4, a1, %lo(.l1592_4)
     li s10, 79
-    lui a1, %hi(.l1579_5)
-    addi s5, a1, %lo(.l1579_5)
+    lui a1, %hi(.l1592_5)
+    addi s5, a1, %lo(.l1592_5)
     li s11, 82
-    lui a1, %hi(.l1579_6)
-    addi s6, a1, %lo(.l1579_6)
+    lui a1, %hi(.l1592_6)
+    addi s6, a1, %lo(.l1592_6)
     li s1, 86
-    lui a1, %hi(.l1579_7)
-    addi s7, a1, %lo(.l1579_7)
+    lui a1, %hi(.l1592_7)
+    addi s7, a1, %lo(.l1592_7)
     mv s2, s3
-.l1579_8:
+.l1592_8:
     lbu a1, 0(a0)
-    blt s8, a1, .l1579_9
-    beq a1, s9, .l1579_10
-    bne a1, s10, .l1579_11
+    blt s8, a1, .l1592_9
+    beq a1, s9, .l1592_10
+    bne a1, s10, .l1592_11
     addi a0, a0, 1
     sw a0, 0(s0)
     mv a0, s0
     mv a1, s2
     mv a2, s5
-    j .l1579_12
-.l1579_9:
-    beq a1, s11, .l1579_13
-    bne a1, s1, .l1579_14
+    j .l1592_12
+.l1592_9:
+    beq a1, s11, .l1592_13
+    bne a1, s1, .l1592_14
     addi a0, a0, 1
     sw a0, 0(s0)
     mv a0, s0
     mv a1, s7
-    j .l1579_15
-.l1579_10:
+    j .l1592_15
+.l1592_10:
     addi a0, a0, 1
     sw a0, 0(s0)
     mv a0, s0
     mv a1, s4
-.l1579_15:
+.l1592_15:
     mv a2, s2
-    j .l1579_12
-.l1579_13:
+    j .l1592_12
+.l1592_13:
     addi a0, a0, 1
     sw a0, 0(s0)
     mv a0, s0
     mv a1, s2
     mv a2, s6
-.l1579_12:
+.l1592_12:
     mv a3, s3
     call __lasm_joined
     mv s2, a0
     lw a0, 0(s0)
-    j .l1579_8
-.l1579_1:
+    j .l1592_8
+.l1592_1:
     lbu a1, 1(a0)
     li a2, 116
-    bne a1, a2, .l1579_16
+    bne a1, a2, .l1592_16
     addi a0, a0, 2
     sw a0, 0(s0)
     mv a0, s0
     call __lasm_one_name
     mv a2, a0
-    lui a0, %hi(.l1579_17)
-    addi a1, a0, %lo(.l1579_17)
-    lui a0, %hi(.l1579_3)
-    addi a3, a0, %lo(.l1579_3)
+    lui a0, %hi(.l1592_17)
+    addi a1, a0, %lo(.l1592_17)
+    lui a0, %hi(.l1592_3)
+    addi a3, a0, %lo(.l1592_3)
     mv a0, s0
     call __lasm_joined
-    j .l1579_18
-.l1579_0:
+    j .l1592_18
+.l1592_0:
     addi a0, a0, 1
     sw a0, 0(s0)
     mv a0, s0
@@ -83762,59 +84491,59 @@ __lasm_full_name:
     mv s1, a0
     li a3, 69
     li a0, 1
-    bne a2, a3, .l1579_19
+    bne a2, a3, .l1592_19
     li a0, 0
     addi a1, a1, 1
     sw a1, 0(s0)
-.l1579_19:
+.l1592_19:
     lw a2, 788(s0)
     or a0, a2, a0
     sw a0, 788(s0)
     lbu a0, 0(a1)
     li a2, 115
-    bne a0, a2, .l1579_20
+    bne a0, a2, .l1592_20
     addi a1, a1, 1
-    lui a0, %hi(.l1579_21)
-    addi a2, a0, %lo(.l1579_21)
-    lui a0, %hi(.l1579_3)
-    addi a3, a0, %lo(.l1579_3)
+    lui a0, %hi(.l1592_21)
+    addi a2, a0, %lo(.l1592_21)
+    lui a0, %hi(.l1592_3)
+    addi a3, a0, %lo(.l1592_3)
     sw a1, 0(s0)
     mv a0, s0
     mv a1, s1
-    j .l1579_22
-.l1579_2:
+    j .l1592_22
+.l1592_2:
     mv a0, s0
     call __lasm_one_name
-    j .l1579_18
-.l1579_11:
+    j .l1592_18
+.l1592_11:
     li a2, 69
-    bne a1, a2, .l1579_14
-    lui a1, %hi(.l1579_3)
-    addi s3, a1, %lo(.l1579_3)
-    j .l1579_23
-.l1579_16:
+    bne a1, a2, .l1592_14
+    lui a1, %hi(.l1592_3)
+    addi s3, a1, %lo(.l1592_3)
+    j .l1592_23
+.l1592_16:
     addi a0, a0, 1
     sw a0, 0(s0)
     mv a0, s0
     mv a1, s1
     call __lasm_known
-.l1579_18:
+.l1592_18:
     mv s3, a0
     lw a0, 0(s0)
     lbu a1, 0(a0)
     li a2, 73
-    bne a1, a2, .l1579_24
+    bne a1, a2, .l1592_24
     lw a1, 0(s1)
     addi a0, a0, 1
     sw a0, 0(s0)
-    bnez a1, .l1579_25
+    bnez a1, .l1592_25
     lw a0, 780(s0)
     li a1, 64
-    bne a0, a1, .l1579_26
+    bne a0, a1, .l1592_26
     li a0, 1
     sw a0, 788(s0)
-    j .l1579_25
-.l1579_20:
+    j .l1592_25
+.l1592_20:
     addi a1, sp, 8
     mv a0, s0
     call __lasm_full_name
@@ -83822,49 +84551,49 @@ __lasm_full_name:
     lbu a2, 0(a1)
     li a3, 95
     mv s2, a0
-    bne a2, a3, .l1579_27
+    bne a2, a3, .l1592_27
     addi a1, a1, 1
     sw a1, 0(s0)
     mv a0, s0
     call __lasm_digits_of_name
-.l1579_27:
-    lui a0, %hi(.l1579_28)
-    addi a2, a0, %lo(.l1579_28)
+.l1592_27:
+    lui a0, %hi(.l1592_28)
+    addi a2, a0, %lo(.l1592_28)
     mv a0, s0
     mv a1, s1
-    j .l1579_29
-.l1579_14:
-    lui a2, %hi(.l1579_3)
-    addi s4, a2, %lo(.l1579_3)
+    j .l1592_29
+.l1592_14:
+    lui a2, %hi(.l1592_3)
+    addi s4, a2, %lo(.l1592_3)
     li s5, 73
     li s6, 1
     li s7, 69
     li s8, 64
     li s9, 84
     li s10, 83
-    lui a2, %hi(.l1579_30)
-    addi a2, a2, %lo(.l1579_30)
+    lui a2, %hi(.l1592_30)
+    addi a2, a2, %lo(.l1592_30)
     sw a2, 0(sp)
-    lui a2, %hi(.l1579_28)
-    addi s11, a2, %lo(.l1579_28)
+    lui a2, %hi(.l1592_28)
+    addi s11, a2, %lo(.l1592_28)
     mv s3, s4
     lw s1, 4(sp)
-.l1579_31:
+.l1592_31:
     andi a1, a1, 255
-    beqz a1, .l1579_32
+    beqz a1, .l1592_32
     lw a2, 788(s0)
-    bnez a2, .l1579_32
-    beq a1, s5, .l1579_33
-    beq a1, s9, .l1579_34
-    bne a1, s10, .l1579_35
+    bnez a2, .l1592_32
+    beq a1, s5, .l1592_33
+    beq a1, s9, .l1592_34
+    bne a1, s10, .l1592_35
     lbu a1, 1(a0)
     li a2, 116
-    bne a1, a2, .l1579_36
+    bne a1, a2, .l1592_36
     addi a0, a0, 2
     sw a0, 0(s0)
     lw s3, 0(sp)
-    j .l1579_37
-.l1579_34:
+    j .l1592_37
+.l1592_34:
     addi a0, a0, 1
     sw a0, 0(s0)
     li a1, 10
@@ -83877,48 +84606,48 @@ __lasm_full_name:
     or a1, a2, a1
     sw a1, 788(s0)
     mv s3, s4
-    bnez a1, .l1579_38
+    bnez a1, .l1592_38
     slli a0, a0, 3
     add a0, s0, a0
     lw s3, 524(a0)
-    j .l1579_38
-.l1579_33:
+    j .l1592_38
+.l1592_33:
     addi a0, a0, 1
     sw a0, 0(s0)
     lbu a0, 0(s3)
-    beqz a0, .l1579_39
+    beqz a0, .l1592_39
     mv a0, s3
     call strlen
     add a0, a0, s3
     lbu a0, -1(a0)
     addi a0, a0, -60
     seqz a1, a0
-    j .l1579_40
-.l1579_35:
+    j .l1592_40
+.l1592_35:
     mv a0, s0
     call __lasm_one_name
     lbu a1, 0(s3)
     mv a3, a0
     mv a2, s4
-    beqz a1, .l1579_41
+    beqz a1, .l1592_41
     mv a2, s11
-.l1579_41:
+.l1592_41:
     mv a0, s0
     mv a1, s3
     call __lasm_joined
     mv s3, a0
-    j .l1579_38
-.l1579_36:
+    j .l1592_38
+.l1592_36:
     addi a0, a0, 1
     sw a0, 0(s0)
     mv a0, s0
     mv a1, s1
     call __lasm_known
     mv s3, a0
-    j .l1579_37
-.l1579_39:
+    j .l1592_37
+.l1592_39:
     li a1, 0
-.l1579_40:
+.l1592_40:
     mv a0, s0
     call __lasm_arguments
     mv a2, a0
@@ -83928,41 +84657,41 @@ __lasm_full_name:
     call __lasm_joined
     mv s3, a0
     sw s6, 800(s0)
-.l1579_38:
+.l1592_38:
     lw a0, 0(s0)
     sw zero, 0(s1)
     lbu a0, 0(a0)
-    beq a0, s7, .l1579_37
+    beq a0, s7, .l1592_37
     lw a0, 780(s0)
-    bne a0, s8, .l1579_42
+    bne a0, s8, .l1592_42
     sw s6, 788(s0)
-    j .l1579_37
-.l1579_42:
+    j .l1592_37
+.l1592_42:
     addi a1, a0, 1
     sw a1, 780(s0)
     slli a0, a0, 3
     add a0, s0, a0
     sw s3, 12(a0)
     sw s4, 16(a0)
-.l1579_37:
+.l1592_37:
     lw a0, 0(s0)
     lbu a1, 0(a0)
-    bne a1, s7, .l1579_31
-.l1579_23:
+    bne a1, s7, .l1592_31
+.l1592_23:
     addi a0, a0, 1
     sw a0, 0(s0)
     lbu a0, 0(s2)
-    beqz a0, .l1579_24
+    beqz a0, .l1592_24
     lw a0, 792(s0)
     li a1, 1
-    bne a0, a1, .l1579_24
-    lui a0, %hi(.l1579_43)
-    addi a2, a0, %lo(.l1579_43)
+    bne a0, a1, .l1592_24
+    lui a0, %hi(.l1592_43)
+    addi a2, a0, %lo(.l1592_43)
     mv a0, s0
     mv a1, s3
-.l1579_29:
+.l1592_29:
     mv a3, s2
-.l1579_22:
+.l1592_22:
     lw ra, 60(sp)
     lw s0, 56(sp)
     lw s1, 52(sp)
@@ -83978,48 +84707,48 @@ __lasm_full_name:
     lw s11, 12(sp)
     addi sp, sp, 64
     tail __lasm_joined
-.l1579_32:
+.l1592_32:
     li a0, 1
     sw a0, 788(s0)
-    lui a0, %hi(.l1579_3)
-    addi s3, a0, %lo(.l1579_3)
-.l1579_24:
+    lui a0, %hi(.l1592_3)
+    addi s3, a0, %lo(.l1592_3)
+.l1592_24:
     mv a0, s3
-    j .l1579_44
-.l1579_26:
+    j .l1592_44
+.l1592_26:
     addi a1, a0, 1
     sw a1, 780(s0)
     slli a0, a0, 3
     add a0, s0, a0
     sw s3, 12(a0)
-    lui a1, %hi(.l1579_3)
-    addi a1, a1, %lo(.l1579_3)
+    lui a1, %hi(.l1592_3)
+    addi a1, a1, %lo(.l1592_3)
     sw a1, 16(a0)
-.l1579_25:
+.l1592_25:
     sw zero, 0(s1)
     lbu a0, 0(s3)
-    beqz a0, .l1579_45
+    beqz a0, .l1592_45
     mv a0, s3
     call strlen
     add a0, a0, s3
     lbu a0, -1(a0)
     addi a0, a0, -60
     seqz a1, a0
-    j .l1579_46
-.l1579_45:
+    j .l1592_46
+.l1592_45:
     li a1, 0
-.l1579_46:
+.l1592_46:
     mv a0, s0
     call __lasm_arguments
     mv a2, a0
-    lui a0, %hi(.l1579_3)
-    addi a3, a0, %lo(.l1579_3)
+    lui a0, %hi(.l1592_3)
+    addi a3, a0, %lo(.l1592_3)
     mv a0, s0
     mv a1, s3
     call __lasm_joined
     li a1, 1
     sw a1, 800(s0)
-.l1579_44:
+.l1592_44:
     lw ra, 60(sp)
     lw s0, 56(sp)
     lw s1, 52(sp)
@@ -84036,25 +84765,25 @@ __lasm_full_name:
     addi sp, sp, 64
     ret
     .section .rodata
-.l1579_3:
+.l1592_3:
     .zero 1
-.l1579_4:
+.l1592_4:
     .asciz " const"
-.l1579_5:
+.l1592_5:
     .asciz " &&"
-.l1579_6:
+.l1592_6:
     .asciz " &"
-.l1579_7:
+.l1592_7:
     .asciz " volatile"
-.l1579_17:
+.l1592_17:
     .asciz "std::"
-.l1579_21:
+.l1592_21:
     .asciz "::string literal"
-.l1579_28:
+.l1592_28:
     .asciz "::"
-.l1579_30:
+.l1592_30:
     .asciz "std"
-.l1579_43:
+.l1592_43:
     .asciz "\001"
     .balign 4
 
@@ -84068,37 +84797,37 @@ __lasm_around:
     lbu a2, 0(a2)
     li a4, 32
     mv s1, a0
-    beq a2, a4, .l1580_0
+    beq a2, a4, .l1593_0
     li a0, 40
-    bne a2, a0, .l1580_1
-    lui a0, %hi(.l1580_2)
-    addi a2, a0, %lo(.l1580_2)
-    j .l1580_3
-.l1580_0:
-    lui a0, %hi(.l1580_4)
-    addi a2, a0, %lo(.l1580_4)
-.l1580_3:
+    bne a2, a0, .l1593_1
+    lui a0, %hi(.l1593_2)
+    addi a2, a0, %lo(.l1593_2)
+    j .l1593_3
+.l1593_0:
+    lui a0, %hi(.l1593_4)
+    addi a2, a0, %lo(.l1593_4)
+.l1593_3:
     mv a0, s1
     call __lasm_joined
     mv s2, a0
-    lui a0, %hi(.l1580_5)
-    addi a1, a0, %lo(.l1580_5)
-    lui a0, %hi(.l1580_6)
-    addi a3, a0, %lo(.l1580_6)
+    lui a0, %hi(.l1593_5)
+    addi a1, a0, %lo(.l1593_5)
+    lui a0, %hi(.l1593_6)
+    addi a3, a0, %lo(.l1593_6)
     mv a0, s1
     mv a2, s0
     call __lasm_joined
     mv s0, a0
-    j .l1580_7
-.l1580_1:
-    lui a0, %hi(.l1580_6)
-    addi a4, a0, %lo(.l1580_6)
+    j .l1593_7
+.l1593_1:
+    lui a0, %hi(.l1593_6)
+    addi a4, a0, %lo(.l1593_6)
     mv a0, s1
     mv a2, a3
     mv a3, a4
     call __lasm_joined
     mv s2, a0
-.l1580_7:
+.l1593_7:
     mv a0, s2
     mv a1, s0
     lw ra, 12(sp)
@@ -84108,13 +84837,13 @@ __lasm_around:
     addi sp, sp, 16
     ret
     .section .rodata
-.l1580_2:
+.l1593_2:
     .asciz "("
-.l1580_4:
+.l1593_4:
     .asciz " ("
-.l1580_5:
+.l1593_5:
     .asciz ")"
-.l1580_6:
+.l1593_6:
     .zero 1
     .balign 4
 
@@ -84131,7 +84860,7 @@ __lasm_unmangled:
     addi s3, a0, 808
     mv a0, s3
     call malloc
-    beqz a0, .l1581_0
+    beqz a0, .l1594_0
     mv s1, a0
     addi a0, a0, 12
     li a2, 796
@@ -84141,37 +84870,37 @@ __lasm_unmangled:
     sw a0, 4(s1)
     add s3, s1, s3
     sw s3, 8(s1)
-    lui a0, %hi(.l1581_1)
-    addi a0, a0, %lo(.l1581_1)
+    lui a0, %hi(.l1594_1)
+    addi a0, a0, %lo(.l1594_1)
     sw a0, 796(s1)
     sw s2, 0(s1)
     lbu a0, 0(s2)
     li a1, 95
-    bne a0, a1, .l1581_2
+    bne a0, a1, .l1594_2
     lbu a0, 1(s2)
     li a1, 90
-    bne a0, a1, .l1581_2
+    bne a0, a1, .l1594_2
     addi s2, s2, 2
     sw s2, 0(s1)
     mv a0, s1
     call __lasm_encoding
-    j .l1581_3
-.l1581_2:
+    j .l1594_3
+.l1594_2:
     mv a0, s1
     call __lasm_whole_of_name
-.l1581_3:
+.l1594_3:
     lw a1, 788(s1)
     sw s1, 0(s0)
-    beqz a1, .l1581_4
+    beqz a1, .l1594_4
     li a0, 0
-    j .l1581_0
-.l1581_4:
+    j .l1594_0
+.l1594_4:
     lw a1, 0(s1)
     lbu a1, 0(a1)
     snez a1, a1
     addi a1, a1, -1
     and a0, a1, a0
-.l1581_0:
+.l1594_0:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -84180,7 +84909,7 @@ __lasm_unmangled:
     addi sp, sp, 32
     ret
     .section .rodata
-.l1581_1:
+.l1594_1:
     .zero 1
     .balign 4
 
@@ -84196,9 +84925,9 @@ __lasm_type_name:
     sw zero, 12(sp)
     addi a1, sp, 12
     call __lasm_unmangled
-    beqz a0, .l1582_0
+    beqz a0, .l1595_0
     mv s2, a0
-.l1582_0:
+.l1595_0:
     mv a0, s1
     mv a1, s2
     mv a2, s0
@@ -84223,65 +84952,65 @@ __cxa_demangle:
     mv s1, a3
     mv s3, a2
     mv s0, a1
-    beqz a3, .l1583_0
+    beqz a3, .l1596_0
     li a1, -3
     sw a1, 0(s1)
-.l1583_0:
-    beqz a0, .l1583_1
-    beqz s0, .l1583_2
-    bnez s3, .l1583_2
-.l1583_1:
+.l1596_0:
+    beqz a0, .l1596_1
+    beqz s0, .l1596_2
+    bnez s3, .l1596_2
+.l1596_1:
     li s0, 0
-    j .l1583_3
-.l1583_2:
+    j .l1596_3
+.l1596_2:
     sw zero, 0(sp)
     mv a1, sp
     call __lasm_unmangled
     lw s2, 0(sp)
     mv s4, a0
-    beqz s1, .l1583_4
+    beqz s1, .l1596_4
     seqz a0, s2
     addi a0, a0, -2
     sw a0, 0(s1)
-.l1583_4:
-    beqz s4, .l1583_5
+.l1596_4:
+    beqz s4, .l1596_5
     mv a0, s4
     call strlen
     addi s5, a0, 1
-    beqz s0, .l1583_6
+    beqz s0, .l1596_6
     lw a0, 0(s3)
-    bgeu a0, s5, .l1583_7
+    bgeu a0, s5, .l1596_7
     mv a0, s0
     mv a1, s5
     call realloc
     mv s0, a0
-    j .l1583_8
-.l1583_5:
+    j .l1596_8
+.l1596_5:
     li s0, 0
-    j .l1583_9
-.l1583_6:
+    j .l1596_9
+.l1596_6:
     li a0, 0
     mv a1, s5
     call realloc
     mv s0, a0
-    beqz s3, .l1583_7
-.l1583_8:
+    beqz s3, .l1596_7
+.l1596_8:
     sw s5, 0(s3)
-.l1583_7:
-    beqz s1, .l1583_10
+.l1596_7:
+    beqz s1, .l1596_10
     snez a0, s0
     addi a0, a0, -1
     sw a0, 0(s1)
-.l1583_10:
-    beqz s0, .l1583_9
+.l1596_10:
+    beqz s0, .l1596_9
     mv a0, s0
     mv a1, s4
     mv a2, s5
     call memcpy
-.l1583_9:
+.l1596_9:
     mv a0, s2
     call free
-.l1583_3:
+.l1596_3:
     mv a0, s0
     lw ra, 28(sp)
     lw s0, 24(sp)
@@ -84300,51 +85029,51 @@ __lasm_builtin_letters:
 
 __lasm_builtin_words:
     .section .data.rel.ro
-    .word .l1585_0, .l1585_1, .l1585_2, .l1585_3, .l1585_4, .l1585_5, .l1585_6, .l1585_7
-    .word .l1585_8, .l1585_9, .l1585_10, .l1585_11, .l1585_12, .l1585_13, .l1585_14, .l1585_15
-    .word .l1585_16, .l1585_17, .l1585_18, .l1585_19, .l1585_20
+    .word .l1598_0, .l1598_1, .l1598_2, .l1598_3, .l1598_4, .l1598_5, .l1598_6, .l1598_7
+    .word .l1598_8, .l1598_9, .l1598_10, .l1598_11, .l1598_12, .l1598_13, .l1598_14, .l1598_15
+    .word .l1598_16, .l1598_17, .l1598_18, .l1598_19, .l1598_20
     .section .rodata
-.l1585_0:
+.l1598_0:
     .asciz "void"
-.l1585_1:
+.l1598_1:
     .asciz "bool"
-.l1585_2:
+.l1598_2:
     .asciz "wchar_t"
-.l1585_3:
+.l1598_3:
     .asciz "char"
-.l1585_4:
+.l1598_4:
     .asciz "signed char"
-.l1585_5:
+.l1598_5:
     .asciz "unsigned char"
-.l1585_6:
+.l1598_6:
     .asciz "short"
-.l1585_7:
+.l1598_7:
     .asciz "unsigned short"
-.l1585_8:
+.l1598_8:
     .asciz "int"
-.l1585_9:
+.l1598_9:
     .asciz "unsigned int"
-.l1585_10:
+.l1598_10:
     .asciz "long"
-.l1585_11:
+.l1598_11:
     .asciz "unsigned long"
-.l1585_12:
+.l1598_12:
     .asciz "long long"
-.l1585_13:
+.l1598_13:
     .asciz "unsigned long long"
-.l1585_14:
+.l1598_14:
     .asciz "__int128"
-.l1585_15:
+.l1598_15:
     .asciz "unsigned __int128"
-.l1585_16:
+.l1598_16:
     .asciz "float"
-.l1585_17:
+.l1598_17:
     .asciz "double"
-.l1585_18:
+.l1598_18:
     .asciz "long double"
-.l1585_19:
+.l1598_19:
     .asciz "__float128"
-.l1585_20:
+.l1598_20:
     .asciz "..."
     .balign 4
 
@@ -84352,231 +85081,231 @@ __lasm_operators:
     .section .data.rel.ro
     .asciz "nw"
     .zero 1
-    .word .l1586_0
+    .word .l1599_0
     .asciz "na"
     .zero 1
-    .word .l1586_1
+    .word .l1599_1
     .asciz "dl"
     .zero 1
-    .word .l1586_2
+    .word .l1599_2
     .asciz "da"
     .zero 1
-    .word .l1586_3
+    .word .l1599_3
     .asciz "ps"
     .zero 1
-    .word .l1586_4
+    .word .l1599_4
     .asciz "ng"
     .zero 1
-    .word .l1586_5
+    .word .l1599_5
     .asciz "ad"
     .zero 1
-    .word .l1586_6
+    .word .l1599_6
     .asciz "de"
     .zero 1
-    .word .l1586_7
+    .word .l1599_7
     .asciz "co"
     .zero 1
-    .word .l1586_8
+    .word .l1599_8
     .asciz "pl"
     .zero 1
-    .word .l1586_4
+    .word .l1599_4
     .asciz "mi"
     .zero 1
-    .word .l1586_5
+    .word .l1599_5
     .asciz "ml"
     .zero 1
-    .word .l1586_7
+    .word .l1599_7
     .asciz "dv"
     .zero 1
-    .word .l1586_9
+    .word .l1599_9
     .asciz "rm"
     .zero 1
-    .word .l1586_10
+    .word .l1599_10
     .asciz "an"
     .zero 1
-    .word .l1586_6
+    .word .l1599_6
     .asciz "or"
     .zero 1
-    .word .l1586_11
+    .word .l1599_11
     .asciz "eo"
     .zero 1
-    .word .l1586_12
+    .word .l1599_12
     .asciz "aS"
     .zero 1
-    .word .l1586_13
+    .word .l1599_13
     .asciz "pL"
     .zero 1
-    .word .l1586_14
+    .word .l1599_14
     .asciz "mI"
     .zero 1
-    .word .l1586_15
+    .word .l1599_15
     .asciz "mL"
     .zero 1
-    .word .l1586_16
+    .word .l1599_16
     .asciz "dV"
     .zero 1
-    .word .l1586_17
+    .word .l1599_17
     .asciz "rM"
     .zero 1
-    .word .l1586_18
+    .word .l1599_18
     .asciz "aN"
     .zero 1
-    .word .l1586_19
+    .word .l1599_19
     .asciz "oR"
     .zero 1
-    .word .l1586_20
+    .word .l1599_20
     .asciz "eO"
     .zero 1
-    .word .l1586_21
+    .word .l1599_21
     .asciz "ls"
     .zero 1
-    .word .l1586_22
+    .word .l1599_22
     .asciz "rs"
     .zero 1
-    .word .l1586_23
+    .word .l1599_23
     .asciz "lS"
     .zero 1
-    .word .l1586_24
+    .word .l1599_24
     .asciz "rS"
     .zero 1
-    .word .l1586_25
+    .word .l1599_25
     .asciz "eq"
     .zero 1
-    .word .l1586_26
+    .word .l1599_26
     .asciz "ne"
     .zero 1
-    .word .l1586_27
+    .word .l1599_27
     .asciz "lt"
     .zero 1
-    .word .l1586_28
+    .word .l1599_28
     .asciz "gt"
     .zero 1
-    .word .l1586_29
+    .word .l1599_29
     .asciz "le"
     .zero 1
-    .word .l1586_30
+    .word .l1599_30
     .asciz "ge"
     .zero 1
-    .word .l1586_31
+    .word .l1599_31
     .asciz "ss"
     .zero 1
-    .word .l1586_32
+    .word .l1599_32
     .asciz "nt"
     .zero 1
-    .word .l1586_33
+    .word .l1599_33
     .asciz "aa"
     .zero 1
-    .word .l1586_34
+    .word .l1599_34
     .asciz "oo"
     .zero 1
-    .word .l1586_35
+    .word .l1599_35
     .asciz "pp"
     .zero 1
-    .word .l1586_36
+    .word .l1599_36
     .asciz "mm"
     .zero 1
-    .word .l1586_37
+    .word .l1599_37
     .asciz "cm"
     .zero 1
-    .word .l1586_38
+    .word .l1599_38
     .asciz "pm"
     .zero 1
-    .word .l1586_39
+    .word .l1599_39
     .asciz "pt"
     .zero 1
-    .word .l1586_40
+    .word .l1599_40
     .asciz "cl"
     .zero 1
-    .word .l1586_41
+    .word .l1599_41
     .asciz "ix"
     .zero 1
-    .word .l1586_42
+    .word .l1599_42
     .section .rodata
-.l1586_0:
+.l1599_0:
     .asciz " new"
-.l1586_1:
+.l1599_1:
     .asciz " new[]"
-.l1586_2:
+.l1599_2:
     .asciz " delete"
-.l1586_3:
+.l1599_3:
     .asciz " delete[]"
-.l1586_4:
+.l1599_4:
     .asciz "+"
-.l1586_5:
+.l1599_5:
     .asciz "-"
-.l1586_6:
+.l1599_6:
     .asciz "&"
-.l1586_7:
+.l1599_7:
     .asciz "*"
-.l1586_8:
+.l1599_8:
     .asciz "~"
-.l1586_9:
+.l1599_9:
     .asciz "/"
-.l1586_10:
+.l1599_10:
     .asciz "%"
-.l1586_11:
+.l1599_11:
     .asciz "|"
-.l1586_12:
+.l1599_12:
     .asciz "^"
-.l1586_13:
+.l1599_13:
     .asciz "="
-.l1586_14:
+.l1599_14:
     .asciz "+="
-.l1586_15:
+.l1599_15:
     .asciz "-="
-.l1586_16:
+.l1599_16:
     .asciz "*="
-.l1586_17:
+.l1599_17:
     .asciz "/="
-.l1586_18:
+.l1599_18:
     .asciz "%="
-.l1586_19:
+.l1599_19:
     .asciz "&="
-.l1586_20:
+.l1599_20:
     .asciz "|="
-.l1586_21:
+.l1599_21:
     .asciz "^="
-.l1586_22:
+.l1599_22:
     .asciz "<<"
-.l1586_23:
+.l1599_23:
     .asciz ">>"
-.l1586_24:
+.l1599_24:
     .asciz "<<="
-.l1586_25:
+.l1599_25:
     .asciz ">>="
-.l1586_26:
+.l1599_26:
     .asciz "=="
-.l1586_27:
+.l1599_27:
     .asciz "!="
-.l1586_28:
+.l1599_28:
     .asciz "<"
-.l1586_29:
+.l1599_29:
     .asciz ">"
-.l1586_30:
+.l1599_30:
     .asciz "<="
-.l1586_31:
+.l1599_31:
     .asciz ">="
-.l1586_32:
+.l1599_32:
     .asciz "<=>"
-.l1586_33:
+.l1599_33:
     .asciz "!"
-.l1586_34:
+.l1599_34:
     .asciz "&&"
-.l1586_35:
+.l1599_35:
     .asciz "||"
-.l1586_36:
+.l1599_36:
     .asciz "++"
-.l1586_37:
+.l1599_37:
     .asciz "--"
-.l1586_38:
+.l1599_38:
     .asciz ","
-.l1586_39:
+.l1599_39:
     .asciz "->*"
-.l1586_40:
+.l1599_40:
     .asciz "->"
-.l1586_41:
+.l1599_41:
     .asciz "()"
-.l1586_42:
+.l1599_42:
     .asciz "[]"
     .balign 4
 
@@ -84587,35 +85316,35 @@ __lasm_known.codes:
 
 __lasm_known.full:
     .section .data.rel.ro
-    .word .l1588_0, .l1588_1, .l1588_2, .l1588_3, .l1588_4, .l1588_5
+    .word .l1601_0, .l1601_1, .l1601_2, .l1601_3, .l1601_4, .l1601_5
     .section .rodata
-.l1588_0:
+.l1601_0:
     .asciz "std::allocator"
-.l1588_1:
+.l1601_1:
     .asciz "std::basic_string"
-.l1588_2:
+.l1601_2:
     .asciz "std::string"
-.l1588_3:
+.l1601_3:
     .asciz "std::istream"
-.l1588_4:
+.l1601_4:
     .asciz "std::ostream"
-.l1588_5:
+.l1601_5:
     .asciz "std::iostream"
     .balign 4
 
 __lasm_known.last:
     .section .data.rel.ro
-    .word .l1589_0, .l1589_1, .l1589_1, .l1589_2, .l1589_3, .l1589_4
+    .word .l1602_0, .l1602_1, .l1602_1, .l1602_2, .l1602_3, .l1602_4
     .section .rodata
-.l1589_0:
+.l1602_0:
     .asciz "allocator"
-.l1589_1:
+.l1602_1:
     .asciz "basic_string"
-.l1589_2:
+.l1602_2:
     .asciz "basic_istream"
-.l1589_3:
+.l1602_3:
     .asciz "basic_ostream"
-.l1589_4:
+.l1602_4:
     .asciz "basic_iostream"
     .balign 4
 
@@ -84623,31 +85352,31 @@ __lasm_encoding.special:
     .section .data.rel.ro
     .asciz "TV"
     .zero 1
-    .word .l1590_0
+    .word .l1603_0
     .asciz "TT"
     .zero 1
-    .word .l1590_1
+    .word .l1603_1
     .asciz "TI"
     .zero 1
-    .word .l1590_2
+    .word .l1603_2
     .asciz "TS"
     .zero 1
-    .word .l1590_3
+    .word .l1603_3
     .section .rodata
-.l1590_0:
+.l1603_0:
     .asciz "vtable for "
-.l1590_1:
+.l1603_1:
     .asciz "VTT for "
-.l1590_2:
+.l1603_2:
     .asciz "typeinfo for "
-.l1590_3:
+.l1603_3:
     .asciz "typeinfo name for "
     .balign 4
 
 mmap64:
     slli t0, a5, 20
     li a7, 22
-    bnez t0, .l1591_0
+    bnez t0, .l1604_0
     srli a5, a5, 12
     slli a6, a6, 20
     or a5, a5, a6
@@ -84655,20 +85384,20 @@ mmap64:
     lui a6, 1048575
     addi a6, a6, 1
     ecall
-    bltu a0, a6, .l1591_1
+    bltu a0, a6, .l1604_1
     neg a7, a0
-.l1591_0:
+.l1604_0:
     lui a0, %tprel_hi(__lasm_errno)
     add a0, a0, tp, %tprel_add(__lasm_errno)
     sw a7, %tprel_lo(__lasm_errno)(a0)
     li a0, -1
-.l1591_1:
+.l1604_1:
     ret
 
 mmap:
     slli t0, a5, 20
     li a7, 22
-    bnez t0, .l1592_0
+    bnez t0, .l1605_0
     srli a5, a5, 12
     slli a6, a6, 20
     or a5, a5, a6
@@ -84676,14 +85405,14 @@ mmap:
     lui a6, 1048575
     addi a6, a6, 1
     ecall
-    bltu a0, a6, .l1592_1
+    bltu a0, a6, .l1605_1
     neg a7, a0
-.l1592_0:
+.l1605_0:
     lui a0, %tprel_hi(__lasm_errno)
     add a0, a0, tp, %tprel_add(__lasm_errno)
     sw a7, %tprel_lo(__lasm_errno)(a0)
     li a0, -1
-.l1592_1:
+.l1605_1:
     ret
 
 munmap:
@@ -84692,13 +85421,13 @@ munmap:
     addi a3, a2, 1
     li a2, 0
     ecall
-    bltu a0, a3, .l1593_0
+    bltu a0, a3, .l1606_0
     neg a0, a0
     lui a1, %tprel_hi(__lasm_errno)
     add a1, a1, tp, %tprel_add(__lasm_errno)
     sw a0, %tprel_lo(__lasm_errno)(a1)
     li a0, -1
-.l1593_0:
+.l1606_0:
     ret
 
 mprotect:
@@ -84706,13 +85435,13 @@ mprotect:
     lui a3, 1048575
     addi a3, a3, 1
     ecall
-    bltu a0, a3, .l1594_0
+    bltu a0, a3, .l1607_0
     neg a0, a0
     lui a1, %tprel_hi(__lasm_errno)
     add a1, a1, tp, %tprel_add(__lasm_errno)
     sw a0, %tprel_lo(__lasm_errno)(a1)
     li a0, -1
-.l1594_0:
+.l1607_0:
     ret
 
 mremap:
@@ -84724,27 +85453,27 @@ mremap:
     addi a4, sp, 16
     andi a5, a3, 2
     sw a4, 12(sp)
-    bnez a5, .l1595_0
+    bnez a5, .l1608_0
     li a4, 0
-    j .l1595_1
-.l1595_0:
+    j .l1608_1
+.l1608_0:
     lw a4, 12(sp)
     addi a5, a4, 4
     sw a5, 12(sp)
     lw a4, 0(a4)
-.l1595_1:
+.l1608_1:
     li a7, 216
     lui a5, 1048575
     addi a6, a5, 1
     li a5, 0
     ecall
-    bltu a0, a6, .l1595_2
+    bltu a0, a6, .l1608_2
     neg a0, a0
     lui a1, %tprel_hi(__lasm_errno)
     add a1, a1, tp, %tprel_add(__lasm_errno)
     sw a0, %tprel_lo(__lasm_errno)(a1)
     li a0, -1
-.l1595_2:
+.l1608_2:
     addi sp, sp, 32
     ret
 
@@ -84754,170 +85483,170 @@ getpagesize:
 
 sysconf:
     li a1, 43
-    blt a1, a0, .l1597_0
+    blt a1, a0, .l1610_0
     li a1, 29
-    blt a1, a0, .l1597_1
+    blt a1, a0, .l1610_1
     li a1, 4
-    blt a1, a0, .l1597_2
+    blt a1, a0, .l1610_2
     li a1, 2
-    blt a1, a0, .l1597_3
+    blt a1, a0, .l1610_3
     lui a1, 512
-    beqz a0, .l1597_4
+    beqz a0, .l1610_4
     li a1, 2
-    bne a0, a1, .l1597_5
+    bne a0, a1, .l1610_5
     li a1, 100
-    j .l1597_4
-.l1597_0:
+    j .l1610_4
+.l1610_0:
     li a1, 82
-    bge a1, a0, .l1597_6
+    bge a1, a0, .l1610_6
     li a1, 86
-    blt a1, a0, .l1597_7
+    blt a1, a0, .l1610_7
     addi a2, a0, -83
     li a1, 2
-    bltu a2, a1, .l1597_8
+    bltu a2, a1, .l1610_8
     addi a2, a0, -85
-    bgeu a2, a1, .l1597_5
+    bgeu a2, a1, .l1610_5
     addi sp, sp, -16
     addi a0, sp, 12
     srli a0, a0, 12
     ori a1, a0, 15
     addi a1, a1, 1
     addi sp, sp, 16
-    j .l1597_4
-.l1597_1:
+    j .l1610_4
+.l1610_1:
     li a1, 38
-    blt a1, a0, .l1597_9
+    blt a1, a0, .l1610_9
     li a1, 36
-    blt a1, a0, .l1597_10
+    blt a1, a0, .l1610_10
     li a1, 30
-    beq a0, a1, .l1597_11
+    beq a0, a1, .l1610_11
     li a1, 36
-    beq a0, a1, .l1597_12
-    j .l1597_5
-.l1597_6:
+    beq a0, a1, .l1610_12
+    j .l1610_5
+.l1610_6:
     li a1, 68
-    bge a1, a0, .l1597_13
+    bge a1, a0, .l1610_13
     addi a1, a0, -69
     li a2, 2
-    bltu a1, a2, .l1597_14
+    bltu a1, a2, .l1610_14
     li a1, 71
-    beq a0, a1, .l1597_15
+    beq a0, a1, .l1610_15
     li a1, 72
-    beq a0, a1, .l1597_16
-    j .l1597_5
-.l1597_2:
+    beq a0, a1, .l1610_16
+    j .l1610_5
+.l1610_2:
     li a1, 18
-    blt a1, a0, .l1597_17
+    blt a1, a0, .l1610_17
     li a1, 5
-    beq a0, a1, .l1597_18
+    beq a0, a1, .l1610_18
     li a1, 16
-    beq a0, a1, .l1597_19
-    j .l1597_5
-.l1597_9:
+    beq a0, a1, .l1610_19
+    j .l1610_5
+.l1610_9:
     li a1, 41
-    blt a1, a0, .l1597_20
+    blt a1, a0, .l1610_20
     li a1, 39
-    beq a0, a1, .l1597_21
+    beq a0, a1, .l1610_21
     li a1, 40
-    bne a0, a1, .l1597_5
+    bne a0, a1, .l1610_5
     li a1, 255
-    j .l1597_4
-.l1597_7:
+    j .l1610_4
+.l1610_7:
     li a1, 148
-    blt a1, a0, .l1597_22
+    blt a1, a0, .l1610_22
     li a1, 87
-    beq a0, a1, .l1597_23
+    beq a0, a1, .l1610_23
     li a1, 101
-    bne a0, a1, .l1597_5
+    bne a0, a1, .l1610_5
     li a1, 8
-    j .l1597_4
-.l1597_13:
+    j .l1610_4
+.l1610_13:
     li a1, 44
-    beq a0, a1, .l1597_24
+    beq a0, a1, .l1610_24
     li a1, 46
-    beq a0, a1, .l1597_19
+    beq a0, a1, .l1610_19
     li a1, 60
-    beq a0, a1, .l1597_14
-    j .l1597_5
-.l1597_3:
+    beq a0, a1, .l1610_14
+    j .l1610_5
+.l1610_3:
     li a1, 3
-    beq a0, a1, .l1597_25
+    beq a0, a1, .l1610_25
     li a1, 4
-    bne a0, a1, .l1597_5
-.l1597_14:
+    bne a0, a1, .l1610_5
+.l1610_14:
     li a1, 1024
-    j .l1597_4
-.l1597_10:
+    j .l1610_4
+.l1610_10:
     li a1, 37
-    beq a0, a1, .l1597_26
+    beq a0, a1, .l1610_26
     li a1, 38
-    bne a0, a1, .l1597_5
-.l1597_12:
+    bne a0, a1, .l1610_5
+.l1610_12:
     li a1, 99
-    j .l1597_4
-.l1597_17:
+    j .l1610_4
+.l1610_17:
     li a1, 19
-    beq a0, a1, .l1597_19
+    beq a0, a1, .l1610_19
     li a1, 29
-    beq a0, a1, .l1597_19
-    j .l1597_5
-.l1597_20:
+    beq a0, a1, .l1610_19
+    j .l1610_5
+.l1610_20:
     li a1, 42
-    beq a0, a1, .l1597_16
+    beq a0, a1, .l1610_16
     li a1, 43
-    bne a0, a1, .l1597_5
-.l1597_26:
+    bne a0, a1, .l1610_5
+.l1610_26:
     li a1, 1
     slli a1, a1, 11
-    j .l1597_4
-.l1597_22:
+    j .l1610_4
+.l1610_22:
     li a1, 149
-    beq a0, a1, .l1597_19
+    beq a0, a1, .l1610_19
     li a1, 180
-    bne a0, a1, .l1597_5
+    bne a0, a1, .l1610_5
     li a1, 64
-    j .l1597_4
-.l1597_19:
+    j .l1610_4
+.l1610_19:
     lui a0, 49
     addi a1, a0, 105
-    j .l1597_4
-.l1597_16:
+    j .l1610_4
+.l1610_16:
     li a1, 32
-    j .l1597_4
-.l1597_8:
+    j .l1610_4
+.l1610_8:
     tail __lasm_processors
-.l1597_5:
+.l1610_5:
     li a2, 251
     li a1, -1
-    bltu a0, a2, .l1597_4
+    bltu a0, a2, .l1610_4
     lui a0, %tprel_hi(__lasm_errno)
     add a0, a0, tp, %tprel_add(__lasm_errno)
     li a2, 22
     sw a2, %tprel_lo(__lasm_errno)(a0)
-    j .l1597_4
-.l1597_15:
+    j .l1610_4
+.l1610_15:
     li a1, 256
-    j .l1597_4
-.l1597_11:
+    j .l1610_4
+.l1610_11:
     lui a1, 1
-    j .l1597_4
-.l1597_18:
+    j .l1610_4
+.l1610_18:
     li a1, 16
-    j .l1597_4
-.l1597_21:
+    j .l1610_4
+.l1610_21:
     li a1, 1000
-    j .l1597_4
-.l1597_25:
+    j .l1610_4
+.l1610_25:
     lui a1, 16
-    j .l1597_4
-.l1597_23:
+    j .l1610_4
+.l1610_23:
     lui a1, 524288
-    j .l1597_27
-.l1597_24:
+    j .l1610_27
+.l1610_24:
     lui a1, 8
-.l1597_27:
+.l1610_27:
     addi a1, a1, -1
-.l1597_4:
+.l1610_4:
     mv a0, a1
     ret
 
@@ -84925,12 +85654,12 @@ __lasm_futex:
     .cfi_startproc
     mv a4, a1
     li a1, 393
-    beqz a2, .l1598_0
+    beqz a2, .l1611_0
     li a1, 137
-.l1598_0:
-    bnez a3, .l1598_1
+.l1611_0:
+    bnez a3, .l1611_1
     li a1, 128
-.l1598_1:
+.l1611_1:
     li a7, 422
     li a5, -1
     mv a2, a4
@@ -84938,35 +85667,35 @@ __lasm_futex:
     ecall
     neg a0, a0
     ret
-.l1598_2:
+.l1611_2:
     .cfi_endproc
 
 __lasm_wake_all:
     .cfi_startproc
     lui a1, %hi(__lasm_others)
     lw a1, %lo(__lasm_others)(a1)
-    beqz a1, .l1599_0
+    beqz a1, .l1612_0
     lui a2, 524288
     addi a2, a2, -1
     li a7, 422
     li a1, 129
     ecall
-.l1599_0:
+.l1612_0:
     ret
-.l1599_1:
+.l1612_1:
     .cfi_endproc
 
 pthread_mutex_init:
-    beqz a1, .l1600_0
+    beqz a1, .l1613_0
     lw a1, 0(a1)
-.l1600_0:
+.l1613_0:
     sw zero, 0(a0)
     sw zero, 4(a0)
     sw zero, 8(a0)
     sw a1, 12(a0)
     li a0, 0
     ret
-.l1600_1:
+.l1613_1:
 
 pthread_mutex_destroy:
     fence rw, rw
@@ -84974,30 +85703,30 @@ pthread_mutex_destroy:
     snez a0, a0
     slli a0, a0, 4
     ret
-.l1601_0:
+.l1614_0:
 
 pthread_mutex_trylock:
     fence rw, rw
     lw a1, 0(a0)
-    beqz a1, .l1602_0
+    beqz a1, .l1615_0
     lw a1, 12(a0)
     andi a2, a1, 3
     li a3, 1
     li a1, 16
-    bne a2, a3, .l1602_1
+    bne a2, a3, .l1615_1
     lui a2, %tprel_hi(__lasm_self)
     add a2, a2, tp, %tprel_add(__lasm_self)
     lw a2, %tprel_lo(__lasm_self)(a2)
     lw a3, 8(a0)
     seqz a4, a2
     add a2, a2, a4
-    bne a3, a2, .l1602_1
+    bne a3, a2, .l1615_1
     lw a2, 4(a0)
     li a1, 0
     addi a2, a2, 1
     sw a2, 4(a0)
-    j .l1602_1
-.l1602_0:
+    j .l1615_1
+.l1615_0:
     lui a1, %tprel_hi(__lasm_self)
     add a1, a1, tp, %tprel_add(__lasm_self)
     lw a2, %tprel_lo(__lasm_self)(a1)
@@ -85008,10 +85737,10 @@ pthread_mutex_trylock:
     add a2, a2, a4
     sw a2, 8(a0)
     sw a3, 4(a0)
-.l1602_1:
+.l1615_1:
     mv a0, a1
     ret
-.l1602_2:
+.l1615_2:
 
 pthread_mutex_clocklock:
     .cfi_startproc
@@ -85046,23 +85775,23 @@ pthread_mutex_clocklock:
     li s6, 35
     lui a0, 244141
     addi s7, a0, -1537
-.l1603_0:
+.l1616_0:
     mv a0, s0
     call pthread_mutex_trylock
-    beqz a0, .l1603_1
+    beqz a0, .l1616_1
     lw a0, 12(s0)
     andi a0, a0, 3
-    bne a0, s4, .l1603_2
+    bne a0, s4, .l1616_2
     lw a0, 0(s3)
     lw a1, 8(s0)
     seqz a2, a0
     add a0, a0, a2
-    beq a1, a0, .l1603_3
-.l1603_2:
-    beqz s1, .l1603_4
+    beq a1, a0, .l1616_3
+.l1616_2:
+    beqz s1, .l1616_4
     lw a0, 8(s1)
-    bltu s7, a0, .l1603_5
-.l1603_4:
+    bltu s7, a0, .l1616_5
+.l1616_4:
     sw s4, 0(s0)
     li a1, 2
     mv a0, s0
@@ -85070,23 +85799,23 @@ pthread_mutex_clocklock:
     mv a3, s1
     call __lasm_futex
     lw a1, 0(s0)
-    beqz a1, .l1603_6
-    beq a0, s5, .l1603_1
-    bne a0, s6, .l1603_0
-    j .l1603_1
-.l1603_6:
+    beqz a1, .l1616_6
+    beq a0, s5, .l1616_1
+    bne a0, s6, .l1616_0
+    j .l1616_1
+.l1616_6:
     mv a0, s0
     call pthread_mutex_trylock
     li a0, 0
     li a1, 2
     sw a1, 0(s0)
-    j .l1603_1
-.l1603_5:
+    j .l1616_1
+.l1616_5:
     li a0, 22
-    j .l1603_1
-.l1603_3:
+    j .l1616_1
+.l1616_3:
     li a0, 35
-.l1603_1:
+.l1616_1:
     lw ra, 44(sp)
     lw s0, 40(sp)
     lw s1, 36(sp)
@@ -85098,7 +85827,7 @@ pthread_mutex_clocklock:
     lw s7, 12(sp)
     addi sp, sp, 48
     ret
-.l1603_7:
+.l1616_7:
     .cfi_endproc
 
 pthread_mutex_lock:
@@ -85106,7 +85835,7 @@ pthread_mutex_lock:
     li a1, 1
     li a2, 0
     tail pthread_mutex_clocklock
-.l1604_0:
+.l1617_0:
     .cfi_endproc
 
 pthread_mutex_timedlock:
@@ -85114,7 +85843,7 @@ pthread_mutex_timedlock:
     mv a2, a1
     li a1, 0
     tail pthread_mutex_clocklock
-.l1605_0:
+.l1618_0:
     .cfi_endproc
 
 pthread_mutex_unlock:
@@ -85122,7 +85851,7 @@ pthread_mutex_unlock:
     fence rw, rw
     lw a3, 12(a0)
     andi a3, a3, 3
-    beqz a3, .l1606_0
+    beqz a3, .l1619_0
     lui a1, %tprel_hi(__lasm_self)
     add a1, a1, tp, %tprel_add(__lasm_self)
     lw a1, %tprel_lo(__lasm_self)(a1)
@@ -85130,134 +85859,134 @@ pthread_mutex_unlock:
     seqz a4, a1
     add a4, a1, a4
     li a1, 1
-    bne a2, a4, .l1606_1
+    bne a2, a4, .l1619_1
     lw a2, 0(a0)
-    beqz a2, .l1606_2
+    beqz a2, .l1619_2
     li a1, 1
-    bne a3, a1, .l1606_3
+    bne a3, a1, .l1619_3
     lw a1, 4(a0)
     addi a1, a1, -1
     sw a1, 4(a0)
-    bnez a1, .l1606_2
-    j .l1606_3
-.l1606_0:
+    bnez a1, .l1619_2
+    j .l1619_3
+.l1619_0:
     lw a2, 0(a0)
-    beqz a2, .l1606_2
-.l1606_3:
+    beqz a2, .l1619_2
+.l1619_3:
     li a1, 0
     sw zero, 4(a0)
     sw zero, 8(a0)
     li a3, 2
     sw zero, 0(a0)
-    bne a2, a3, .l1606_1
+    bne a2, a3, .l1619_1
     lui a2, %hi(__lasm_others)
     lw a2, %lo(__lasm_others)(a2)
-    beqz a2, .l1606_1
+    beqz a2, .l1619_1
     li a7, 422
     li a1, 129
     li a2, 1
     ecall
-.l1606_2:
+.l1619_2:
     li a1, 0
-.l1606_1:
+.l1619_1:
     mv a0, a1
     ret
-.l1606_4:
+.l1619_4:
     .cfi_endproc
 
 pthread_mutex_consistent:
     li a0, 22
     ret
-.l1607_0:
+.l1620_0:
 
 pthread_mutexattr_init:
     sw zero, 0(a0)
     li a0, 0
     ret
-.l1608_0:
+.l1621_0:
 
 pthread_mutexattr_destroy:
     li a0, 0
     ret
-.l1609_0:
+.l1622_0:
 
 pthread_mutexattr_settype:
     li a3, 3
     li a2, 22
-    bltu a3, a1, .l1610_0
+    bltu a3, a1, .l1623_0
     li a2, 0
     sw a1, 0(a0)
-.l1610_0:
+.l1623_0:
     mv a0, a2
     ret
-.l1610_1:
+.l1623_1:
 
 pthread_mutexattr_gettype:
     lw a0, 0(a0)
     sw a0, 0(a1)
     li a0, 0
     ret
-.l1611_0:
+.l1624_0:
 
 pthread_cond_init:
-    beqz a1, .l1612_0
+    beqz a1, .l1625_0
     lw a1, 0(a1)
-.l1612_0:
+.l1625_0:
     sw a1, 0(a0)
     sw zero, 4(a0)
     sw zero, 8(a0)
     li a0, 0
     ret
-.l1612_1:
+.l1625_1:
 
 pthread_cond_destroy:
     li a0, 0
     ret
-.l1613_0:
+.l1626_0:
 
 pthread_cond_signal:
     .cfi_startproc
     fence rw, rw
     lw a1, 8(a0)
-    beqz a1, .l1614_0
+    beqz a1, .l1627_0
     lw a1, 4(a0)
     lui a2, %hi(__lasm_others)
     lw a2, %lo(__lasm_others)(a2)
     addi a1, a1, 1
     sw a1, 4(a0)
-    beqz a2, .l1614_0
+    beqz a2, .l1627_0
     addi a0, a0, 4
     li a7, 422
     li a1, 129
     li a2, 1
     ecall
-.l1614_0:
+.l1627_0:
     li a0, 0
     ret
-.l1614_1:
+.l1627_1:
     .cfi_endproc
 
 pthread_cond_broadcast:
     .cfi_startproc
     fence rw, rw
     lw a1, 8(a0)
-    beqz a1, .l1615_0
+    beqz a1, .l1628_0
     lw a1, 4(a0)
     lui a2, %hi(__lasm_others)
     lw a2, %lo(__lasm_others)(a2)
     addi a1, a1, 1
     sw a1, 4(a0)
-    beqz a2, .l1615_0
+    beqz a2, .l1628_0
     addi a0, a0, 4
     lui a2, 524288
     addi a2, a2, -1
     li a7, 422
     li a1, 129
     ecall
-.l1615_0:
+.l1628_0:
     li a0, 0
     ret
-.l1615_1:
+.l1628_1:
     .cfi_endproc
 
 pthread_cond_clockwait:
@@ -85282,13 +86011,13 @@ pthread_cond_clockwait:
     mv s3, a2
     mv s0, a1
     mv s1, a0
-    beqz a3, .l1616_0
+    beqz a3, .l1629_0
     lw a1, 8(s2)
     lui a0, 244141
     addi a2, a0, -1537
     li a0, 22
-    bltu a2, a1, .l1616_1
-.l1616_0:
+    bltu a2, a1, .l1629_1
+.l1629_0:
     call pthread_testcancel
     lw a0, 8(s1)
     lw s4, 4(s1)
@@ -85304,7 +86033,7 @@ pthread_cond_clockwait:
     call __lasm_futex
     li a1, 35
     mv s2, a0
-    bne a0, a1, .l1616_2
+    bne a0, a1, .l1629_2
     sw zero, 12(sp)
     sw zero, 4(sp)
     sw zero, 0(sp)
@@ -85316,7 +86045,7 @@ pthread_cond_clockwait:
     li a1, 0
     li a3, 0
     call clock_nanosleep
-.l1616_2:
+.l1629_2:
     lw a0, 8(s1)
     addi a0, a0, -1
     sw a0, 8(s1)
@@ -85325,14 +86054,14 @@ pthread_cond_clockwait:
     li a2, 0
     call pthread_mutex_clocklock
     li a0, 4
-    bne s2, a0, .l1616_3
+    bne s2, a0, .l1629_3
     call pthread_testcancel
-.l1616_3:
+.l1629_3:
     addi a0, s2, -110
     snez a0, a0
     addi a0, a0, -1
     andi a0, a0, 110
-.l1616_1:
+.l1629_1:
     lw ra, 44(sp)
     lw s0, 40(sp)
     lw s1, 36(sp)
@@ -85342,7 +86071,7 @@ pthread_cond_clockwait:
     lw s5, 20(sp)
     addi sp, sp, 48
     ret
-.l1616_4:
+.l1629_4:
     .cfi_endproc
 
 pthread_testcancel:
@@ -85350,24 +86079,24 @@ pthread_testcancel:
     lui a0, %tprel_hi(__lasm_self)
     add a0, a0, tp, %tprel_add(__lasm_self)
     lw a0, %tprel_lo(__lasm_self)(a0)
-    bnez a0, .l1617_0
+    bnez a0, .l1630_0
     lui a0, %hi(__lasm_main)
     addi a0, a0, %lo(__lasm_main)
-.l1617_0:
+.l1630_0:
     lw a1, 12(a0)
-    beqz a1, .l1617_1
+    beqz a1, .l1630_1
     lw a0, 16(a0)
-    beqz a0, .l1617_2
-.l1617_1:
+    beqz a0, .l1630_2
+.l1630_1:
     ret
-.l1617_2:
+.l1630_2:
     addi sp, sp, -16
     .cfi_def_cfa_offset 16
     sw ra, 12(sp)
     .cfi_offset ra, -4
     li a0, -1
     call pthread_exit
-.l1617_3:
+.l1630_3:
     .cfi_endproc
 
 pthread_cond_wait:
@@ -85375,7 +86104,7 @@ pthread_cond_wait:
     li a2, 1
     li a3, 0
     tail pthread_cond_clockwait
-.l1618_0:
+.l1631_0:
     .cfi_endproc
 
 pthread_cond_timedwait:
@@ -85385,37 +86114,37 @@ pthread_cond_timedwait:
     mv a2, a3
     mv a3, a4
     tail pthread_cond_clockwait
-.l1619_0:
+.l1632_0:
     .cfi_endproc
 
 pthread_condattr_init:
     sw zero, 0(a0)
     li a0, 0
     ret
-.l1620_0:
+.l1633_0:
 
 pthread_condattr_destroy:
     li a0, 0
     ret
-.l1621_0:
+.l1634_0:
 
 pthread_condattr_setclock:
     li a3, 1
     li a2, 22
-    bltu a3, a1, .l1622_0
+    bltu a3, a1, .l1635_0
     li a2, 0
     sw a1, 0(a0)
-.l1622_0:
+.l1635_0:
     mv a0, a2
     ret
-.l1622_1:
+.l1635_1:
 
 pthread_condattr_getclock:
     lw a0, 0(a0)
     sw a0, 0(a1)
     li a0, 0
     ret
-.l1623_0:
+.l1636_0:
 
 pthread_rwlock_init:
     sw zero, 0(a0)
@@ -85423,35 +86152,35 @@ pthread_rwlock_init:
     sw zero, 8(a0)
     li a0, 0
     ret
-.l1624_0:
+.l1637_0:
 
 pthread_rwlock_destroy:
     lw a0, 0(a0)
     snez a0, a0
     slli a0, a0, 4
     ret
-.l1625_0:
+.l1638_0:
 
 pthread_rwlock_tryrdlock:
     fence rw, rw
     lw a2, 0(a0)
-    bltz a2, .l1626_0
+    bltz a2, .l1639_0
     li a1, 0
     addi a2, a2, 1
     sw a2, 0(a0)
-    j .l1626_1
-.l1626_0:
+    j .l1639_1
+.l1639_0:
     li a1, 16
-.l1626_1:
+.l1639_1:
     mv a0, a1
     ret
-.l1626_2:
+.l1639_2:
 
 pthread_rwlock_trywrlock:
     fence rw, rw
     lw a2, 0(a0)
     li a1, 16
-    bnez a2, .l1627_0
+    bnez a2, .l1640_0
     lui a1, %tprel_hi(__lasm_self)
     add a1, a1, tp, %tprel_add(__lasm_self)
     lw a2, %tprel_lo(__lasm_self)(a1)
@@ -85461,10 +86190,10 @@ pthread_rwlock_trywrlock:
     seqz a3, a2
     add a2, a2, a3
     sw a2, 4(a0)
-.l1627_0:
+.l1640_0:
     mv a0, a1
     ret
-.l1627_1:
+.l1640_1:
 
 __lasm_hold:
     .cfi_startproc
@@ -85501,26 +86230,26 @@ __lasm_hold:
     li s6, 110
     lui a0, 244141
     addi s7, a0, -1537
-.l1628_0:
+.l1641_0:
     fence rw, rw
     lw a1, 0(s0)
-    beqz s3, .l1628_1
-    beqz a1, .l1628_2
-    bgez a1, .l1628_3
-    j .l1628_4
-.l1628_1:
-    bgez a1, .l1628_5
-.l1628_4:
+    beqz s3, .l1641_1
+    beqz a1, .l1641_2
+    bgez a1, .l1641_3
+    j .l1641_4
+.l1641_1:
+    bgez a1, .l1641_5
+.l1641_4:
     lw a0, 0(s4)
     lw a2, 4(s0)
     seqz a3, a0
     add a0, a0, a3
-    beq a2, a0, .l1628_6
-.l1628_3:
-    beqz s1, .l1628_7
+    beq a2, a0, .l1641_6
+.l1641_3:
+    beqz s1, .l1641_7
     lw a0, 8(s1)
-    bltu s7, a0, .l1628_8
-.l1628_7:
+    bltu s7, a0, .l1641_8
+.l1641_7:
     lw a0, 8(s0)
     addi a0, a0, 1
     sw a0, 8(s0)
@@ -85532,16 +86261,16 @@ __lasm_hold:
     mv a1, a0
     addi a2, a2, -1
     sw a2, 8(s0)
-    beq a0, s5, .l1628_9
+    beq a0, s5, .l1641_9
     mv a0, a1
-    beq a1, s6, .l1628_9
+    beq a1, s6, .l1641_9
     mv a0, s8
-.l1628_9:
-    beq a1, s6, .l1628_10
+.l1641_9:
+    beq a1, s6, .l1641_10
     mv s8, a0
-    bne a1, s5, .l1628_0
-    j .l1628_10
-.l1628_2:
+    bne a1, s5, .l1641_0
+    j .l1641_10
+.l1641_2:
     lw a1, 0(s4)
     li a0, 0
     li a2, -1
@@ -85549,18 +86278,18 @@ __lasm_hold:
     seqz a2, a1
     add a1, a1, a2
     sw a1, 4(s0)
-    j .l1628_10
-.l1628_8:
+    j .l1641_10
+.l1641_8:
     li a0, 22
-    j .l1628_10
-.l1628_6:
+    j .l1641_10
+.l1641_6:
     li a0, 35
-    j .l1628_10
-.l1628_5:
+    j .l1641_10
+.l1641_5:
     li a0, 0
     addi a1, a1, 1
     sw a1, 0(s0)
-.l1628_10:
+.l1641_10:
     lw ra, 44(sp)
     lw s0, 40(sp)
     lw s1, 36(sp)
@@ -85573,7 +86302,7 @@ __lasm_hold:
     lw s8, 8(sp)
     addi sp, sp, 48
     ret
-.l1628_11:
+.l1641_11:
     .cfi_endproc
 
 pthread_rwlock_rdlock:
@@ -85582,7 +86311,7 @@ pthread_rwlock_rdlock:
     li a1, 0
     li a3, 0
     tail __lasm_hold
-.l1629_0:
+.l1642_0:
     .cfi_endproc
 
 pthread_rwlock_wrlock:
@@ -85591,7 +86320,7 @@ pthread_rwlock_wrlock:
     li a2, 1
     li a3, 0
     tail __lasm_hold
-.l1630_0:
+.l1643_0:
     .cfi_endproc
 
 pthread_rwlock_clockrdlock:
@@ -85600,7 +86329,7 @@ pthread_rwlock_clockrdlock:
     mv a2, a1
     li a1, 0
     tail __lasm_hold
-.l1631_0:
+.l1644_0:
     .cfi_endproc
 
 pthread_rwlock_clockwrlock:
@@ -85611,7 +86340,7 @@ pthread_rwlock_clockwrlock:
     mv a2, a3
     mv a3, a4
     tail __lasm_hold
-.l1632_0:
+.l1645_0:
     .cfi_endproc
 
 pthread_rwlock_timedrdlock:
@@ -85620,7 +86349,7 @@ pthread_rwlock_timedrdlock:
     li a1, 0
     li a2, 0
     tail __lasm_hold
-.l1633_0:
+.l1646_0:
     .cfi_endproc
 
 pthread_rwlock_timedwrlock:
@@ -85629,64 +86358,64 @@ pthread_rwlock_timedwrlock:
     li a1, 1
     li a2, 0
     tail __lasm_hold
-.l1634_0:
+.l1647_0:
     .cfi_endproc
 
 pthread_rwlock_unlock:
     .cfi_startproc
     fence rw, rw
     lw a1, 0(a0)
-    beqz a1, .l1635_0
+    beqz a1, .l1648_0
     slti a2, a1, 0
     addi a1, a1, -1
     addi a2, a2, -1
     and a1, a2, a1
     sw a1, 0(a0)
-    bnez a1, .l1635_1
+    bnez a1, .l1648_1
     lw a2, 8(a0)
-    beqz a2, .l1635_2
+    beqz a2, .l1648_2
     lui a2, %hi(__lasm_others)
     lw a2, %lo(__lasm_others)(a2)
-    beqz a2, .l1635_2
+    beqz a2, .l1648_2
     lui a2, 524288
     addi a2, a2, -1
     li a7, 422
     li a1, 129
     ecall
-.l1635_1:
+.l1648_1:
     li a1, 0
-    j .l1635_2
-.l1635_0:
+    j .l1648_2
+.l1648_0:
     li a1, 1
-.l1635_2:
+.l1648_2:
     mv a0, a1
     ret
-.l1635_3:
+.l1648_3:
     .cfi_endproc
 
 pthread_spin_init:
     sw zero, 0(a0)
     li a0, 0
     ret
-.l1636_0:
+.l1649_0:
 
 pthread_spin_destroy:
     li a0, 0
     ret
-.l1637_0:
+.l1650_0:
 
 pthread_spin_trylock:
     fence rw, rw
     lw a2, 0(a0)
     li a1, 16
-    bnez a2, .l1638_0
+    bnez a2, .l1651_0
     li a1, 0
     li a2, 1
     sw a2, 0(a0)
-.l1638_0:
+.l1651_0:
     mv a0, a1
     ret
-.l1638_1:
+.l1651_1:
 
 pthread_spin_lock:
     .cfi_startproc
@@ -85700,10 +86429,10 @@ pthread_spin_lock:
     .cfi_offset s1, -12
     mv s0, a0
     li s1, 2
-.l1639_0:
+.l1652_0:
     fence rw, rw
     lw a0, 0(s0)
-    beqz a0, .l1639_1
+    beqz a0, .l1652_1
     sw s1, 0(s0)
     li a1, 2
     li a2, 1
@@ -85711,23 +86440,23 @@ pthread_spin_lock:
     li a3, 0
     call __lasm_futex
     lw a1, 0(s0)
-    beqz a1, .l1639_2
+    beqz a1, .l1652_2
     li a1, 35
-    bne a0, a1, .l1639_0
-    j .l1639_3
-.l1639_1:
+    bne a0, a1, .l1652_0
+    j .l1652_3
+.l1652_1:
     li s1, 1
-.l1639_2:
+.l1652_2:
     li a1, 0
     sw s1, 0(s0)
-.l1639_3:
+.l1652_3:
     mv a0, a1
     lw ra, 12(sp)
     lw s0, 8(sp)
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.l1639_4:
+.l1652_4:
     .cfi_endproc
 
 pthread_spin_unlock:
@@ -85736,50 +86465,50 @@ pthread_spin_unlock:
     lw a1, 0(a0)
     li a2, 2
     sw zero, 0(a0)
-    bne a1, a2, .l1640_0
+    bne a1, a2, .l1653_0
     lui a1, %hi(__lasm_others)
     lw a1, %lo(__lasm_others)(a1)
-    beqz a1, .l1640_0
+    beqz a1, .l1653_0
     li a7, 422
     li a1, 129
     li a2, 1
     ecall
-.l1640_0:
+.l1653_0:
     li a0, 0
     ret
-.l1640_1:
+.l1653_1:
     .cfi_endproc
 
 pthread_barrier_init:
-    beqz a2, .l1641_0
+    beqz a2, .l1654_0
     li a1, 0
     sw a2, 0(a0)
     sw zero, 4(a0)
     sw zero, 8(a0)
-    j .l1641_1
-.l1641_0:
+    j .l1654_1
+.l1654_0:
     li a1, 22
-.l1641_1:
+.l1654_1:
     mv a0, a1
     ret
-.l1641_2:
+.l1654_2:
 
 pthread_barrier_destroy:
     lw a0, 4(a0)
     snez a0, a0
     slli a0, a0, 4
     ret
-.l1642_0:
+.l1655_0:
 
 pthread_barrierattr_init:
     li a0, 0
     ret
-.l1643_0:
+.l1656_0:
 
 pthread_barrierattr_destroy:
     li a0, 0
     ret
-.l1644_0:
+.l1657_0:
 
 pthread_barrier_wait:
     .cfi_startproc
@@ -85788,7 +86517,7 @@ pthread_barrier_wait:
     lw a2, 0(a0)
     addi a1, a1, 1
     sw a1, 4(a0)
-    bne a1, a2, .l1645_0
+    bne a1, a2, .l1658_0
     lw a1, 8(a0)
     lui a2, %hi(__lasm_others)
     lw a2, %lo(__lasm_others)(a2)
@@ -85796,15 +86525,15 @@ pthread_barrier_wait:
     addi a1, a1, 1
     sw a1, 8(a0)
     li a3, -1
-    beqz a2, .l1645_1
+    beqz a2, .l1658_1
     addi a0, a0, 8
     lui a2, 524288
     addi a2, a2, -1
     li a7, 422
     li a1, 129
     ecall
-    j .l1645_1
-.l1645_0:
+    j .l1658_1
+.l1658_0:
     addi sp, sp, -16
     .cfi_def_cfa_offset 16
     sw ra, 12(sp)
@@ -85815,23 +86544,23 @@ pthread_barrier_wait:
     .cfi_offset s1, -12
     lw s0, 8(a0)
     addi s1, a0, 8
-.l1645_2:
+.l1658_2:
     li a2, 1
     mv a0, s1
     mv a1, s0
     li a3, 0
     call __lasm_futex
     lw a0, 0(s1)
-    beq a0, s0, .l1645_2
+    beq a0, s0, .l1658_2
     li a3, 0
     lw ra, 12(sp)
     lw s0, 8(sp)
     lw s1, 4(sp)
     addi sp, sp, 16
-.l1645_1:
+.l1658_1:
     mv a0, a3
     ret
-.l1645_3:
+.l1658_3:
     .cfi_endproc
 
 pthread_key_create:
@@ -85851,29 +86580,29 @@ pthread_key_create:
     lw a2, %lo(__lasm_keys)(s2)
     mv s1, a1
     mv s0, a0
-    bnez a2, .l1646_0
+    bnez a2, .l1659_0
     li a0, 1024
     li a1, 8
     call calloc
     mv a2, a0
     sw a0, %lo(__lasm_keys)(s2)
-    beqz a0, .l1646_1
-.l1646_0:
+    beqz a0, .l1659_1
+.l1659_0:
     li a1, 0
     li a0, 4
     li a3, 1024
-.l1646_2:
+.l1659_2:
     add a4, a2, a0
     lbu a5, 0(a4)
     andi a5, a5, 1
-    beqz a5, .l1646_3
+    beqz a5, .l1659_3
     addi a1, a1, 1
     addi a0, a0, 8
-    bne a1, a3, .l1646_2
-.l1646_1:
+    bne a1, a3, .l1659_2
+.l1659_1:
     li a0, 11
-    j .l1646_4
-.l1646_3:
+    j .l1659_4
+.l1659_3:
     sw s1, -4(a4)
     lui a2, %hi(__lasm_keys)
     lw a2, %lo(__lasm_keys)(a2)
@@ -85883,20 +86612,20 @@ pthread_key_create:
     addi a3, a3, 1
     sw a3, 0(a2)
     sw a1, 0(s0)
-.l1646_4:
+.l1659_4:
     lw ra, 12(sp)
     lw s0, 8(sp)
     lw s1, 4(sp)
     lw s2, 0(sp)
     addi sp, sp, 16
     ret
-.l1646_5:
+.l1659_5:
     .cfi_endproc
 
 __pthread_key_create:
     .cfi_startproc
     tail pthread_key_create
-.l1647_0:
+.l1660_0:
     .cfi_endproc
 
 pthread_key_delete:
@@ -85904,22 +86633,22 @@ pthread_key_delete:
     fence rw, rw
     li a2, 1023
     li a0, 22
-    bltu a2, a1, .l1648_0
+    bltu a2, a1, .l1661_0
     lui a2, %hi(__lasm_keys)
     lw a2, %lo(__lasm_keys)(a2)
-    beqz a2, .l1648_0
+    beqz a2, .l1661_0
     slli a1, a1, 3
     add a2, a2, a1
     lw a1, 4(a2)
     andi a3, a1, 1
-    beqz a3, .l1648_0
+    beqz a3, .l1661_0
     li a0, 0
     addi a2, a2, 4
     addi a1, a1, 1
     sw a1, 0(a2)
-.l1648_0:
+.l1661_0:
     ret
-.l1648_1:
+.l1661_1:
 
 pthread_setspecific:
     .cfi_startproc
@@ -85939,34 +86668,34 @@ pthread_setspecific:
     mv a1, a0
     li a2, 1023
     li a0, 22
-    bltu a2, a1, .l1649_0
+    bltu a2, a1, .l1662_0
     lui a2, %hi(__lasm_keys)
     lw s2, %lo(__lasm_keys)(a2)
-    beqz s2, .l1649_0
+    beqz s2, .l1662_0
     slli s1, a1, 3
     add s2, s2, s1
     lw a2, 4(s2)
     andi a1, a2, 1
-    beqz a1, .l1649_0
+    beqz a1, .l1662_0
     lui a0, %tprel_hi(__lasm_values)
     add a0, a0, tp, %tprel_add(__lasm_values)
     lw a1, %tprel_lo(__lasm_values)(a0)
-    bnez a1, .l1649_1
+    bnez a1, .l1662_1
     addi s3, a0, %tprel_lo(__lasm_values)
     li a0, 1024
     li a1, 8
     call calloc
     sw a0, 0(s3)
-    beqz a0, .l1649_2
+    beqz a0, .l1662_2
     mv a1, a0
     addi s2, s2, 4
     lw a2, 0(s2)
-.l1649_1:
+.l1662_1:
     li a0, 0
     add a1, a1, s1
     sw a2, 0(a1)
     sw s0, 4(a1)
-.l1649_0:
+.l1662_0:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -85974,39 +86703,39 @@ pthread_setspecific:
     lw s3, 12(sp)
     addi sp, sp, 32
     ret
-.l1649_2:
+.l1662_2:
     li a0, 12
-    j .l1649_0
-.l1649_3:
+    j .l1662_0
+.l1662_3:
     .cfi_endproc
 
 pthread_getspecific:
     li a2, 1023
     mv a1, a0
     li a0, 0
-    bltu a2, a1, .l1650_0
+    bltu a2, a1, .l1663_0
     lui a2, %hi(__lasm_keys)
     lw a2, %lo(__lasm_keys)(a2)
-    beqz a2, .l1650_0
+    beqz a2, .l1663_0
     slli a1, a1, 3
     add a2, a2, a1
     lw a0, 4(a2)
     andi a2, a0, 1
-    beqz a2, .l1650_1
+    beqz a2, .l1663_1
     lui a2, %tprel_hi(__lasm_values)
     add a2, a2, tp, %tprel_add(__lasm_values)
     lw a2, %tprel_lo(__lasm_values)(a2)
-    beqz a2, .l1650_1
+    beqz a2, .l1663_1
     add a1, a2, a1
     lw a2, 0(a1)
-    bne a2, a0, .l1650_1
+    bne a2, a0, .l1663_1
     lw a0, 4(a1)
-.l1650_0:
+.l1663_0:
     ret
-.l1650_1:
+.l1663_1:
     li a0, 0
     ret
-.l1650_2:
+.l1663_2:
 
 pthread_self:
     lui a0, %tprel_hi(__lasm_self)
@@ -86015,13 +86744,13 @@ pthread_self:
     seqz a1, a0
     add a0, a0, a1
     ret
-.l1651_0:
+.l1664_0:
 
 pthread_equal:
     xor a0, a0, a1
     seqz a0, a0
     ret
-.l1652_0:
+.l1665_0:
 
 __lasm_be_alone:
     .cfi_startproc
@@ -86038,21 +86767,21 @@ __lasm_be_alone:
     lui a0, %tprel_hi(__lasm_self)
     add a0, a0, tp, %tprel_add(__lasm_self)
     lw s0, %tprel_lo(__lasm_self)(a0)
-    bnez s0, .l1653_0
+    bnez s0, .l1666_0
     lui a0, %hi(__lasm_main)
     addi s0, a0, %lo(__lasm_main)
-.l1653_0:
+.l1666_0:
     lui s1, %hi(__lasm_threads)
     lw a0, %lo(__lasm_threads)(s1)
-    beqz a0, .l1653_1
-.l1653_2:
+    beqz a0, .l1666_1
+.l1666_2:
     lw s2, 0(a0)
-    beq a0, s0, .l1653_3
+    beq a0, s0, .l1666_3
     call free
-.l1653_3:
+.l1666_3:
     mv a0, s2
-    bnez s2, .l1653_2
-.l1653_1:
+    bnez s2, .l1666_2
+.l1666_1:
     lui a0, %hi(__lasm_main)
     addi a0, a0, %lo(__lasm_main)
     xor a1, s0, a0
@@ -86060,9 +86789,9 @@ __lasm_be_alone:
     addi a3, a2, -1
     and a3, a3, s0
     sw a3, %lo(__lasm_threads)(s1)
-    beq s0, a0, .l1653_4
+    beq s0, a0, .l1666_4
     sw zero, 0(s0)
-.l1653_4:
+.l1666_4:
     sw a2, 4(a0)
     snez a0, a1
     lui a1, %hi(__lasm_others)
@@ -86076,7 +86805,7 @@ __lasm_be_alone:
     lw s2, 0(sp)
     addi sp, sp, 16
     ret
-.l1653_5:
+.l1666_5:
     .cfi_endproc
 
 pthread_create:
@@ -86122,40 +86851,40 @@ pthread_create:
     sub s0, a6, s7
     lui s3, 16
     lui s9, 16
-    beqz a1, .l1654_0
+    beqz a1, .l1667_0
     lw s9, 4(s5)
-    bnez s9, .l1654_0
+    bnez s9, .l1667_0
     lui s9, 16
-.l1654_0:
+.l1667_0:
     addi s10, s6, 32
     neg s11, s6
     add s2, s0, s6
     addi s3, s3, 1
-.l1654_1:
+.l1667_1:
     add a0, s10, s9
     and s8, a0, s11
     add a1, s2, s8
     mv a0, s6
     call memalign
     mv s1, a0
-    bltu s9, s3, .l1654_2
+    bltu s9, s3, .l1667_2
     srli s9, s9, 1
-    beqz s1, .l1654_1
-.l1654_2:
-    beqz s1, .l1654_3
+    beqz s1, .l1667_1
+.l1667_2:
+    beqz s1, .l1667_3
     lui a0, %hi(__lasm_threads)
     lw a0, %lo(__lasm_threads)(a0)
-    beqz s5, .l1654_4
+    beqz s5, .l1667_4
     lw a1, 0(s5)
     addi a1, a1, -1
     seqz a1, a1
-    j .l1654_5
-.l1654_3:
+    j .l1667_5
+.l1667_3:
     li s2, 11
-    j .l1654_6
-.l1654_4:
+    j .l1667_6
+.l1667_4:
     li a1, 0
-.l1654_5:
+.l1667_5:
     sw a0, 0(s1)
     li a0, 1
     sw a0, 4(s1)
@@ -86191,12 +86920,12 @@ pthread_create:
     mv a1, s1
     li a5, 0
     ecall
-    beqz a0, .l1654_7
+    beqz a0, .l1667_7
     neg s2, a0
     mv a0, s1
     call free
-    j .l1654_6
-.l1654_7:
+    j .l1667_6
+.l1667_7:
     li s2, 0
     lui a0, %hi(__lasm_be_alone)
     addi a0, a0, %lo(__lasm_be_alone)
@@ -86212,7 +86941,7 @@ pthread_create:
     sb zero, %lo(__libc_single_threaded)(a0)
     lw a0, 4(sp)
     sw s1, 0(a0)
-.l1654_6:
+.l1667_6:
     mv a0, s2
     lw ra, 60(sp)
     lw s0, 56(sp)
@@ -86229,7 +86958,7 @@ pthread_create:
     lw s11, 12(sp)
     addi sp, sp, 64
     ret
-.l1654_8:
+.l1667_8:
     .cfi_endproc
 
 __lasm_begin:
@@ -86245,7 +86974,7 @@ __lasm_begin:
     lw a0, 24(a0)
     jalr a1
     call __lasm_leave_thread
-.l1655_0:
+.l1668_0:
     .cfi_endproc
 
 pthread_clockjoin_np:
@@ -86282,81 +87011,81 @@ pthread_clockjoin_np:
     li a2, 1
     fence rw, rw
     mv s0, a1
-    beq a0, a2, .l1656_0
+    beq a0, a2, .l1669_0
     lui a2, %hi(__lasm_threads)
     addi s0, a2, %lo(__lasm_threads)
-.l1656_1:
+.l1669_1:
     lw s0, 0(s0)
-    beqz s0, .l1656_2
-    bne s0, a0, .l1656_1
-.l1656_2:
-    beqz s0, .l1656_3
-.l1656_0:
+    beqz s0, .l1669_2
+    bne s0, a0, .l1669_1
+.l1669_2:
+    beqz s0, .l1669_3
+.l1669_0:
     lui a0, %tprel_hi(__lasm_self)
     add a0, a0, tp, %tprel_add(__lasm_self)
     lw a0, %tprel_lo(__lasm_self)(a0)
-    beqz a0, .l1656_4
+    beqz a0, .l1669_4
     mv a1, a0
-.l1656_4:
-    beq s0, a1, .l1656_5
+.l1669_4:
+    beq s0, a1, .l1669_5
     lw a1, 8(s0)
     li a0, 22
-    bnez a1, .l1656_6
+    bnez a1, .l1669_6
     call pthread_testcancel
     addi s4, s0, 4
     li s6, 110
     li s7, 35
     li s8, 4
-.l1656_7:
+.l1669_7:
     lw a0, 0(s4)
-    beqz a0, .l1656_8
+    beqz a0, .l1669_8
     li a1, 1
     mv a0, s4
     mv a2, s3
     mv a3, s2
     call __lasm_futex
     mv s5, a0
-    beq a0, s6, .l1656_9
+    beq a0, s6, .l1669_9
     mv a0, s5
-    beq s5, s7, .l1656_9
-    bne s5, s8, .l1656_10
+    beq s5, s7, .l1669_9
+    bne s5, s8, .l1669_10
     call pthread_testcancel
-.l1656_10:
+.l1669_10:
     mv a0, s9
-.l1656_9:
-    beq s5, s7, .l1656_6
+.l1669_9:
+    beq s5, s7, .l1669_6
     mv s9, a0
-    bne s5, s6, .l1656_7
-    j .l1656_6
-.l1656_5:
+    bne s5, s6, .l1669_7
+    j .l1669_6
+.l1669_5:
     li a0, 35
-    j .l1656_6
-.l1656_3:
+    j .l1669_6
+.l1669_3:
     li a0, 3
-    j .l1656_6
-.l1656_8:
-    beqz s1, .l1656_11
+    j .l1669_6
+.l1669_8:
+    beqz s1, .l1669_11
     lw a0, 28(s0)
     sw a0, 0(s1)
-.l1656_11:
+.l1669_11:
     lui a0, %hi(__lasm_main)
     addi a0, a0, %lo(__lasm_main)
-    beq s0, a0, .l1656_12
+    beq s0, a0, .l1669_12
     lui a0, %hi(__lasm_threads)
     addi a1, a0, %lo(__lasm_threads)
-.l1656_13:
+.l1669_13:
     mv a0, a1
     lw a1, 0(a1)
-    beqz a1, .l1656_14
-    bne a1, s0, .l1656_13
+    beqz a1, .l1669_14
+    bne a1, s0, .l1669_13
     lw a1, 0(s0)
     sw a1, 0(a0)
-.l1656_14:
+.l1669_14:
     mv a0, s0
     call free
-.l1656_12:
+.l1669_12:
     li a0, 0
-.l1656_6:
+.l1669_6:
     lw ra, 44(sp)
     lw s0, 40(sp)
     lw s1, 36(sp)
@@ -86370,7 +87099,7 @@ pthread_clockjoin_np:
     lw s9, 4(sp)
     addi sp, sp, 48
     ret
-.l1656_15:
+.l1669_15:
     .cfi_endproc
 
 pthread_join:
@@ -86378,7 +87107,7 @@ pthread_join:
     li a2, 1
     li a3, 0
     tail pthread_clockjoin_np
-.l1657_0:
+.l1670_0:
     .cfi_endproc
 
 pthread_timedjoin_np:
@@ -86386,36 +87115,36 @@ pthread_timedjoin_np:
     mv a3, a2
     li a2, 0
     tail pthread_clockjoin_np
-.l1658_0:
+.l1671_0:
     .cfi_endproc
 
 pthread_tryjoin_np:
     .cfi_startproc
     li a2, 1
     fence rw, rw
-    bne a0, a2, .l1659_0
+    bne a0, a2, .l1672_0
     lui a2, %hi(__lasm_main)
     addi a2, a2, %lo(__lasm_main)
-    j .l1659_1
-.l1659_0:
+    j .l1672_1
+.l1672_0:
     lui a2, %hi(__lasm_threads)
     addi a2, a2, %lo(__lasm_threads)
-.l1659_2:
+.l1672_2:
     lw a2, 0(a2)
-    beqz a2, .l1659_3
-    bne a2, a0, .l1659_2
-.l1659_3:
-    beqz a2, .l1659_4
-.l1659_1:
+    beqz a2, .l1672_3
+    bne a2, a0, .l1672_2
+.l1672_3:
+    beqz a2, .l1672_4
+.l1672_1:
     lw a2, 4(a2)
-    beqz a2, .l1659_4
+    beqz a2, .l1672_4
     li a0, 16
     ret
-.l1659_4:
+.l1672_4:
     li a2, 1
     li a3, 0
     tail pthread_clockjoin_np
-.l1659_5:
+.l1672_5:
     .cfi_endproc
 
 pthread_detach:
@@ -86427,52 +87156,52 @@ pthread_detach:
     mv a1, a0
     li a0, 1
     fence rw, rw
-    bne a1, a0, .l1660_0
+    bne a1, a0, .l1673_0
     lui a0, %hi(__lasm_main)
     addi a0, a0, %lo(__lasm_main)
-    j .l1660_1
-.l1660_0:
+    j .l1673_1
+.l1673_0:
     lui a0, %hi(__lasm_threads)
     addi a0, a0, %lo(__lasm_threads)
-.l1660_2:
+.l1673_2:
     lw a0, 0(a0)
-    beqz a0, .l1660_3
-    bne a0, a1, .l1660_2
-.l1660_3:
-    beqz a0, .l1660_4
-.l1660_1:
+    beqz a0, .l1673_3
+    bne a0, a1, .l1673_2
+.l1673_3:
+    beqz a0, .l1673_4
+.l1673_1:
     lw a2, 8(a0)
     li a1, 22
-    bnez a2, .l1660_5
+    bnez a2, .l1673_5
     li a1, 0
     li a2, 1
     lui a3, %hi(__lasm_main)
     addi a3, a3, %lo(__lasm_main)
     sw a2, 8(a0)
-    beq a0, a3, .l1660_5
+    beq a0, a3, .l1673_5
     lw a2, 4(a0)
-    bnez a2, .l1660_5
+    bnez a2, .l1673_5
     lui a1, %hi(__lasm_threads)
     addi a2, a1, %lo(__lasm_threads)
-.l1660_6:
+.l1673_6:
     mv a1, a2
     lw a2, 0(a2)
-    beqz a2, .l1660_7
-    bne a2, a0, .l1660_6
+    beqz a2, .l1673_7
+    bne a2, a0, .l1673_6
     lw a2, 0(a0)
     sw a2, 0(a1)
-.l1660_7:
+.l1673_7:
     call free
     li a1, 0
-    j .l1660_5
-.l1660_4:
+    j .l1673_5
+.l1673_4:
     li a1, 3
-.l1660_5:
+.l1673_5:
     mv a0, a1
     lw ra, 12(sp)
     addi sp, sp, 16
     ret
-.l1660_8:
+.l1673_8:
     .cfi_endproc
 
 __pthread_register_cancel:
@@ -86482,7 +87211,7 @@ __pthread_register_cancel:
     sw a2, 156(a0)
     sw a0, %tprel_lo(__lasm_cleanups)(a1)
     ret
-.l1661_0:
+.l1674_0:
 
 __pthread_unregister_cancel:
     lw a0, 156(a0)
@@ -86490,7 +87219,7 @@ __pthread_unregister_cancel:
     add a1, a1, tp, %tprel_add(__lasm_cleanups)
     sw a0, %tprel_lo(__lasm_cleanups)(a1)
     ret
-.l1662_0:
+.l1675_0:
 
 __lasm_quit:
     .cfi_startproc
@@ -86504,21 +87233,21 @@ __lasm_quit:
     add a2, a2, tp, %tprel_add(__lasm_self)
     lw a3, %tprel_lo(__lasm_self)(a2)
     lw a2, %tprel_lo(__lasm_cleanups)(a1)
-    bnez a3, .l1663_0
+    bnez a3, .l1676_0
     lui a3, %hi(__lasm_main)
     addi a3, a3, %lo(__lasm_main)
-.l1663_0:
+.l1676_0:
     sw a0, 28(a3)
-    bnez a2, .l1663_1
+    bnez a2, .l1676_1
     call __lasm_leave_thread
-.l1663_1:
+.l1676_1:
     lw a0, 156(a2)
     addi a1, a1, %tprel_lo(__lasm_cleanups)
     sw a0, 0(a1)
     li a1, 1
     mv a0, a2
     call longjmp
-.l1663_2:
+.l1676_2:
     .cfi_endproc
 
 __lasm_leave_thread:
@@ -86547,64 +87276,64 @@ __lasm_leave_thread:
     add a1, a1, tp, %tprel_add(__lasm_self)
     lw s0, %tprel_lo(__lasm_self)(a1)
     mv s1, a0
-    bnez s0, .l1664_0
+    bnez s0, .l1677_0
     lui a0, %hi(__lasm_main)
     addi s0, a0, %lo(__lasm_main)
-.l1664_0:
+.l1677_0:
     lui a0, %hi(__lasm_on_end)
     lw a0, %lo(__lasm_on_end)(a0)
-    beqz a0, .l1664_1
+    beqz a0, .l1677_1
     jalr a0
-.l1664_1:
+.l1677_1:
     lui a0, %hi(__lasm_keys)
     lw a1, %lo(__lasm_keys)(a0)
-    beqz a1, .l1664_2
+    beqz a1, .l1677_2
     lui a0, %tprel_hi(__lasm_values)
     add a0, a0, tp, %tprel_add(__lasm_values)
     lw a2, %tprel_lo(__lasm_values)(a0)
     addi s2, a0, %tprel_lo(__lasm_values)
-    beqz a2, .l1664_3
+    beqz a2, .l1677_3
     li a2, 0
     lui s3, 2
     li s4, 3
     lui s5, %hi(__lasm_keys)
-.l1664_4:
+.l1677_4:
     li s7, 0
     mv s6, a2
-.l1664_5:
+.l1677_5:
     lw a2, 0(s2)
     add a2, a2, s7
     lw a4, 0(a2)
     add a0, a1, s7
     lw a3, 4(a0)
-    bne a4, a3, .l1664_6
+    bne a4, a3, .l1677_6
     andi a3, a3, 1
-    beqz a3, .l1664_6
+    beqz a3, .l1677_6
     lw a3, 0(a0)
-    beqz a3, .l1664_6
+    beqz a3, .l1677_6
     lw a0, 4(a2)
-    beqz a0, .l1664_6
+    beqz a0, .l1677_6
     sw zero, 4(a2)
     jalr a3
     lw a1, %lo(__lasm_keys)(s5)
-.l1664_6:
+.l1677_6:
     addi s7, s7, 8
-    bne s7, s3, .l1664_5
+    bne s7, s3, .l1677_5
     lw a0, 0(s2)
-    beqz a0, .l1664_7
+    beqz a0, .l1677_7
     addi a2, s6, 1
-    bltu s6, s4, .l1664_4
-    j .l1664_7
-.l1664_3:
+    bltu s6, s4, .l1677_4
+    j .l1677_7
+.l1677_3:
     li a0, 0
-.l1664_7:
+.l1677_7:
     call free
     sw zero, 0(s2)
-.l1664_2:
+.l1677_2:
     lui a0, %hi(__lasm_main)
     addi a0, a0, %lo(__lasm_main)
     sw s1, 28(s0)
-    beq s0, a0, .l1664_8
+    beq s0, a0, .l1677_8
     lui a1, %hi(__lasm_others)
     lw a2, %lo(__lasm_others)(a1)
     addi a2, a2, -1
@@ -86614,7 +87343,7 @@ __lasm_leave_thread:
     lui a4, %hi(__libc_single_threaded)
     or a0, a2, a0
     sb a3, %lo(__libc_single_threaded)(a4)
-    beqz a0, .l1664_9
+    beqz a0, .l1677_9
     addi a0, a1, %lo(__lasm_others)
     lui a2, 524288
     addi a2, a2, -1
@@ -86627,33 +87356,33 @@ __lasm_leave_thread:
     li a1, 129
     ecall
     lw a0, 8(s0)
-    beqz a0, .l1664_10
+    beqz a0, .l1677_10
     lui a0, %hi(__lasm_threads)
     addi a1, a0, %lo(__lasm_threads)
-.l1664_11:
+.l1677_11:
     mv a0, a1
     lw a1, 0(a1)
-    beqz a1, .l1664_12
-    bne a1, s0, .l1664_11
+    beqz a1, .l1677_12
+    bne a1, s0, .l1677_11
     lw a1, 0(s0)
     sw a1, 0(a0)
-.l1664_12:
+.l1677_12:
     mv a0, s0
     call free
-.l1664_10:
+.l1677_10:
     lui a7, 1
     addi a7, a7, -7
     li a1, 0
     li a2, 0
-.l1664_13:
+.l1677_13:
     li a0, 0
     ecall
-    j .l1664_13
-.l1664_8:
+    j .l1677_13
+.l1677_8:
     lui a3, %hi(__lasm_others)
     lw a1, %lo(__lasm_others)(a3)
     sw zero, 4(a0)
-    beqz a1, .l1664_14
+    beqz a1, .l1677_14
     lui a0, %hi(__lasm_main+4)
     addi a0, a0, %lo(__lasm_main+4)
     lui a2, 524288
@@ -86662,23 +87391,23 @@ __lasm_leave_thread:
     li a1, 129
     ecall
     lw a1, %lo(__lasm_others)(a3)
-    beqz a1, .l1664_14
+    beqz a1, .l1677_14
     lui s1, %hi(__lasm_others)
     addi s0, s1, %lo(__lasm_others)
     li s2, 35
-.l1664_15:
+.l1677_15:
     li a2, 1
     mv a0, s0
     li a3, 0
     call __lasm_futex
-    beq a0, s2, .l1664_14
+    beq a0, s2, .l1677_14
     lw a1, %lo(__lasm_others)(s1)
-    bnez a1, .l1664_15
-.l1664_14:
+    bnez a1, .l1677_15
+.l1677_14:
     li a0, 0
-.l1664_9:
+.l1677_9:
     call exit
-.l1664_16:
+.l1677_16:
     .cfi_endproc
 
 __pthread_unwind_next:
@@ -86686,17 +87415,17 @@ __pthread_unwind_next:
     lui a0, %tprel_hi(__lasm_self)
     add a0, a0, tp, %tprel_add(__lasm_self)
     lw a0, %tprel_lo(__lasm_self)(a0)
-    bnez a0, .l1665_0
+    bnez a0, .l1678_0
     lui a0, %hi(__lasm_main)
     addi a0, a0, %lo(__lasm_main)
-.l1665_0:
+.l1678_0:
     addi sp, sp, -16
     .cfi_def_cfa_offset 16
     sw ra, 12(sp)
     .cfi_offset ra, -4
     lw a0, 28(a0)
     call __lasm_quit
-.l1665_1:
+.l1678_1:
     .cfi_endproc
 
 pthread_exit:
@@ -86711,10 +87440,10 @@ pthread_exit:
     add a1, a1, tp, %tprel_add(__lasm_self)
     lw a1, %tprel_lo(__lasm_self)(a1)
     mv s0, a0
-    bnez a1, .l1666_0
+    bnez a1, .l1679_0
     lui a0, %hi(__lasm_main)
     addi a1, a0, %lo(__lasm_main)
-.l1666_0:
+.l1679_0:
     li a0, 1
     sw a0, 16(a1)
     lui a0, %hi(__lasm_quit)
@@ -86723,7 +87452,7 @@ pthread_exit:
     call __lasm_unwind_all
     mv a0, s0
     call __lasm_quit
-.l1666_1:
+.l1679_1:
     .cfi_endproc
 
 pthread_cancel:
@@ -86733,16 +87462,16 @@ pthread_cancel:
     li a3, 1
     fence rw, rw
     mv a1, a2
-    beq a0, a3, .l1667_0
+    beq a0, a3, .l1680_0
     lui a1, %hi(__lasm_threads)
     addi a1, a1, %lo(__lasm_threads)
-.l1667_1:
+.l1680_1:
     lw a1, 0(a1)
-    beqz a1, .l1667_2
-    bne a1, a0, .l1667_1
-.l1667_2:
-    beqz a1, .l1667_3
-.l1667_0:
+    beqz a1, .l1680_2
+    bne a1, a0, .l1680_1
+.l1680_2:
+    beqz a1, .l1680_3
+.l1680_0:
     lui a0, %hi(pthread_testcancel)
     addi a0, a0, %lo(pthread_testcancel)
     lui a4, %hi(__lasm_on_wait)
@@ -86751,10 +87480,10 @@ pthread_cancel:
     add a0, a0, tp, %tprel_add(__lasm_self)
     lw a0, %tprel_lo(__lasm_self)(a0)
     sw a3, 12(a1)
-    beqz a0, .l1667_4
+    beqz a0, .l1680_4
     mv a2, a0
-.l1667_4:
-    beq a1, a2, .l1667_5
+.l1680_4:
+    beq a1, a2, .l1680_5
     lui a0, %hi(__lasm_main)
     addi a0, a0, %lo(__lasm_main)
     xor a0, a1, a0
@@ -86766,13 +87495,13 @@ pthread_cancel:
     li a0, 1
     li a2, 0
     ecall
-.l1667_5:
+.l1680_5:
     li a0, 0
     ret
-.l1667_3:
+.l1680_3:
     li a0, 3
     ret
-.l1667_6:
+.l1680_6:
     .cfi_endproc
 
 pthread_kill:
@@ -86782,120 +87511,140 @@ pthread_kill:
     sw ra, 12(sp)
     .cfi_offset ra, -4
     li a2, 1
-    beq a0, a2, .l1668_0
+    bne a0, a2, .l1681_0
+    lui a0, %hi(__lasm_main)
+    addi a2, a0, %lo(__lasm_main)
+    j .l1681_1
+.l1681_0:
     lui a2, %hi(__lasm_threads)
     addi a2, a2, %lo(__lasm_threads)
-.l1668_1:
+.l1681_2:
     lw a2, 0(a2)
-    beqz a2, .l1668_2
-    bne a2, a0, .l1668_1
-.l1668_2:
-    beqz a2, .l1668_3
-.l1668_0:
-    beqz a1, .l1668_4
-    mv a0, a1
-    call raise
+    beqz a2, .l1681_3
+    bne a2, a0, .l1681_2
+.l1681_3:
+    beqz a2, .l1681_4
+.l1681_1:
+    li a3, 64
+    li a0, 22
+    bltu a3, a1, .l1681_5
+    beqz a1, .l1681_6
+    lui a0, %tprel_hi(__lasm_self)
+    add a0, a0, tp, %tprel_add(__lasm_self)
+    lw a0, %tprel_lo(__lasm_self)(a0)
+    bnez a0, .l1681_7
+    lui a0, %hi(__lasm_main)
+    addi a0, a0, %lo(__lasm_main)
+.l1681_7:
+    beq a2, a0, .l1681_8
+    lui a0, %hi(__lasm_main)
+    addi a0, a0, %lo(__lasm_main)
+    xor a0, a2, a0
     seqz a0, a0
     addi a0, a0, -1
-    andi a0, a0, 22
-    j .l1668_5
-.l1668_4:
-    li a0, 0
-    j .l1668_5
-.l1668_3:
+    and a0, a0, a2
+    call __lasm_tell
+    j .l1681_6
+.l1681_4:
     li a0, 3
-.l1668_5:
+    j .l1681_5
+.l1681_8:
+    mv a0, a1
+    call raise
+.l1681_6:
+    li a0, 0
+.l1681_5:
     lw ra, 12(sp)
     addi sp, sp, 16
     ret
-.l1668_6:
+.l1681_9:
     .cfi_endproc
 
 pthread_setcancelstate:
     lui a2, %tprel_hi(__lasm_self)
     add a2, a2, tp, %tprel_add(__lasm_self)
     lw a3, %tprel_lo(__lasm_self)(a2)
-    bnez a3, .l1669_0
+    bnez a3, .l1682_0
     lui a2, %hi(__lasm_main)
     addi a3, a2, %lo(__lasm_main)
-.l1669_0:
+.l1682_0:
     li a4, 1
     li a2, 22
-    bltu a4, a0, .l1669_1
-    beqz a1, .l1669_2
+    bltu a4, a0, .l1682_1
+    beqz a1, .l1682_2
     lw a2, 16(a3)
     sw a2, 0(a1)
-.l1669_2:
+.l1682_2:
     li a2, 0
     sw a0, 16(a3)
-.l1669_1:
+.l1682_1:
     mv a0, a2
     ret
-.l1669_3:
+.l1682_3:
 
 pthread_setcanceltype:
     lui a2, %tprel_hi(pthread_setcanceltype.__lasm_cancel_type)
     add a2, a2, tp, %tprel_add(pthread_setcanceltype.__lasm_cancel_type)
     addi a2, a2, %tprel_lo(pthread_setcanceltype.__lasm_cancel_type)
-    beqz a1, .l1670_0
+    beqz a1, .l1683_0
     lw a3, 0(a2)
     sw a3, 0(a1)
-.l1670_0:
+.l1683_0:
     sw a0, 0(a2)
     li a0, 0
     ret
-.l1670_1:
+.l1683_1:
 
 pthread_attr_init:
     sw zero, 4(a0)
     sw zero, 0(a0)
     li a0, 0
     ret
-.l1671_0:
+.l1684_0:
 
 pthread_attr_destroy:
     li a0, 0
     ret
-.l1672_0:
+.l1685_0:
 
 pthread_attr_setdetachstate:
     li a3, 1
     li a2, 22
-    bltu a3, a1, .l1673_0
+    bltu a3, a1, .l1686_0
     li a2, 0
     sw a1, 0(a0)
-.l1673_0:
+.l1686_0:
     mv a0, a2
     ret
-.l1673_1:
+.l1686_1:
 
 pthread_attr_getdetachstate:
     lw a0, 0(a0)
     sw a0, 0(a1)
     li a0, 0
     ret
-.l1674_0:
+.l1687_0:
 
 pthread_attr_setstacksize:
     srli a3, a1, 14
     li a2, 22
-    beqz a3, .l1675_0
+    beqz a3, .l1688_0
     li a2, 0
     sw a1, 4(a0)
-.l1675_0:
+.l1688_0:
     mv a0, a2
     ret
-.l1675_1:
+.l1688_1:
 
 pthread_attr_getstacksize:
     lw a0, 4(a0)
-    bnez a0, .l1676_0
+    bnez a0, .l1689_0
     lui a0, 2048
-.l1676_0:
+.l1689_0:
     sw a0, 0(a1)
     li a0, 0
     ret
-.l1676_1:
+.l1689_1:
 
 sched_yield:
     .cfi_startproc
@@ -86905,7 +87654,7 @@ sched_yield:
     li a0, 0
     ecall
     ret
-.l1677_0:
+.l1690_0:
     .cfi_endproc
 
 pthread_yield:
@@ -86916,7 +87665,7 @@ pthread_yield:
     li a0, 0
     ecall
     ret
-.l1678_0:
+.l1691_0:
     .cfi_endproc
 
 __lasm_processors:
@@ -86928,7 +87677,7 @@ __lasm_processors:
     li a2, 0
     ecall
     ret
-.l1679_0:
+.l1692_0:
     .cfi_endproc
 
 sem_init:
@@ -86936,12 +87685,12 @@ sem_init:
     sw zero, 4(a0)
     li a0, 0
     ret
-.l1680_0:
+.l1693_0:
 
 sem_destroy:
     li a0, 0
     ret
-.l1681_0:
+.l1694_0:
 
 sem_post:
     .cfi_startproc
@@ -86950,18 +87699,18 @@ sem_post:
     lw a2, 4(a0)
     addi a1, a1, 1
     sw a1, 0(a0)
-    beqz a2, .l1682_0
+    beqz a2, .l1695_0
     lui a1, %hi(__lasm_others)
     lw a1, %lo(__lasm_others)(a1)
-    beqz a1, .l1682_0
+    beqz a1, .l1695_0
     li a7, 422
     li a1, 129
     li a2, 1
     ecall
-.l1682_0:
+.l1695_0:
     li a0, 0
     ret
-.l1682_1:
+.l1695_1:
     .cfi_endproc
 
 sem_getvalue:
@@ -86970,26 +87719,26 @@ sem_getvalue:
     sw a0, 0(a1)
     li a0, 0
     ret
-.l1683_0:
+.l1696_0:
 
 sem_trywait:
     fence rw, rw
     lw a2, 0(a0)
-    blez a2, .l1684_0
+    blez a2, .l1697_0
     li a1, 0
     addi a2, a2, -1
     sw a2, 0(a0)
-    j .l1684_1
-.l1684_0:
+    j .l1697_1
+.l1697_0:
     lui a0, %tprel_hi(__lasm_errno)
     add a0, a0, tp, %tprel_add(__lasm_errno)
     li a1, 11
     sw a1, %tprel_lo(__lasm_errno)(a0)
     li a1, -1
-.l1684_1:
+.l1697_1:
     mv a0, a1
     ret
-.l1684_2:
+.l1697_2:
 
 sem_clockwait:
     .cfi_startproc
@@ -87005,6 +87754,7 @@ sem_clockwait:
     sw s6, 16(sp)
     sw s7, 12(sp)
     sw s8, 8(sp)
+    sw s9, 4(sp)
     .cfi_offset ra, -4
     .cfi_offset s0, -8
     .cfi_offset s1, -12
@@ -87015,34 +87765,35 @@ sem_clockwait:
     .cfi_offset s6, -32
     .cfi_offset s7, -36
     .cfi_offset s8, -40
+    .cfi_offset s9, -44
     mv s1, a2
     mv s2, a1
     mv s0, a0
     call pthread_testcancel
     fence rw, rw
     lw a1, 0(s0)
-    blez a1, .l1685_0
-.l1685_1:
+    blez a1, .l1698_0
+.l1698_1:
     li a0, 0
     addi a1, a1, -1
     sw a1, 0(s0)
-    j .l1685_2
-.l1685_0:
+    j .l1698_2
+.l1698_0:
     lui a0, %tprel_hi(__lasm_errno)
     add a0, a0, tp, %tprel_add(__lasm_errno)
-    addi s3, a0, %tprel_lo(__lasm_errno)
-    li s4, 11
-    li s5, 110
+    addi s4, a0, %tprel_lo(__lasm_errno)
+    li s5, 11
     li s6, 35
-    li s7, 4
+    li s7, 110
+    li s8, 4
     lui a0, 244141
-    addi s8, a0, -1536
-.l1685_3:
-    sw s4, 0(s3)
-    beqz s1, .l1685_4
+    addi s9, a0, -1536
+.l1698_3:
+    sw s5, 0(s4)
+    beqz s1, .l1698_4
     lw a0, 8(s1)
-    bgeu a0, s8, .l1685_5
-.l1685_4:
+    bgeu a0, s9, .l1698_5
+.l1698_4:
     lw a0, 4(s0)
     addi a0, a0, 1
     sw a0, 4(s0)
@@ -87052,28 +87803,32 @@ sem_clockwait:
     mv a3, s1
     call __lasm_futex
     lw a1, 4(s0)
+    mv s3, a0
     addi a1, a1, -1
     sw a1, 4(s0)
-    beq a0, s5, .l1685_6
-    beq a0, s6, .l1685_6
-    bne a0, s7, .l1685_7
-    call pthread_testcancel
-    j .l1685_7
-.l1685_6:
-    sw a0, 0(s3)
-    beq a0, s5, .l1685_8
-    beq a0, s6, .l1685_8
-.l1685_7:
+    beq a0, s6, .l1698_6
+    beq s3, s7, .l1698_6
+    bne s3, s8, .l1698_7
+    j .l1698_8
+.l1698_6:
+    sw s3, 0(s4)
+    beq s3, s6, .l1698_9
+    beq s3, s7, .l1698_9
+.l1698_7:
     fence rw, rw
     lw a1, 0(s0)
-    blez a1, .l1685_3
-    j .l1685_1
-.l1685_5:
+    blez a1, .l1698_3
+    j .l1698_1
+.l1698_5:
     li a0, 22
-    sw a0, 0(s3)
-.l1685_8:
+    sw a0, 0(s4)
+    j .l1698_9
+.l1698_8:
+    call pthread_testcancel
+    sw s3, 0(s4)
+.l1698_9:
     li a0, -1
-.l1685_2:
+.l1698_2:
     lw ra, 44(sp)
     lw s0, 40(sp)
     lw s1, 36(sp)
@@ -87084,9 +87839,10 @@ sem_clockwait:
     lw s6, 16(sp)
     lw s7, 12(sp)
     lw s8, 8(sp)
+    lw s9, 4(sp)
     addi sp, sp, 48
     ret
-.l1685_9:
+.l1698_10:
     .cfi_endproc
 
 sem_wait:
@@ -87094,7 +87850,7 @@ sem_wait:
     li a1, 1
     li a2, 0
     tail sem_clockwait
-.l1686_0:
+.l1699_0:
     .cfi_endproc
 
 sem_timedwait:
@@ -87102,7 +87858,7 @@ sem_timedwait:
     mv a2, a1
     li a1, 0
     tail sem_clockwait
-.l1687_0:
+.l1700_0:
     .cfi_endproc
 
 thrd_create:
@@ -87115,25 +87871,25 @@ thrd_create:
     mv a2, a1
     li a1, 0
     call pthread_create
-    beqz a0, .l1688_0
+    beqz a0, .l1701_0
     li a1, 16
-    beq a0, a1, .l1688_1
+    beq a0, a1, .l1701_1
     li a1, 110
-    bne a0, a1, .l1688_2
+    bne a0, a1, .l1701_2
     li a0, 4
-    j .l1688_0
-.l1688_1:
+    j .l1701_0
+.l1701_1:
     li a0, 1
-    j .l1688_0
-.l1688_2:
+    j .l1701_0
+.l1701_2:
     addi a0, a0, -11
     sltiu a0, a0, 2
     addi a0, a0, 2
-.l1688_0:
+.l1701_0:
     lw ra, 12(sp)
     addi sp, sp, 16
     ret
-.l1688_3:
+.l1701_3:
     .cfi_endproc
 
 thrd_join:
@@ -87150,32 +87906,32 @@ thrd_join:
     li a2, 1
     li a3, 0
     call pthread_clockjoin_np
-    beqz s0, .l1689_0
-    bnez a0, .l1689_0
+    beqz s0, .l1702_0
+    bnez a0, .l1702_0
     lw a1, 4(sp)
     sw a1, 0(s0)
-.l1689_1:
+.l1702_1:
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.l1689_0:
-    beqz a0, .l1689_1
+.l1702_0:
+    beqz a0, .l1702_1
     li a1, 16
-    beq a0, a1, .l1689_2
+    beq a0, a1, .l1702_2
     li a1, 110
-    bne a0, a1, .l1689_3
+    bne a0, a1, .l1702_3
     li a0, 4
-    j .l1689_1
-.l1689_2:
+    j .l1702_1
+.l1702_2:
     li a0, 1
-    j .l1689_1
-.l1689_3:
+    j .l1702_1
+.l1702_3:
     addi a0, a0, -11
     sltiu a0, a0, 2
     addi a0, a0, 2
-    j .l1689_1
-.l1689_4:
+    j .l1702_1
+.l1702_4:
     .cfi_endproc
 
 thrd_detach:
@@ -87185,20 +87941,20 @@ thrd_detach:
     sw ra, 12(sp)
     .cfi_offset ra, -4
     call pthread_detach
-    beqz a0, .l1690_0
+    beqz a0, .l1703_0
     li a1, 16
-    bne a0, a1, .l1690_1
+    bne a0, a1, .l1703_1
     li a0, 1
-    j .l1690_0
-.l1690_1:
+    j .l1703_0
+.l1703_1:
     addi a0, a0, -11
     sltiu a0, a0, 2
     addi a0, a0, 2
-.l1690_0:
+.l1703_0:
     lw ra, 12(sp)
     addi sp, sp, 16
     ret
-.l1690_2:
+.l1703_2:
     .cfi_endproc
 
 thrd_current:
@@ -87208,13 +87964,13 @@ thrd_current:
     seqz a1, a0
     add a0, a0, a1
     ret
-.l1691_0:
+.l1704_0:
 
 thrd_equal:
     xor a0, a0, a1
     seqz a0, a0
     ret
-.l1692_0:
+.l1705_0:
 
 thrd_yield:
     .cfi_startproc
@@ -87224,7 +87980,7 @@ thrd_yield:
     li a0, 0
     ecall
     ret
-.l1693_0:
+.l1706_0:
     .cfi_endproc
 
 thrd_exit:
@@ -87234,7 +87990,7 @@ thrd_exit:
     sw ra, 12(sp)
     .cfi_offset ra, -4
     call pthread_exit
-.l1694_0:
+.l1707_0:
     .cfi_endproc
 
 thrd_sleep:
@@ -87253,7 +88009,7 @@ thrd_sleep:
     lw ra, 12(sp)
     addi sp, sp, 16
     ret
-.l1695_0:
+.l1708_0:
     .cfi_endproc
 
 mtx_init:
@@ -87264,11 +88020,11 @@ mtx_init:
     sw a1, 12(a0)
     li a0, 0
     ret
-.l1696_0:
+.l1709_0:
 
 mtx_destroy:
     ret
-.l1697_0:
+.l1710_0:
 
 mtx_lock:
     .cfi_startproc
@@ -87279,45 +88035,45 @@ mtx_lock:
     li a1, 1
     li a2, 0
     call pthread_mutex_clocklock
-    beqz a0, .l1698_0
+    beqz a0, .l1711_0
     li a1, 16
-    beq a0, a1, .l1698_1
+    beq a0, a1, .l1711_1
     li a1, 110
-    bne a0, a1, .l1698_2
+    bne a0, a1, .l1711_2
     li a0, 4
-    j .l1698_0
-.l1698_1:
+    j .l1711_0
+.l1711_1:
     li a0, 1
-    j .l1698_0
-.l1698_2:
+    j .l1711_0
+.l1711_2:
     addi a0, a0, -11
     sltiu a0, a0, 2
     addi a0, a0, 2
-.l1698_0:
+.l1711_0:
     lw ra, 12(sp)
     addi sp, sp, 16
     ret
-.l1698_3:
+.l1711_3:
     .cfi_endproc
 
 mtx_trylock:
     addi sp, sp, -16
     sw ra, 12(sp)
     call pthread_mutex_trylock
-    beqz a0, .l1699_0
+    beqz a0, .l1712_0
     li a1, 16
-    bne a0, a1, .l1699_1
+    bne a0, a1, .l1712_1
     li a0, 1
-    j .l1699_0
-.l1699_1:
+    j .l1712_0
+.l1712_1:
     addi a0, a0, -11
     sltiu a0, a0, 2
     addi a0, a0, 2
-.l1699_0:
+.l1712_0:
     lw ra, 12(sp)
     addi sp, sp, 16
     ret
-.l1699_2:
+.l1712_2:
 
 mtx_timedlock:
     .cfi_startproc
@@ -87328,25 +88084,25 @@ mtx_timedlock:
     mv a2, a1
     li a1, 0
     call pthread_mutex_clocklock
-    beqz a0, .l1700_0
+    beqz a0, .l1713_0
     li a1, 16
-    beq a0, a1, .l1700_1
+    beq a0, a1, .l1713_1
     li a1, 110
-    bne a0, a1, .l1700_2
+    bne a0, a1, .l1713_2
     li a0, 4
-    j .l1700_0
-.l1700_1:
+    j .l1713_0
+.l1713_1:
     li a0, 1
-    j .l1700_0
-.l1700_2:
+    j .l1713_0
+.l1713_2:
     addi a0, a0, -11
     sltiu a0, a0, 2
     addi a0, a0, 2
-.l1700_0:
+.l1713_0:
     lw ra, 12(sp)
     addi sp, sp, 16
     ret
-.l1700_3:
+.l1713_3:
     .cfi_endproc
 
 mtx_unlock:
@@ -87361,7 +88117,7 @@ mtx_unlock:
     lw ra, 12(sp)
     addi sp, sp, 16
     ret
-.l1701_0:
+.l1714_0:
     .cfi_endproc
 
 cnd_init:
@@ -87370,55 +88126,55 @@ cnd_init:
     sw zero, 8(a0)
     li a0, 0
     ret
-.l1702_0:
+.l1715_0:
 
 cnd_destroy:
     ret
-.l1703_0:
+.l1716_0:
 
 cnd_signal:
     .cfi_startproc
     fence rw, rw
     lw a1, 8(a0)
-    beqz a1, .l1704_0
+    beqz a1, .l1717_0
     lw a1, 4(a0)
     lui a2, %hi(__lasm_others)
     lw a2, %lo(__lasm_others)(a2)
     addi a1, a1, 1
     sw a1, 4(a0)
-    beqz a2, .l1704_0
+    beqz a2, .l1717_0
     addi a0, a0, 4
     li a7, 422
     li a1, 129
     li a2, 1
     ecall
-.l1704_0:
+.l1717_0:
     li a0, 0
     ret
-.l1704_1:
+.l1717_1:
     .cfi_endproc
 
 cnd_broadcast:
     .cfi_startproc
     fence rw, rw
     lw a1, 8(a0)
-    beqz a1, .l1705_0
+    beqz a1, .l1718_0
     lw a1, 4(a0)
     lui a2, %hi(__lasm_others)
     lw a2, %lo(__lasm_others)(a2)
     addi a1, a1, 1
     sw a1, 4(a0)
-    beqz a2, .l1705_0
+    beqz a2, .l1718_0
     addi a0, a0, 4
     lui a2, 524288
     addi a2, a2, -1
     li a7, 422
     li a1, 129
     ecall
-.l1705_0:
+.l1718_0:
     li a0, 0
     ret
-.l1705_1:
+.l1718_1:
     .cfi_endproc
 
 cnd_wait:
@@ -87430,25 +88186,25 @@ cnd_wait:
     li a2, 1
     li a3, 0
     call pthread_cond_clockwait
-    beqz a0, .l1706_0
+    beqz a0, .l1719_0
     li a1, 16
-    beq a0, a1, .l1706_1
+    beq a0, a1, .l1719_1
     li a1, 110
-    bne a0, a1, .l1706_2
+    bne a0, a1, .l1719_2
     li a0, 4
-    j .l1706_0
-.l1706_1:
+    j .l1719_0
+.l1719_1:
     li a0, 1
-    j .l1706_0
-.l1706_2:
+    j .l1719_0
+.l1719_2:
     addi a0, a0, -11
     sltiu a0, a0, 2
     addi a0, a0, 2
-.l1706_0:
+.l1719_0:
     lw ra, 12(sp)
     addi sp, sp, 16
     ret
-.l1706_3:
+.l1719_3:
     .cfi_endproc
 
 cnd_timedwait:
@@ -87462,25 +88218,25 @@ cnd_timedwait:
     mv a2, a3
     mv a3, a4
     call pthread_cond_clockwait
-    beqz a0, .l1707_0
+    beqz a0, .l1720_0
     li a1, 16
-    beq a0, a1, .l1707_1
+    beq a0, a1, .l1720_1
     li a1, 110
-    bne a0, a1, .l1707_2
+    bne a0, a1, .l1720_2
     li a0, 4
-    j .l1707_0
-.l1707_1:
+    j .l1720_0
+.l1720_1:
     li a0, 1
-    j .l1707_0
-.l1707_2:
+    j .l1720_0
+.l1720_2:
     addi a0, a0, -11
     sltiu a0, a0, 2
     addi a0, a0, 2
-.l1707_0:
+.l1720_0:
     lw ra, 12(sp)
     addi sp, sp, 16
     ret
-.l1707_3:
+.l1720_3:
     .cfi_endproc
 
 tss_create:
@@ -87499,31 +88255,31 @@ tss_create:
     lw ra, 12(sp)
     addi sp, sp, 16
     ret
-.l1708_0:
+.l1721_0:
     .cfi_endproc
 
 tss_delete:
     li a1, 1023
     fence rw, rw
-    bltu a1, a0, .l1709_0
+    bltu a1, a0, .l1722_0
     lui a1, %hi(__lasm_keys)
     lw a1, %lo(__lasm_keys)(a1)
-    beqz a1, .l1709_0
+    beqz a1, .l1722_0
     slli a0, a0, 3
     add a1, a1, a0
     lw a0, 4(a1)
     andi a2, a0, 1
-    beqz a2, .l1709_0
+    beqz a2, .l1722_0
     addi a1, a1, 4
     addi a0, a0, 1
     sw a0, 0(a1)
-.l1709_0:
+.l1722_0:
     ret
-.l1709_1:
+.l1722_1:
 
 tss_get:
     tail pthread_getspecific
-.l1710_0:
+.l1723_0:
 
 tss_set:
     .cfi_startproc
@@ -87532,20 +88288,20 @@ tss_set:
     sw ra, 12(sp)
     .cfi_offset ra, -4
     call pthread_setspecific
-    beqz a0, .l1711_0
+    beqz a0, .l1724_0
     li a1, 16
-    bne a0, a1, .l1711_1
+    bne a0, a1, .l1724_1
     li a0, 1
-    j .l1711_0
-.l1711_1:
+    j .l1724_0
+.l1724_1:
     addi a0, a0, -11
     sltiu a0, a0, 2
     addi a0, a0, 2
-.l1711_0:
+.l1724_0:
     lw ra, 12(sp)
     addi sp, sp, 16
     ret
-.l1711_2:
+.l1724_2:
     .cfi_endproc
 
 __lasm_keys:
@@ -87595,26 +88351,26 @@ __lasm_binding:
     sw s1, 20(sp)
     sw s2, 16(sp)
     sw s3, 12(sp)
-    beqz a0, .l1721_0
+    beqz a0, .l1734_0
     mv s1, a0
     lbu a0, 0(a0)
-    beqz a0, .l1721_0
+    beqz a0, .l1734_0
     mv s2, a1
     lui a0, %hi(__lasm_bound)
     addi s0, a0, %lo(__lasm_bound)
-.l1721_1:
+.l1734_1:
     lw s0, 0(s0)
-    beqz s0, .l1721_2
+    beqz s0, .l1734_2
     lw a0, 4(s0)
     mv a1, s1
     call strcmp
-    bnez a0, .l1721_1
-    j .l1721_3
-.l1721_2:
-    beqz s2, .l1721_0
+    bnez a0, .l1734_1
+    j .l1734_3
+.l1734_2:
+    beqz s2, .l1734_0
     li a0, 16
     call malloc
-    beqz a0, .l1721_0
+    beqz a0, .l1734_0
     mv s0, a0
     lui s2, %hi(__lasm_bound)
     lw s3, %lo(__lasm_bound)(s2)
@@ -87627,10 +88383,10 @@ __lasm_binding:
     sw a0, 8(s0)
     sw zero, 12(s0)
     sw s0, %lo(__lasm_bound)(s2)
-    j .l1721_3
-.l1721_0:
+    j .l1734_3
+.l1734_0:
     li s0, 0
-.l1721_3:
+.l1734_3:
     mv a0, s0
     lw ra, 28(sp)
     lw s0, 24(sp)
@@ -87650,31 +88406,31 @@ bindtextdomain:
     mv s2, a0
     snez a1, a1
     call __lasm_binding
-    beqz a0, .l1722_0
+    beqz a0, .l1735_0
     mv s1, a0
-    beqz s0, .l1722_1
+    beqz s0, .l1735_1
     lw a1, 8(s1)
     mv a0, s0
     call strcmp
-    beqz a0, .l1722_1
+    beqz a0, .l1735_1
     mv a0, s0
     call strdup
     sw a0, 8(s1)
-.l1722_1:
+.l1735_1:
     lw a0, 8(s1)
-    j .l1722_2
-.l1722_0:
-    beqz s2, .l1722_3
+    j .l1735_2
+.l1735_0:
+    beqz s2, .l1735_3
     lbu a0, 0(s2)
     seqz a0, a0
     lui a1, %hi(__lasm_text_folder)
     addi a1, a1, %lo(__lasm_text_folder)
     addi a0, a0, -1
     and a0, a0, a1
-    j .l1722_2
-.l1722_3:
+    j .l1735_2
+.l1735_3:
     li a0, 0
-.l1722_2:
+.l1735_2:
     lw ra, 12(sp)
     lw s0, 8(sp)
     lw s1, 4(sp)
@@ -87691,19 +88447,19 @@ bind_textdomain_codeset:
     snez a1, a1
     call __lasm_binding
     mv s0, a0
-    beqz s1, .l1723_0
-    beqz s0, .l1723_0
+    beqz s1, .l1736_0
+    beqz s0, .l1736_0
     mv a0, s1
     call strdup
     sw a0, 12(s0)
-    j .l1723_1
-.l1723_0:
-    beqz s0, .l1723_2
+    j .l1736_1
+.l1736_0:
+    beqz s0, .l1736_2
     lw a0, 12(s0)
-    j .l1723_1
-.l1723_2:
+    j .l1736_1
+.l1736_2:
     li a0, 0
-.l1723_1:
+.l1736_1:
     lw ra, 12(sp)
     lw s0, 8(sp)
     lw s1, 4(sp)
@@ -87716,39 +88472,39 @@ textdomain:
     sw s0, 8(sp)
     sw s1, 4(sp)
     sw s2, 0(sp)
-    beqz a0, .l1724_0
+    beqz a0, .l1737_0
     mv s1, a0
     lui a0, %hi(__lasm_domain)
     lw a1, %lo(__lasm_domain)(a0)
     mv a0, s1
     call strcmp
-    beqz a0, .l1724_0
+    beqz a0, .l1737_0
     lbu a1, 0(s1)
     lui a0, %hi(__lasm_first_domain)
     addi s2, a0, %lo(__lasm_first_domain)
     mv s0, s2
-    beqz a1, .l1724_1
+    beqz a1, .l1737_1
     addi s0, a0, %lo(__lasm_first_domain)
     mv a0, s1
     mv a1, s0
     call strcmp
-    beqz a0, .l1724_1
+    beqz a0, .l1737_1
     mv a0, s1
     call strdup
     mv s0, a0
-    beqz a0, .l1724_2
-.l1724_1:
+    beqz a0, .l1737_2
+.l1737_1:
     lui s1, %hi(__lasm_domain)
     lw a0, %lo(__lasm_domain)(s1)
-    beq a0, s2, .l1724_3
+    beq a0, s2, .l1737_3
     call free
-.l1724_3:
+.l1737_3:
     sw s0, %lo(__lasm_domain)(s1)
-    j .l1724_4
-.l1724_0:
+    j .l1737_4
+.l1737_0:
     lui a0, %hi(__lasm_domain)
     lw s0, %lo(__lasm_domain)(a0)
-.l1724_4:
+.l1737_4:
     mv a0, s0
     lw ra, 12(sp)
     lw s0, 8(sp)
@@ -87756,9 +88512,9 @@ textdomain:
     lw s2, 0(sp)
     addi sp, sp, 16
     ret
-.l1724_2:
+.l1737_2:
     li s0, 0
-    j .l1724_4
+    j .l1737_4
 
 __lasm_catalogues:
     addi sp, sp, -160
@@ -87788,7 +88544,7 @@ __lasm_catalogues:
     sw zero, 76(sp)
     sw zero, 72(sp)
     sw a2, 68(sp)
-    bgeu a1, a2, .l1725_0
+    bgeu a1, a2, .l1738_0
     li t1, 0
     li s7, 0
     li a0, 95
@@ -87800,24 +88556,24 @@ __lasm_catalogues:
     li a6, 1
     li a7, 2
     mv t0, s2
-.l1725_1:
+.l1738_1:
     lbu t2, 0(t0)
     andi t3, t2, 255
-    bne t3, a0, .l1725_2
-    blt a7, t1, .l1725_2
+    bne t3, a0, .l1738_2
+    blt a7, t1, .l1738_2
     li t2, 3
-    beqz s7, .l1725_3
-.l1725_2:
-    bne t3, a1, .l1725_4
+    beqz s7, .l1738_3
+.l1738_2:
+    bne t3, a1, .l1738_4
     li t2, 1
-    beq t1, t2, .l1725_5
-    bne t1, a2, .l1725_3
-    j .l1725_5
-.l1725_4:
-    bne t3, a3, .l1725_5
+    beq t1, t2, .l1738_5
+    bne t1, a2, .l1738_3
+    j .l1738_5
+.l1738_4:
+    bne t3, a3, .l1738_5
     li t2, 4
-    beq t1, a2, .l1725_5
-.l1725_3:
+    beq t1, a2, .l1738_5
+.l1738_3:
     slli t1, t1, 2
     add t1, a4, t1
     sw t0, 0(t1)
@@ -87829,73 +88585,73 @@ __lasm_catalogues:
     sll t1, a6, t2
     or s7, t1, s7
     mv t1, t2
-.l1725_5:
+.l1738_5:
     addi t0, t0, 1
-    bne t0, s1, .l1725_1
+    bne t0, s1, .l1738_1
     andi a0, s7, 2
-    beqz a0, .l1725_6
+    beqz a0, .l1738_6
     lw s3, 92(sp)
     lw s4, 72(sp)
     addi s5, s3, 1
-    bgeu s5, s4, .l1725_7
+    bgeu s5, s4, .l1738_7
     li a1, 0
     mv a0, s5
-.l1725_8:
+.l1738_8:
     lbu a2, 0(a0)
     ori a2, a2, 32
     addi a2, a2, -97
     sltiu a2, a2, 26
     addi a0, a0, 1
     or a1, a1, a2
-    bne a0, s4, .l1725_8
+    bne a0, s4, .l1738_8
     addi a0, sp, 29
     li a2, 46
     sb a2, 28(sp)
-    bnez a1, .l1725_9
-    j .l1725_10
-.l1725_0:
+    bnez a1, .l1738_9
+    j .l1738_10
+.l1738_0:
     li s7, 0
-    j .l1725_6
-.l1725_7:
+    j .l1738_6
+.l1738_7:
     addi a0, sp, 29
     li a1, 46
     sb a1, 28(sp)
-.l1725_10:
-    lui a1, %hi(.l1725_11)
-    addi a1, a1, %lo(.l1725_11)
+.l1738_10:
+    lui a1, %hi(.l1738_11)
+    addi a1, a1, %lo(.l1738_11)
     call stpcpy
-.l1725_9:
-    bgeu s5, s4, .l1725_12
+.l1738_9:
+    bgeu s5, s4, .l1738_12
     addi a1, sp, 66
-    bgeu a0, a1, .l1725_12
+    bgeu a0, a1, .l1738_12
     addi s3, s3, 2
     li a2, 25
     li a3, 9
-.l1725_13:
+.l1738_13:
     lbu a4, -1(s3)
     ori a5, a4, 32
     addi a6, a5, -97
-    bltu a2, a6, .l1725_14
+    bltu a2, a6, .l1738_14
     mv a4, a5
-    j .l1725_15
-.l1725_14:
+    j .l1738_15
+.l1738_14:
     addi a5, a4, -48
-    bltu a3, a5, .l1725_16
-.l1725_15:
+    bltu a3, a5, .l1738_16
+.l1738_15:
     addi a5, a0, 1
     sb a4, 0(a0)
     mv a0, a5
-.l1725_16:
+.l1738_16:
     lw a4, 72(sp)
-    bgeu s3, a4, .l1725_12
+    bgeu s3, a4, .l1738_12
     addi s3, s3, 1
-    bltu a0, a1, .l1725_13
-.l1725_12:
+    bltu a0, a1, .l1738_13
+.l1738_12:
     addi a1, sp, 28
     sw a1, 96(sp)
     sw a0, 76(sp)
     ori s7, s7, 4
-.l1725_6:
+.l1738_6:
     lw a0, 4(s0)
     call strlen
     lw a1, 8(s0)
@@ -87908,17 +88664,17 @@ __lasm_catalogues:
     addi a0, a0, 90
     call malloc
     mv s1, a0
-    beqz a0, .l1725_17
+    beqz a0, .l1738_17
     not s5, s7
-    lui a0, %hi(.l1725_18)
-    addi s8, a0, %lo(.l1725_18)
+    lui a0, %hi(.l1738_18)
+    addi s8, a0, %lo(.l1738_18)
     li s9, 4
     lui a0, %hi(__lasm_kinds)
     addi s11, a0, %lo(__lasm_kinds)
-    lui a0, %hi(.l1725_19)
-    addi s2, a0, %lo(.l1725_19)
-    lui a0, %hi(.l1725_20)
-    addi s3, a0, %lo(.l1725_20)
+    lui a0, %hi(.l1738_19)
+    addi s2, a0, %lo(.l1738_19)
+    lui a0, %hi(.l1738_20)
+    addi s3, a0, %lo(.l1738_20)
     lui a0, 909600
     addi a0, a0, 1173
     sw a0, 16(sp)
@@ -87930,13 +88686,13 @@ __lasm_catalogues:
     sw a0, 20(sp)
     addi s6, sp, 88
     addi s10, sp, 68
-.l1725_21:
+.l1738_21:
     mv s4, s7
     and a0, s7, s5
-    bnez a0, .l1725_22
+    bnez a0, .l1738_22
     andi a0, s4, 6
     li a1, 6
-    beq a0, a1, .l1725_22
+    beq a0, a1, .l1738_22
     lw a1, 4(s0)
     mv a0, s1
     call stpcpy
@@ -87945,40 +88701,40 @@ __lasm_catalogues:
     li a7, 47
     sb a7, 0(a0)
     addi a0, a0, 1
-    bgeu a2, a1, .l1725_23
-.l1725_24:
+    bgeu a2, a1, .l1738_23
+.l1738_24:
     lbu a3, 0(a2)
     addi a4, a2, 1
     sb a3, 0(a0)
     addi a0, a0, 1
     mv a2, a4
-    bne a4, a1, .l1725_24
-.l1725_23:
+    bne a4, a1, .l1738_24
+.l1738_23:
     li a1, 0
-.l1725_25:
+.l1738_25:
     add a2, s8, a1
     lbu a2, 0(a2)
     srl a3, s4, a2
     andi a3, a3, 1
-    beqz a3, .l1725_26
+    beqz a3, .l1738_26
     slli a2, a2, 2
     add a3, s6, a2
     lw a3, 0(a3)
     add a2, s10, a2
     lw a2, 0(a2)
-    bgeu a3, a2, .l1725_26
+    bgeu a3, a2, .l1738_26
     mv a4, a0
-.l1725_27:
+.l1738_27:
     lbu a5, 0(a3)
     addi a6, a3, 1
     addi a0, a4, 1
     sb a5, 0(a4)
     mv a4, a0
     mv a3, a6
-    bne a6, a2, .l1725_27
-.l1725_26:
+    bne a6, a2, .l1738_27
+.l1738_26:
     addi a1, a1, 1
-    bne a1, s9, .l1725_25
+    bne a1, s9, .l1738_25
     sb a7, 0(a0)
     lw a1, 16(s0)
     addi a0, a0, 1
@@ -87995,19 +88751,19 @@ __lasm_catalogues:
     addi a1, sp, 24
     mv a0, s1
     call __lasm_whole_file
-    beqz a0, .l1725_28
+    beqz a0, .l1738_28
     lw a1, 24(sp)
     li a2, 27
-    bge a2, a1, .l1725_28
+    bge a2, a1, .l1738_28
     lw a2, 0(a0)
     lw a1, 16(sp)
-    beq a2, a1, .l1725_29
+    beq a2, a1, .l1738_29
     lw a1, 20(sp)
-    bne a2, a1, .l1725_28
-.l1725_29:
+    bne a2, a1, .l1738_28
+.l1738_29:
     lw a1, 4(a0)
     lw a3, 20(sp)
-    beq a2, a3, .l1725_30
+    beq a2, a3, .l1738_30
     srli a2, a1, 8
     lw a4, 12(sp)
     and a2, a2, a4
@@ -88018,22 +88774,22 @@ __lasm_catalogues:
     slli a1, a1, 24
     or a1, a1, a3
     or a1, a1, a2
-.l1725_30:
+.l1738_30:
     srli a1, a1, 17
-    bnez a1, .l1725_28
+    bnez a1, .l1738_28
     lw a1, 20(s0)
     addi a2, a1, 1
     sw a2, 20(s0)
     slli a1, a1, 2
     add a1, s0, a1
     sw a0, 24(a1)
-    j .l1725_22
-.l1725_28:
+    j .l1738_22
+.l1738_28:
     call free
-.l1725_22:
+.l1738_22:
     addi s7, s4, -1
-    bgtz s4, .l1725_21
-.l1725_17:
+    bgtz s4, .l1738_21
+.l1738_17:
     mv a0, s1
     call free
     lw ra, 156(sp)
@@ -88052,13 +88808,13 @@ __lasm_catalogues:
     addi sp, sp, 160
     ret
     .section .rodata
-.l1725_11:
+.l1738_11:
     .asciz "iso"
-.l1725_18:
+.l1738_18:
     .asciz "\003\001\002\004"
-.l1725_19:
+.l1738_19:
     .asciz "/"
-.l1725_20:
+.l1738_20:
     .asciz ".mo"
     .balign 4
 
@@ -88080,77 +88836,77 @@ __lasm_texts_of:
     addi a1, a1, %lo(__lasm_locale_names)
     add s0, a1, s0
     lbu a1, 0(s0)
-    beqz a1, .l1726_0
+    beqz a1, .l1739_0
     mv s3, a0
-    lui a0, %hi(.l1726_1)
-    addi a1, a0, %lo(.l1726_1)
+    lui a0, %hi(.l1739_1)
+    addi a1, a0, %lo(.l1739_1)
     mv a0, s0
     call strcmp
-    beqz a0, .l1726_0
-    lui a0, %hi(.l1726_2)
-    addi a1, a0, %lo(.l1726_2)
+    beqz a0, .l1739_0
+    lui a0, %hi(.l1739_2)
+    addi a1, a0, %lo(.l1739_2)
     mv a0, s0
     call strcmp
-    beqz a0, .l1726_0
-    lui a0, %hi(.l1726_3)
-    addi a0, a0, %lo(.l1726_3)
+    beqz a0, .l1739_0
+    lui a0, %hi(.l1739_3)
+    addi a0, a0, %lo(.l1739_3)
     call getenv
-    beqz a0, .l1726_4
+    beqz a0, .l1739_4
     lbu a1, 0(a0)
-    beqz a1, .l1726_4
+    beqz a1, .l1739_4
     mv s0, a0
-.l1726_4:
+.l1739_4:
     mv a0, s3
     li a1, 0
     call __lasm_binding
-    beqz a0, .l1726_5
+    beqz a0, .l1739_5
     lw s4, 8(a0)
-    j .l1726_6
-.l1726_5:
+    j .l1739_6
+.l1739_5:
     lui a0, %hi(__lasm_text_folder)
     addi s4, a0, %lo(__lasm_text_folder)
-.l1726_6:
+.l1739_6:
     lui a0, %hi(__lasm_texts)
     lw s2, %lo(__lasm_texts)(a0)
-    beqz s2, .l1726_7
-.l1726_8:
+    beqz s2, .l1739_7
+.l1739_8:
     lw a0, 4(s2)
-    bne a0, s4, .l1726_9
+    bne a0, s4, .l1739_9
     lw a0, 16(s2)
-    bne a0, s1, .l1726_9
+    bne a0, s1, .l1739_9
     lw a0, 8(s2)
     mv a1, s3
     call strcmp
-    bnez a0, .l1726_9
+    bnez a0, .l1739_9
     lw a0, 12(s2)
     mv a1, s0
     call strcmp
-    beqz a0, .l1726_10
-.l1726_9:
+    beqz a0, .l1739_10
+.l1739_9:
     lw s2, 0(s2)
-    bnez s2, .l1726_8
-.l1726_7:
+    bnez s2, .l1739_8
+.l1739_7:
     lbu a2, 0(s0)
-    beqz a2, .l1726_11
+    beqz a2, .l1739_11
     addi a1, s0, 1
     li a0, 1
-.l1726_12:
+.l1739_12:
     andi a3, a2, 255
     lbu a2, 0(a1)
     addi a3, a3, -58
     seqz a3, a3
     add a0, a0, a3
     addi a1, a1, 1
-    bnez a2, .l1726_12
+    bnez a2, .l1739_12
     li a1, 48
     mul a0, a0, a1
     addi a0, a0, 24
-    j .l1726_13
-.l1726_11:
+    j .l1739_13
+.l1739_11:
     li a0, 72
-.l1726_13:
+.l1739_13:
     call malloc
-    beqz a0, .l1726_0
+    beqz a0, .l1739_0
     mv s2, a0
     lui s5, %hi(__lasm_texts)
     lw s6, %lo(__lasm_texts)(s5)
@@ -88166,56 +88922,56 @@ __lasm_texts_of:
     sw s1, 16(s2)
     sw zero, 20(s2)
     lbu a0, 0(s0)
-    beqz a0, .l1726_14
+    beqz a0, .l1739_14
     li s4, 5
-    lui a1, %hi(.l1726_2)
-    addi s1, a1, %lo(.l1726_2)
+    lui a1, %hi(.l1739_2)
+    addi s1, a1, %lo(.l1739_2)
     li s6, 1
     li s7, 67
     li s8, 58
-.l1726_15:
+.l1739_15:
     li a1, 0
     mv a2, a0
     mv s3, s0
-.l1726_16:
+.l1739_16:
     andi a2, a2, 255
-    beqz a2, .l1726_17
-    beq a2, s8, .l1726_17
+    beqz a2, .l1739_17
+    beq a2, s8, .l1739_17
     lbu a2, 1(s3)
     addi s3, s3, 1
     addi a1, a1, 1
-    j .l1726_16
-.l1726_17:
-    beq a1, s4, .l1726_18
-    bne a1, s6, .l1726_19
+    j .l1739_16
+.l1739_17:
+    beq a1, s4, .l1739_18
+    bne a1, s6, .l1739_19
     andi a0, a0, 255
-    bne a0, s7, .l1726_19
-    j .l1726_14
-.l1726_18:
+    bne a0, s7, .l1739_19
+    j .l1739_14
+.l1739_18:
     li a2, 5
     mv a0, s0
     mv a1, s1
     call strncmp
-    beqz a0, .l1726_14
-.l1726_19:
-    bgeu s0, s3, .l1726_20
+    beqz a0, .l1739_14
+.l1739_19:
+    bgeu s0, s3, .l1739_20
     mv a0, s2
     mv a1, s0
     mv a2, s3
     call __lasm_catalogues
-.l1726_20:
+.l1739_20:
     lbu a0, 0(s3)
     addi a0, a0, -58
     seqz s0, a0
     add s0, s3, s0
     lbu a0, 0(s0)
-    bnez a0, .l1726_15
-.l1726_14:
+    bnez a0, .l1739_15
+.l1739_14:
     sw s2, %lo(__lasm_texts)(s5)
-    j .l1726_10
-.l1726_0:
+    j .l1739_10
+.l1739_0:
     li s2, 0
-.l1726_10:
+.l1739_10:
     mv a0, s2
     lw ra, 44(sp)
     lw s0, 40(sp)
@@ -88230,11 +88986,11 @@ __lasm_texts_of:
     addi sp, sp, 48
     ret
     .section .rodata
-.l1726_1:
+.l1739_1:
     .asciz "C"
-.l1726_2:
+.l1739_2:
     .asciz "POSIX"
-.l1726_3:
+.l1739_3:
     .asciz "LANGUAGE"
     .balign 4
 
@@ -88261,7 +89017,7 @@ __lasm_translation:
     lui a2, 610369
     addi a2, a2, 734
     addi a1, a1, -256
-    beq a0, a2, .l1727_0
+    beq a0, a2, .l1740_0
     srli a3, s3, 8
     and a3, a3, a1
     srli a4, s3, 24
@@ -88271,9 +89027,9 @@ __lasm_translation:
     slli s3, s3, 24
     or a4, s3, a4
     or s3, a4, a3
-.l1727_0:
+.l1740_0:
     lw s4, 16(s0)
-    beq a0, a2, .l1727_1
+    beq a0, a2, .l1740_1
     srli a2, s4, 8
     and a2, a2, a1
     srli a3, s4, 24
@@ -88283,14 +89039,14 @@ __lasm_translation:
     slli s4, s4, 24
     or a1, s4, a1
     or s4, a1, a2
-.l1727_1:
-    beqz s3, .l1727_2
+.l1740_1:
+    beqz s3, .l1740_2
     lw a1, 12(s0)
     lui a2, 16
     lui a3, 610369
     addi s5, a3, 734
     addi s6, a2, -256
-    beq a0, s5, .l1727_3
+    beq a0, s5, .l1740_3
     srli a0, a1, 8
     and a0, a0, s6
     srli a2, a1, 24
@@ -88300,18 +89056,18 @@ __lasm_translation:
     slli a1, a1, 24
     or a1, a1, a2
     or a1, a1, a0
-.l1727_3:
+.l1740_3:
     li s7, 0
     add a1, s0, a1
     addi s8, a1, 4
-.l1727_4:
+.l1740_4:
     add a0, s7, s3
     srli s9, a0, 1
     slli s10, s9, 3
     add a0, s8, s10
     lw a2, 0(s0)
     lw a1, 0(a0)
-    beq a2, s5, .l1727_5
+    beq a2, s5, .l1740_5
     srli a0, a1, 8
     and a0, a0, s6
     srli a2, a1, 24
@@ -88321,22 +89077,22 @@ __lasm_translation:
     slli a1, a1, 8
     or a1, a2, a1
     or a1, a1, a0
-.l1727_5:
+.l1740_5:
     add a1, s0, a1
     mv a0, s2
     call strcmp
-    beqz a0, .l1727_6
-    bltz a0, .l1727_7
+    beqz a0, .l1740_6
+    bltz a0, .l1740_7
     addi s7, s9, 1
-    bltu s7, s3, .l1727_4
-    j .l1727_2
-.l1727_7:
+    bltu s7, s3, .l1740_4
+    j .l1740_2
+.l1740_7:
     mv s3, s9
-    bltu s7, s9, .l1727_4
-.l1727_2:
+    bltu s7, s9, .l1740_4
+.l1740_2:
     li a0, 0
-    j .l1727_8
-.l1727_6:
+    j .l1740_8
+.l1740_6:
     add s10, s0, s10
     add s4, s10, s4
     lw a2, 0(s4)
@@ -88345,7 +89101,7 @@ __lasm_translation:
     lui a1, 610369
     addi a1, a1, 734
     addi a0, a0, -256
-    beq a3, a1, .l1727_9
+    beq a3, a1, .l1740_9
     srli a3, a2, 8
     and a3, a3, a0
     srli a4, a2, 24
@@ -88355,11 +89111,11 @@ __lasm_translation:
     slli a2, a2, 8
     or a2, a4, a2
     or a2, a2, a3
-.l1727_9:
+.l1740_9:
     sw a2, 0(s1)
     lw a3, 0(s0)
     lw a2, 4(s4)
-    beq a3, a1, .l1727_10
+    beq a3, a1, .l1740_10
     srli a1, a2, 8
     and a1, a1, a0
     srli a3, a2, 24
@@ -88369,9 +89125,9 @@ __lasm_translation:
     slli a0, a0, 8
     or a0, a3, a0
     or a2, a0, a1
-.l1727_10:
+.l1740_10:
     add a0, s0, a2
-.l1727_8:
+.l1740_8:
     lw ra, 44(sp)
     lw s0, 40(sp)
     lw s1, 36(sp)
@@ -88409,28 +89165,28 @@ __lasm_counted:
     li a2, 31
     li a3, 9
     li a4, 33
-.l1728_0:
+.l1741_0:
     lbu a1, -1(a0)
-    bge a2, a1, .l1728_1
-    blt a1, a4, .l1728_2
-    j .l1728_3
-.l1728_1:
-    bne a1, a3, .l1728_4
-.l1728_2:
+    bge a2, a1, .l1741_1
+    blt a1, a4, .l1741_2
+    j .l1741_3
+.l1741_1:
+    bne a1, a3, .l1741_4
+.l1741_2:
     sw a0, 0(s0)
     addi a0, a0, 1
-    j .l1728_0
-.l1728_3:
+    j .l1741_0
+.l1741_3:
     li a2, 33
-    beq a1, a2, .l1728_5
+    beq a1, a2, .l1741_5
     li a2, 40
-    beq a1, a2, .l1728_6
+    beq a1, a2, .l1741_6
     li a2, 110
-    bne a1, a2, .l1728_4
+    bne a1, a2, .l1741_4
     lw s2, 4(s0)
     sw a0, 0(s0)
-    j .l1728_7
-.l1728_6:
+    j .l1741_7
+.l1741_6:
     sw a0, 0(s0)
     mv a0, s0
     li a1, 0
@@ -88439,24 +89195,24 @@ __lasm_counted:
     lbu a2, 0(a1)
     li a3, 41
     mv s2, a0
-    bne a2, a3, .l1728_7
+    bne a2, a3, .l1741_7
     addi a1, a1, 1
     sw a1, 0(s0)
-    j .l1728_7
-.l1728_5:
+    j .l1741_7
+.l1741_5:
     sw a0, 0(s0)
     li a1, 7
     mv a0, s0
     call __lasm_counted
     seqz s2, a0
-    j .l1728_7
-.l1728_4:
+    j .l1741_7
+.l1741_4:
     addi a1, a1, -48
     li s2, 0
     li a2, 9
-    bltu a2, a1, .l1728_7
+    bltu a2, a1, .l1741_7
     li a1, 10
-.l1728_8:
+.l1741_8:
     sw a0, 0(s0)
     lbu a2, -1(a0)
     lbu a3, 0(a0)
@@ -88465,8 +89221,8 @@ __lasm_counted:
     addi s2, a2, -48
     addi a2, a3, -48
     addi a0, a0, 1
-    bltu a2, a1, .l1728_8
-.l1728_7:
+    bltu a2, a1, .l1741_8
+.l1741_7:
     li s3, 32
     li s4, 9
     lui a0, %hi(__lasm_counting+1)
@@ -88477,119 +89233,119 @@ __lasm_counted:
     li s8, 5
     li s11, 13
     li s9, 63
-.l1728_9:
+.l1741_9:
     lw a0, 0(s0)
-.l1728_10:
+.l1741_10:
     addi a0, a0, 1
     lbu a1, -1(a0)
-    beq a1, s3, .l1728_11
-    bne a1, s4, .l1728_12
-.l1728_11:
+    beq a1, s3, .l1741_11
+    bne a1, s4, .l1741_12
+.l1741_11:
     sw a0, 0(s0)
-    j .l1728_10
-.l1728_12:
-    bnez s1, .l1728_13
-    beq a1, s9, .l1728_14
-.l1728_13:
+    j .l1741_10
+.l1741_12:
+    bnez s1, .l1741_13
+    beq a1, s9, .l1741_14
+.l1741_13:
     li s10, 0
     mv a2, s5
-.l1728_15:
+.l1741_15:
     lbu a3, -1(a2)
-    bne a1, a3, .l1728_16
+    bne a1, a3, .l1741_16
     addi a3, s10, -6
-    bltu a3, s4, .l1728_17
+    bltu a3, s4, .l1741_17
     lbu a3, 0(a2)
     lbu a4, 0(a0)
-    beq a4, a3, .l1728_17
-.l1728_16:
+    beq a4, a3, .l1741_17
+.l1741_16:
     addi s10, s10, 1
     addi a2, a2, 3
-    bne s10, s11, .l1728_15
-    j .l1728_18
-.l1728_17:
+    bne s10, s11, .l1741_15
+    j .l1741_18
+.l1741_17:
     add a1, s6, s10
     lbu a1, 0(a1)
-    blt a1, s1, .l1728_18
+    blt a1, s1, .l1741_18
     sltiu a2, s10, 6
     add a0, a2, a0
     sw a0, 0(s0)
     addi a1, a1, 1
     mv a0, s0
     call __lasm_counted
-    bltu s10, s7, .l1728_19
-    beqz a0, .l1728_20
-.l1728_19:
-    blt s8, s10, .l1728_21
+    bltu s10, s7, .l1741_19
+    beqz a0, .l1741_20
+.l1741_19:
+    blt s8, s10, .l1741_21
     li a1, 2
-    blt a1, s10, .l1728_22
-    beqz s10, .l1728_23
+    blt a1, s10, .l1741_22
+    beqz s10, .l1741_23
     li a1, 1
-    beq s10, a1, .l1728_24
+    beq s10, a1, .l1741_24
     li a1, 2
-    bne s10, a1, .l1728_25
+    bne s10, a1, .l1741_25
     xor a0, s2, a0
     seqz s2, a0
-    j .l1728_9
-.l1728_21:
+    j .l1741_9
+.l1741_21:
     li a1, 8
-    blt a1, s10, .l1728_26
+    blt a1, s10, .l1741_26
     li a1, 6
-    beq s10, a1, .l1728_27
+    beq s10, a1, .l1741_27
     li a1, 7
-    beq s10, a1, .l1728_28
+    beq s10, a1, .l1741_28
     li a1, 8
-    bne s10, a1, .l1728_25
+    bne s10, a1, .l1741_25
     add s2, a0, s2
-    j .l1728_9
-.l1728_22:
+    j .l1741_9
+.l1741_22:
     li a1, 3
-    beq s10, a1, .l1728_29
+    beq s10, a1, .l1741_29
     li a1, 4
-    beq s10, a1, .l1728_30
-    bne s10, s8, .l1728_25
+    beq s10, a1, .l1741_30
+    bne s10, s8, .l1741_25
     sltu a0, s2, a0
     xori s2, a0, 1
-    j .l1728_9
-.l1728_26:
-    beq s10, s4, .l1728_31
+    j .l1741_9
+.l1741_26:
+    beq s10, s4, .l1741_31
     li a1, 10
-    beq s10, a1, .l1728_32
-    bne s10, s7, .l1728_25
+    beq s10, a1, .l1741_32
+    bne s10, s7, .l1741_25
     divu s2, s2, a0
-    j .l1728_9
-.l1728_23:
+    j .l1741_9
+.l1741_23:
     or a0, s2, a0
     snez s2, a0
-    j .l1728_9
-.l1728_27:
+    j .l1741_9
+.l1741_27:
     sltu s2, s2, a0
-    j .l1728_9
-.l1728_29:
+    j .l1741_9
+.l1741_29:
     xor a0, s2, a0
     snez s2, a0
-    j .l1728_9
-.l1728_31:
+    j .l1741_9
+.l1741_31:
     sub s2, s2, a0
-    j .l1728_9
-.l1728_24:
+    j .l1741_9
+.l1741_24:
     snez a0, a0
     snez a1, s2
     and s2, a1, a0
-    j .l1728_9
-.l1728_28:
+    j .l1741_9
+.l1741_28:
     sltu s2, a0, s2
-    j .l1728_9
-.l1728_30:
+    j .l1741_9
+.l1741_30:
     sltu a0, a0, s2
     xori s2, a0, 1
-    j .l1728_9
-.l1728_32:
+    j .l1741_9
+.l1741_32:
     mul s2, a0, s2
-    j .l1728_9
-.l1728_25:
+    j .l1741_9
+.l1741_25:
     remu s2, s2, a0
-    j .l1728_9
-.l1728_14:
+    j .l1741_9
+.l1741_14:
     sw a0, 0(s0)
     mv a0, s0
     li a1, 0
@@ -88598,21 +89354,21 @@ __lasm_counted:
     lbu a2, 0(a1)
     li a3, 58
     mv s1, a0
-    bne a2, a3, .l1728_33
+    bne a2, a3, .l1741_33
     addi a1, a1, 1
     sw a1, 0(s0)
-.l1728_33:
+.l1741_33:
     mv a0, s0
     li a1, 0
     call __lasm_counted
-    beqz s2, .l1728_34
+    beqz s2, .l1741_34
     mv a0, s1
-.l1728_34:
+.l1741_34:
     mv s2, a0
-    j .l1728_18
-.l1728_20:
+    j .l1741_18
+.l1741_20:
     li s2, 0
-.l1728_18:
+.l1741_18:
     mv a0, s2
     lw ra, 60(sp)
     lw s0, 56(sp)
@@ -88637,56 +89393,56 @@ __lasm_plural:
     sw s1, 20(sp)
     sw s2, 16(sp)
     mv s0, a1
-    lui a1, %hi(.l1729_0)
-    addi a1, a1, %lo(.l1729_0)
+    lui a1, %hi(.l1742_0)
+    addi a1, a1, %lo(.l1742_0)
     addi a2, sp, 12
     call __lasm_translation
-    beqz a0, .l1729_1
+    beqz a0, .l1742_1
     mv s2, a0
-    lui a0, %hi(.l1729_2)
-    addi a1, a0, %lo(.l1729_2)
+    lui a0, %hi(.l1742_2)
+    addi a1, a0, %lo(.l1742_2)
     mv a0, s2
     call strstr
     mv s1, a0
-    lui a0, %hi(.l1729_3)
-    addi a1, a0, %lo(.l1729_3)
+    lui a0, %hi(.l1742_3)
+    addi a1, a0, %lo(.l1742_3)
     mv a0, s2
     call strstr
-    beqz s1, .l1729_1
-    beqz a0, .l1729_1
+    beqz s1, .l1742_1
+    beqz a0, .l1742_1
     addi a0, a0, 7
     sw a0, 4(sp)
     sw s0, 8(sp)
     addi s1, s1, 9
     li a0, 32
-.l1729_4:
+.l1742_4:
     lbu a1, 0(s1)
     addi s1, s1, 1
-    beq a1, a0, .l1729_4
+    beq a1, a0, .l1742_4
     addi a0, a1, -48
     li s0, 0
     li a1, 9
-    bltu a1, a0, .l1729_5
+    bltu a1, a0, .l1742_5
     li a1, 10
-.l1729_6:
+.l1742_6:
     lbu a2, 0(s1)
     mul s0, s0, a1
     add s0, a0, s0
     addi a0, a2, -48
     addi s1, s1, 1
-    bltu a0, a1, .l1729_6
-.l1729_5:
+    bltu a0, a1, .l1742_6
+.l1742_5:
     addi a0, sp, 4
     li a1, 0
     call __lasm_counted
     sltu a1, a0, s0
     neg a1, a1
     and a0, a1, a0
-    j .l1729_7
-.l1729_1:
+    j .l1742_7
+.l1742_1:
     addi s0, s0, -1
     snez a0, s0
-.l1729_7:
+.l1742_7:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -88694,11 +89450,11 @@ __lasm_plural:
     addi sp, sp, 32
     ret
     .section .rodata
-.l1729_0:
+.l1742_0:
     .zero 1
-.l1729_2:
+.l1742_2:
     .asciz "nplurals="
-.l1729_3:
+.l1742_3:
     .asciz "plural="
     .balign 4
 
@@ -88713,42 +89469,42 @@ dcgettext:
     sw s5, 4(sp)
     li a3, 6
     mv s0, a1
-    beq a2, a3, .l1730_0
-    beqz s0, .l1730_0
+    beq a2, a3, .l1743_0
+    beqz s0, .l1743_0
     li a1, 12
-    bltu a1, a2, .l1730_0
+    bltu a1, a2, .l1743_0
     lui a1, %tprel_hi(__lasm_errno)
     add a1, a1, tp, %tprel_add(__lasm_errno)
-    bnez a0, .l1730_1
+    bnez a0, .l1743_1
     lui a0, %hi(__lasm_domain)
     lw a0, %lo(__lasm_domain)(a0)
-.l1730_1:
+.l1743_1:
     lw s2, %tprel_lo(__lasm_errno)(a1)
     addi s3, a1, %tprel_lo(__lasm_errno)
     mv a1, a2
     call __lasm_texts_of
-    beqz a0, .l1730_2
+    beqz a0, .l1743_2
     mv s1, a0
     lw a0, 20(a0)
-    blez a0, .l1730_2
+    blez a0, .l1743_2
     li s4, 0
     addi s5, s1, 24
-.l1730_3:
+.l1743_3:
     lw a0, 0(s5)
     mv a2, sp
     mv a1, s0
     call __lasm_translation
-    bnez a0, .l1730_4
+    bnez a0, .l1743_4
     lw a0, 20(s1)
     addi s4, s4, 1
     addi s5, s5, 4
-    blt s4, a0, .l1730_3
-    j .l1730_2
-.l1730_4:
+    blt s4, a0, .l1743_3
+    j .l1743_2
+.l1743_4:
     mv s0, a0
-.l1730_2:
+.l1743_2:
     sw s2, 0(s3)
-.l1730_0:
+.l1743_0:
     mv a0, s0
     lw ra, 28(sp)
     lw s0, 24(sp)
@@ -88776,75 +89532,75 @@ dcngettext:
     mv s0, a3
     mv s1, a2
     mv s2, a1
-    beq a4, a5, .l1731_0
-    beqz s2, .l1731_0
+    beq a4, a5, .l1744_0
+    beqz s2, .l1744_0
     li a1, 12
-    bltu a1, a4, .l1731_0
+    bltu a1, a4, .l1744_0
     lui a1, %tprel_hi(__lasm_errno)
     add a1, a1, tp, %tprel_add(__lasm_errno)
-    bnez a0, .l1731_1
+    bnez a0, .l1744_1
     lui a0, %hi(__lasm_domain)
     lw a0, %lo(__lasm_domain)(a0)
-.l1731_1:
+.l1744_1:
     lw s5, %tprel_lo(__lasm_errno)(a1)
     addi s6, a1, %tprel_lo(__lasm_errno)
     mv a1, a4
     call __lasm_texts_of
-    beqz a0, .l1731_2
+    beqz a0, .l1744_2
     mv s4, a0
     lw a0, 20(a0)
-    blez a0, .l1731_2
+    blez a0, .l1744_2
     li s8, 0
     addi s7, s4, 24
-.l1731_3:
+.l1744_3:
     lw a0, 0(s7)
     addi a2, sp, 4
     mv a1, s2
     call __lasm_translation
-    bnez a0, .l1731_4
+    bnez a0, .l1744_4
     lw a0, 20(s4)
     addi s8, s8, 1
     addi s7, s7, 4
-    blt s8, a0, .l1731_3
-    j .l1731_2
-.l1731_4:
+    blt s8, a0, .l1744_3
+    j .l1744_2
+.l1744_4:
     mv s3, a0
-    beqz s1, .l1731_5
+    beqz s1, .l1744_5
     lw s4, 4(sp)
     lw a0, 0(s7)
     mv a1, s0
     call __lasm_plural
-    beqz a0, .l1731_6
+    beqz a0, .l1744_6
     mv s1, a0
     add s4, s3, s4
-.l1731_7:
+.l1744_7:
     mv s2, s3
     mv a0, s3
     call strlen
     add a0, s3, a0
     addi s3, a0, 1
-    bgeu s3, s4, .l1731_8
+    bgeu s3, s4, .l1744_8
     addi s1, s1, -1
     mv s2, s3
-    bnez s1, .l1731_7
-    j .l1731_8
-.l1731_6:
+    bnez s1, .l1744_7
+    j .l1744_8
+.l1744_6:
     mv s2, s3
-.l1731_8:
+.l1744_8:
     li s1, 0
-.l1731_2:
+.l1744_2:
     mv s3, s2
-.l1731_5:
+.l1744_5:
     sw s5, 0(s6)
     mv s2, s3
-.l1731_0:
+.l1744_0:
     snez a0, s1
     addi s0, s0, -1
     snez a1, s0
     and a0, a1, a0
-    bnez a0, .l1731_9
+    bnez a0, .l1744_9
     mv s1, s2
-.l1731_9:
+.l1744_9:
     mv a0, s1
     lw ra, 44(sp)
     lw s0, 40(sp)
@@ -88888,33 +89644,33 @@ readv:
     sw s1, 20(sp)
     sw s2, 16(sp)
     sw s3, 12(sp)
-    blez a2, .l1736_0
+    blez a2, .l1749_0
     mv s1, a0
     li s0, 0
     addi a0, a2, -1
     addi s2, a1, 4
-.l1736_1:
+.l1749_1:
     lw a1, -4(s2)
     lw a2, 0(s2)
     mv s3, a0
     mv a0, s1
     call read
-    bltz a0, .l1736_2
+    bltz a0, .l1749_2
     lw a1, 0(s2)
     add s0, a0, s0
-    blt a0, a1, .l1736_3
+    blt a0, a1, .l1749_3
     addi a0, s3, -1
     addi s2, s2, 8
-    bnez s3, .l1736_1
-    j .l1736_3
-.l1736_0:
+    bnez s3, .l1749_1
+    j .l1749_3
+.l1749_0:
     li s0, 0
-    j .l1736_3
-.l1736_2:
+    j .l1749_3
+.l1749_2:
     snez a0, s0
     addi a0, a0, -1
     or s0, a0, s0
-.l1736_3:
+.l1749_3:
     mv a0, s0
     lw ra, 28(sp)
     lw s0, 24(sp)
@@ -88931,33 +89687,33 @@ writev:
     sw s1, 20(sp)
     sw s2, 16(sp)
     sw s3, 12(sp)
-    blez a2, .l1737_0
+    blez a2, .l1750_0
     mv s1, a0
     li s0, 0
     addi a0, a2, -1
     addi s2, a1, 4
-.l1737_1:
+.l1750_1:
     lw a1, -4(s2)
     lw a2, 0(s2)
     mv s3, a0
     mv a0, s1
     call write
-    bltz a0, .l1737_2
+    bltz a0, .l1750_2
     lw a1, 0(s2)
     add s0, a0, s0
-    blt a0, a1, .l1737_3
+    blt a0, a1, .l1750_3
     addi a0, s3, -1
     addi s2, s2, 8
-    bnez s3, .l1737_1
-    j .l1737_3
-.l1737_0:
+    bnez s3, .l1750_1
+    j .l1750_3
+.l1750_0:
     li s0, 0
-    j .l1737_3
-.l1737_2:
+    j .l1750_3
+.l1750_2:
     snez a0, s0
     addi a0, a0, -1
     or s0, a0, s0
-.l1737_3:
+.l1750_3:
     mv a0, s0
     lw ra, 28(sp)
     lw s0, 24(sp)
@@ -88969,20 +89725,20 @@ writev:
 
 swab:
     li a3, 2
-    blt a2, a3, .l1738_0
+    blt a2, a3, .l1751_0
     addi a2, a2, -2
     andi a2, a2, -2
     add a2, a2, a0
     addi a2, a2, 2
-.l1738_1:
+.l1751_1:
     lbu a3, 1(a0)
     lbu a4, 0(a0)
     sb a3, 0(a1)
     sb a4, 1(a1)
     addi a0, a0, 2
     addi a1, a1, 2
-    bne a0, a2, .l1738_1
-.l1738_0:
+    bne a0, a2, .l1751_1
+.l1751_0:
     ret
 
 __lasm_text_folder:
@@ -89058,33 +89814,33 @@ __lasm_long_option:
     sw a0, 24(sp)
     li s7, 0
     li a0, 61
-.l1746_0:
+.l1759_0:
     add s11, s1, s7
     lbu a1, 0(s11)
-    beqz a1, .l1746_1
-    beq a1, a0, .l1746_1
+    beqz a1, .l1759_1
+    beq a1, a0, .l1759_1
     addi s7, s7, 1
-    j .l1746_0
-.l1746_1:
+    j .l1759_0
+.l1759_1:
     lw a0, 0(s6)
-    beqz a0, .l1746_2
+    beqz a0, .l1759_2
     li s5, 0
     mv s4, s6
-.l1746_3:
+.l1759_3:
     mv a1, s1
     mv a2, s7
     call strncmp
-    bnez a0, .l1746_4
+    bnez a0, .l1759_4
     lw a0, 0(s4)
     call strlen
-    beq a0, s7, .l1746_5
-.l1746_4:
+    beq a0, s7, .l1759_5
+.l1759_4:
     lw a0, 16(s4)
     addi s4, s4, 16
     addi s5, s5, 1
-    bnez a0, .l1746_3
+    bnez a0, .l1759_3
     lw a0, 0(s6)
-    beqz a0, .l1746_2
+    beqz a0, .l1759_2
     sw s10, 12(sp)
     sw s9, 20(sp)
     sw s8, 16(sp)
@@ -89093,77 +89849,77 @@ __lasm_long_option:
     li s5, 0
     li s4, 0
     mv s10, s6
-.l1746_6:
+.l1759_6:
     mv a1, s1
     mv a2, s7
     call strncmp
-    bnez a0, .l1746_7
-    beqz s4, .l1746_8
-    bnez s2, .l1746_9
+    bnez a0, .l1759_7
+    beqz s4, .l1759_8
+    bnez s2, .l1759_9
     lw a0, 4(s4)
     lw a1, 4(s10)
-    bne a0, a1, .l1746_9
+    bne a0, a1, .l1759_9
     lw a0, 8(s4)
     lw a1, 8(s10)
-    bne a0, a1, .l1746_9
+    bne a0, a1, .l1759_9
     lw a0, 12(s4)
     lw a1, 12(s10)
-    beq a0, a1, .l1746_7
-.l1746_9:
+    beq a0, a1, .l1759_7
+.l1759_9:
     li s8, 1
-    j .l1746_7
-.l1746_8:
+    j .l1759_7
+.l1759_8:
     mv s4, s10
     mv s5, s9
-.l1746_7:
+.l1759_7:
     lw a0, 16(s10)
     addi s10, s10, 16
     addi s9, s9, 1
-    bnez a0, .l1746_6
-    beqz s8, .l1746_10
+    bnez a0, .l1759_6
+    beqz s8, .l1759_10
     lw a0, 20(sp)
-    beqz a0, .l1746_11
+    beqz a0, .l1759_11
     lw a2, 0(s3)
-    lui a0, %hi(.l1746_12)
-    addi a1, a0, %lo(.l1746_12)
+    lui a0, %hi(.l1759_12)
+    addi a1, a0, %lo(.l1759_12)
     li a0, 2
     mv a3, s0
     mv a4, s1
     call fprintf
-    lui a0, %hi(.l1746_13)
-    addi s3, a0, %lo(.l1746_13)
-.l1746_14:
+    lui a0, %hi(.l1759_13)
+    addi s3, a0, %lo(.l1759_13)
+.l1759_14:
     lw a0, 0(s6)
     mv a1, s1
     mv a2, s7
     call strncmp
-    bnez a0, .l1746_15
-    bnez s2, .l1746_16
-    beq s6, s4, .l1746_16
+    bnez a0, .l1759_15
+    bnez s2, .l1759_16
+    beq s6, s4, .l1759_16
     lw a0, 4(s4)
     lw a1, 4(s6)
-    bne a0, a1, .l1746_16
+    bne a0, a1, .l1759_16
     lw a0, 8(s4)
     lw a1, 8(s6)
-    bne a0, a1, .l1746_16
+    bne a0, a1, .l1759_16
     lw a0, 12(s4)
     lw a1, 12(s6)
-    beq a0, a1, .l1746_15
-.l1746_16:
+    beq a0, a1, .l1759_15
+.l1759_16:
     lw a3, 0(s6)
     li a0, 2
     mv a1, s3
     mv a2, s0
     call fprintf
-.l1746_15:
+.l1759_15:
     addi s9, s9, -1
     addi s6, s6, 16
-    bnez s9, .l1746_14
-    lui a0, %hi(.l1746_17)
-    addi a1, a0, %lo(.l1746_17)
+    bnez s9, .l1759_14
+    lui a0, %hi(.l1759_17)
+    addi a1, a0, %lo(.l1759_17)
     li a0, 2
     call fprintf
-.l1746_11:
+.l1759_11:
     lui s0, %hi(__lasm_next_letter)
     lw a0, %lo(__lasm_next_letter)(s0)
     call strlen
@@ -89174,13 +89930,13 @@ __lasm_long_option:
     sw a0, %lo(__lasm_next_letter)(s0)
     addi a3, a3, 1
     sw a3, %lo(optind)(a2)
-    j .l1746_18
-.l1746_10:
+    j .l1759_18
+.l1759_10:
     lw s8, 16(sp)
     lw s9, 20(sp)
     lw s10, 12(sp)
-    beqz s4, .l1746_2
-.l1746_5:
+    beqz s4, .l1759_2
+.l1759_5:
     lui a2, %hi(optind)
     lw a0, %lo(optind)(a2)
     addi a1, a0, 1
@@ -89189,15 +89945,15 @@ __lasm_long_option:
     sw zero, %lo(__lasm_next_letter)(a2)
     lbu a3, 0(s11)
     lw a2, 4(s4)
-    beqz a3, .l1746_19
-    beqz a2, .l1746_20
+    beqz a3, .l1759_19
+    beqz a2, .l1759_20
     addi s11, s11, 1
-.l1746_21:
+.l1759_21:
     lui a0, %hi(optarg)
     sw s11, %lo(optarg)(a0)
-    j .l1746_22
-.l1746_2:
-    beqz s2, .l1746_23
+    j .l1759_22
+.l1759_2:
+    beqz s2, .l1759_23
     lui a0, %hi(optind)
     lw a0, %lo(optind)(a0)
     slli a0, a0, 2
@@ -89205,35 +89961,35 @@ __lasm_long_option:
     lw a0, 0(a0)
     lbu a0, 1(a0)
     li a1, 45
-    beq a0, a1, .l1746_23
+    beq a0, a1, .l1759_23
     lbu a1, 0(s1)
     mv a0, s8
     call strchr
     mv a1, a0
     li a0, -1
-    bnez a1, .l1746_24
-.l1746_23:
-    beqz s9, .l1746_25
+    bnez a1, .l1759_24
+.l1759_23:
+    beqz s9, .l1759_25
     lw a2, 0(s3)
-    lui a0, %hi(.l1746_26)
-    addi a1, a0, %lo(.l1746_26)
+    lui a0, %hi(.l1759_26)
+    addi a1, a0, %lo(.l1759_26)
     li a0, 2
     mv a3, s0
     mv a4, s1
     call fprintf
-.l1746_25:
+.l1759_25:
     lui a0, %hi(optind)
     lw a1, %lo(optind)(a0)
     lui a2, %hi(__lasm_next_letter)
     sw zero, %lo(__lasm_next_letter)(a2)
     addi a1, a1, 1
     sw a1, %lo(optind)(a0)
-.l1746_18:
+.l1759_18:
     lui a0, %hi(optopt)
     sw zero, %lo(optopt)(a0)
-.l1746_27:
+.l1759_27:
     li a0, 63
-.l1746_24:
+.l1759_24:
     lw ra, 76(sp)
     lw s0, 72(sp)
     lw s1, 68(sp)
@@ -89249,71 +90005,71 @@ __lasm_long_option:
     lw s11, 28(sp)
     addi sp, sp, 80
     ret
-.l1746_19:
+.l1759_19:
     li a3, 1
-    bne a2, a3, .l1746_22
+    bne a2, a3, .l1759_22
     lw a2, 24(sp)
-    bge a1, a2, .l1746_28
+    bge a1, a2, .l1759_28
     slli a1, a1, 2
     add a1, s3, a1
     lw s11, 0(a1)
     addi a0, a0, 2
     lui a1, %hi(optind)
     sw a0, %lo(optind)(a1)
-    j .l1746_21
-.l1746_22:
-    beqz s10, .l1746_29
+    j .l1759_21
+.l1759_22:
+    beqz s10, .l1759_29
     sw s5, 0(s10)
-.l1746_29:
+.l1759_29:
     lw a1, 8(s4)
     lw a0, 12(s4)
-    beqz a1, .l1746_24
+    beqz a1, .l1759_24
     sw a0, 0(a1)
     li a0, 0
-    j .l1746_24
-.l1746_20:
-    beqz s9, .l1746_30
+    j .l1759_24
+.l1759_20:
+    beqz s9, .l1759_30
     lw a2, 0(s3)
     lw a4, 0(s4)
-    lui a0, %hi(.l1746_31)
-    addi a1, a0, %lo(.l1746_31)
+    lui a0, %hi(.l1759_31)
+    addi a1, a0, %lo(.l1759_31)
     li a0, 2
     mv a3, s0
     call fprintf
-.l1746_30:
+.l1759_30:
     lw a0, 12(s4)
     lui a1, %hi(optopt)
     sw a0, %lo(optopt)(a1)
-    j .l1746_27
-.l1746_28:
-    beqz s9, .l1746_32
+    j .l1759_27
+.l1759_28:
+    beqz s9, .l1759_32
     lw a2, 0(s3)
     lw a4, 0(s4)
-    lui a0, %hi(.l1746_33)
-    addi a1, a0, %lo(.l1746_33)
+    lui a0, %hi(.l1759_33)
+    addi a1, a0, %lo(.l1759_33)
     li a0, 2
     mv a3, s0
     call fprintf
-.l1746_32:
+.l1759_32:
     lw a0, 12(s4)
     lui a1, %hi(optopt)
     sw a0, %lo(optopt)(a1)
     lbu a1, 0(s8)
     li a0, 58
-    bne a1, a0, .l1746_27
-    j .l1746_24
+    bne a1, a0, .l1759_27
+    j .l1759_24
     .section .rodata
-.l1746_12:
+.l1759_12:
     .asciz "%s: option '%s%s' is ambiguous; possibilities:"
-.l1746_13:
+.l1759_13:
     .asciz " '%s%s'"
-.l1746_17:
+.l1759_17:
     .asciz "\n"
-.l1746_26:
+.l1759_26:
     .asciz "%s: unrecognized option '%s%s'\n"
-.l1746_31:
+.l1759_31:
     .asciz "%s: option '%s%s' doesn't allow an argument\n"
-.l1746_33:
+.l1759_33:
     .asciz "%s: option '%s%s' requires an argument\n"
     .balign 4
 
@@ -89330,7 +90086,7 @@ __lasm_option:
     sw s7, 12(sp)
     sw s8, 8(sp)
     li s0, -1
-    blez a0, .l1747_0
+    blez a0, .l1760_0
     mv s7, a5
     mv s4, a4
     mv s5, a3
@@ -89343,16 +90099,16 @@ __lasm_option:
     lw s6, %lo(opterr)(a0)
     lui a0, %hi(optarg)
     sw zero, %lo(optarg)(a0)
-    beqz a1, .l1747_1
+    beqz a1, .l1760_1
     lui a0, %hi(__lasm_option_order)
     lw a0, %lo(__lasm_option_order)(a0)
-    bnez a0, .l1747_2
-.l1747_1:
-    bnez a1, .l1747_3
+    bnez a0, .l1760_2
+.l1760_1:
+    bnez a1, .l1760_3
     lui a0, %hi(optind)
     li a1, 1
     sw a1, %lo(optind)(a0)
-.l1747_3:
+.l1760_3:
     lui a0, %hi(__lasm_passed_to)
     sw a1, %lo(__lasm_passed_to)(a0)
     lui a0, %hi(__lasm_passed_from)
@@ -89361,38 +90117,38 @@ __lasm_option:
     sw zero, %lo(__lasm_next_letter)(a0)
     lbu a0, 0(s3)
     li a1, 43
-    beq a0, a1, .l1747_4
+    beq a0, a1, .l1760_4
     li a1, 45
-    beq a0, a1, .l1747_5
-    lui a0, %hi(.l1747_6)
-    addi a0, a0, %lo(.l1747_6)
+    beq a0, a1, .l1760_5
+    lui a0, %hi(.l1760_6)
+    addi a0, a0, %lo(.l1760_6)
     call getenv
-    beqz a0, .l1747_7
-.l1747_4:
+    beqz a0, .l1760_7
+.l1760_4:
     li a0, 43
-.l1747_5:
+.l1760_5:
     lui a1, %hi(__lasm_option_order)
     sw a0, %lo(__lasm_option_order)(a1)
-.l1747_2:
+.l1760_2:
     lbu a1, 0(s3)
     li a2, 45
-    beq a1, a2, .l1747_8
+    beq a1, a2, .l1760_8
     li a2, 43
-    bne a1, a2, .l1747_9
-.l1747_8:
+    bne a1, a2, .l1760_9
+.l1760_8:
     lbu a1, 1(s3)
     addi s3, s3, 1
-.l1747_9:
+.l1760_9:
     lui a2, %hi(__lasm_next_letter)
     lw s8, %lo(__lasm_next_letter)(a2)
     addi a1, a1, -58
     seqz a1, a1
     addi a1, a1, -1
     and s6, a1, s6
-    beqz s8, .l1747_10
+    beqz s8, .l1760_10
     lbu a1, 0(s8)
-    beqz a1, .l1747_10
-.l1747_11:
+    beqz a1, .l1760_10
+.l1760_11:
     addi a0, s8, 1
     lui s7, %hi(__lasm_next_letter)
     sw a0, %lo(__lasm_next_letter)(s7)
@@ -89402,37 +90158,37 @@ __lasm_option:
     call strchr
     lw a1, %lo(__lasm_next_letter)(s7)
     lbu a2, 0(a1)
-    bnez a2, .l1747_12
+    bnez a2, .l1760_12
     lui a2, %hi(optind)
     lw a3, %lo(optind)(a2)
     addi a3, a3, 1
     sw a3, %lo(optind)(a2)
-.l1747_12:
-    beqz a0, .l1747_13
+.l1760_12:
+    beqz a0, .l1760_13
     andi a2, s0, 254
     li a3, 58
-    beq a2, a3, .l1747_13
+    beq a2, a3, .l1760_13
     lbu a3, 0(a0)
     lbu a2, 1(a0)
     li a4, 87
-    bne a3, a4, .l1747_14
-    beqz s5, .l1747_14
+    bne a3, a4, .l1760_14
+    beqz s5, .l1760_14
     li a3, 59
-    bne a2, a3, .l1747_14
+    bne a2, a3, .l1760_14
     lbu a0, 0(a1)
-    bnez a0, .l1747_15
+    bnez a0, .l1760_15
     lui a0, %hi(optind)
     lw a0, %lo(optind)(a0)
-    beq a0, s1, .l1747_16
+    beq a0, s1, .l1760_16
     slli a0, a0, 2
     add a0, s2, a0
     lw a1, 0(a0)
-.l1747_15:
+.l1760_15:
     lui a0, %hi(__lasm_next_letter)
     sw a1, %lo(__lasm_next_letter)(a0)
     lui a0, %hi(optarg)
-    lui a1, %hi(.l1747_17)
-    addi a7, a1, %lo(.l1747_17)
+    lui a1, %hi(.l1760_17)
+    addi a7, a1, %lo(.l1760_17)
     sw zero, %lo(optarg)(a0)
     mv a0, s1
     mv a1, s2
@@ -89440,152 +90196,152 @@ __lasm_option:
     mv a3, s5
     mv a4, s4
     li a5, 0
-    j .l1747_18
-.l1747_10:
+    j .l1760_18
+.l1760_10:
     lui a1, %hi(__lasm_passed_to)
     lw a3, %lo(__lasm_passed_to)(a1)
     lui a2, %hi(optind)
     lw a2, %lo(optind)(a2)
-    bge a2, a3, .l1747_19
+    bge a2, a3, .l1760_19
     sw a2, %lo(__lasm_passed_to)(a1)
     mv a3, a2
-.l1747_19:
+.l1760_19:
     lui a4, %hi(__lasm_passed_from)
     lw a1, %lo(__lasm_passed_from)(a4)
-    bge a2, a1, .l1747_20
+    bge a2, a1, .l1760_20
     sw a2, %lo(__lasm_passed_from)(a4)
     mv a1, a2
-.l1747_20:
+.l1760_20:
     li a4, 112
-    bne a0, a4, .l1747_21
-    beq a1, a3, .l1747_22
-    beq a3, a2, .l1747_22
+    bne a0, a4, .l1760_21
+    beq a1, a3, .l1760_22
+    beq a3, a2, .l1760_22
     mv a4, a2
-    bge a3, a2, .l1747_23
+    bge a3, a2, .l1760_23
     sub a4, a1, a3
     slli a5, a3, 2
     add a5, s2, a5
     mv a6, a3
-.l1747_24:
+.l1760_24:
     slli a7, a6, 2
     add a7, s2, a7
     lw a7, 0(a7)
     add t0, a4, a6
     mv t1, a5
     mv t2, a6
-    bge t0, a6, .l1747_25
-.l1747_26:
+    bge t0, a6, .l1760_25
+.l1760_26:
     lw t3, -4(t1)
     addi t4, t1, -4
     addi t2, t2, -1
     sw t3, 0(t1)
     mv t1, t4
-    blt t0, t2, .l1747_26
-.l1747_25:
+    blt t0, t2, .l1760_26
+.l1760_25:
     slli t0, t0, 2
     add t0, s2, t0
     sw a7, 0(t0)
     addi a6, a6, 1
     addi a5, a5, 4
-    bne a6, a2, .l1747_24
+    bne a6, a2, .l1760_24
     lui a4, %hi(optind)
     lw a4, %lo(optind)(a4)
-.l1747_23:
+.l1760_23:
     add a1, a1, a2
     sub a1, a1, a3
     lui a3, %hi(__lasm_passed_from)
     sw a1, %lo(__lasm_passed_from)(a3)
     lui a3, %hi(__lasm_passed_to)
     addi a3, a3, %lo(__lasm_passed_to)
-    j .l1747_27
-.l1747_13:
-    beqz s6, .l1747_28
+    j .l1760_27
+.l1760_13:
+    beqz s6, .l1760_28
     lw a2, 0(s2)
-    lui a0, %hi(.l1747_29)
-    addi a1, a0, %lo(.l1747_29)
+    lui a0, %hi(.l1760_29)
+    addi a1, a0, %lo(.l1760_29)
     li a0, 2
     mv a3, s0
     call fprintf
-.l1747_28:
+.l1760_28:
     lui a0, %hi(optopt)
     sw s0, %lo(optopt)(a0)
-.l1747_30:
+.l1760_30:
     li s0, 63
-    j .l1747_0
-.l1747_14:
+    j .l1760_0
+.l1760_14:
     li a3, 58
-    bne a2, a3, .l1747_0
+    bne a2, a3, .l1760_0
     lbu a2, 2(a0)
     lbu a0, 0(a1)
-    bne a2, a3, .l1747_31
-    bnez a0, .l1747_32
-    j .l1747_33
-.l1747_22:
-    beq a3, a2, .l1747_34
+    bne a2, a3, .l1760_31
+    bnez a0, .l1760_32
+    j .l1760_33
+.l1760_22:
+    beq a3, a2, .l1760_34
     lui a1, %hi(__lasm_passed_from)
     addi a3, a1, %lo(__lasm_passed_from)
     mv a1, a2
     mv a4, a2
-.l1747_27:
+.l1760_27:
     sw a2, 0(a3)
     mv a2, a4
-.l1747_34:
-    bge a2, s1, .l1747_35
+.l1760_34:
+    bge a2, s1, .l1760_35
     slli a3, a2, 2
     add a3, s2, a3
     li a4, 45
     lui a5, %hi(optind)
-.l1747_36:
+.l1760_36:
     lw a6, 0(a3)
     lbu a7, 0(a6)
-    bne a7, a4, .l1747_37
+    bne a7, a4, .l1760_37
     lbu a6, 1(a6)
-    bnez a6, .l1747_35
-.l1747_37:
+    bnez a6, .l1760_35
+.l1760_37:
     addi a2, a2, 1
     sw a2, %lo(optind)(a5)
     addi a3, a3, 4
-    bne s1, a2, .l1747_36
+    bne s1, a2, .l1760_36
     mv a2, s1
-.l1747_35:
+.l1760_35:
     lui a3, %hi(__lasm_passed_to)
     sw a2, %lo(__lasm_passed_to)(a3)
     mv a3, a2
-.l1747_21:
-    beq a2, s1, .l1747_38
+.l1760_21:
+    beq a2, s1, .l1760_38
     slli a4, a2, 2
     add a4, s2, a4
     lw a5, 0(a4)
     lbu a7, 0(a5)
     li a6, 45
-    bne a7, a6, .l1747_39
+    bne a7, a6, .l1760_39
     lbu a7, 1(a5)
-    bne a7, a6, .l1747_39
+    bne a7, a6, .l1760_39
     lbu a5, 2(a5)
-    beqz a5, .l1747_40
-.l1747_39:
-    bne a2, s1, .l1747_41
-.l1747_38:
-    beq a1, a3, .l1747_0
-.l1747_42:
+    beqz a5, .l1760_40
+.l1760_39:
+    bne a2, s1, .l1760_41
+.l1760_38:
+    beq a1, a3, .l1760_0
+.l1760_42:
     lui a0, %hi(optind)
     sw a1, %lo(optind)(a0)
-    j .l1747_0
-.l1747_41:
+    j .l1760_0
+.l1760_41:
     lw a3, 0(a4)
     lbu a1, 0(a3)
     li a4, 45
-    bne a1, a4, .l1747_43
+    bne a1, a4, .l1760_43
     lbu a1, 1(a3)
-    beqz a1, .l1747_43
+    beqz a1, .l1760_43
     addi s8, a3, 1
-    beqz s5, .l1747_11
+    beqz s5, .l1760_11
     li a0, 45
-    bne a1, a0, .l1747_44
+    bne a1, a0, .l1760_44
     addi a3, a3, 2
     lui a0, %hi(__lasm_next_letter)
-    lui a1, %hi(.l1747_45)
-    addi a7, a1, %lo(.l1747_45)
+    lui a1, %hi(.l1760_45)
+    addi a7, a1, %lo(.l1760_45)
     sw a3, %lo(__lasm_next_letter)(a0)
     mv a0, s1
     mv a1, s2
@@ -89593,7 +90349,7 @@ __lasm_option:
     mv a3, s5
     mv a4, s4
     mv a5, s7
-.l1747_18:
+.l1760_18:
     mv a6, s6
     lw ra, 44(sp)
     lw s0, 40(sp)
@@ -89607,32 +90363,32 @@ __lasm_option:
     lw s8, 8(sp)
     addi sp, sp, 48
     tail __lasm_long_option
-.l1747_43:
+.l1760_43:
     li a1, 43
-    beq a0, a1, .l1747_0
+    beq a0, a1, .l1760_0
     addi a2, a2, 1
     lui a0, %hi(optind)
     sw a2, %lo(optind)(a0)
     lui a0, %hi(optarg)
     sw a3, %lo(optarg)(a0)
     li s0, 1
-    j .l1747_0
-.l1747_7:
+    j .l1760_0
+.l1760_7:
     li a0, 112
-    j .l1747_5
-.l1747_31:
-    beqz a0, .l1747_46
-.l1747_32:
+    j .l1760_5
+.l1760_31:
+    beqz a0, .l1760_46
+.l1760_32:
     lui a0, %hi(optind)
     lw a2, %lo(optind)(a0)
     lui a3, %hi(optarg)
     sw a1, %lo(optarg)(a3)
     addi a2, a2, 1
     sw a2, %lo(optind)(a0)
-.l1747_33:
+.l1760_33:
     lui a0, %hi(__lasm_next_letter)
     sw zero, %lo(__lasm_next_letter)(a0)
-.l1747_0:
+.l1760_0:
     mv a0, s0
     lw ra, 44(sp)
     lw s0, 40(sp)
@@ -89646,16 +90402,16 @@ __lasm_option:
     lw s8, 8(sp)
     addi sp, sp, 48
     ret
-.l1747_40:
+.l1760_40:
     addi a0, a2, 1
-    beq a1, a3, .l1747_47
-    beq a3, a0, .l1747_47
-    blt a2, a3, .l1747_48
+    beq a1, a3, .l1760_47
+    beq a3, a0, .l1760_47
+    blt a2, a3, .l1760_48
     sub a4, a1, a3
     slli a5, a3, 2
     add a5, s2, a5
     mv a7, a3
-.l1747_49:
+.l1760_49:
     mv a6, a7
     slli a7, a7, 2
     add a7, s2, a7
@@ -89663,69 +90419,69 @@ __lasm_option:
     add t0, a4, a6
     mv t1, a5
     mv t2, a6
-    bge t0, a6, .l1747_50
-.l1747_51:
+    bge t0, a6, .l1760_50
+.l1760_51:
     lw t3, -4(t1)
     addi t4, t1, -4
     addi t2, t2, -1
     sw t3, 0(t1)
     mv t1, t4
-    blt t0, t2, .l1747_51
-.l1747_50:
+    blt t0, t2, .l1760_51
+.l1760_50:
     slli t0, t0, 2
     add t0, s2, t0
     sw a7, 0(t0)
     addi a7, a6, 1
     addi a5, a5, 4
-    bne a6, a2, .l1747_49
-.l1747_48:
+    bne a6, a2, .l1760_49
+.l1760_48:
     add a0, a1, a0
     sub a0, a0, a3
-    j .l1747_52
-.l1747_46:
+    j .l1760_52
+.l1760_46:
     lui a0, %hi(optind)
     lw a1, %lo(optind)(a0)
-    bne a1, s1, .l1747_53
-.l1747_16:
-    beqz s6, .l1747_54
+    bne a1, s1, .l1760_53
+.l1760_16:
+    beqz s6, .l1760_54
     lw a2, 0(s2)
-    lui a0, %hi(.l1747_55)
-    addi a1, a0, %lo(.l1747_55)
+    lui a0, %hi(.l1760_55)
+    addi a1, a0, %lo(.l1760_55)
     li a0, 2
     mv a3, s0
     call fprintf
-.l1747_54:
+.l1760_54:
     lui a0, %hi(optopt)
     sw s0, %lo(optopt)(a0)
     lui a0, %hi(__lasm_next_letter)
     sw zero, %lo(__lasm_next_letter)(a0)
     lbu a0, 0(s3)
     li s0, 58
-    bne a0, s0, .l1747_30
-    j .l1747_0
-.l1747_47:
-    bne a1, a3, .l1747_56
-.l1747_52:
+    bne a0, s0, .l1760_30
+    j .l1760_0
+.l1760_47:
+    bne a1, a3, .l1760_56
+.l1760_52:
     lui a1, %hi(__lasm_passed_from)
     sw a0, %lo(__lasm_passed_from)(a1)
     mv a1, a0
-.l1747_56:
+.l1760_56:
     lui a0, %hi(__lasm_passed_to)
     sw s1, %lo(__lasm_passed_to)(a0)
     lui a0, %hi(optind)
     sw s1, %lo(optind)(a0)
     mv a3, s1
-    bne a1, s1, .l1747_42
-    j .l1747_0
-.l1747_44:
-    beqz s7, .l1747_11
+    bne a1, s1, .l1760_42
+    j .l1760_0
+.l1760_44:
+    beqz s7, .l1760_11
     lbu a0, 2(a3)
-    beqz a0, .l1747_57
-.l1747_58:
+    beqz a0, .l1760_57
+.l1760_58:
     lui a0, %hi(__lasm_next_letter)
     sw s8, %lo(__lasm_next_letter)(a0)
-    lui a0, %hi(.l1747_59)
-    addi a7, a0, %lo(.l1747_59)
+    lui a0, %hi(.l1760_59)
+    addi a7, a0, %lo(.l1760_59)
     mv a0, s1
     mv a1, s2
     mv a2, s3
@@ -89736,9 +90492,9 @@ __lasm_option:
     call __lasm_long_option
     li a1, -1
     mv s0, a0
-    bne a0, a1, .l1747_0
-    j .l1747_11
-.l1747_53:
+    bne a0, a1, .l1760_0
+    j .l1760_11
+.l1760_53:
     slli a2, a1, 2
     add a2, s2, a2
     lw a2, 0(a2)
@@ -89746,24 +90502,24 @@ __lasm_option:
     sw a1, %lo(optind)(a0)
     lui a0, %hi(optarg)
     sw a2, %lo(optarg)(a0)
-    j .l1747_33
-.l1747_57:
+    j .l1760_33
+.l1760_57:
     mv a0, s3
     call strchr
-    bnez a0, .l1747_11
-    j .l1747_58
+    bnez a0, .l1760_11
+    j .l1760_58
     .section .rodata
-.l1747_6:
+.l1760_6:
     .asciz "POSIXLY_CORRECT"
-.l1747_17:
+.l1760_17:
     .asciz "-W "
-.l1747_29:
+.l1760_29:
     .asciz "%s: invalid option -- '%c'\n"
-.l1747_45:
+.l1760_45:
     .asciz "--"
-.l1747_55:
+.l1760_55:
     .asciz "%s: option requires an argument -- '%c'\n"
-.l1747_59:
+.l1760_59:
     .asciz "-"
     .balign 4
 
@@ -89784,18 +90540,18 @@ getopt_long_only:
 __posix_getopt:
     lui a3, %hi(__lasm_option_order)
     lw a3, %lo(__lasm_option_order)(a3)
-    beqz a3, .l1751_0
-.l1751_1:
+    beqz a3, .l1764_0
+.l1764_1:
     li a3, 0
     li a4, 0
     li a5, 0
     tail __lasm_option
-.l1751_0:
+.l1764_0:
     lbu a3, 0(a2)
     li a4, 43
-    beq a3, a4, .l1751_1
+    beq a3, a4, .l1764_1
     li a4, 45
-    beq a3, a4, .l1751_1
+    beq a3, a4, .l1764_1
     lui a3, %hi(optind)
     lw a4, %lo(optind)(a3)
     lui a5, %hi(__lasm_option_order)
@@ -89808,7 +90564,7 @@ __posix_getopt:
     sw a4, %lo(__lasm_passed_to)(a3)
     lui a3, %hi(__lasm_passed_from)
     sw a4, %lo(__lasm_passed_from)(a3)
-    j .l1751_1
+    j .l1764_1
 
 optind:
     .word 1
@@ -89876,14 +90632,14 @@ erand48:
     sw ra, 12(sp)
     call __lasm_roll
     slli a1, a1, 8
-    lui a2, %hi(.l1761_0)
-    fld fa5, %lo(.l1761_0)(a2)
+    lui a2, %hi(.l1774_0)
+    fld fa5, %lo(.l1774_0)(a2)
     srli a2, a0, 24
     or a1, a2, a1
     fcvt.d.wu fa4, a1
     fmul.d fa5, fa4, fa5
-    lui a1, %hi(.l1761_1)
-    fld fa4, %lo(.l1761_1)(a1)
+    lui a1, %hi(.l1774_1)
+    fld fa4, %lo(.l1774_1)(a1)
     slli a0, a0, 8
     srli a0, a0, 8
     fcvt.d.wu fa3, a0
@@ -89894,9 +90650,9 @@ erand48:
     ret
     .section .rodata
     .balign 8
-.l1761_0:
+.l1774_0:
     .quad 0x3e70000000000000
-.l1761_1:
+.l1774_1:
     .quad 0x3cf0000000000000
     .balign 4
 
@@ -89905,14 +90661,14 @@ erand48.ilp32:
     sw ra, 12(sp)
     call __lasm_roll
     slli a1, a1, 8
-    lui a2, %hi(.l1762_0)
-    fld fa5, %lo(.l1762_0)(a2)
+    lui a2, %hi(.l1775_0)
+    fld fa5, %lo(.l1775_0)(a2)
     srli a2, a0, 24
     or a1, a2, a1
     fcvt.d.wu fa4, a1
     fmul.d fa5, fa4, fa5
-    lui a1, %hi(.l1762_1)
-    fld fa4, %lo(.l1762_1)(a1)
+    lui a1, %hi(.l1775_1)
+    fld fa4, %lo(.l1775_1)(a1)
     slli a0, a0, 8
     srli a0, a0, 8
     fcvt.d.wu fa3, a0
@@ -89925,9 +90681,9 @@ erand48.ilp32:
     ret
     .section .rodata
     .balign 8
-.l1762_0:
+.l1775_0:
     .quad 0x3e70000000000000
-.l1762_1:
+.l1775_1:
     .quad 0x3cf0000000000000
     .balign 4
 
@@ -89960,14 +90716,14 @@ drand48:
     addi a0, a0, %lo(__lasm_dice)
     call __lasm_roll
     slli a1, a1, 8
-    lui a2, %hi(.l1765_0)
-    fld fa5, %lo(.l1765_0)(a2)
+    lui a2, %hi(.l1778_0)
+    fld fa5, %lo(.l1778_0)(a2)
     srli a2, a0, 24
     or a1, a2, a1
     fcvt.d.wu fa4, a1
     fmul.d fa5, fa4, fa5
-    lui a1, %hi(.l1765_1)
-    fld fa4, %lo(.l1765_1)(a1)
+    lui a1, %hi(.l1778_1)
+    fld fa4, %lo(.l1778_1)(a1)
     slli a0, a0, 8
     srli a0, a0, 8
     fcvt.d.wu fa3, a0
@@ -89978,9 +90734,9 @@ drand48:
     ret
     .section .rodata
     .balign 8
-.l1765_0:
+.l1778_0:
     .quad 0x3e70000000000000
-.l1765_1:
+.l1778_1:
     .quad 0x3cf0000000000000
     .balign 4
 
@@ -89991,14 +90747,14 @@ drand48.ilp32:
     addi a0, a0, %lo(__lasm_dice)
     call __lasm_roll
     slli a1, a1, 8
-    lui a2, %hi(.l1766_0)
-    fld fa5, %lo(.l1766_0)(a2)
+    lui a2, %hi(.l1779_0)
+    fld fa5, %lo(.l1779_0)(a2)
     srli a2, a0, 24
     or a1, a2, a1
     fcvt.d.wu fa4, a1
     fmul.d fa5, fa4, fa5
-    lui a1, %hi(.l1766_1)
-    fld fa4, %lo(.l1766_1)(a1)
+    lui a1, %hi(.l1779_1)
+    fld fa4, %lo(.l1779_1)(a1)
     slli a0, a0, 8
     srli a0, a0, 8
     fcvt.d.wu fa3, a0
@@ -90011,9 +90767,9 @@ drand48.ilp32:
     ret
     .section .rodata
     .balign 8
-.l1766_0:
+.l1779_0:
     .quad 0x3e70000000000000
-.l1766_1:
+.l1779_1:
     .quad 0x3cf0000000000000
     .balign 4
 
@@ -90123,11 +90879,11 @@ rand_r:
     lui a5, 3
     addi a5, a5, 57
     li a6, 3
-.l1772_0:
+.l1785_0:
     li a7, 2047
-    beq a6, a3, .l1772_1
+    beq a6, a3, .l1785_1
     li a7, 1023
-.l1772_1:
+.l1785_1:
     mul a2, a2, a4
     add a2, a2, a5
     slli a1, a1, 10
@@ -90135,7 +90891,7 @@ rand_r:
     and a7, a7, t0
     addi a6, a6, -1
     xor a1, a7, a1
-    bnez a6, .l1772_0
+    bnez a6, .l1785_0
     sw a2, 0(a0)
     mv a0, a1
     ret
@@ -90143,9 +90899,9 @@ rand_r:
 getrandom:
     li a7, 278
     ecall
-    bltz a0, .l1773_0
+    bltz a0, .l1786_0
     ret
-.l1773_0:
+.l1786_0:
     neg a0, a0
     lui a1, %tprel_hi(__lasm_errno)
     add a1, a1, tp, %tprel_add(__lasm_errno)
@@ -90155,24 +90911,24 @@ getrandom:
 
 getentropy:
     li a2, 257
-    bltu a1, a2, .l1774_0
+    bltu a1, a2, .l1787_0
     lui a0, %tprel_hi(__lasm_errno)
     add a0, a0, tp, %tprel_add(__lasm_errno)
     li a1, 5
     sw a1, %tprel_lo(__lasm_errno)(a0)
     li a0, -1
     ret
-.l1774_0:
+.l1787_0:
     li a7, 278
     li a2, 0
     ecall
-    bgez a0, .l1774_1
+    bgez a0, .l1787_1
     neg a0, a0
     lui a1, %tprel_hi(__lasm_errno)
     add a1, a1, tp, %tprel_add(__lasm_errno)
     sw a0, %tprel_lo(__lasm_errno)(a1)
     li a0, -1
-.l1774_1:
+.l1787_1:
     srai a0, a0, 31
     ret
 
@@ -90180,9 +90936,9 @@ arc4random_buf:
     li a7, 278
     li a2, 0
     ecall
-    bltz a0, .l1775_0
+    bltz a0, .l1788_0
     ret
-.l1775_0:
+.l1788_0:
     neg a0, a0
     lui a1, %tprel_hi(__lasm_errno)
     add a1, a1, tp, %tprel_add(__lasm_errno)
@@ -90196,22 +90952,22 @@ arc4random:
     addi a0, sp, 12
     li a2, 0
     ecall
-    bgez a0, .l1776_0
+    bgez a0, .l1789_0
     neg a0, a0
     lui a1, %tprel_hi(__lasm_errno)
     add a1, a1, tp, %tprel_add(__lasm_errno)
     sw a0, %tprel_lo(__lasm_errno)(a1)
-.l1776_0:
+.l1789_0:
     lw a0, 12(sp)
     addi sp, sp, 16
     ret
 
 arc4random_uniform:
     li a1, 2
-    bgeu a0, a1, .l1777_0
+    bgeu a0, a1, .l1790_0
     li a0, 0
     ret
-.l1777_0:
+.l1790_0:
     addi sp, sp, -16
     mv a3, a0
     neg a0, a0
@@ -90222,15 +90978,15 @@ arc4random_uniform:
     li a7, 278
     li a1, 4
     li a2, 0
-.l1777_1:
+.l1790_1:
     addi a0, sp, 12
     ecall
-    bgez a0, .l1777_2
+    bgez a0, .l1790_2
     neg a0, a0
     sw a0, 0(a5)
-.l1777_2:
+.l1790_2:
     lw a0, 12(sp)
-    bltu a0, a4, .l1777_1
+    bltu a0, a4, .l1790_1
     remu a0, a0, a3
     addi sp, sp, 16
     ret
@@ -90311,42 +91067,42 @@ conj.ilp32:
 
 cproj:
     feq.d a0, fa0, fa0
-    beqz a0, .l1792_0
+    beqz a0, .l1805_0
     fsub.d fa5, fa0, fa0
     feq.d a0, fa5, fa5
-    beqz a0, .l1792_1
-.l1792_0:
+    beqz a0, .l1805_1
+.l1805_0:
     feq.d a0, fa1, fa1
-    beqz a0, .l1792_2
+    beqz a0, .l1805_2
     fsub.d fa5, fa1, fa1
     feq.d a0, fa5, fa5
-    bnez a0, .l1792_2
-.l1792_1:
+    bnez a0, .l1805_2
+.l1805_1:
     fcvt.d.w fa5, zero
     fsgnj.d fa1, fa5, fa1
     fli.d fa0, inf
-.l1792_2:
+.l1805_2:
     ret
 
 cproj.ilp32:
     fld fa4, 0(a1)
     fld fa5, 8(a1)
     feq.d a1, fa4, fa4
-    beqz a1, .l1793_0
+    beqz a1, .l1806_0
     fsub.d fa3, fa4, fa4
     feq.d a1, fa3, fa3
-    beqz a1, .l1793_1
-.l1793_0:
+    beqz a1, .l1806_1
+.l1806_0:
     feq.d a1, fa5, fa5
-    beqz a1, .l1793_2
+    beqz a1, .l1806_2
     fsub.d fa3, fa5, fa5
     feq.d a1, fa3, fa3
-    bnez a1, .l1793_2
-.l1793_1:
+    bnez a1, .l1806_2
+.l1806_1:
     fcvt.d.w fa4, zero
     fsgnj.d fa5, fa4, fa5
     fli.d fa4, inf
-.l1793_2:
+.l1806_2:
     fsd fa4, 0(a0)
     fsd fa5, 8(a0)
     ret
@@ -90361,50 +91117,50 @@ __lasm_grown:
     fsd fs2, 24(sp)
     fsd fs3, 16(sp)
     fsd fs4, 8(sp)
-    lui a1, %hi(.l1794_0)
-    fld fs3, %lo(.l1794_0)(a1)
+    lui a1, %hi(.l1807_0)
+    fld fs3, %lo(.l1807_0)(a1)
     fmv.d fs2, fa0
     flt.d a1, fs3, fa0
     mv s0, a0
     fmv.d fs0, fa2
     fmv.d fs1, fa1
-    beqz a1, .l1794_1
-    lui a0, %hi(.l1794_2)
-    fld fs4, %lo(.l1794_2)(a0)
+    beqz a1, .l1807_1
+    lui a0, %hi(.l1807_2)
+    fld fs4, %lo(.l1807_2)(a0)
     li s1, 1
-.l1794_3:
+.l1807_3:
     fmv.d fa0, fs3
     call exp
     fadd.d fs2, fs2, fs4
     fmul.d fs1, fs1, fa0
     andi s1, s1, 1
     fmul.d fs0, fs0, fa0
-    beqz s1, .l1794_4
+    beqz s1, .l1807_4
     flt.d a0, fs3, fs2
     li s1, 0
-    bnez a0, .l1794_3
-.l1794_4:
-    lui a0, %hi(.l1794_0)
-    fld fa5, %lo(.l1794_0)(a0)
+    bnez a0, .l1807_3
+.l1807_4:
+    lui a0, %hi(.l1807_0)
+    fld fa5, %lo(.l1807_0)(a0)
     flt.d a0, fa5, fs2
     fli.d fa0, inf
-    bnez a0, .l1794_5
-.l1794_1:
+    bnez a0, .l1807_5
+.l1807_1:
     fmv.d fa0, fs2
     call exp
-.l1794_5:
-    beqz s0, .l1794_6
+.l1807_5:
+    beqz s0, .l1807_6
     fli.d fa5, 0.5
     fmul.d fs1, fs1, fa5
     fmul.d fs0, fs0, fa5
-.l1794_6:
+.l1807_6:
     fmul.d fa5, fs1, fa0
     fcvt.d.w fa4, zero
     feq.d a0, fs0, fa4
     fli.d fa4, 1.0
-    bnez a0, .l1794_7
+    bnez a0, .l1807_7
     fmv.d fa4, fa0
-.l1794_7:
+.l1807_7:
     fmul.d fa1, fs0, fa4
     fmv.d fa0, fa5
     lw ra, 60(sp)
@@ -90419,9 +91175,9 @@ __lasm_grown:
     ret
     .section .rodata
     .balign 8
-.l1794_0:
+.l1807_0:
     .quad 0x4086280000000000
-.l1794_2:
+.l1807_2:
     .quad 0xc086280000000000
     .balign 4
 
@@ -90432,8 +91188,8 @@ __lasm_grown.ilp32:
     sw s1, 52(sp)
     sw s2, 48(sp)
     sw s3, 44(sp)
-    lui t0, %hi(.l1795_0)
-    fld fa5, %lo(.l1795_0)(t0)
+    lui t0, %hi(.l1808_0)
+    fld fa5, %lo(.l1808_0)(t0)
     mv s1, a7
     mv s0, a0
     fmvp.d.x fa2, a5, a6
@@ -90441,14 +91197,14 @@ __lasm_grown.ilp32:
     fsd fa5, 8(sp)
     flt.d a0, fa5, fa4
     fmvp.d.x fa3, a3, a4
-    beqz a0, .l1795_1
-    lui a0, %hi(.l1795_2)
-    fld fa5, %lo(.l1795_2)(a0)
+    beqz a0, .l1808_1
+    lui a0, %hi(.l1808_2)
+    fld fa5, %lo(.l1808_2)(a0)
     fsd fa5, 0(sp)
     li s3, 1
     lui a0, 264291
     addi s2, a0, -2048
-.l1795_3:
+.l1808_3:
     fsd fa4, 16(sp)
     fsd fa3, 24(sp)
     fsd fa2, 32(sp)
@@ -90464,18 +91220,18 @@ __lasm_grown.ilp32:
     fmul.d fa3, fa3, fa5
     andi a0, s3, 1
     fmul.d fa2, fa2, fa5
-    beqz a0, .l1795_4
+    beqz a0, .l1808_4
     fld fa5, 8(sp)
     flt.d a0, fa5, fa4
     li s3, 0
-    bnez a0, .l1795_3
-.l1795_4:
-    lui a0, %hi(.l1795_0)
-    fld fa5, %lo(.l1795_0)(a0)
+    bnez a0, .l1808_3
+.l1808_4:
+    lui a0, %hi(.l1808_0)
+    fld fa5, %lo(.l1808_0)(a0)
     flt.d a0, fa5, fa4
     fli.d fa5, inf
-    bnez a0, .l1795_5
-.l1795_1:
+    bnez a0, .l1808_5
+.l1808_1:
     fsd fa3, 24(sp)
     fsd fa2, 32(sp)
     fmv.x.w a0, fa4
@@ -90484,19 +91240,19 @@ __lasm_grown.ilp32:
     fld fa3, 24(sp)
     fld fa2, 32(sp)
     fmvp.d.x fa5, a0, a1
-.l1795_5:
-    beqz s1, .l1795_6
+.l1808_5:
+    beqz s1, .l1808_6
     fli.d fa4, 0.5
     fmul.d fa3, fa3, fa4
     fmul.d fa2, fa2, fa4
-.l1795_6:
+.l1808_6:
     fmul.d fa4, fa3, fa5
     fcvt.d.w fa3, zero
     feq.d a0, fa2, fa3
     fli.d fa3, 1.0
-    bnez a0, .l1795_7
+    bnez a0, .l1808_7
     fmv.d fa3, fa5
-.l1795_7:
+.l1808_7:
     fmul.d fa5, fa2, fa3
     fsd fa4, 0(s0)
     fsd fa5, 8(s0)
@@ -90509,9 +91265,9 @@ __lasm_grown.ilp32:
     ret
     .section .rodata
     .balign 8
-.l1795_0:
+.l1808_0:
     .quad 0x4086280000000000
-.l1795_2:
+.l1808_2:
     .quad 0xc086280000000000
     .balign 4
 
@@ -90524,17 +91280,17 @@ cexp:
     fcvt.d.w fa5, zero
     feq.d a0, fa1, fa5
     fmv.d fs1, fa0
-    beqz a0, .l1796_0
+    beqz a0, .l1809_0
     fmv.d fa0, fs1
     call exp
-    j .l1796_1
-.l1796_0:
+    j .l1809_1
+.l1809_0:
     fsub.d fa5, fs1, fs1
     feq.d a0, fa5, fa5
-    beqz a0, .l1796_2
+    beqz a0, .l1809_2
     fsub.d fa0, fs0, fs0
     feq.d a0, fa0, fa0
-    beqz a0, .l1796_3
+    beqz a0, .l1809_3
     addi a0, sp, 16
     addi a1, sp, 8
     fmv.d fa0, fs0
@@ -90545,19 +91301,19 @@ cexp:
     li a0, 0
     call __lasm_grown
     fmv.d fs0, fa1
-.l1796_1:
+.l1809_1:
     fmv.d fa1, fs0
     lw ra, 44(sp)
     fld fs0, 32(sp)
     fld fs1, 24(sp)
     addi sp, sp, 48
     ret
-.l1796_2:
+.l1809_2:
     feq.d a0, fs1, fs1
-    beqz a0, .l1796_4
+    beqz a0, .l1809_4
     fsub.d fa5, fs0, fs0
     feq.d a0, fa5, fa5
-    beqz a0, .l1796_5
+    beqz a0, .l1809_5
     addi a0, sp, 16
     addi a1, sp, 8
     fmv.d fa0, fs0
@@ -90568,23 +91324,23 @@ cexp:
     fmax.d fa3, fs1, fa3
     fsgnj.d fa0, fa3, fa5
     fsgnj.d fs0, fa3, fa4
-    j .l1796_1
-.l1796_4:
+    j .l1809_1
+.l1809_4:
     fadd.d fa0, fs1, fs0
-.l1796_3:
+.l1809_3:
     fmv.d fs0, fa0
-    j .l1796_1
-.l1796_5:
+    j .l1809_1
+.l1809_5:
     fcvt.d.w fa4, zero
     flt.d a0, fa4, fs1
-    beqz a0, .l1796_6
+    beqz a0, .l1809_6
     fmv.d fa0, fs1
     fmv.d fs0, fa5
-    j .l1796_1
-.l1796_6:
+    j .l1809_1
+.l1809_6:
     fcvt.d.w fa0, zero
     fsgnj.d fs0, fa0, fs0
-    j .l1796_1
+    j .l1809_1
 
 cexp.ilp32:
     addi sp, sp, -48
@@ -90595,23 +91351,23 @@ cexp.ilp32:
     fcvt.d.w fa5, zero
     feq.d a1, fa3, fa5
     mv s0, a0
-    beqz a1, .l1797_0
+    beqz a1, .l1810_0
     fmv.x.w a0, fa4
     fmvh.x.d a1, fa4
     fsd fa3, 0(sp)
     call exp
     fmvp.d.x fa4, a0, a1
     fld fa5, 0(sp)
-    j .l1797_1
-.l1797_0:
+    j .l1810_1
+.l1810_0:
     fsub.d fa5, fa4, fa4
     feq.d a0, fa5, fa5
     fsd fa4, 0(sp)
-    beqz a0, .l1797_2
+    beqz a0, .l1810_2
     fsub.d fa4, fa3, fa3
     feq.d a0, fa4, fa4
     fmv.d fa5, fa4
-    beqz a0, .l1797_1
+    beqz a0, .l1810_1
     fmv.x.w a0, fa3
     fmvh.x.d a1, fa3
     addi a2, sp, 32
@@ -90631,20 +91387,20 @@ cexp.ilp32:
     call __lasm_grown
     fld fa4, 8(sp)
     fld fa5, 16(sp)
-.l1797_1:
+.l1810_1:
     fsd fa4, 0(s0)
     fsd fa5, 8(s0)
     lw ra, 44(sp)
     lw s0, 40(sp)
     addi sp, sp, 48
     ret
-.l1797_2:
+.l1810_2:
     fmv.d fa2, fa3
     feq.d a0, fa4, fa4
-    beqz a0, .l1797_3
+    beqz a0, .l1810_3
     fsub.d fa5, fa2, fa2
     feq.d a0, fa5, fa5
-    beqz a0, .l1797_4
+    beqz a0, .l1810_4
     fmv.x.w a0, fa2
     fmvh.x.d a1, fa2
     addi a2, sp, 32
@@ -90657,22 +91413,22 @@ cexp.ilp32:
     fmax.d fa2, fa2, fa4
     fsgnj.d fa4, fa2, fa5
     fsgnj.d fa5, fa2, fa3
-    j .l1797_1
-.l1797_3:
+    j .l1810_1
+.l1810_3:
     fld fa5, 0(sp)
     fadd.d fa4, fa5, fa2
     fmv.d fa5, fa4
-    j .l1797_1
-.l1797_4:
+    j .l1810_1
+.l1810_4:
     fcvt.d.w fa4, zero
     fld fa3, 0(sp)
     flt.d a0, fa4, fa3
-    bnez a0, .l1797_5
+    bnez a0, .l1810_5
     fsgnj.d fa5, fa4, fa2
-.l1797_5:
+.l1810_5:
     fld fa3, 0(sp)
     fmax.d fa4, fa3, fa4
-    j .l1797_1
+    j .l1810_1
 
 ccosh:
     addi sp, sp, -48
@@ -90682,32 +91438,32 @@ ccosh:
     fsd fs2, 16(sp)
     fmv.d fs0, fa0
     feq.d a0, fa0, fa0
-    beqz a0, .l1798_0
+    beqz a0, .l1811_0
     fsub.d fs1, fa1, fa1
     feq.d a0, fs1, fs1
     fsub.d fa5, fs0, fs0
-    beqz a0, .l1798_1
+    beqz a0, .l1811_1
     fli.d fa4, 1.0
     feq.d a0, fa5, fa5
     fsgnj.d fs2, fa4, fs0
-    beqz a0, .l1798_2
+    beqz a0, .l1811_2
     addi a0, sp, 8
     mv a1, sp
     fmv.d fa0, fa1
     call sincos
-    lui a0, %hi(.l1798_3)
-    fld fa5, %lo(.l1798_3)(a0)
+    lui a0, %hi(.l1811_3)
+    fld fa5, %lo(.l1811_3)(a0)
     fabs.d fa0, fs0
     flt.d a0, fa5, fa0
-    beqz a0, .l1798_4
+    beqz a0, .l1811_4
     fld fa5, 8(sp)
     fld fa1, 0(sp)
     fmul.d fa2, fs2, fa5
     li a0, 1
     call __lasm_grown
     fmv.d fs1, fa0
-    j .l1798_5
-.l1798_4:
+    j .l1811_5
+.l1811_4:
     fmv.d fa0, fs0
     call cosh
     fld fa5, 0(sp)
@@ -90716,7 +91472,7 @@ ccosh:
     call sinh
     fld fa5, 8(sp)
     fmul.d fa1, fa0, fa5
-.l1798_5:
+.l1811_5:
     fmv.d fa0, fs1
     lw ra, 44(sp)
     fld fs0, 32(sp)
@@ -90724,29 +91480,29 @@ ccosh:
     fld fs2, 16(sp)
     addi sp, sp, 48
     ret
-.l1798_0:
+.l1811_0:
     fcvt.d.w fa5, zero
     feq.d a0, fa1, fa5
     fadd.d fs1, fs0, fa1
-    bnez a0, .l1798_5
-    j .l1798_6
-.l1798_1:
+    bnez a0, .l1811_5
+    j .l1811_6
+.l1811_1:
     feq.d a0, fa5, fa5
-    beqz a0, .l1798_7
+    beqz a0, .l1811_7
     fcvt.d.w fa1, zero
     feq.d a0, fs0, fa1
-    bnez a0, .l1798_5
-.l1798_6:
+    bnez a0, .l1811_5
+.l1811_6:
     fmv.d fa1, fs1
-    j .l1798_5
-.l1798_2:
+    j .l1811_5
+.l1811_2:
     fcvt.d.w fa5, zero
     feq.d a0, fa1, fa5
-    beqz a0, .l1798_8
+    beqz a0, .l1811_8
     fmul.d fs1, fs0, fs0
     fmul.d fa1, fs2, fa1
-    j .l1798_5
-.l1798_8:
+    j .l1811_5
+.l1811_8:
     addi a0, sp, 8
     mv a1, sp
     fmv.d fa0, fa1
@@ -90756,15 +91512,15 @@ ccosh:
     fsgnj.d fs1, fs0, fa5
     fmul.d fa5, fs2, fa4
     fsgnj.d fa1, fs0, fa5
-    j .l1798_5
-.l1798_7:
+    j .l1811_5
+.l1811_7:
     fmul.d fa5, fs0, fs0
     fmv.d fa1, fs1
     fmv.d fs1, fa5
-    j .l1798_5
+    j .l1811_5
     .section .rodata
     .balign 8
-.l1798_3:
+.l1811_3:
     .quad 0x4086280000000000
     .balign 4
 
@@ -90778,28 +91534,28 @@ ccosh.ilp32:
     fld fa4, 8(a1)
     feq.d a1, fa2, fa2
     mv s0, a0
-    beqz a1, .l1799_0
+    beqz a1, .l1812_0
     fsub.d fa5, fa4, fa4
     feq.d a0, fa5, fa5
     fsub.d fa3, fa2, fa2
-    beqz a0, .l1799_1
+    beqz a0, .l1812_1
     fli.d fa5, 1.0
     feq.d a0, fa3, fa3
     fsgnj.d fa5, fa5, fa2
     fsd fa5, 0(sp)
     fsd fa2, 8(sp)
-    beqz a0, .l1799_2
+    beqz a0, .l1812_2
     fmv.x.w a0, fa4
     fmvh.x.d a1, fa4
     addi a2, sp, 40
     addi a3, sp, 32
     call sincos
-    lui a0, %hi(.l1799_3)
-    fld fa4, %lo(.l1799_3)(a0)
+    lui a0, %hi(.l1812_3)
+    fld fa4, %lo(.l1812_3)(a0)
     fld fa3, 8(sp)
     fabs.d fa5, fa3
     flt.d a0, fa4, fa5
-    beqz a0, .l1799_4
+    beqz a0, .l1812_4
     fld fa4, 40(sp)
     fld fa3, 32(sp)
     fld fa2, 0(sp)
@@ -90815,8 +91571,8 @@ ccosh.ilp32:
     call __lasm_grown
     fld fa2, 16(sp)
     fld fa5, 24(sp)
-    j .l1799_5
-.l1799_4:
+    j .l1812_5
+.l1812_4:
     fmv.x.w s1, fa3
     fmvh.x.d s2, fa3
     mv a0, s1
@@ -90832,9 +91588,9 @@ ccosh.ilp32:
     fld fa2, 8(sp)
     fld fa5, 40(sp)
     fmvp.d.x fa4, a0, a1
-.l1799_6:
+.l1812_6:
     fmul.d fa5, fa4, fa5
-.l1799_5:
+.l1812_5:
     fsd fa2, 0(s0)
     fsd fa5, 8(s0)
     lw ra, 60(sp)
@@ -90843,34 +91599,34 @@ ccosh.ilp32:
     lw s2, 48(sp)
     addi sp, sp, 64
     ret
-.l1799_0:
+.l1812_0:
     fcvt.d.w fa5, zero
     feq.d a0, fa4, fa5
     fadd.d fa2, fa2, fa4
-    bnez a0, .l1799_7
+    bnez a0, .l1812_7
     fmv.d fa4, fa2
-    j .l1799_7
-.l1799_1:
+    j .l1812_7
+.l1812_1:
     feq.d a0, fa3, fa3
-    beqz a0, .l1799_8
+    beqz a0, .l1812_8
     fcvt.d.w fa4, zero
     feq.d a0, fa2, fa4
-    bnez a0, .l1799_9
+    bnez a0, .l1812_9
     fmv.d fa4, fa5
-.l1799_9:
+.l1812_9:
     fmv.d fa2, fa5
-.l1799_7:
+.l1812_7:
     fmv.d fa5, fa4
-    j .l1799_5
-.l1799_2:
+    j .l1812_5
+.l1812_2:
     fcvt.d.w fa5, zero
     feq.d a0, fa4, fa5
-    beqz a0, .l1799_10
+    beqz a0, .l1812_10
     fld fa5, 8(sp)
     fmul.d fa2, fa5, fa5
     fld fa5, 0(sp)
-    j .l1799_6
-.l1799_10:
+    j .l1812_6
+.l1812_10:
     fmv.x.w a0, fa4
     fmvh.x.d a1, fa4
     addi a2, sp, 40
@@ -90883,13 +91639,13 @@ ccosh.ilp32:
     fld fa5, 0(sp)
     fmul.d fa5, fa5, fa4
     fsgnj.d fa5, fa3, fa5
-    j .l1799_5
-.l1799_8:
+    j .l1812_5
+.l1812_8:
     fmul.d fa2, fa2, fa2
-    j .l1799_5
+    j .l1812_5
     .section .rodata
     .balign 8
-.l1799_3:
+.l1812_3:
     .quad 0x4086280000000000
     .balign 4
 
@@ -90900,34 +91656,34 @@ csinh:
     fsd fs1, 24(sp)
     fmv.d fs0, fa0
     feq.d a0, fa0, fa0
-    beqz a0, .l1800_0
+    beqz a0, .l1813_0
     fsub.d fa5, fa1, fa1
     feq.d a0, fa5, fa5
-    beqz a0, .l1800_1
+    beqz a0, .l1813_1
     fli.d fa5, 1.0
     fsub.d fa4, fs0, fs0
     feq.d a0, fa4, fa4
     fsgnj.d fs1, fa5, fs0
-    beqz a0, .l1800_2
+    beqz a0, .l1813_2
     addi a0, sp, 16
     addi a1, sp, 8
     fmv.d fa0, fa1
     call sincos
-    lui a0, %hi(.l1800_3)
-    fld fa5, %lo(.l1800_3)(a0)
+    lui a0, %hi(.l1813_3)
+    fld fa5, %lo(.l1813_3)(a0)
     fabs.d fa0, fs0
     flt.d a0, fa5, fa0
-    beqz a0, .l1800_4
+    beqz a0, .l1813_4
     fld fa5, 8(sp)
     fld fa2, 16(sp)
     fmul.d fa1, fs1, fa5
     li a0, 1
     call __lasm_grown
     fmv.d fs0, fa0
-.l1800_5:
+.l1813_5:
     fmv.d fa5, fa1
-    j .l1800_6
-.l1800_4:
+    j .l1813_6
+.l1813_4:
     fmv.d fa0, fs0
     call sinh
     fld fa5, 8(sp)
@@ -90937,7 +91693,7 @@ csinh:
     fld fa5, 16(sp)
     fmul.d fa5, fa0, fa5
     fmv.d fs0, fs1
-.l1800_6:
+.l1813_6:
     fmv.d fa0, fs0
     fmv.d fa1, fa5
     lw ra, 44(sp)
@@ -90945,26 +91701,26 @@ csinh:
     fld fs1, 24(sp)
     addi sp, sp, 48
     ret
-.l1800_0:
+.l1813_0:
     fcvt.d.w fa5, zero
     feq.d a0, fa1, fa5
     fadd.d fs0, fs0, fa1
-    bnez a0, .l1800_5
+    bnez a0, .l1813_5
     fmv.d fa1, fs0
-    j .l1800_5
-.l1800_1:
+    j .l1813_5
+.l1813_1:
     fcvt.d.w fa4, zero
     feq.d a0, fs0, fa4
-    bnez a0, .l1800_6
+    bnez a0, .l1813_6
     fsub.d fa4, fs0, fs0
     feq.d a0, fa4, fa4
-    beqz a0, .l1800_7
+    beqz a0, .l1813_7
     fmv.d fs0, fa5
-    j .l1800_6
-.l1800_2:
+    j .l1813_6
+.l1813_2:
     fcvt.d.w fa5, zero
     feq.d a0, fa1, fa5
-    bnez a0, .l1800_5
+    bnez a0, .l1813_5
     addi a0, sp, 16
     addi a1, sp, 8
     fmv.d fa0, fa1
@@ -90975,13 +91731,13 @@ csinh:
     fsgnj.d fa3, fs0, fa5
     fsgnj.d fa5, fs0, fa4
     fmv.d fs0, fa3
-    j .l1800_6
-.l1800_7:
+    j .l1813_6
+.l1813_7:
     fmul.d fs0, fs0, fs0
-    j .l1800_6
+    j .l1813_6
     .section .rodata
     .balign 8
-.l1800_3:
+.l1813_3:
     .quad 0x4086280000000000
     .balign 4
 
@@ -90995,28 +91751,28 @@ csinh.ilp32:
     fld fa4, 8(a1)
     feq.d a1, fa2, fa2
     mv s0, a0
-    beqz a1, .l1801_0
+    beqz a1, .l1814_0
     fsub.d fa5, fa4, fa4
     feq.d a0, fa5, fa5
-    beqz a0, .l1801_1
+    beqz a0, .l1814_1
     fli.d fa5, 1.0
     fsub.d fa3, fa2, fa2
     feq.d a0, fa3, fa3
     fsgnj.d fa5, fa5, fa2
     fsd fa5, 0(sp)
     fsd fa2, 8(sp)
-    beqz a0, .l1801_2
+    beqz a0, .l1814_2
     fmv.x.w a0, fa4
     fmvh.x.d a1, fa4
     addi a2, sp, 40
     addi a3, sp, 32
     call sincos
-    lui a0, %hi(.l1801_3)
-    fld fa4, %lo(.l1801_3)(a0)
+    lui a0, %hi(.l1814_3)
+    fld fa4, %lo(.l1814_3)(a0)
     fld fa3, 8(sp)
     fabs.d fa5, fa3
     flt.d a0, fa4, fa5
-    beqz a0, .l1801_4
+    beqz a0, .l1814_4
     fld fa4, 32(sp)
     fld fa3, 40(sp)
     fld fa2, 0(sp)
@@ -91032,8 +91788,8 @@ csinh.ilp32:
     call __lasm_grown
     fld fa3, 16(sp)
     fld fa5, 24(sp)
-    j .l1801_5
-.l1801_4:
+    j .l1814_5
+.l1814_4:
     fmv.x.w s1, fa3
     fmvh.x.d s2, fa3
     mv a0, s1
@@ -91050,7 +91806,7 @@ csinh.ilp32:
     fld fa5, 40(sp)
     fmvp.d.x fa4, a0, a1
     fmul.d fa5, fa4, fa5
-.l1801_5:
+.l1814_5:
     fsd fa3, 0(s0)
     fsd fa5, 8(s0)
     lw ra, 60(sp)
@@ -91059,34 +91815,34 @@ csinh.ilp32:
     lw s2, 48(sp)
     addi sp, sp, 64
     ret
-.l1801_0:
+.l1814_0:
     fcvt.d.w fa5, zero
     feq.d a0, fa4, fa5
     fadd.d fa2, fa2, fa4
-    bnez a0, .l1801_6
+    bnez a0, .l1814_6
     fmv.d fa4, fa2
-.l1801_6:
+.l1814_6:
     fmv.d fa5, fa4
     fmv.d fa3, fa2
-    j .l1801_5
-.l1801_1:
+    j .l1814_5
+.l1814_1:
     fcvt.d.w fa4, zero
     fmv.d fa3, fa2
     feq.d a0, fa2, fa4
-    bnez a0, .l1801_5
+    bnez a0, .l1814_5
     fsub.d fa4, fa3, fa3
     feq.d a0, fa4, fa4
-    beqz a0, .l1801_7
+    beqz a0, .l1814_7
     fmv.d fa3, fa5
-    j .l1801_5
-.l1801_2:
+    j .l1814_5
+.l1814_2:
     fcvt.d.w fa5, zero
     feq.d a0, fa4, fa5
-    beqz a0, .l1801_8
+    beqz a0, .l1814_8
     fmv.d fa5, fa4
     fld fa3, 8(sp)
-    j .l1801_5
-.l1801_8:
+    j .l1814_5
+.l1814_8:
     fmv.x.w a0, fa4
     fmvh.x.d a1, fa4
     addi a2, sp, 40
@@ -91099,13 +91855,13 @@ csinh.ilp32:
     fld fa2, 8(sp)
     fsgnj.d fa3, fa2, fa5
     fsgnj.d fa5, fa2, fa4
-    j .l1801_5
-.l1801_7:
+    j .l1814_5
+.l1814_7:
     fmul.d fa3, fa3, fa3
-    j .l1801_5
+    j .l1814_5
     .section .rodata
     .balign 8
-.l1801_3:
+.l1814_3:
     .quad 0x4086280000000000
     .balign 4
 
@@ -91121,16 +91877,16 @@ ctanh:
     feq.d a0, fa5, fa5
     feq.d a1, fa4, fa4
     and a2, a1, a0
-    beqz a2, .l1802_0
+    beqz a2, .l1815_0
     addi a0, sp, 8
     mv a1, sp
     fmv.d fa0, fa1
     call sincos
-    lui a0, %hi(.l1802_1)
-    fld fa4, %lo(.l1802_1)(a0)
+    lui a0, %hi(.l1815_1)
+    fld fa4, %lo(.l1815_1)(a0)
     fabs.d fa5, fs0
     flt.d a0, fa4, fa5
-    beqz a0, .l1802_2
+    beqz a0, .l1815_2
     fneg.d fa0, fa5
     call exp
     fli.d fa5, 1.0
@@ -91142,8 +91898,8 @@ ctanh:
     fmul.d fa5, fa5, fa3
     fmul.d fa5, fa0, fa5
     fmul.d fa1, fa0, fa5
-    j .l1802_3
-.l1802_2:
+    j .l1815_3
+.l1815_2:
     fmv.d fa0, fs0
     call sinh
     fld fa5, 0(sp)
@@ -91159,7 +91915,7 @@ ctanh:
     fdiv.d fs0, fa3, fs2
     fmul.d fa5, fa5, fa4
     fdiv.d fa1, fa5, fs2
-.l1802_3:
+.l1815_3:
     fmv.d fa0, fs0
     lw ra, 44(sp)
     fld fs0, 32(sp)
@@ -91167,46 +91923,46 @@ ctanh:
     fld fs2, 16(sp)
     addi sp, sp, 48
     ret
-.l1802_0:
+.l1815_0:
     feq.d a2, fs0, fs0
-    beqz a2, .l1802_4
-    bnez a1, .l1802_4
+    beqz a2, .l1815_4
+    bnez a1, .l1815_4
     fli.d fs1, 1.0
     fsd fs1, 0(sp)
     fsd fs1, 8(sp)
-    beqz a0, .l1802_5
+    beqz a0, .l1815_5
     fabs.d fa5, fa1
     fli.d fa4, 1.0
     flt.d a0, fa4, fa5
-    beqz a0, .l1802_5
+    beqz a0, .l1815_5
     addi a0, sp, 8
     mv a1, sp
     fmv.d fa0, fa1
     call sincos
     fld fa1, 8(sp)
     fld fa5, 0(sp)
-    j .l1802_6
-.l1802_4:
+    j .l1815_6
+.l1815_4:
     fcvt.d.w fa4, zero
     feq.d a0, fa1, fa4
-    bnez a0, .l1802_3
+    bnez a0, .l1815_3
     fcvt.d.w fa4, zero
     feq.d a0, fs0, fa4
     fadd.d fa1, fa5, fs0
-    bnez a0, .l1802_3
+    bnez a0, .l1815_3
     fmv.d fs0, fa1
-    j .l1802_3
-.l1802_5:
+    j .l1815_3
+.l1815_5:
     fli.d fa5, 1.0
-.l1802_6:
+.l1815_6:
     fsgnj.d fs0, fs1, fs0
     fmul.d fa5, fa1, fa5
     fcvt.d.w fa4, zero
     fsgnj.d fa1, fa4, fa5
-    j .l1802_3
+    j .l1815_3
     .section .rodata
     .balign 8
-.l1802_1:
+.l1815_1:
     .quad 0x404a800000000000
     .balign 4
 
@@ -91223,8 +91979,8 @@ ctanh.ilp32:
     feq.d a1, fa4, fa4
     fsub.d fa4, fa5, fa5
     feq.d a0, fa4, fa4
-    beqz a1, .l1803_0
-    beqz a0, .l1803_0
+    beqz a1, .l1816_0
+    beqz a0, .l1816_0
     fmv.x.w a0, fa5
     fmvh.x.d a1, fa5
     addi a2, sp, 24
@@ -91232,11 +91988,11 @@ ctanh.ilp32:
     fsd fa1, 8(sp)
     call sincos
     fld fa3, 8(sp)
-    lui a0, %hi(.l1803_1)
-    fld fa4, %lo(.l1803_1)(a0)
+    lui a0, %hi(.l1816_1)
+    fld fa4, %lo(.l1816_1)(a0)
     fabs.d fa5, fa3
     flt.d a0, fa4, fa5
-    beqz a0, .l1803_2
+    beqz a0, .l1816_2
     fmvh.x.d a0, fa5
     lui a1, 524288
     xor a1, a0, a1
@@ -91253,19 +92009,19 @@ ctanh.ilp32:
     fmul.d fa4, fa4, fa2
     fmul.d fa4, fa5, fa4
     fmul.d fa5, fa5, fa4
-    j .l1803_3
-.l1803_0:
+    j .l1816_3
+.l1816_0:
     feq.d a2, fa1, fa1
-    beqz a2, .l1803_4
-    bnez a1, .l1803_4
+    beqz a2, .l1816_4
+    bnez a1, .l1816_4
     fli.d fa2, 1.0
     fsd fa2, 16(sp)
     fsd fa2, 24(sp)
-    beqz a0, .l1803_5
+    beqz a0, .l1816_5
     fabs.d fa4, fa5
     fli.d fa3, 1.0
     flt.d a0, fa3, fa4
-    beqz a0, .l1803_5
+    beqz a0, .l1816_5
     fmv.x.w a0, fa5
     fmvh.x.d a1, fa5
     addi a2, sp, 24
@@ -91276,18 +92032,18 @@ ctanh.ilp32:
     fld fa1, 8(sp)
     fld fa5, 24(sp)
     fld fa4, 16(sp)
-    j .l1803_6
-.l1803_4:
+    j .l1816_6
+.l1816_4:
     fcvt.d.w fa3, zero
     feq.d a0, fa5, fa3
-    bnez a0, .l1803_3
+    bnez a0, .l1816_3
     fcvt.d.w fa5, zero
     feq.d a0, fa1, fa5
     fadd.d fa5, fa1, fa4
-    bnez a0, .l1803_3
+    bnez a0, .l1816_3
     fmv.d fa1, fa5
-    j .l1803_3
-.l1803_2:
+    j .l1816_3
+.l1816_2:
     fmv.x.w s1, fa3
     fmvh.x.d s2, fa3
     mv a0, s1
@@ -91312,15 +92068,15 @@ ctanh.ilp32:
     fdiv.d fa1, fa3, fa2
     fmul.d fa5, fa5, fa4
     fdiv.d fa5, fa5, fa2
-    j .l1803_3
-.l1803_5:
+    j .l1816_3
+.l1816_5:
     fli.d fa4, 1.0
-.l1803_6:
+.l1816_6:
     fsgnj.d fa1, fa2, fa1
     fmul.d fa5, fa5, fa4
     fcvt.d.w fa4, zero
     fsgnj.d fa5, fa4, fa5
-.l1803_3:
+.l1816_3:
     fsd fa1, 0(s0)
     fsd fa5, 8(s0)
     lw ra, 44(sp)
@@ -91331,7 +92087,7 @@ ctanh.ilp32:
     ret
     .section .rodata
     .balign 8
-.l1803_1:
+.l1816_1:
     .quad 0x404a800000000000
     .balign 4
 
@@ -91353,12 +92109,12 @@ csin:
     and a0, a0, a1
     and a0, a0, a2
     fmv.d fa5, fa1
-    bnez a0, .l1804_0
+    bnez a0, .l1817_0
     fneg.d fa1, fa0
-    j .l1804_1
-.l1804_0:
+    j .l1817_1
+.l1817_0:
     fabs.d fa1, fa0
-.l1804_1:
+.l1817_1:
     fmv.d fa0, fa5
     lw ra, 12(sp)
     fld fs0, 0(sp)
@@ -91395,12 +92151,12 @@ csin.ilp32:
     and a0, a0, a2
     and a0, a0, a1
     fsd fa5, 8(s1)
-    bnez a0, .l1805_0
+    bnez a0, .l1818_0
     fneg.d fa4, fa4
-    j .l1805_1
-.l1805_0:
+    j .l1818_1
+.l1818_0:
     fabs.d fa4, fa4
-.l1805_1:
+.l1818_1:
     fsd fa5, 0(s0)
     fsd fa4, 8(s0)
     lw ra, 60(sp)
@@ -91494,53 +92250,53 @@ csqrt:
     fmv.d fs0, fa1
     feq.d a0, fa1, fa1
     fmv.d fs1, fa0
-    beqz a0, .l1810_0
+    beqz a0, .l1823_0
     fsub.d fa5, fs0, fs0
     feq.d a1, fa5, fa5
-    bnez a1, .l1810_0
+    bnez a1, .l1823_0
     fmul.d fs2, fs0, fs0
-    j .l1810_1
-.l1810_0:
+    j .l1823_1
+.l1823_0:
     feq.d a1, fs1, fs1
-    beqz a1, .l1810_2
+    beqz a1, .l1823_2
     fsub.d fa5, fs1, fs1
     feq.d a2, fa5, fa5
-    bnez a2, .l1810_2
+    bnez a2, .l1823_2
     fcvt.d.w fa5, zero
     flt.d a1, fa5, fs1
-    beqz a1, .l1810_3
+    beqz a1, .l1823_3
     fcvt.d.w fa5, zero
-    beqz a0, .l1810_4
+    beqz a0, .l1823_4
     fsgnj.d fs0, fa5, fs0
-.l1810_4:
+.l1823_4:
     fmv.d fs2, fs1
-    j .l1810_1
-.l1810_2:
+    j .l1823_1
+.l1823_2:
     and a0, a1, a0
-    beqz a0, .l1810_5
+    beqz a0, .l1823_5
     fabs.d fs4, fs1
     fabs.d fs3, fs0
     flt.d a0, fs3, fs4
     fmv.d fs5, fs4
-    bnez a0, .l1810_6
+    bnez a0, .l1823_6
     fmv.d fs5, fs3
-.l1810_6:
+.l1823_6:
     fcvt.d.w fs2, zero
     feq.d a0, fs5, fs2
-    bnez a0, .l1810_1
+    bnez a0, .l1823_1
     fli.d fa0, 1.0
     li a0, 1022
     call scalbn
     fle.d a0, fa0, fs5
     li s2, 4
-    bnez a0, .l1810_7
+    bnez a0, .l1823_7
     fli.d fa0, 1.0
     li a0, -967
     call scalbn
     flt.d a0, fs5, fa0
     li s2, -106
-    beqz a0, .l1810_8
-.l1810_7:
+    beqz a0, .l1823_8
+.l1823_7:
     neg s0, s2
     fmv.d fa0, fs1
     mv a0, s0
@@ -91554,19 +92310,19 @@ csqrt:
     srai s0, s2, 1
     fabs.d fs4, fs1
     fabs.d fs3, fa0
-    j .l1810_9
-.l1810_3:
+    j .l1823_9
+.l1823_3:
     fcvt.d.w fa5, zero
     fmv.d fs2, fs0
-    beqz a0, .l1810_10
+    beqz a0, .l1823_10
     fmv.d fs2, fa5
-.l1810_10:
+.l1823_10:
     fsgnj.d fs0, fs1, fs0
-    j .l1810_1
-.l1810_8:
+    j .l1823_1
+.l1823_8:
     li s0, 0
     li s1, 1
-.l1810_9:
+.l1823_9:
     fmv.d fa0, fs1
     fmv.d fa1, fs0
     call hypot
@@ -91577,7 +92333,7 @@ csqrt:
     fmv.d fs2, fa0
     fadd.d fa5, fa0, fa0
     fdiv.d fs3, fs3, fa5
-    bnez s1, .l1810_11
+    bnez s1, .l1823_11
     fmv.d fa0, fs2
     mv a0, s0
     call scalbn
@@ -91586,16 +92342,16 @@ csqrt:
     mv a0, s0
     call scalbn
     fmv.d fs3, fa0
-.l1810_11:
+.l1823_11:
     fcvt.d.w fa5, zero
     fle.d a0, fa5, fs1
-    bnez a0, .l1810_12
+    bnez a0, .l1823_12
     fsgnj.d fs0, fs2, fs0
     fmv.d fs2, fs3
-    j .l1810_1
-.l1810_12:
+    j .l1823_1
+.l1823_12:
     fsgnj.d fs0, fs3, fs0
-.l1810_1:
+.l1823_1:
     fmv.d fa0, fs2
     fmv.d fa1, fs0
     lw ra, 60(sp)
@@ -91610,10 +92366,10 @@ csqrt:
     fld fs5, 0(sp)
     addi sp, sp, 64
     ret
-.l1810_5:
+.l1823_5:
     fadd.d fs2, fs1, fs0
     fmv.d fs0, fs2
-    j .l1810_1
+    j .l1823_1
 
 csqrt.ilp32:
     addi sp, sp, -64
@@ -91626,46 +92382,46 @@ csqrt.ilp32:
     fld fa2, 0(a1)
     feq.d a1, fa3, fa3
     mv s0, a0
-    beqz a1, .l1811_0
+    beqz a1, .l1824_0
     fsub.d fa5, fa3, fa3
     feq.d a0, fa5, fa5
-    bnez a0, .l1811_0
+    bnez a0, .l1824_0
     fmul.d fa5, fa3, fa3
-    j .l1811_1
-.l1811_0:
+    j .l1824_1
+.l1824_0:
     feq.d a0, fa2, fa2
-    beqz a0, .l1811_2
+    beqz a0, .l1824_2
     fsub.d fa5, fa2, fa2
     feq.d a2, fa5, fa5
-    bnez a2, .l1811_2
+    bnez a2, .l1824_2
     fcvt.d.w fa5, zero
     flt.d a0, fa5, fa2
-    beqz a0, .l1811_3
+    beqz a0, .l1824_3
     fcvt.d.w fa5, zero
-    beqz a1, .l1811_4
+    beqz a1, .l1824_4
     fsgnj.d fa3, fa5, fa3
-.l1811_4:
+.l1824_4:
     fsd fa2, 0(s0)
-    j .l1811_5
-.l1811_2:
+    j .l1824_5
+.l1824_2:
     and a0, a0, a1
-    beqz a0, .l1811_6
+    beqz a0, .l1824_6
     fabs.d fa1, fa2
     fabs.d fa4, fa3
     flt.d a0, fa4, fa1
     fmv.d fa0, fa1
-    bnez a0, .l1811_7
+    bnez a0, .l1824_7
     fmv.d fa0, fa4
-.l1811_7:
+.l1824_7:
     fcvt.d.w fa5, zero
     feq.d a0, fa0, fa5
-    beqz a0, .l1811_8
+    beqz a0, .l1824_8
     fcvt.d.w fa5, zero
-.l1811_1:
+.l1824_1:
     fsd fa5, 0(s0)
-.l1811_5:
+.l1824_5:
     fsd fa3, 8(s0)
-.l1811_9:
+.l1824_9:
     lw ra, 60(sp)
     lw s0, 56(sp)
     lw s1, 52(sp)
@@ -91673,17 +92429,17 @@ csqrt.ilp32:
     lw s3, 44(sp)
     addi sp, sp, 64
     ret
-.l1811_3:
+.l1824_3:
     fcvt.d.w fa4, zero
     fmv.d fa5, fa3
-    beqz a1, .l1811_10
+    beqz a1, .l1824_10
     fmv.d fa5, fa4
-.l1811_10:
+.l1824_10:
     fsgnj.d fa4, fa2, fa3
     fsd fa5, 0(s0)
     fsd fa4, 8(s0)
-    j .l1811_9
-.l1811_8:
+    j .l1824_9
+.l1824_8:
     fsd fa1, 8(sp)
     fsd fa4, 16(sp)
     fsd fa2, 32(sp)
@@ -91696,7 +92452,7 @@ csqrt.ilp32:
     fmvp.d.x fa5, a0, a1
     fle.d a0, fa5, fa4
     li s3, 4
-    bnez a0, .l1811_11
+    bnez a0, .l1824_11
     lui a1, 261888
     li a2, -967
     call scalbn
@@ -91704,8 +92460,8 @@ csqrt.ilp32:
     fld fa4, 0(sp)
     flt.d a0, fa4, fa5
     li s3, -106
-    beqz a0, .l1811_12
-.l1811_11:
+    beqz a0, .l1824_12
+.l1824_11:
     neg s1, s3
     fld fa5, 32(sp)
     fmv.x.w a0, fa5
@@ -91727,13 +92483,13 @@ csqrt.ilp32:
     fsd fa3, 8(sp)
     fabs.d fa3, fa5
     fsd fa3, 16(sp)
-    j .l1811_13
-.l1811_12:
+    j .l1824_13
+.l1824_12:
     li s1, 0
     li s2, 1
     fld fa5, 24(sp)
     fld fa4, 32(sp)
-.l1811_13:
+.l1824_13:
     fmv.x.w a0, fa4
     fsd fa4, 32(sp)
     fmvh.x.d a1, fa4
@@ -91753,10 +92509,10 @@ csqrt.ilp32:
     fadd.d fa5, fa2, fa2
     fld fa4, 16(sp)
     fdiv.d fa3, fa4, fa5
-    beqz s2, .l1811_14
+    beqz s2, .l1824_14
     fsd fa2, 16(sp)
-    j .l1811_15
-.l1811_14:
+    j .l1824_15
+.l1824_14:
     fmv.x.w a0, fa2
     fmvh.x.d a1, fa2
     mv a2, s1
@@ -91770,33 +92526,33 @@ csqrt.ilp32:
     mv a2, s1
     call scalbn
     fmvp.d.x fa3, a0, a1
-.l1811_15:
+.l1824_15:
     fcvt.d.w fa5, zero
     fld fa4, 32(sp)
     fle.d a0, fa5, fa4
     fld fa5, 24(sp)
-    beqz a0, .l1811_16
+    beqz a0, .l1824_16
     fsgnj.d fa5, fa3, fa5
     fld fa3, 16(sp)
-    j .l1811_17
-.l1811_16:
+    j .l1824_17
+.l1824_16:
     fld fa4, 16(sp)
     fsgnj.d fa5, fa4, fa5
-.l1811_17:
+.l1824_17:
     fsd fa3, 0(s0)
-.l1811_18:
+.l1824_18:
     fsd fa5, 8(s0)
-    j .l1811_9
-.l1811_6:
+    j .l1824_9
+.l1824_6:
     fadd.d fa5, fa2, fa3
     fsd fa5, 0(s0)
-    j .l1811_18
+    j .l1824_18
 
 __lasm_beyond_one:
     addi sp, sp, -48
     li a0, 0
-    lui a1, %hi(.l1812_0)
-    fld fa5, %lo(.l1812_0)(a1)
+    lui a1, %hi(.l1825_0)
+    fld fa5, %lo(.l1825_0)(a1)
     fli.d fa4, -1.0
     fsd fa4, 8(sp)
     addi a1, sp, 16
@@ -91830,10 +92586,10 @@ __lasm_beyond_one:
     fsd fa5, 40(sp)
     addi a2, sp, 48
     li a3, 3
-.l1812_1:
+.l1825_1:
     fld fa5, 8(sp)
     mv a4, a1
-.l1812_2:
+.l1825_2:
     fld fa4, 0(a4)
     fadd.d fa3, fa5, fa4
     fsub.d fa2, fa3, fa5
@@ -91845,9 +92601,9 @@ __lasm_beyond_one:
     fsd fa3, 0(a4)
     addi a4, a4, 8
     fmv.d fa5, fa3
-    bne a4, a2, .l1812_2
+    bne a4, a2, .l1825_2
     addi a0, a0, 1
-    bne a0, a3, .l1812_1
+    bne a0, a3, .l1825_1
     fld fa5, 16(sp)
     fld fa4, 8(sp)
     fld fa3, 24(sp)
@@ -91861,7 +92617,7 @@ __lasm_beyond_one:
     ret
     .section .rodata
     .balign 8
-.l1812_0:
+.l1825_0:
     .quad 0x41a0000002000000
     .balign 4
 
@@ -91870,8 +92626,8 @@ __lasm_beyond_one.ilp32:
     li a4, 0
     fmvp.d.x fa5, a2, a3
     fmvp.d.x fa4, a0, a1
-    lui a0, %hi(.l1813_0)
-    fld fa3, %lo(.l1813_0)(a0)
+    lui a0, %hi(.l1826_0)
+    fld fa3, %lo(.l1826_0)(a0)
     fli.d fa2, -1.0
     fsd fa2, 8(sp)
     addi a0, sp, 16
@@ -91905,10 +92661,10 @@ __lasm_beyond_one.ilp32:
     fsd fa5, 40(sp)
     addi a1, sp, 48
     li a2, 3
-.l1813_1:
+.l1826_1:
     fld fa5, 8(sp)
     mv a3, a0
-.l1813_2:
+.l1826_2:
     fld fa4, 0(a3)
     fadd.d fa3, fa5, fa4
     fsub.d fa2, fa3, fa5
@@ -91920,9 +92676,9 @@ __lasm_beyond_one.ilp32:
     fsd fa3, 0(a3)
     addi a3, a3, 8
     fmv.d fa5, fa3
-    bne a3, a1, .l1813_2
+    bne a3, a1, .l1826_2
     addi a4, a4, 1
-    bne a4, a2, .l1813_1
+    bne a4, a2, .l1826_1
     fld fa5, 16(sp)
     fld fa4, 8(sp)
     fld fa3, 24(sp)
@@ -91938,7 +92694,7 @@ __lasm_beyond_one.ilp32:
     ret
     .section .rodata
     .balign 8
-.l1813_0:
+.l1826_0:
     .quad 0x41a0000002000000
     .balign 4
 
@@ -91964,62 +92720,62 @@ __lasm_clog:
     fmv.d fs0, fa0
     fmv.d fs1, fs3
     fmv.d fs2, fs4
-    bnez a0, .l1814_0
+    bnez a0, .l1827_0
     fmv.d fs1, fs4
     fmv.d fs2, fs3
-.l1814_0:
+.l1827_0:
     feq.d a0, fs2, fs2
     fli.d fa0, inf
-    beqz a0, .l1814_1
+    beqz a0, .l1827_1
     fsub.d fa5, fs2, fs2
     feq.d a1, fa5, fa5
-    beqz a1, .l1814_2
-.l1814_1:
+    beqz a1, .l1827_2
+.l1827_1:
     feq.d a1, fs1, fs1
-    beqz a1, .l1814_3
+    beqz a1, .l1827_3
     fsub.d fa5, fs1, fs1
     feq.d a2, fa5, fa5
-    beqz a2, .l1814_2
-.l1814_3:
+    beqz a2, .l1827_2
+.l1827_3:
     and a0, a0, a1
-    beqz a0, .l1814_4
+    beqz a0, .l1827_4
     fcvt.d.w fa5, zero
     feq.d a0, fs2, fa5
-    beqz a0, .l1814_5
+    beqz a0, .l1827_5
     fli.d fa5, -1.0
     fdiv.d fa0, fa5, fs2
-    bnez s0, .l1814_6
-    j .l1814_7
-.l1814_5:
+    bnez s0, .l1827_6
+    j .l1827_7
+.l1827_5:
     fli.d fa5, 2.0
     flt.d a0, fs1, fa5
-    beqz a0, .l1814_8
+    beqz a0, .l1827_8
     fli.d fa5, 0.5
     flt.d a0, fa5, fs2
-    beqz a0, .l1814_8
+    beqz a0, .l1827_8
     fli.d fa5, 2.0
     flt.d a0, fs2, fa5
-    beqz a0, .l1814_8
+    beqz a0, .l1827_8
     fli.d fa5, 1.0
     feq.d a0, fs2, fa5
-    beqz a0, .l1814_9
+    beqz a0, .l1827_9
     fmul.d fa0, fs1, fs1
-    j .l1814_10
-.l1814_8:
+    j .l1827_10
+.l1827_8:
     fli.d fa0, 1.0
     li a0, 1022
     call scalbn
     flt.d a0, fa0, fs2
     li s2, 2
-    bnez a0, .l1814_11
+    bnez a0, .l1827_11
     fli.d fa0, 1.0
     li a0, -969
     call scalbn
     flt.d a0, fs2, fa0
     fcvt.d.w fs3, zero
     li s2, -53
-    beqz a0, .l1814_12
-.l1814_11:
+    beqz a0, .l1827_12
+.l1827_11:
     neg s1, s2
     fmv.d fa0, fs2
     mv a0, s1
@@ -92030,57 +92786,57 @@ __lasm_clog:
     call scalbn
     fmv.d fs1, fa0
     fcvt.d.w fs3, s2
-.l1814_12:
+.l1827_12:
     fmv.d fa0, fs2
     fmv.d fa1, fs1
     call hypot
-    beqz s0, .l1814_13
+    beqz s0, .l1827_13
     call log10
-    lui a0, %hi(.l1814_14)
-    fld fa5, %lo(.l1814_14)(a0)
-    j .l1814_15
-.l1814_9:
+    lui a0, %hi(.l1827_14)
+    fld fa5, %lo(.l1827_14)(a0)
+    j .l1827_15
+.l1827_9:
     fmv.d fa0, fs2
     fmv.d fa1, fs1
     call __lasm_beyond_one
-.l1814_10:
+.l1827_10:
     fli.d fa5, 0.5
     fneg.d fa5, fa5
     flt.d a0, fa5, fa0
-    beqz a0, .l1814_16
+    beqz a0, .l1827_16
     fli.d fa5, 1.0
     flt.d a0, fa0, fa5
-    beqz a0, .l1814_16
+    beqz a0, .l1827_16
     call log1p
     fli.d fa5, 0.5
     fmul.d fa0, fa0, fa5
-    j .l1814_17
-.l1814_16:
+    j .l1827_17
+.l1827_16:
     fmv.d fa0, fs2
     fmv.d fa1, fs1
     call hypot
     call log
-.l1814_17:
-    beqz s0, .l1814_2
-    lui a0, %hi(.l1814_18)
-    fld fa5, %lo(.l1814_18)(a0)
+.l1827_17:
+    beqz s0, .l1827_2
+    lui a0, %hi(.l1827_18)
+    fld fa5, %lo(.l1827_18)(a0)
     fmul.d fa0, fa0, fa5
-    bnez s0, .l1814_6
-    j .l1814_7
-.l1814_13:
+    bnez s0, .l1827_6
+    j .l1827_7
+.l1827_13:
     call log
-    lui a0, %hi(.l1814_19)
-    fld fa5, %lo(.l1814_19)(a0)
-.l1814_15:
+    lui a0, %hi(.l1827_19)
+    fld fa5, %lo(.l1827_19)(a0)
+.l1827_15:
     fmul.d fa5, fs3, fa5
     fadd.d fa0, fa5, fa0
-.l1814_2:
-    beqz s0, .l1814_7
-.l1814_6:
-    lui a0, %hi(.l1814_18)
-    fld fa5, %lo(.l1814_18)(a0)
+.l1827_2:
+    beqz s0, .l1827_7
+.l1827_6:
+    lui a0, %hi(.l1827_18)
+    fld fa5, %lo(.l1827_18)(a0)
     fmul.d fs0, fs0, fa5
-.l1814_7:
+.l1827_7:
     fmv.d fa1, fs0
     lw ra, 60(sp)
     lw s0, 56(sp)
@@ -92093,17 +92849,17 @@ __lasm_clog:
     fld fs4, 8(sp)
     addi sp, sp, 64
     ret
-.l1814_4:
+.l1827_4:
     fadd.d fa0, fs3, fs4
-    bnez s0, .l1814_6
-    j .l1814_7
+    bnez s0, .l1827_6
+    j .l1827_7
     .section .rodata
     .balign 8
-.l1814_14:
+.l1827_14:
     .quad 0x3fd34413509f79ff
-.l1814_18:
+.l1827_18:
     .quad 0x3fdbcb7b1526e50e
-.l1814_19:
+.l1827_19:
     .quad 0x3fe62e42fefa39ef
     .balign 4
 
@@ -92136,48 +92892,48 @@ __lasm_clog.ilp32:
     mv s3, a1
     fmv.d fa3, fa1
     fmv.d fa2, fa0
-    bnez a2, .l1815_0
+    bnez a2, .l1828_0
     fmv.d fa3, fa0
     fmv.d fa2, fa1
-.l1815_0:
+.l1828_0:
     feq.d a0, fa2, fa2
     fli.d fa5, inf
-    beqz a0, .l1815_1
+    beqz a0, .l1828_1
     fsub.d fa4, fa2, fa2
     feq.d a1, fa4, fa4
-    beqz a1, .l1815_2
-.l1815_1:
+    beqz a1, .l1828_2
+.l1828_1:
     feq.d a1, fa3, fa3
-    beqz a1, .l1815_3
+    beqz a1, .l1828_3
     fsub.d fa4, fa3, fa3
     feq.d a2, fa4, fa4
-    beqz a2, .l1815_2
-.l1815_3:
+    beqz a2, .l1828_2
+.l1828_3:
     and a0, a0, a1
-    beqz a0, .l1815_4
+    beqz a0, .l1828_4
     fcvt.d.w fa5, zero
     feq.d a0, fa2, fa5
-    beqz a0, .l1815_5
+    beqz a0, .l1828_5
     fli.d fa5, -1.0
     fdiv.d fa5, fa5, fa2
-    j .l1815_2
-.l1815_5:
+    j .l1828_2
+.l1828_5:
     fli.d fa5, 2.0
     flt.d a0, fa3, fa5
     fsd fa2, 24(sp)
-    beqz a0, .l1815_6
+    beqz a0, .l1828_6
     fli.d fa5, 0.5
     flt.d a0, fa5, fa2
-    beqz a0, .l1815_6
+    beqz a0, .l1828_6
     fli.d fa5, 2.0
     flt.d a0, fa2, fa5
-    beqz a0, .l1815_6
+    beqz a0, .l1828_6
     fli.d fa5, 1.0
     feq.d a0, fa2, fa5
-    beqz a0, .l1815_7
+    beqz a0, .l1828_7
     fmul.d fa5, fa3, fa3
-    j .l1815_8
-.l1815_6:
+    j .l1828_8
+.l1828_6:
     fsd fa3, 16(sp)
     lui a1, 261888
     li a2, 1022
@@ -92187,7 +92943,7 @@ __lasm_clog.ilp32:
     fmvp.d.x fa5, a0, a1
     flt.d a0, fa5, fa4
     li s5, 2
-    bnez a0, .l1815_9
+    bnez a0, .l1828_9
     lui a1, 261888
     li a2, -969
     call scalbn
@@ -92196,8 +92952,8 @@ __lasm_clog.ilp32:
     flt.d a0, fa4, fa5
     fcvt.d.w fa5, zero
     li s5, -53
-    beqz a0, .l1815_10
-.l1815_9:
+    beqz a0, .l1828_10
+.l1828_9:
     neg s4, s5
     fmv.x.w a0, fa4
     fmvh.x.d a1, fa4
@@ -92214,8 +92970,8 @@ __lasm_clog.ilp32:
     fmvp.d.x fa5, a0, a1
     fcvt.d.w fa3, s5
     fsd fa3, 8(sp)
-    j .l1815_11
-.l1815_7:
+    j .l1828_11
+.l1828_7:
     fmv.x.w a0, fa2
     fmvh.x.d a1, fa2
     fmv.x.w a2, fa3
@@ -92224,22 +92980,22 @@ __lasm_clog.ilp32:
     call __lasm_beyond_one
     fld fa3, 16(sp)
     fmvp.d.x fa5, a0, a1
-.l1815_8:
+.l1828_8:
     fli.d fa4, 0.5
     fneg.d fa4, fa4
     flt.d a0, fa4, fa5
-    beqz a0, .l1815_12
+    beqz a0, .l1828_12
     fli.d fa4, 1.0
     flt.d a0, fa5, fa4
-    beqz a0, .l1815_12
+    beqz a0, .l1828_12
     fmv.x.w a0, fa5
     fmvh.x.d a1, fa5
     call log1p
     fmvp.d.x fa5, a0, a1
     fli.d fa4, 0.5
     fmul.d fa5, fa5, fa4
-    j .l1815_13
-.l1815_12:
+    j .l1828_13
+.l1828_12:
     fld fa5, 24(sp)
     fmv.x.w a0, fa5
     fmvh.x.d a1, fa5
@@ -92248,16 +93004,16 @@ __lasm_clog.ilp32:
     call hypot
     call log
     fmvp.d.x fa5, a0, a1
-.l1815_13:
-    beqz s1, .l1815_2
-    lui a0, %hi(.l1815_14)
-    fld fa4, %lo(.l1815_14)(a0)
+.l1828_13:
+    beqz s1, .l1828_2
+    lui a0, %hi(.l1828_14)
+    fld fa4, %lo(.l1828_14)(a0)
     fmul.d fa5, fa5, fa4
-    j .l1815_2
-.l1815_10:
+    j .l1828_2
+.l1828_10:
     fsd fa5, 8(sp)
     fld fa5, 16(sp)
-.l1815_11:
+.l1828_11:
     fmv.x.w a0, fa4
     fmvh.x.d a1, fa4
     fmv.x.w a2, fa5
@@ -92266,27 +93022,27 @@ __lasm_clog.ilp32:
     fmvp.d.x fa5, a0, a1
     fmv.x.w a0, fa5
     fmvh.x.d a1, fa5
-    beqz s1, .l1815_15
+    beqz s1, .l1828_15
     call log10
-    lui a2, %hi(.l1815_16)
-    fld fa5, %lo(.l1815_16)(a2)
-    j .l1815_17
-.l1815_15:
+    lui a2, %hi(.l1828_16)
+    fld fa5, %lo(.l1828_16)(a2)
+    j .l1828_17
+.l1828_15:
     call log
-    lui a2, %hi(.l1815_18)
-    fld fa5, %lo(.l1815_18)(a2)
-.l1815_17:
+    lui a2, %hi(.l1828_18)
+    fld fa5, %lo(.l1828_18)(a2)
+.l1828_17:
     fmvp.d.x fa4, a0, a1
     fld fa3, 8(sp)
     fmul.d fa5, fa3, fa5
     fadd.d fa5, fa5, fa4
-.l1815_2:
+.l1828_2:
     fmvp.d.x fa4, s2, s3
-    beqz s1, .l1815_19
-    lui a0, %hi(.l1815_14)
-    fld fa3, %lo(.l1815_14)(a0)
+    beqz s1, .l1828_19
+    lui a0, %hi(.l1828_14)
+    fld fa3, %lo(.l1828_14)(a0)
     fmul.d fa4, fa4, fa3
-.l1815_19:
+.l1828_19:
     fsd fa5, 0(s0)
     fsd fa4, 8(s0)
     lw ra, 60(sp)
@@ -92298,16 +93054,16 @@ __lasm_clog.ilp32:
     lw s5, 36(sp)
     addi sp, sp, 64
     ret
-.l1815_4:
+.l1828_4:
     fadd.d fa5, fa1, fa0
-    j .l1815_2
+    j .l1828_2
     .section .rodata
-.l1815_14:
+.l1828_14:
     .quad 0x3fdbcb7b1526e50e
     .balign 8
-.l1815_16:
+.l1828_16:
     .quad 0x3fd34413509f79ff
-.l1815_18:
+.l1828_18:
     .quad 0x3fe62e42fefa39ef
     .balign 4
 
@@ -92381,20 +93137,20 @@ cpow:
     fsub.d fa0, fa5, fa4
     feq.d a0, fa0, fa0
     fadd.d fa1, fa1, ft0
-    beqz a0, .l1820_0
-.l1820_1:
+    beqz a0, .l1833_0
+.l1833_1:
     lw ra, 28(sp)
     fld fs0, 16(sp)
     fld fs1, 8(sp)
     addi sp, sp, 32
     tail cexp
-.l1820_0:
+.l1833_0:
     feq.d a0, fa1, fa1
-    bnez a0, .l1820_1
+    bnez a0, .l1833_1
     fmv.d fa0, fs1
     fmv.d fa1, fs0
     call __muldc3
-    j .l1820_1
+    j .l1833_1
 
 cpow.ilp32:
     addi sp, sp, -112
@@ -92424,8 +93180,8 @@ cpow.ilp32:
     fsub.d fa3, fa3, fa2
     feq.d a0, fa3, fa3
     fadd.d fa2, fa0, fa1
-    beqz a0, .l1821_0
-.l1821_1:
+    beqz a0, .l1834_0
+.l1834_1:
     fsd fa3, 24(sp)
     fsd fa2, 32(sp)
     addi a0, sp, 40
@@ -92439,9 +93195,9 @@ cpow.ilp32:
     lw s0, 104(sp)
     addi sp, sp, 112
     ret
-.l1821_0:
+.l1834_0:
     feq.d a0, fa2, fa2
-    bnez a0, .l1821_1
+    bnez a0, .l1834_1
     fmvh.x.d t0, fa4
     fmv.x.w a1, ft0
     fmvh.x.d a2, ft0
@@ -92455,7 +93211,7 @@ cpow.ilp32:
     call __muldc3
     fld fa3, 56(sp)
     fld fa2, 64(sp)
-    j .l1821_1
+    j .l1834_1
 
 casin:
     addi sp, sp, -64
@@ -92471,32 +93227,32 @@ casin:
     feq.d a0, fa1, fa1
     feq.d a1, fa0, fa0
     and a2, a1, a0
-    beqz a2, .l1822_0
+    beqz a2, .l1835_0
     fabs.d fs2, fs1
     fli.d fa0, 1.0
     li a0, 53
     call scalbn
     flt.d a0, fa0, fs2
     fabs.d fs2, fs0
-    bnez a0, .l1822_1
+    bnez a0, .l1835_1
     fli.d fa0, 1.0
     li a0, 53
     fli.d fs4, 1.0
     call scalbn
     flt.d a0, fa0, fs2
-    beqz a0, .l1822_2
-.l1822_1:
+    beqz a0, .l1835_2
+.l1835_1:
     fmv.d fa0, fs2
     fmv.d fa1, fs1
     li a0, 0
     call __lasm_clog
-    lui a0, %hi(.l1822_3)
-    fld fa5, %lo(.l1822_3)(a0)
+    lui a0, %hi(.l1835_3)
+    fld fa5, %lo(.l1835_3)(a0)
     fmv.d fs1, fa1
     fadd.d fa5, fa0, fa5
     fsgnj.d fs0, fa5, fs0
-    j .l1822_4
-.l1822_2:
+    j .l1835_4
+.l1835_2:
     fsub.d fa0, fs4, fs1
     fneg.d fa1, fs0
     call csqrt
@@ -92518,7 +93274,7 @@ casin:
     fsub.d fa0, fa5, fa4
     call asinh
     fsgnj.d fs0, fa0, fs0
-.l1822_4:
+.l1835_4:
     fmv.d fa0, fs1
     fmv.d fa1, fs0
     lw ra, 60(sp)
@@ -92530,30 +93286,30 @@ casin:
     fld fs5, 8(sp)
     addi sp, sp, 64
     ret
-.l1822_0:
+.l1835_0:
     fcvt.d.w fa5, zero
     feq.d a2, fs1, fa5
-    bnez a2, .l1822_4
-    beqz a1, .l1822_5
+    bnez a2, .l1835_4
+    beqz a1, .l1835_5
     fsub.d fa5, fs1, fs1
     feq.d a1, fa5, fa5
-    bnez a1, .l1822_5
+    bnez a1, .l1835_5
     fabs.d fa5, fs1
     fmv.d fs1, fs0
     fmv.d fs0, fa5
-    j .l1822_4
-.l1822_5:
+    j .l1835_4
+.l1835_5:
     fsub.d fa5, fs0, fs0
     feq.d a1, fa5, fa5
     xori a1, a1, 1
     and a0, a0, a1
     fadd.d fs1, fs1, fs0
-    bnez a0, .l1822_4
+    bnez a0, .l1835_4
     fmv.d fs0, fs1
-    j .l1822_4
+    j .l1835_4
     .section .rodata
     .balign 8
-.l1822_3:
+.l1835_3:
     .quad 0x3fe62e42fefa39ef
     .balign 4
 
@@ -92567,9 +93323,9 @@ casin.ilp32:
     fld fa4, 8(a1)
     feq.d a1, fa3, fa3
     mv s0, a0
-    beqz a1, .l1823_0
+    beqz a1, .l1836_0
     feq.d a0, fa4, fa4
-    beqz a0, .l1823_0
+    beqz a0, .l1836_0
     fsd fa3, 32(sp)
     fabs.d fa5, fa3
     fsd fa5, 24(sp)
@@ -92583,7 +93339,7 @@ casin.ilp32:
     flt.d a0, fa5, fa4
     fld fa5, 40(sp)
     fabs.d fa5, fa5
-    bnez a0, .l1823_1
+    bnez a0, .l1836_1
     lui a1, 261888
     li a2, 53
     fsd fa5, 24(sp)
@@ -92592,8 +93348,8 @@ casin.ilp32:
     fld fa4, 24(sp)
     flt.d a0, fa5, fa4
     fld fa5, 24(sp)
-    beqz a0, .l1823_2
-.l1823_1:
+    beqz a0, .l1836_2
+.l1836_1:
     fsd fa5, 112(sp)
     fld fa5, 32(sp)
     fsd fa5, 120(sp)
@@ -92603,26 +93359,26 @@ casin.ilp32:
     call __lasm_clog
     fld fa5, 128(sp)
     fld fa3, 136(sp)
-    lui a0, %hi(.l1823_3)
-    fld fa4, %lo(.l1823_3)(a0)
+    lui a0, %hi(.l1836_3)
+    fld fa4, %lo(.l1836_3)(a0)
     fsd fa5, 0(s1)
     fsd fa3, 8(s1)
     fadd.d fa5, fa5, fa4
     fld fa4, 40(sp)
-    j .l1823_4
-.l1823_0:
+    j .l1836_4
+.l1836_0:
     fcvt.d.w fa5, zero
     feq.d a0, fa3, fa5
-    bnez a0, .l1823_5
-    beqz a1, .l1823_6
+    bnez a0, .l1836_5
+    beqz a1, .l1836_6
     fsub.d fa5, fa3, fa3
     feq.d a0, fa5, fa5
-    bnez a0, .l1823_6
+    bnez a0, .l1836_6
     fabs.d fa5, fa3
     fmv.d fa3, fa4
     fmv.d fa4, fa5
-    j .l1823_5
-.l1823_2:
+    j .l1836_5
+.l1836_2:
     fli.d fa4, 1.0
     fld fa5, 32(sp)
     fsub.d fa5, fa4, fa5
@@ -92676,9 +93432,9 @@ casin.ilp32:
     fld fa3, 32(sp)
     fld fa4, 40(sp)
     fmvp.d.x fa5, a0, a1
-.l1823_4:
+.l1836_4:
     fsgnj.d fa4, fa5, fa4
-.l1823_5:
+.l1836_5:
     fsd fa3, 0(s0)
     fsd fa4, 8(s0)
     lw ra, 156(sp)
@@ -92686,19 +93442,19 @@ casin.ilp32:
     lw s1, 148(sp)
     addi sp, sp, 160
     ret
-.l1823_6:
+.l1836_6:
     feq.d a0, fa4, fa4
     fsub.d fa5, fa4, fa4
     feq.d a1, fa5, fa5
     xori a1, a1, 1
     and a0, a0, a1
     fadd.d fa3, fa3, fa4
-    bnez a0, .l1823_5
+    bnez a0, .l1836_5
     fmv.d fa4, fa3
-    j .l1823_5
+    j .l1836_5
     .section .rodata
     .balign 8
-.l1823_3:
+.l1836_3:
     .quad 0x3fe62e42fefa39ef
     .balign 4
 
@@ -92716,32 +93472,32 @@ cacos:
     feq.d a0, fa1, fa1
     feq.d a1, fa0, fa0
     and a2, a1, a0
-    beqz a2, .l1824_0
+    beqz a2, .l1837_0
     fabs.d fs2, fs1
     fli.d fa0, 1.0
     li a0, 53
     call scalbn
     flt.d a0, fa0, fs2
     fabs.d fs2, fs0
-    bnez a0, .l1824_1
+    bnez a0, .l1837_1
     fli.d fa0, 1.0
     li a0, 53
     fli.d fs4, 1.0
     call scalbn
     flt.d a0, fa0, fs2
-    beqz a0, .l1824_2
-.l1824_1:
+    beqz a0, .l1837_2
+.l1837_1:
     fmv.d fa0, fs1
     fmv.d fa1, fs2
     li a0, 0
     call __lasm_clog
-    lui a0, %hi(.l1824_3)
-    fld fa5, %lo(.l1824_3)(a0)
+    lui a0, %hi(.l1837_3)
+    fld fa5, %lo(.l1837_3)(a0)
     fmv.d fs1, fa1
     fadd.d fa5, fa0, fa5
     fsgnjn.d fs0, fa5, fs0
-    j .l1824_4
-.l1824_2:
+    j .l1837_4
+.l1837_2:
     fsub.d fa0, fs4, fs1
     fneg.d fa1, fs0
     call csqrt
@@ -92761,7 +93517,7 @@ cacos:
     fsub.d fa0, fa5, fa4
     call asinh
     fsgnjn.d fs0, fa0, fs0
-.l1824_4:
+.l1837_4:
     fmv.d fa0, fs1
     fmv.d fa1, fs0
     lw ra, 60(sp)
@@ -92773,40 +93529,40 @@ cacos:
     fld fs5, 8(sp)
     addi sp, sp, 64
     ret
-.l1824_0:
+.l1837_0:
     fcvt.d.w fa5, zero
     feq.d a2, fs1, fa5
-    beqz a2, .l1824_5
-    lui a0, %hi(.l1824_6)
-    fld fs1, %lo(.l1824_6)(a0)
-    j .l1824_4
-.l1824_5:
-    beqz a1, .l1824_7
+    beqz a2, .l1837_5
+    lui a0, %hi(.l1837_6)
+    fld fs1, %lo(.l1837_6)(a0)
+    j .l1837_4
+.l1837_5:
+    beqz a1, .l1837_7
     fsub.d fa5, fs1, fs1
     feq.d a1, fa5, fa5
-    bnez a1, .l1824_7
+    bnez a1, .l1837_7
     fabs.d fa5, fs1
     fneg.d fa5, fa5
     fmv.d fs1, fs0
     fmv.d fs0, fa5
-    j .l1824_4
-.l1824_7:
+    j .l1837_4
+.l1837_7:
     fsub.d fa5, fs0, fs0
     feq.d a1, fa5, fa5
     xori a1, a1, 1
     and a0, a0, a1
     fadd.d fs1, fs1, fs0
-    bnez a0, .l1824_8
+    bnez a0, .l1837_8
     fmv.d fs0, fs1
-    j .l1824_4
-.l1824_8:
+    j .l1837_4
+.l1837_8:
     fneg.d fs0, fs0
-    j .l1824_4
+    j .l1837_4
     .section .rodata
     .balign 8
-.l1824_3:
+.l1837_3:
     .quad 0x3fe62e42fefa39ef
-.l1824_6:
+.l1837_6:
     .quad 0x3ff921fb54442d18
     .balign 4
 
@@ -92820,9 +93576,9 @@ cacos.ilp32:
     fld fa4, 8(a1)
     feq.d a1, fa3, fa3
     mv s0, a0
-    beqz a1, .l1825_0
+    beqz a1, .l1838_0
     feq.d a0, fa4, fa4
-    beqz a0, .l1825_0
+    beqz a0, .l1838_0
     fsd fa3, 32(sp)
     fabs.d fa5, fa3
     fsd fa5, 24(sp)
@@ -92836,7 +93592,7 @@ cacos.ilp32:
     flt.d a0, fa5, fa4
     fld fa5, 40(sp)
     fabs.d fa4, fa5
-    bnez a0, .l1825_1
+    bnez a0, .l1838_1
     lui a1, 261888
     li a2, 53
     fsd fa4, 24(sp)
@@ -92844,8 +93600,8 @@ cacos.ilp32:
     fld fa4, 24(sp)
     fmvp.d.x fa5, a0, a1
     flt.d a0, fa5, fa4
-    beqz a0, .l1825_2
-.l1825_1:
+    beqz a0, .l1838_2
+.l1838_1:
     fld fa5, 32(sp)
     fsd fa5, 112(sp)
     fsd fa4, 120(sp)
@@ -92855,31 +93611,31 @@ cacos.ilp32:
     call __lasm_clog
     fld fa5, 128(sp)
     fld fa3, 136(sp)
-    lui a0, %hi(.l1825_3)
-    fld fa4, %lo(.l1825_3)(a0)
+    lui a0, %hi(.l1838_3)
+    fld fa4, %lo(.l1838_3)(a0)
     fsd fa5, 0(s1)
     fsd fa3, 8(s1)
     fadd.d fa5, fa5, fa4
     fld fa4, 40(sp)
-    j .l1825_4
-.l1825_0:
+    j .l1838_4
+.l1838_0:
     fcvt.d.w fa5, zero
     feq.d a0, fa3, fa5
-    beqz a0, .l1825_5
-    lui a0, %hi(.l1825_6)
-    fld fa3, %lo(.l1825_6)(a0)
-    j .l1825_7
-.l1825_5:
-    beqz a1, .l1825_8
+    beqz a0, .l1838_5
+    lui a0, %hi(.l1838_6)
+    fld fa3, %lo(.l1838_6)(a0)
+    j .l1838_7
+.l1838_5:
+    beqz a1, .l1838_8
     fsub.d fa5, fa3, fa3
     feq.d a0, fa5, fa5
-    bnez a0, .l1825_8
+    bnez a0, .l1838_8
     fabs.d fa5, fa3
     fneg.d fa5, fa5
     fmv.d fa3, fa4
     fmv.d fa4, fa5
-    j .l1825_7
-.l1825_2:
+    j .l1838_7
+.l1838_2:
     fli.d fa5, 1.0
     fld fa4, 32(sp)
     fsub.d fa5, fa5, fa4
@@ -92929,9 +93685,9 @@ cacos.ilp32:
     fld fa3, 0(sp)
     fld fa4, 40(sp)
     fmvp.d.x fa5, a0, a1
-.l1825_4:
+.l1838_4:
     fsgnjn.d fa4, fa5, fa4
-.l1825_7:
+.l1838_7:
     fsd fa3, 0(s0)
     fsd fa4, 8(s0)
     lw ra, 156(sp)
@@ -92939,24 +93695,24 @@ cacos.ilp32:
     lw s1, 148(sp)
     addi sp, sp, 160
     ret
-.l1825_8:
+.l1838_8:
     feq.d a0, fa4, fa4
     fsub.d fa5, fa4, fa4
     feq.d a1, fa5, fa5
     xori a1, a1, 1
     and a0, a0, a1
     fadd.d fa3, fa3, fa4
-    bnez a0, .l1825_9
+    bnez a0, .l1838_9
     fmv.d fa4, fa3
-    j .l1825_7
-.l1825_9:
+    j .l1838_7
+.l1838_9:
     fneg.d fa4, fa4
-    j .l1825_7
+    j .l1838_7
     .section .rodata
     .balign 8
-.l1825_3:
+.l1838_3:
     .quad 0x3fe62e42fefa39ef
-.l1825_6:
+.l1838_6:
     .quad 0x3ff921fb54442d18
     .balign 4
 
@@ -93011,9 +93767,9 @@ cacosh:
     fmv.d fa5, fa0
     feq.d a0, fa0, fa0
     fabs.d fa0, fa1
-    beqz a0, .l1828_0
+    beqz a0, .l1841_0
     fsgnj.d fa5, fa5, fs0
-.l1828_0:
+.l1841_0:
     fmv.d fa1, fa5
     lw ra, 12(sp)
     fld fs0, 0(sp)
@@ -93037,10 +93793,10 @@ cacosh.ilp32:
     fld fa5, 16(sp)
     fld fa4, 24(sp)
     feq.d a0, fa5, fa5
-    beqz a0, .l1829_0
+    beqz a0, .l1842_0
     fld fa3, 8(s1)
     fsgnj.d fa5, fa5, fa3
-.l1829_0:
+.l1842_0:
     fabs.d fa4, fa4
     fsd fa4, 0(s0)
     fsd fa5, 8(s0)
@@ -93066,75 +93822,75 @@ catanh:
     feq.d a0, fa1, fa1
     feq.d a1, fa0, fa0
     and a2, a1, a0
-    beqz a2, .l1830_0
+    beqz a2, .l1843_0
     fabs.d fs3, fs1
     fabs.d fs2, fs0
     fli.d fa0, 1.0
     li a0, 53
     call scalbn
     flt.d a0, fa0, fs3
-    bnez a0, .l1830_1
+    bnez a0, .l1843_1
     fli.d fa0, 1.0
     li a0, 53
     fli.d fs4, 1.0
     call scalbn
     flt.d a0, fa0, fs2
-    beqz a0, .l1830_2
-.l1830_1:
+    beqz a0, .l1843_2
+.l1843_1:
     flt.d a0, fs2, fs3
     fmv.d fa5, fs3
-    bnez a0, .l1830_3
+    bnez a0, .l1843_3
     fmv.d fa5, fs2
-.l1830_3:
-    beqz a0, .l1830_4
+.l1843_3:
+    beqz a0, .l1843_4
     fdiv.d fa4, fs2, fs3
-    j .l1830_5
-.l1830_4:
+    j .l1843_5
+.l1843_4:
     fdiv.d fa4, fs3, fs2
-.l1830_5:
+.l1843_5:
     feq.d a0, fa5, fa5
     fcvt.d.w fa3, zero
-    beqz a0, .l1830_6
+    beqz a0, .l1843_6
     fsub.d fa2, fa5, fa5
     feq.d a0, fa2, fa2
-    beqz a0, .l1830_7
-.l1830_6:
+    beqz a0, .l1843_7
+.l1843_6:
     fdiv.d fa3, fs3, fa5
     fmul.d fa4, fa4, fa4
     fli.d fa2, 1.0
     fadd.d fa4, fa4, fa2
     fdiv.d fa4, fa3, fa4
     fdiv.d fa3, fa4, fa5
-.l1830_7:
-    lui a0, %hi(.l1830_8)
-    fld fa5, %lo(.l1830_8)(a0)
+.l1843_7:
+    lui a0, %hi(.l1843_8)
+    fld fa5, %lo(.l1843_8)(a0)
     fsgnj.d fa0, fa3, fs1
-    j .l1830_9
-.l1830_2:
+    j .l1843_9
+.l1843_2:
     feq.d a0, fs3, fs4
-    beqz a0, .l1830_10
+    beqz a0, .l1843_10
     fli.d fa0, 1.0
     li a0, -53
     call scalbn
     flt.d a0, fs2, fa0
-    beqz a0, .l1830_10
+    beqz a0, .l1843_10
     fcvt.d.w fa5, zero
     feq.d a0, fs0, fa5
-    beqz a0, .l1830_11
+    beqz a0, .l1843_11
     fli.d fa5, 1.0
     fdiv.d fs5, fa5, fs2
     fcvt.d.w fa5, zero
-    j .l1830_12
-.l1830_10:
+    j .l1843_12
+.l1843_10:
     fli.d fa0, 1.0
     li a0, -106
     fli.d fs4, 1.0
     call scalbn
     flt.d a0, fs2, fa0
     fcvt.d.w fs6, zero
-    bnez a0, .l1830_13
+    bnez a0, .l1843_13
     fmul.d fs6, fs0, fs0
-.l1830_13:
+.l1843_13:
     fsub.d fs7, fs4, fs3
     fmul.d fa5, fs7, fs7
     fadd.d fa5, fa5, fs6
@@ -93151,11 +93907,11 @@ catanh:
     call atan2
     fli.d fa5, 0.5
     fmul.d fa5, fa0, fa5
-.l1830_12:
+.l1843_12:
     fsgnj.d fa0, fs5, fs1
-.l1830_9:
+.l1843_9:
     fsgnj.d fs0, fa5, fs0
-.l1830_14:
+.l1843_14:
     fmv.d fa1, fs0
     lw ra, 76(sp)
     fld fs0, 64(sp)
@@ -93168,50 +93924,50 @@ catanh:
     fld fs7, 8(sp)
     addi sp, sp, 80
     ret
-.l1830_11:
+.l1843_11:
     fmv.d fa0, fs2
     call log
-    lui a0, %hi(.l1830_15)
-    fld fa4, %lo(.l1830_15)(a0)
-    lui a0, %hi(.l1830_16)
-    fld fa5, %lo(.l1830_16)(a0)
+    lui a0, %hi(.l1843_15)
+    fld fa4, %lo(.l1843_15)(a0)
+    lui a0, %hi(.l1843_16)
+    fld fa5, %lo(.l1843_16)(a0)
     fsub.d fa4, fa4, fa0
     fli.d fa3, 0.5
     fmul.d fs5, fa4, fa3
-    j .l1830_12
-.l1830_0:
+    j .l1843_12
+.l1843_0:
     fcvt.d.w fa5, zero
     feq.d a2, fs1, fa5
-    bnez a2, .l1830_17
-    beqz a1, .l1830_18
+    bnez a2, .l1843_17
+    beqz a1, .l1843_18
     fsub.d fa5, fs1, fs1
     feq.d a1, fa5, fa5
-    bnez a1, .l1830_18
-.l1830_17:
+    bnez a1, .l1843_18
+.l1843_17:
     fcvt.d.w fa5, zero
     fsgnj.d fa0, fa5, fs1
-    j .l1830_14
-.l1830_18:
-    beqz a0, .l1830_19
+    j .l1843_14
+.l1843_18:
+    beqz a0, .l1843_19
     fsub.d fa5, fs0, fs0
     feq.d a0, fa5, fa5
-    bnez a0, .l1830_19
-    lui a0, %hi(.l1830_8)
-    fld fa5, %lo(.l1830_8)(a0)
+    bnez a0, .l1843_19
+    lui a0, %hi(.l1843_8)
+    fld fa5, %lo(.l1843_8)(a0)
     fcvt.d.w fa4, zero
     fsgnj.d fa0, fa4, fs1
-    j .l1830_9
-.l1830_19:
+    j .l1843_9
+.l1843_19:
     fadd.d fa0, fs1, fs0
     fmv.d fs0, fa0
-    j .l1830_14
+    j .l1843_14
     .section .rodata
-.l1830_8:
+.l1843_8:
     .quad 0x3ff921fb54442d18
     .balign 8
-.l1830_15:
+.l1843_15:
     .quad 0x3fe62e42fefa39ef
-.l1830_16:
+.l1843_16:
     .quad 0x3fe921fb54442d18
     .balign 4
 
@@ -93223,9 +93979,9 @@ catanh.ilp32:
     fld fa3, 8(a1)
     feq.d a1, fa2, fa2
     mv s0, a0
-    beqz a1, .l1831_0
+    beqz a1, .l1844_0
     feq.d a0, fa3, fa3
-    beqz a0, .l1831_0
+    beqz a0, .l1844_0
     fsd fa2, 24(sp)
     fabs.d fa5, fa2
     fsd fa5, 48(sp)
@@ -93239,7 +93995,7 @@ catanh.ilp32:
     fld fa1, 48(sp)
     fmvp.d.x fa5, a0, a1
     flt.d a0, fa5, fa1
-    bnez a0, .l1831_1
+    bnez a0, .l1844_1
     lui a1, 261888
     li a2, 53
     call scalbn
@@ -93247,56 +94003,56 @@ catanh.ilp32:
     fmvp.d.x fa5, a0, a1
     fld fa4, 40(sp)
     flt.d a0, fa5, fa4
-    beqz a0, .l1831_2
-.l1831_1:
+    beqz a0, .l1844_2
+.l1844_1:
     fld fa4, 40(sp)
     flt.d a0, fa4, fa1
     fmv.d fa5, fa1
-    bnez a0, .l1831_3
+    bnez a0, .l1844_3
     fmv.d fa5, fa4
-.l1831_3:
-    beqz a0, .l1831_4
+.l1844_3:
+    beqz a0, .l1844_4
     fdiv.d fa4, fa4, fa1
-    j .l1831_5
-.l1831_0:
+    j .l1844_5
+.l1844_0:
     fcvt.d.w fa5, zero
     feq.d a0, fa2, fa5
-    bnez a0, .l1831_6
-    beqz a1, .l1831_7
+    bnez a0, .l1844_6
+    beqz a1, .l1844_7
     fsub.d fa5, fa2, fa2
     feq.d a0, fa5, fa5
-    bnez a0, .l1831_7
-.l1831_6:
+    bnez a0, .l1844_7
+.l1844_6:
     fcvt.d.w fa5, zero
     fsgnj.d fa5, fa5, fa2
-    j .l1831_8
-.l1831_4:
+    j .l1844_8
+.l1844_4:
     fdiv.d fa4, fa1, fa4
-.l1831_5:
+.l1844_5:
     feq.d a0, fa5, fa5
     fcvt.d.w fa3, zero
-    beqz a0, .l1831_9
+    beqz a0, .l1844_9
     fsub.d fa2, fa5, fa5
     feq.d a0, fa2, fa2
-    beqz a0, .l1831_10
-.l1831_9:
+    beqz a0, .l1844_10
+.l1844_9:
     fdiv.d fa3, fa1, fa5
     fmul.d fa4, fa4, fa4
     fli.d fa2, 1.0
     fadd.d fa4, fa4, fa2
     fdiv.d fa4, fa3, fa4
     fdiv.d fa3, fa4, fa5
-.l1831_10:
-    lui a0, %hi(.l1831_11)
-    fld fa4, %lo(.l1831_11)(a0)
+.l1844_10:
+    lui a0, %hi(.l1844_11)
+    fld fa4, %lo(.l1844_11)(a0)
     fld fa5, 24(sp)
     fsgnj.d fa5, fa3, fa5
     fld fa3, 32(sp)
-    j .l1831_12
-.l1831_2:
+    j .l1844_12
+.l1844_2:
     fli.d fa5, 1.0
     feq.d a0, fa1, fa5
-    beqz a0, .l1831_13
+    beqz a0, .l1844_13
     lui a1, 261888
     li a2, -53
     li a0, 0
@@ -93304,28 +94060,28 @@ catanh.ilp32:
     fmvp.d.x fa5, a0, a1
     fld fa4, 40(sp)
     flt.d a0, fa4, fa5
-    beqz a0, .l1831_13
+    beqz a0, .l1844_13
     fcvt.d.w fa5, zero
     fld fa3, 32(sp)
     feq.d a0, fa3, fa5
-    beqz a0, .l1831_14
+    beqz a0, .l1844_14
     fli.d fa5, 1.0
     fld fa4, 40(sp)
     fdiv.d fa2, fa5, fa4
     fcvt.d.w fa4, zero
-    j .l1831_15
-.l1831_7:
+    j .l1844_15
+.l1844_7:
     feq.d a0, fa3, fa3
     fsub.d fa5, fa3, fa3
     feq.d a1, fa5, fa5
     xori a1, a1, 1
     and a0, a0, a1
     fcvt.d.w fa5, zero
-    bnez a0, .l1831_16
+    bnez a0, .l1844_16
     fadd.d fa5, fa2, fa3
     fmv.d fa3, fa5
-    j .l1831_8
-.l1831_13:
+    j .l1844_8
+.l1844_13:
     lui a1, 261888
     li a2, -106
     li a0, 0
@@ -93334,10 +94090,10 @@ catanh.ilp32:
     fld fa4, 40(sp)
     flt.d a0, fa4, fa5
     fcvt.d.w fa4, zero
-    bnez a0, .l1831_17
+    bnez a0, .l1844_17
     fld fa5, 32(sp)
     fmul.d fa4, fa5, fa5
-.l1831_17:
+.l1844_17:
     fsd fa4, 8(sp)
     fli.d fa5, 1.0
     fld fa3, 48(sp)
@@ -93373,46 +94129,46 @@ catanh.ilp32:
     fmvp.d.x fa5, a0, a1
     fli.d fa4, 0.5
     fmul.d fa4, fa5, fa4
-.l1831_18:
+.l1844_18:
     fld fa3, 32(sp)
-.l1831_15:
+.l1844_15:
     fld fa5, 24(sp)
     fsgnj.d fa5, fa2, fa5
-    j .l1831_12
-.l1831_16:
-    lui a0, %hi(.l1831_11)
-    fld fa4, %lo(.l1831_11)(a0)
+    j .l1844_12
+.l1844_16:
+    lui a0, %hi(.l1844_11)
+    fld fa4, %lo(.l1844_11)(a0)
     fsgnj.d fa5, fa5, fa2
-.l1831_12:
+.l1844_12:
     fsgnj.d fa3, fa4, fa3
-.l1831_8:
+.l1844_8:
     fsd fa5, 0(s0)
     fsd fa3, 8(s0)
     lw ra, 60(sp)
     lw s0, 56(sp)
     addi sp, sp, 64
     ret
-.l1831_14:
+.l1844_14:
     fld fa5, 40(sp)
     fmv.x.w a0, fa5
     fmvh.x.d a1, fa5
     call log
-    lui a2, %hi(.l1831_19)
-    fld fa5, %lo(.l1831_19)(a2)
+    lui a2, %hi(.l1844_19)
+    fld fa5, %lo(.l1844_19)(a2)
     fmvp.d.x fa3, a0, a1
-    lui a0, %hi(.l1831_20)
-    fld fa4, %lo(.l1831_20)(a0)
+    lui a0, %hi(.l1844_20)
+    fld fa4, %lo(.l1844_20)(a0)
     fsub.d fa5, fa5, fa3
     fli.d fa3, 0.5
     fmul.d fa2, fa5, fa3
-    j .l1831_18
+    j .l1844_18
     .section .rodata
-.l1831_11:
+.l1844_11:
     .quad 0x3ff921fb54442d18
     .balign 8
-.l1831_19:
+.l1844_19:
     .quad 0x3fe62e42fefa39ef
-.l1831_20:
+.l1844_20:
     .quad 0x3fe921fb54442d18
     .balign 4
 
@@ -93625,7 +94381,7 @@ cprojl:
     lw s8, 24(s1)
     lw s9, 20(s1)
     lw s10, 16(s1)
-    bnez s2, .l1839_0
+    bnez s2, .l1852_0
     lw a2, 220(sp)
     lw a0, 216(sp)
     lw a1, 212(sp)
@@ -93641,8 +94397,8 @@ cprojl:
     addi a1, sp, 112
     sw a2, 140(sp)
     call __unordtf2
-    bnez a0, .l1839_1
-.l1839_0:
+    bnez a0, .l1852_1
+.l1852_0:
     sw s10, 32(sp)
     sw s10, 48(sp)
     sw s9, 36(sp)
@@ -93667,7 +94423,7 @@ cprojl:
     addi a2, sp, 64
     sw s7, 92(sp)
     call __subtf3
-    bnez s1, .l1839_2
+    bnez s1, .l1852_2
     lw a2, 108(sp)
     lw a0, 104(sp)
     lw a1, 100(sp)
@@ -93683,8 +94439,8 @@ cprojl:
     mv a1, sp
     sw a2, 28(sp)
     call __unordtf2
-    beqz a0, .l1839_2
-.l1839_1:
+    beqz a0, .l1852_2
+.l1852_1:
     li s3, 0
     li s4, 0
     li s5, 0
@@ -93694,7 +94450,7 @@ cprojl:
     lui a0, 524288
     and s7, s7, a0
     lui s6, 524272
-.l1839_2:
+.l1852_2:
     sw s3, 0(s0)
     sw s4, 4(s0)
     sw s5, 8(s0)
@@ -93764,14 +94520,14 @@ __lasm_grownl:
     addi a1, sp, 552
     sw s0, 568(sp)
     call __gttf2
-    blez a0, .l1840_0
+    blez a0, .l1853_0
     sw s11, 28(sp)
     sw s7, 12(sp)
     li a1, 1
     lui a0, 786630
     addi a0, a0, 728
     sw a0, 20(sp)
-.l1840_1:
+.l1853_1:
     sw a1, 24(sp)
     sw zero, 520(sp)
     sw zero, 516(sp)
@@ -93848,7 +94604,7 @@ __lasm_grownl:
     sw a0, 32(sp)
     lw a0, 24(sp)
     andi a0, a0, 1
-    beqz a0, .l1840_2
+    beqz a0, .l1853_2
     sw zero, 344(sp)
     sw zero, 340(sp)
     sw zero, 336(sp)
@@ -93861,8 +94617,8 @@ __lasm_grownl:
     sw s2, 364(sp)
     call __gttf2
     li a1, 0
-    bgtz a0, .l1840_1
-.l1840_2:
+    bgtz a0, .l1853_1
+.l1853_2:
     sw zero, 312(sp)
     sw zero, 308(sp)
     sw zero, 304(sp)
@@ -93876,7 +94632,7 @@ __lasm_grownl:
     addi a1, sp, 304
     sw s2, 332(sp)
     call __gttf2
-    blez a0, .l1840_3
+    blez a0, .l1853_3
     li s1, 0
     li s0, 0
     sw zero, 24(sp)
@@ -93884,11 +94640,11 @@ __lasm_grownl:
     sw a0, 20(sp)
     lw s7, 12(sp)
     lw s11, 28(sp)
-    j .l1840_4
-.l1840_3:
+    j .l1853_4
+.l1853_3:
     lw s7, 12(sp)
     lw s11, 28(sp)
-.l1840_0:
+.l1853_0:
     sw s0, 272(sp)
     sw s1, 276(sp)
     sw s9, 280(sp)
@@ -93902,7 +94658,7 @@ __lasm_grownl:
     sw a0, 24(sp)
     lw s0, 292(sp)
     lw s1, 288(sp)
-.l1840_4:
+.l1853_4:
     lui s3, 262112
     sw s3, 236(sp)
     sw zero, 232(sp)
@@ -93920,12 +94676,12 @@ __lasm_grownl:
     sw s8, 252(sp)
     call __multf3
     lw a0, 16(sp)
-    beqz a0, .l1840_5
+    beqz a0, .l1853_5
     lw s8, 268(sp)
     lw s2, 264(sp)
     lw s11, 260(sp)
     lw s9, 256(sp)
-.l1840_5:
+.l1853_5:
     sw s3, 188(sp)
     sw zero, 184(sp)
     sw zero, 180(sp)
@@ -93940,12 +94696,12 @@ __lasm_grownl:
     sw s4, 204(sp)
     call __multf3
     lw a0, 16(sp)
-    beqz a0, .l1840_6
+    beqz a0, .l1853_6
     lw s4, 220(sp)
     lw s5, 216(sp)
     lw s6, 212(sp)
     lw s3, 208(sp)
-.l1840_6:
+.l1853_6:
     mv s10, s11
     sw zero, 156(sp)
     sw zero, 152(sp)
@@ -93966,9 +94722,9 @@ __lasm_grownl:
     and a2, a2, a4
     lw s11, 20(sp)
     mv a4, s11
-    bnez a0, .l1840_7
+    bnez a0, .l1853_7
     lui a4, 262128
-.l1840_7:
+.l1853_7:
     sw s4, 124(sp)
     sw s5, 120(sp)
     sw s6, 116(sp)
@@ -94061,7 +94817,7 @@ cexpl:
     addi a1, sp, 528
     sw s8, 544(sp)
     call __netf2
-    bnez a0, .l1841_0
+    bnez a0, .l1854_0
     sw s5, 32(sp)
     sw s4, 36(sp)
     sw s3, 40(sp)
@@ -94077,8 +94833,8 @@ cexpl:
     mv a2, s7
     mv a3, s6
     mv s5, s1
-    j .l1841_1
-.l1841_0:
+    j .l1854_1
+.l1854_0:
     sw s5, 480(sp)
     sw s5, 24(sp)
     sw s5, 496(sp)
@@ -94108,7 +94864,7 @@ cexpl:
     addi a1, sp, 448
     sw a2, 464(sp)
     call __unordtf2
-    bnez a0, .l1841_2
+    bnez a0, .l1854_2
     sw s8, 400(sp)
     sw s8, 416(sp)
     sw s7, 404(sp)
@@ -94140,7 +94896,7 @@ cexpl:
     mv a2, s10
     mv a3, s9
     mv s5, s11
-    bnez a0, .l1841_1
+    bnez a0, .l1854_1
     sw s8, 352(sp)
     sw s7, 356(sp)
     sw s6, 360(sp)
@@ -94185,7 +94941,7 @@ cexpl:
     lw a3, 584(sp)
     lw a2, 580(sp)
     lw a1, 576(sp)
-.l1841_1:
+.l1854_1:
     sw s2, 0(s0)
     sw s10, 4(s0)
     sw s9, 8(s0)
@@ -94209,7 +94965,7 @@ cexpl:
     lw s11, 636(sp)
     addi sp, sp, 688
     ret
-.l1841_2:
+.l1854_2:
     lw a0, 24(sp)
     sw a0, 272(sp)
     sw a0, 288(sp)
@@ -94223,7 +94979,7 @@ cexpl:
     addi a1, sp, 272
     sw a2, 300(sp)
     call __unordtf2
-    bnez a0, .l1841_3
+    bnez a0, .l1854_3
     sw s8, 224(sp)
     sw s8, 240(sp)
     sw s7, 228(sp)
@@ -94254,7 +95010,7 @@ cexpl:
     sw a2, 20(sp)
     sw a2, 208(sp)
     call __unordtf2
-    bnez a0, .l1841_4
+    bnez a0, .l1854_4
     sw s8, 176(sp)
     sw s7, 180(sp)
     sw s6, 184(sp)
@@ -94294,8 +95050,8 @@ cexpl:
     mv a1, s2
     mv a2, s10
     mv a3, s9
-    j .l1841_1
-.l1841_3:
+    j .l1854_1
+.l1854_3:
     sw s8, 64(sp)
     lw a0, 24(sp)
     sw a0, 80(sp)
@@ -94318,8 +95074,8 @@ cexpl:
     mv a2, s10
     mv a3, s9
     mv s5, s11
-    j .l1841_1
-.l1841_4:
+    j .l1854_1
+.l1854_4:
     sw zero, 124(sp)
     sw zero, 120(sp)
     sw zero, 116(sp)
@@ -94335,10 +95091,10 @@ cexpl:
     call __gttf2
     sgtz a1, a0
     neg a1, a1
-    bgtz a0, .l1841_5
+    bgtz a0, .l1854_5
     lui a0, 524288
     and s5, s1, a0
-.l1841_5:
+.l1854_5:
     lw a0, 28(sp)
     and s11, a1, a0
     and s9, a1, s3
@@ -94351,7 +95107,7 @@ cexpl:
     and a2, a1, a2
     lw a0, 20(sp)
     and a1, a1, a0
-    j .l1841_1
+    j .l1854_1
 
 ccoshl:
     addi sp, sp, -1024
@@ -94388,7 +95144,7 @@ ccoshl:
     addi a1, sp, 864
     sw s9, 880(sp)
     call __unordtf2
-    bnez a0, .l1842_0
+    bnez a0, .l1855_0
     sw s6, 768(sp)
     sw s6, 784(sp)
     sw s0, 772(sp)
@@ -94434,7 +95190,7 @@ ccoshl:
     lw a0, 856(sp)
     lw a1, 852(sp)
     lw a3, 848(sp)
-    bnez s1, .l1842_1
+    bnez s1, .l1855_1
     lui a4, 524288
     and a4, s5, a4
     lui a5, 262128
@@ -94450,7 +95206,7 @@ ccoshl:
     addi a1, sp, 704
     sw a2, 732(sp)
     call __unordtf2
-    bnez a0, .l1842_2
+    bnez a0, .l1855_2
     sw s6, 688(sp)
     sw s0, 692(sp)
     sw s7, 696(sp)
@@ -94475,7 +95231,7 @@ ccoshl:
     addi a1, sp, 656
     sw s0, 684(sp)
     call __gttf2
-    blez a0, .l1842_3
+    blez a0, .l1855_3
     lw a0, 944(sp)
     lw a1, 948(sp)
     lw a2, 952(sp)
@@ -94526,8 +95282,8 @@ ccoshl:
     lw s11, 920(sp)
     lw s3, 916(sp)
     lw s4, 912(sp)
-    j .l1842_4
-.l1842_3:
+    j .l1855_4
+.l1855_3:
     sw s9, 624(sp)
     sw s8, 628(sp)
     sw s2, 632(sp)
@@ -94593,7 +95349,7 @@ ccoshl:
     mv s9, s7
     mv s8, s6
     mv s2, s0
-.l1842_4:
+.l1855_4:
     lw a0, 12(sp)
     sw s9, 0(a0)
     sw s8, 4(a0)
@@ -94618,7 +95374,7 @@ ccoshl:
     lw s11, 972(sp)
     addi sp, sp, 1024
     ret
-.l1842_0:
+.l1855_0:
     sw s6, 48(sp)
     sw s9, 64(sp)
     sw s0, 52(sp)
@@ -94647,17 +95403,17 @@ ccoshl:
     mv s10, s3
     sw s3, 44(sp)
     call __eqtf2
-    beqz a0, .l1842_5
+    beqz a0, .l1855_5
     mv s10, s1
     mv s7, s2
     mv s0, s8
     mv s6, s9
-.l1842_5:
+.l1855_5:
     mv s4, s6
     mv s3, s0
     mv s11, s7
-    j .l1842_4
-.l1842_1:
+    j .l1855_4
+.l1855_1:
     sw a3, 176(sp)
     sw a3, 192(sp)
     sw a1, 180(sp)
@@ -94669,7 +95425,7 @@ ccoshl:
     addi a1, sp, 176
     sw a2, 204(sp)
     call __unordtf2
-    bnez a0, .l1842_6
+    bnez a0, .l1855_6
     sw zero, 156(sp)
     sw zero, 152(sp)
     sw zero, 148(sp)
@@ -94695,8 +95451,8 @@ ccoshl:
     mv s3, a3
     mv s11, a2
     mv s10, a1
-    j .l1842_4
-.l1842_2:
+    j .l1855_4
+.l1855_2:
     sw zero, 380(sp)
     sw zero, 376(sp)
     sw zero, 372(sp)
@@ -94709,7 +95465,7 @@ ccoshl:
     lw a2, 8(sp)
     sw a2, 396(sp)
     call __netf2
-    bnez a0, .l1842_7
+    bnez a0, .l1855_7
     sw s9, 256(sp)
     sw s9, 272(sp)
     sw s8, 260(sp)
@@ -94743,8 +95499,8 @@ ccoshl:
     lw s11, 248(sp)
     lw s3, 244(sp)
     lw s4, 240(sp)
-    j .l1842_4
-.l1842_7:
+    j .l1855_4
+.l1855_7:
     sw s6, 352(sp)
     sw s0, 356(sp)
     sw s7, 360(sp)
@@ -94782,8 +95538,8 @@ ccoshl:
     mv s4, s9
     mv s3, s8
     mv s11, s2
-    j .l1842_4
-.l1842_6:
+    j .l1855_4
+.l1855_6:
     sw s9, 96(sp)
     sw s9, 112(sp)
     sw s8, 100(sp)
@@ -94800,7 +95556,7 @@ ccoshl:
     lw s2, 136(sp)
     lw s8, 132(sp)
     lw s9, 128(sp)
-    j .l1842_4
+    j .l1855_4
 
 csinhl:
     addi sp, sp, -976
@@ -94837,7 +95593,7 @@ csinhl:
     addi a1, sp, 816
     sw s0, 832(sp)
     call __unordtf2
-    bnez a0, .l1843_0
+    bnez a0, .l1856_0
     sw s2, 768(sp)
     sw s2, 784(sp)
     sw s7, 772(sp)
@@ -94865,7 +95621,7 @@ csinhl:
     addi a1, sp, 736
     sw s8, 752(sp)
     call __unordtf2
-    bnez a0, .l1843_1
+    bnez a0, .l1856_1
     lui a0, 524288
     and a0, s4, a0
     lui a1, 262128
@@ -94897,7 +95653,7 @@ csinhl:
     addi a1, sp, 656
     sw a2, 672(sp)
     call __unordtf2
-    bnez a0, .l1843_2
+    bnez a0, .l1856_2
     sw s2, 640(sp)
     sw s7, 644(sp)
     sw s6, 648(sp)
@@ -94921,7 +95677,7 @@ csinhl:
     addi a1, sp, 608
     sw s2, 636(sp)
     call __gttf2
-    blez a0, .l1843_3
+    blez a0, .l1856_3
     lw a0, 880(sp)
     lw a1, 884(sp)
     lw a2, 888(sp)
@@ -94972,8 +95728,8 @@ csinhl:
     lw s10, 872(sp)
     lw s11, 868(sp)
     lw s8, 864(sp)
-    j .l1843_4
-.l1843_3:
+    j .l1856_4
+.l1856_3:
     sw s0, 576(sp)
     sw s3, 580(sp)
     sw s1, 584(sp)
@@ -95040,7 +95796,7 @@ csinhl:
     mv s3, s6
     mv s1, s5
     mv s4, s2
-.l1843_4:
+.l1856_4:
     lw a0, 12(sp)
     sw s0, 0(a0)
     sw s3, 4(a0)
@@ -95065,7 +95821,7 @@ csinhl:
     lw s11, 924(sp)
     addi sp, sp, 976
     ret
-.l1843_0:
+.l1856_0:
     sw s2, 48(sp)
     sw s0, 64(sp)
     sw s7, 52(sp)
@@ -95093,13 +95849,13 @@ csinhl:
     addi a1, sp, 16
     sw s5, 44(sp)
     call __eqtf2
-    beqz a0, .l1843_5
+    beqz a0, .l1856_5
     mv s5, s4
     mv s6, s1
     mv s7, s3
     mv s2, s0
-    j .l1843_5
-.l1843_1:
+    j .l1856_5
+.l1856_1:
     sw zero, 236(sp)
     sw zero, 232(sp)
     sw zero, 228(sp)
@@ -95111,7 +95867,7 @@ csinhl:
     addi a1, sp, 224
     sw s4, 252(sp)
     call __eqtf2
-    beqz a0, .l1843_4
+    beqz a0, .l1856_4
     sw s0, 176(sp)
     sw s0, 192(sp)
     sw s3, 180(sp)
@@ -95139,13 +95895,13 @@ csinhl:
     addi a1, sp, 144
     sw a2, 160(sp)
     call __unordtf2
-    bnez a0, .l1843_6
+    bnez a0, .l1856_6
     mv s0, s8
     mv s3, s11
     mv s1, s10
     mv s4, s9
-    j .l1843_4
-.l1843_2:
+    j .l1856_4
+.l1856_2:
     sw zero, 332(sp)
     sw zero, 328(sp)
     sw zero, 324(sp)
@@ -95157,14 +95913,14 @@ csinhl:
     addi a1, sp, 320
     sw s5, 348(sp)
     call __eqtf2
-    bnez a0, .l1843_7
-.l1843_5:
+    bnez a0, .l1856_7
+.l1856_5:
     mv s8, s2
     mv s11, s7
     mv s10, s6
     mv s9, s5
-    j .l1843_4
-.l1843_7:
+    j .l1856_4
+.l1856_7:
     sw s2, 304(sp)
     sw s7, 308(sp)
     sw s6, 312(sp)
@@ -95201,8 +95957,8 @@ csinhl:
     mv s8, s0
     mv s11, s3
     mv s10, s1
-    j .l1843_4
-.l1843_6:
+    j .l1856_4
+.l1856_6:
     sw s0, 96(sp)
     sw s0, 112(sp)
     sw s3, 100(sp)
@@ -95219,7 +95975,7 @@ csinhl:
     lw s1, 136(sp)
     lw s3, 132(sp)
     lw s0, 128(sp)
-    j .l1843_4
+    j .l1856_4
 
 ctanhl:
     addi sp, sp, -1264
@@ -95294,7 +96050,7 @@ ctanhl:
     lw s11, 1080(sp)
     lw s2, 1076(sp)
     lw s0, 1072(sp)
-    bnez s1, .l1844_0
+    bnez s1, .l1857_0
     sw s0, 1008(sp)
     sw s0, 1024(sp)
     sw s2, 1012(sp)
@@ -95306,7 +96062,7 @@ ctanhl:
     addi a1, sp, 1008
     sw s10, 1036(sp)
     call __unordtf2
-    bnez a0, .l1844_0
+    bnez a0, .l1857_0
     sw s9, 992(sp)
     sw s8, 996(sp)
     sw s7, 1000(sp)
@@ -95335,7 +96091,7 @@ ctanhl:
     addi a1, sp, 960
     sw s0, 988(sp)
     call __gttf2
-    blez a0, .l1844_1
+    blez a0, .l1857_1
     sw s9, 528(sp)
     sw s10, 532(sp)
     sw s11, 536(sp)
@@ -95428,8 +96184,8 @@ ctanhl:
     li s5, 0
     li s6, 0
     li s11, 0
-    j .l1844_2
-.l1844_0:
+    j .l1857_2
+.l1857_0:
     lw a0, 24(sp)
     sw a0, 304(sp)
     sw a0, 320(sp)
@@ -95445,7 +96201,7 @@ ctanhl:
     addi a1, sp, 304
     sw a2, 332(sp)
     call __unordtf2
-    bnez a0, .l1844_3
+    bnez a0, .l1857_3
     sw s6, 272(sp)
     sw s6, 288(sp)
     sw s5, 276(sp)
@@ -95457,7 +96213,7 @@ ctanhl:
     addi a1, sp, 272
     sw s3, 300(sp)
     call __unordtf2
-    beqz a0, .l1844_3
+    beqz a0, .l1857_3
     lui s1, 262128
     sw s1, 1180(sp)
     sw zero, 1176(sp)
@@ -95479,7 +96235,7 @@ ctanhl:
     sw s10, 156(sp)
     call __unordtf2
     li s0, 0
-    bnez a0, .l1844_4
+    bnez a0, .l1857_4
     lw s5, 12(sp)
     slli a0, s5, 1
     srli a2, a0, 1
@@ -95496,7 +96252,7 @@ ctanhl:
     sw a2, 124(sp)
     call __gttf2
     lw s3, 28(sp)
-    blez a0, .l1844_5
+    blez a0, .l1857_5
     sw s9, 80(sp)
     sw s8, 84(sp)
     sw s7, 88(sp)
@@ -95513,8 +96269,8 @@ ctanhl:
     lw a1, 1176(sp)
     lw a2, 1172(sp)
     lw s0, 1168(sp)
-    j .l1844_6
-.l1844_3:
+    j .l1857_6
+.l1857_3:
     sw zero, 252(sp)
     sw zero, 248(sp)
     sw zero, 244(sp)
@@ -95527,14 +96283,14 @@ ctanhl:
     lw a2, 12(sp)
     sw a2, 268(sp)
     call __eqtf2
-    bnez a0, .l1844_7
+    bnez a0, .l1857_7
     lw s4, 28(sp)
     lw s5, 24(sp)
     lw s6, 20(sp)
     lw s11, 16(sp)
     lw a1, 12(sp)
-    j .l1844_2
-.l1844_1:
+    j .l1857_2
+.l1857_1:
     sw s9, 928(sp)
     sw s10, 932(sp)
     sw s11, 936(sp)
@@ -95681,8 +96437,8 @@ ctanhl:
     lw s7, 600(sp)
     lw s8, 596(sp)
     lw s9, 592(sp)
-    j .l1844_2
-.l1844_7:
+    j .l1857_2
+.l1857_7:
     sw zero, 220(sp)
     sw zero, 216(sp)
     sw zero, 212(sp)
@@ -95716,24 +96472,24 @@ ctanhl:
     lw s7, 200(sp)
     lw s8, 196(sp)
     lw s9, 192(sp)
-    beqz s1, .l1844_2
+    beqz s1, .l1857_2
     mv s4, a1
     mv s11, s7
     mv s6, s8
     mv s5, s9
-    j .l1844_2
-.l1844_5:
+    j .l1857_2
+.l1857_5:
     mv a2, s0
     mv a1, s0
     lui a0, 262128
-    j .l1844_6
-.l1844_4:
+    j .l1857_6
+.l1857_4:
     mv a2, s0
     mv a1, s0
     lui a0, 262128
     lw s3, 28(sp)
     lw s5, 12(sp)
-.l1844_6:
+.l1857_6:
     lui s2, 524288
     and a3, s3, s2
     or s4, a3, s1
@@ -95757,7 +96513,7 @@ ctanhl:
     li s8, 0
     li s7, 0
     and a1, a0, s2
-.l1844_2:
+.l1857_2:
     lw a0, 8(sp)
     sw s5, 0(a0)
     sw s6, 4(a0)
@@ -95909,14 +96665,14 @@ csinl:
     snez a0, a0
     and a0, s1, a0
     and a0, a0, s2
-    bnez a0, .l1845_0
+    bnez a0, .l1858_0
     lui a0, 524288
     xor a0, s10, a0
-    j .l1845_1
-.l1845_0:
+    j .l1858_1
+.l1858_0:
     slli a0, s10, 1
     srli a0, a0, 1
-.l1845_1:
+.l1858_1:
     sw s9, 12(s0)
     sw s8, 8(s0)
     lw a1, 8(sp)
@@ -96099,7 +96855,7 @@ csqrtl:
     addi a2, sp, 1064
     sw s9, 1080(sp)
     call __subtf3
-    bnez s1, .l1848_0
+    bnez s1, .l1861_0
     lw a2, 1108(sp)
     lw a0, 1104(sp)
     lw a1, 1100(sp)
@@ -96115,7 +96871,7 @@ csqrtl:
     addi a1, sp, 1000
     sw a2, 1028(sp)
     call __unordtf2
-    beqz a0, .l1848_0
+    beqz a0, .l1861_0
     sw s9, 952(sp)
     sw s9, 968(sp)
     sw s8, 956(sp)
@@ -96136,8 +96892,8 @@ csqrtl:
     sw a1, 8(s0)
     sw a2, 4(s0)
     sw a3, 0(s0)
-    j .l1848_1
-.l1848_0:
+    j .l1861_1
+.l1861_0:
     sw s6, 872(sp)
     sw s6, 888(sp)
     sw s5, 876(sp)
@@ -96162,7 +96918,7 @@ csqrtl:
     addi a2, sp, 904
     sw s4, 932(sp)
     call __subtf3
-    bnez s1, .l1848_2
+    bnez s1, .l1861_2
     lw a2, 948(sp)
     lw a0, 944(sp)
     lw a1, 940(sp)
@@ -96178,7 +96934,7 @@ csqrtl:
     addi a1, sp, 840
     sw a2, 868(sp)
     call __unordtf2
-    beqz a0, .l1848_2
+    beqz a0, .l1861_2
     sw zero, 820(sp)
     sw zero, 816(sp)
     sw zero, 812(sp)
@@ -96190,7 +96946,7 @@ csqrtl:
     addi a1, sp, 808
     sw s4, 836(sp)
     call __gttf2
-    blez a0, .l1848_3
+    blez a0, .l1861_3
     sw s9, 744(sp)
     sw s9, 760(sp)
     sw s8, 748(sp)
@@ -96203,10 +96959,10 @@ csqrtl:
     sw s2, 772(sp)
     call __unordtf2
     seqz a1, a0
-    bnez a0, .l1848_4
+    bnez a0, .l1861_4
     lui a0, 524288
     and s2, s2, a0
-.l1848_4:
+.l1861_4:
     addi a1, a1, -1
     and a0, a1, s9
     and a2, a1, s8
@@ -96219,8 +96975,8 @@ csqrtl:
     sw a1, 24(s0)
     sw a2, 20(s0)
     sw a0, 16(s0)
-    j .l1848_5
-.l1848_2:
+    j .l1861_5
+.l1861_2:
     sw s9, 712(sp)
     sw s6, 728(sp)
     sw s8, 716(sp)
@@ -96232,7 +96988,7 @@ csqrtl:
     addi a1, sp, 712
     sw s4, 740(sp)
     call __unordtf2
-    bnez a0, .l1848_6
+    bnez a0, .l1861_6
     lui a0, 524288
     addi a0, a0, -1
     sw s4, 24(sp)
@@ -96254,12 +97010,12 @@ csqrtl:
     mv s10, s6
     mv s11, s5
     mv s4, s3
-    bgtz a0, .l1848_7
+    bgtz a0, .l1861_7
     lw s1, 28(sp)
     mv s10, s9
     mv s11, s8
     mv s4, s7
-.l1848_7:
+.l1861_7:
     sw zero, 692(sp)
     sw zero, 688(sp)
     sw zero, 684(sp)
@@ -96271,17 +97027,17 @@ csqrtl:
     addi a1, sp, 680
     sw s10, 696(sp)
     call __netf2
-    bnez a0, .l1848_8
+    bnez a0, .l1861_8
     sw zero, 12(s0)
     sw zero, 8(s0)
     sw zero, 4(s0)
     sw zero, 0(s0)
-.l1848_1:
+.l1861_1:
     sw s9, 16(s0)
     sw s8, 20(s0)
     sw s7, 24(s0)
     sw s2, 28(s0)
-.l1848_5:
+.l1861_5:
     lw ra, 1164(sp)
     lw s0, 1160(sp)
     lw s1, 1156(sp)
@@ -96297,7 +97053,7 @@ csqrtl:
     lw s11, 1116(sp)
     addi sp, sp, 1168
     ret
-.l1848_3:
+.l1861_3:
     sw s9, 776(sp)
     sw s9, 792(sp)
     sw s8, 780(sp)
@@ -96328,8 +97084,8 @@ csqrtl:
     sw s5, 20(s0)
     sw s3, 24(s0)
     sw a4, 28(s0)
-    j .l1848_5
-.l1848_8:
+    j .l1861_5
+.l1861_8:
     lui a0, 262128
     sw a0, 620(sp)
     sw zero, 616(sp)
@@ -96356,7 +97112,7 @@ csqrtl:
     sw s1, 604(sp)
     call __getf2
     li a1, 4
-    bgez a0, .l1848_9
+    bgez a0, .l1861_9
     lui a0, 262128
     sw a0, 556(sp)
     sw zero, 552(sp)
@@ -96383,8 +97139,8 @@ csqrtl:
     sw s1, 540(sp)
     call __lttf2
     li a1, -226
-    bgez a0, .l1848_10
-.l1848_9:
+    bgez a0, .l1861_10
+.l1861_9:
     neg s1, a1
     sw s6, 480(sp)
     sw s5, 484(sp)
@@ -96420,14 +97176,14 @@ csqrtl:
     and s1, s4, a0
     and a0, s2, a0
     sw a0, 28(sp)
-    j .l1848_11
-.l1848_10:
+    j .l1861_11
+.l1861_10:
     sw zero, 12(sp)
     li a0, 1
     sw a0, 16(sp)
     lw s4, 24(sp)
     lw s1, 20(sp)
-.l1848_11:
+.l1861_11:
     sw s9, 400(sp)
     sw s6, 416(sp)
     sw s8, 404(sp)
@@ -96523,13 +97279,13 @@ csqrtl:
     lw s9, 212(sp)
     lw a1, 208(sp)
     lw a0, 16(sp)
-    beqz a0, .l1848_12
+    beqz a0, .l1861_12
     sw s4, 28(sp)
     mv s4, s7
     mv s7, s8
     mv s8, a1
-    j .l1848_13
-.l1848_12:
+    j .l1861_13
+.l1861_12:
     sw s11, 144(sp)
     sw s10, 148(sp)
     sw s1, 152(sp)
@@ -96558,7 +97314,7 @@ csqrtl:
     lw s7, 136(sp)
     lw s9, 132(sp)
     lw s8, 128(sp)
-.l1848_13:
+.l1861_13:
     sw zero, 92(sp)
     sw zero, 88(sp)
     sw zero, 84(sp)
@@ -96571,14 +97327,14 @@ csqrtl:
     lw a2, 24(sp)
     sw a2, 108(sp)
     call __getf2
-    bltz a0, .l1848_14
+    bltz a0, .l1861_14
     mv a0, s8
     mv a1, s9
     mv a2, s7
     mv a3, s4
     lw a5, 28(sp)
-    j .l1848_15
-.l1848_14:
+    j .l1861_15
+.l1861_14:
     mv a0, s11
     mv a1, s10
     mv a2, s1
@@ -96587,7 +97343,7 @@ csqrtl:
     mv s10, s9
     mv s1, s7
     mv a5, s4
-.l1848_15:
+.l1861_15:
     lui a4, 524288
     and a4, s2, a4
     slli a3, a3, 1
@@ -96601,8 +97357,8 @@ csqrtl:
     sw a1, 20(s0)
     sw a0, 16(s0)
     sw a3, 28(s0)
-    j .l1848_5
-.l1848_6:
+    j .l1861_5
+.l1861_6:
     sw s9, 32(sp)
     sw s6, 48(sp)
     sw s8, 36(sp)
@@ -96627,7 +97383,7 @@ csqrtl:
     sw a1, 24(s0)
     sw a2, 20(s0)
     sw a3, 16(s0)
-    j .l1848_5
+    j .l1861_5
 
 __lasm_beyond_onel:
     addi sp, sp, -1808
@@ -97073,14 +97829,14 @@ __lasm_beyond_onel:
     sw a1, 1736(sp)
     sw a2, 1732(sp)
     sw a3, 1728(sp)
-.l1849_0:
+.l1862_0:
     sw a4, 8(sp)
     lw s1, 1676(sp)
     lw s10, 1672(sp)
     lw s8, 1668(sp)
     lw s9, 1664(sp)
     addi s5, sp, 1680
-.l1849_1:
+.l1862_1:
     lw a0, 0(s5)
     sw a0, 24(sp)
     lw a1, 4(s5)
@@ -97207,11 +97963,11 @@ __lasm_beyond_onel:
     sw s4, 4(s5)
     addi s5, s5, 16
     mv s9, s2
-    bne s5, a0, .l1849_1
+    bne s5, a0, .l1862_1
     lw a4, 8(sp)
     addi a4, a4, 1
     li a0, 3
-    bne a4, a0, .l1849_0
+    bne a4, a0, .l1862_0
     lw s0, 1728(sp)
     lw s1, 1732(sp)
     lw s2, 1736(sp)
@@ -97385,7 +98141,7 @@ __lasm_clogl:
     mv a1, s5
     mv s8, s1
     mv s7, s10
-    bltz a0, .l1850_0
+    bltz a0, .l1863_0
     lw a0, 44(sp)
     sw a0, 76(sp)
     mv s0, s10
@@ -97395,7 +98151,7 @@ __lasm_clogl:
     mv a1, s4
     mv s8, s3
     mv s7, s11
-.l1850_0:
+.l1863_0:
     sw s9, 32(sp)
     sw s2, 1484(sp)
     sw s7, 1480(sp)
@@ -97426,7 +98182,7 @@ __lasm_clogl:
     sw s9, 1520(sp)
     call __subtf3
     lui s9, 524272
-    bnez s2, .l1850_1
+    bnez s2, .l1863_1
     lw a2, 1548(sp)
     lw a0, 1544(sp)
     lw a1, 1540(sp)
@@ -97442,8 +98198,8 @@ __lasm_clogl:
     addi a1, sp, 1408
     sw a2, 1436(sp)
     call __unordtf2
-    bnez a0, .l1850_2
-.l1850_1:
+    bnez a0, .l1863_2
+.l1863_1:
     sw s8, 24(sp)
     sw s7, 16(sp)
     sw s6, 1328(sp)
@@ -97476,7 +98232,7 @@ __lasm_clogl:
     addi a2, sp, 1360
     sw s0, 1388(sp)
     call __subtf3
-    bnez s2, .l1850_3
+    bnez s2, .l1863_3
     lw a2, 1404(sp)
     lw a0, 1400(sp)
     lw a1, 1396(sp)
@@ -97492,20 +98248,20 @@ __lasm_clogl:
     addi a1, sp, 1296
     sw a2, 1324(sp)
     call __unordtf2
-    beqz a0, .l1850_3
-.l1850_2:
+    beqz a0, .l1863_3
+.l1863_2:
     li s2, 0
     li s1, 0
     li s0, 0
-.l1850_4:
+.l1863_4:
     lw s3, 68(sp)
     lw s8, 64(sp)
-.l1850_5:
+.l1863_5:
     lw s4, 60(sp)
     lw s5, 56(sp)
     lw s6, 52(sp)
     lw s7, 48(sp)
-.l1850_6:
+.l1863_6:
     sw s7, 96(sp)
     lui a0, 262108
     addi a0, a0, -841
@@ -97526,12 +98282,12 @@ __lasm_clogl:
     addi a2, sp, 80
     sw s4, 108(sp)
     call __multf3
-    beqz s8, .l1850_7
+    beqz s8, .l1863_7
     lw s4, 124(sp)
     lw s5, 120(sp)
     lw s6, 116(sp)
     lw s7, 112(sp)
-.l1850_7:
+.l1863_7:
     sw s2, 0(s3)
     sw s1, 4(s3)
     sw s0, 8(s3)
@@ -97555,7 +98311,7 @@ __lasm_clogl:
     lw s11, 1612(sp)
     addi sp, sp, 1664
     ret
-.l1850_3:
+.l1863_3:
     lw s9, 28(sp)
     sw s9, 1264(sp)
     lw s6, 36(sp)
@@ -97575,7 +98331,7 @@ __lasm_clogl:
     lw s2, 40(sp)
     sw s2, 1292(sp)
     call __unordtf2
-    bnez a0, .l1850_8
+    bnez a0, .l1863_8
     sw zero, 1244(sp)
     sw zero, 1240(sp)
     sw zero, 1236(sp)
@@ -97587,7 +98343,7 @@ __lasm_clogl:
     addi a1, sp, 1232
     sw s2, 1260(sp)
     call __netf2
-    bnez a0, .l1850_9
+    bnez a0, .l1863_9
     sw s6, 176(sp)
     lui a0, 786416
     sw a0, 204(sp)
@@ -97605,8 +98361,8 @@ __lasm_clogl:
     lw s0, 216(sp)
     lw s1, 212(sp)
     lw s2, 208(sp)
-    j .l1850_4
-.l1850_9:
+    j .l1863_4
+.l1863_9:
     lui a0, 262144
     sw a0, 1212(sp)
     sw zero, 1208(sp)
@@ -97621,7 +98377,7 @@ __lasm_clogl:
     lw s9, 76(sp)
     sw s9, 1228(sp)
     call __lttf2
-    bgez a0, .l1850_10
+    bgez a0, .l1863_10
     lui a0, 262112
     sw a0, 1180(sp)
     sw zero, 1176(sp)
@@ -97634,7 +98390,7 @@ __lasm_clogl:
     addi a1, sp, 1168
     sw s2, 1196(sp)
     call __gttf2
-    blez a0, .l1850_10
+    blez a0, .l1863_10
     lui a0, 262144
     sw a0, 1148(sp)
     sw zero, 1144(sp)
@@ -97647,7 +98403,7 @@ __lasm_clogl:
     addi a1, sp, 1136
     sw s2, 1164(sp)
     call __lttf2
-    bgez a0, .l1850_10
+    bgez a0, .l1863_10
     lui a0, 262128
     sw a0, 604(sp)
     sw zero, 600(sp)
@@ -97660,7 +98416,7 @@ __lasm_clogl:
     addi a1, sp, 592
     sw s2, 620(sp)
     call __netf2
-    bnez a0, .l1850_11
+    bnez a0, .l1863_11
     lw a0, 28(sp)
     sw a0, 496(sp)
     sw a0, 512(sp)
@@ -97678,8 +98434,8 @@ __lasm_clogl:
     lw s2, 536(sp)
     lw s3, 532(sp)
     lw s4, 528(sp)
-    j .l1850_12
-.l1850_10:
+    j .l1863_12
+.l1863_10:
     lui s1, 262128
     sw s1, 1116(sp)
     sw zero, 1112(sp)
@@ -97708,7 +98464,7 @@ __lasm_clogl:
     li s3, 2
     mv s11, s8
     lw s8, 64(sp)
-    bgtz a0, .l1850_13
+    bgtz a0, .l1863_13
     sw s1, 1052(sp)
     sw zero, 1048(sp)
     sw zero, 1044(sp)
@@ -97734,8 +98490,8 @@ __lasm_clogl:
     sw s2, 1036(sp)
     call __lttf2
     li s3, -113
-    bgez a0, .l1850_14
-.l1850_13:
+    bgez a0, .l1863_14
+.l1863_13:
     mv a2, s2
     neg s2, s3
     sw s6, 976(sp)
@@ -97771,8 +98527,8 @@ __lasm_clogl:
     lw s2, 936(sp)
     lw s3, 932(sp)
     lw s4, 928(sp)
-    j .l1850_15
-.l1850_11:
+    j .l1863_15
+.l1863_11:
     lw a0, 28(sp)
     sw a0, 544(sp)
     sw s6, 560(sp)
@@ -97790,7 +98546,7 @@ __lasm_clogl:
     lw s2, 584(sp)
     lw s3, 580(sp)
     lw s4, 576(sp)
-.l1850_12:
+.l1863_12:
     lw s8, 64(sp)
     lui a0, 786400
     sw a0, 476(sp)
@@ -97804,7 +98560,7 @@ __lasm_clogl:
     addi a1, sp, 464
     sw s1, 492(sp)
     call __gttf2
-    blez a0, .l1850_16
+    blez a0, .l1863_16
     lui a0, 262128
     sw a0, 444(sp)
     sw zero, 440(sp)
@@ -97817,7 +98573,7 @@ __lasm_clogl:
     addi a1, sp, 432
     sw s1, 460(sp)
     call __lttf2
-    bgez a0, .l1850_16
+    bgez a0, .l1863_16
     sw s4, 320(sp)
     sw s3, 324(sp)
     sw s2, 328(sp)
@@ -97846,8 +98602,8 @@ __lasm_clogl:
     lw s0, 312(sp)
     lw s1, 308(sp)
     lw s2, 304(sp)
-    j .l1850_17
-.l1850_16:
+    j .l1863_17
+.l1863_16:
     lw a0, 28(sp)
     sw a0, 384(sp)
     lw a0, 36(sp)
@@ -97879,7 +98635,7 @@ __lasm_clogl:
     lw s0, 376(sp)
     lw s1, 372(sp)
     lw s2, 368(sp)
-.l1850_17:
+.l1863_17:
     lw s3, 68(sp)
     lw s4, 60(sp)
     lw s5, 56(sp)
@@ -97905,20 +98661,20 @@ __lasm_clogl:
     addi a2, sp, 224
     sw s9, 252(sp)
     call __multf3
-    beqz s8, .l1850_6
+    beqz s8, .l1863_6
     lw s2, 256(sp)
     lw s1, 260(sp)
     lw s0, 264(sp)
     lw s9, 268(sp)
-    j .l1850_6
-.l1850_14:
+    j .l1863_6
+.l1863_14:
     li s4, 0
     li s3, 0
     mv s5, s2
     li s2, 0
     sw zero, 44(sp)
     lw s1, 28(sp)
-.l1850_15:
+.l1863_15:
     sw s1, 880(sp)
     sw s6, 896(sp)
     sw s10, 884(sp)
@@ -97935,7 +98691,7 @@ __lasm_clogl:
     lw a0, 920(sp)
     lw a1, 916(sp)
     lw a3, 912(sp)
-    beqz s8, .l1850_18
+    beqz s8, .l1863_18
     sw a3, 848(sp)
     sw a1, 852(sp)
     sw a0, 856(sp)
@@ -97988,8 +98744,8 @@ __lasm_clogl:
     lw s0, 792(sp)
     lw s1, 788(sp)
     lw s2, 784(sp)
-    j .l1850_19
-.l1850_18:
+    j .l1863_19
+.l1863_18:
     sw a3, 720(sp)
     sw a1, 724(sp)
     sw a0, 728(sp)
@@ -98042,10 +98798,10 @@ __lasm_clogl:
     lw s0, 664(sp)
     lw s1, 660(sp)
     lw s2, 656(sp)
-.l1850_19:
+.l1863_19:
     lw s3, 68(sp)
-    j .l1850_5
-.l1850_8:
+    j .l1863_5
+.l1863_8:
     sw s5, 128(sp)
     sw s4, 144(sp)
     sw s1, 132(sp)
@@ -98064,7 +98820,7 @@ __lasm_clogl:
     lw s0, 168(sp)
     lw s1, 164(sp)
     lw s2, 160(sp)
-    j .l1850_4
+    j .l1863_4
 
 clogl:
     addi sp, sp, -80
@@ -98364,8 +99120,8 @@ cpowl:
     addi a1, sp, 304
     sw s9, 320(sp)
     call __unordtf2
-    bnez a0, .l1853_0
-.l1853_1:
+    bnez a0, .l1866_0
+.l1866_1:
     sw s9, 528(sp)
     sw s8, 532(sp)
     sw s7, 536(sp)
@@ -98409,7 +99165,7 @@ cpowl:
     lw s11, 700(sp)
     addi sp, sp, 752
     ret
-.l1853_0:
+.l1866_0:
     lw s4, 32(sp)
     mv s3, s5
     lw s0, 100(sp)
@@ -98425,7 +99181,7 @@ cpowl:
     addi a1, sp, 176
     sw s10, 204(sp)
     call __unordtf2
-    beqz a0, .l1853_1
+    beqz a0, .l1866_1
     sw s4, 112(sp)
     sw s3, 128(sp)
     sw s0, 144(sp)
@@ -98468,7 +99224,7 @@ cpowl:
     lw s11, 616(sp)
     lw s1, 612(sp)
     lw s2, 608(sp)
-    j .l1853_1
+    j .l1866_1
 
 casinl:
     addi sp, sp, -1328
@@ -98506,7 +99262,7 @@ casinl:
     addi a1, sp, 1040
     sw s6, 1056(sp)
     call __unordtf2
-    bnez a0, .l1854_0
+    bnez a0, .l1867_0
     sw s9, 1008(sp)
     sw s9, 1024(sp)
     sw s8, 1012(sp)
@@ -98518,7 +99274,7 @@ casinl:
     addi a1, sp, 1008
     sw s10, 1036(sp)
     call __unordtf2
-    bnez a0, .l1854_0
+    bnez a0, .l1867_0
     lui s11, 524288
     addi s11, s11, -1
     and s2, s3, s11
@@ -98548,7 +99304,7 @@ casinl:
     mv s2, s10
     call __gttf2
     and s11, s10, s11
-    bgtz a0, .l1854_1
+    bgtz a0, .l1867_1
     lui a0, 262128
     sw a0, 924(sp)
     sw zero, 920(sp)
@@ -98573,8 +99329,8 @@ casinl:
     addi a1, sp, 880
     sw s11, 908(sp)
     call __gttf2
-    blez a0, .l1854_2
-.l1854_1:
+    blez a0, .l1867_2
+.l1867_1:
     sw s8, 1204(sp)
     sw s9, 1200(sp)
     sw s7, 1208(sp)
@@ -98629,8 +99385,8 @@ casinl:
     lw s9, 400(sp)
     lui a1, 524288
     and a1, s2, a1
-    j .l1854_3
-.l1854_0:
+    j .l1867_3
+.l1867_0:
     sw zero, 348(sp)
     sw zero, 344(sp)
     sw zero, 340(sp)
@@ -98642,7 +99398,7 @@ casinl:
     addi a1, sp, 336
     sw s3, 364(sp)
     call __eqtf2
-    beqz a0, .l1854_4
+    beqz a0, .l1867_4
     sw s6, 256(sp)
     sw s6, 272(sp)
     sw s5, 260(sp)
@@ -98667,7 +99423,7 @@ casinl:
     addi a2, sp, 288
     sw s3, 316(sp)
     call __subtf3
-    bnez s1, .l1854_5
+    bnez s1, .l1867_5
     lw a2, 332(sp)
     lw a0, 328(sp)
     lw a1, 324(sp)
@@ -98683,7 +99439,7 @@ casinl:
     addi a1, sp, 224
     sw a2, 252(sp)
     call __unordtf2
-    beqz a0, .l1854_5
+    beqz a0, .l1867_5
     slli s3, s3, 1
     srli a0, s3, 1
     mv s3, s10
@@ -98697,8 +99453,8 @@ casinl:
     mv s8, a2
     mv s7, a3
     mv s10, a0
-    j .l1854_4
-.l1854_2:
+    j .l1867_4
+.l1867_2:
     sw s6, 752(sp)
     lui s11, 262128
     sw s11, 780(sp)
@@ -98931,11 +99687,11 @@ casinl:
     lui a1, 524288
     lw a2, 36(sp)
     and a1, a2, a1
-.l1854_3:
+.l1867_3:
     slli a0, a0, 1
     srli a0, a0, 1
     or s10, a0, a1
-.l1854_4:
+.l1867_4:
     sw s6, 0(s0)
     sw s5, 4(s0)
     sw s4, 8(s0)
@@ -98959,7 +99715,7 @@ casinl:
     lw s11, 1276(sp)
     addi sp, sp, 1328
     ret
-.l1854_5:
+.l1867_5:
     sw s9, 176(sp)
     sw s6, 192(sp)
     sw s8, 180(sp)
@@ -99017,12 +99773,12 @@ casinl:
     call __unordtf2
     snez a0, a0
     and a0, s1, a0
-    bnez a0, .l1854_4
+    bnez a0, .l1867_4
     mv s10, s3
     mv s7, s4
     mv s8, s5
     mv s9, s6
-    j .l1854_4
+    j .l1867_4
 
 cacosl:
     addi sp, sp, -1216
@@ -99060,7 +99816,7 @@ cacosl:
     addi a1, sp, 928
     sw s9, 944(sp)
     call __unordtf2
-    bnez a0, .l1855_0
+    bnez a0, .l1868_0
     sw s5, 896(sp)
     sw s5, 912(sp)
     sw s4, 900(sp)
@@ -99072,7 +99828,7 @@ cacosl:
     addi a1, sp, 896
     sw s2, 924(sp)
     call __unordtf2
-    bnez a0, .l1855_0
+    bnez a0, .l1868_0
     lui s10, 524288
     addi s10, s10, -1
     and s11, s6, s10
@@ -99101,7 +99857,7 @@ cacosl:
     sw s11, 860(sp)
     call __gttf2
     and s10, s2, s10
-    bgtz a0, .l1855_1
+    bgtz a0, .l1868_1
     lui a0, 262128
     sw a0, 812(sp)
     sw zero, 808(sp)
@@ -99126,8 +99882,8 @@ cacosl:
     addi a1, sp, 768
     sw s10, 796(sp)
     call __gttf2
-    blez a0, .l1855_2
-.l1855_1:
+    blez a0, .l1868_2
+.l1868_1:
     sw s8, 1092(sp)
     sw s9, 1088(sp)
     sw s7, 1096(sp)
@@ -99183,8 +99939,8 @@ cacosl:
     not a1, s2
     lui a2, 524288
     and a1, a1, a2
-    j .l1855_3
-.l1855_0:
+    j .l1868_3
+.l1868_0:
     sw zero, 332(sp)
     sw zero, 328(sp)
     sw zero, 324(sp)
@@ -99196,7 +99952,7 @@ cacosl:
     addi a1, sp, 320
     sw s6, 348(sp)
     call __eqtf2
-    bnez a0, .l1855_4
+    bnez a0, .l1868_4
     lui a0, 262137
     addi s7, a0, 543
     lui a0, 742468
@@ -99205,8 +99961,8 @@ cacosl:
     addi s11, a0, -1652
     lui a0, 807280
     addi s6, a0, 440
-    j .l1855_5
-.l1855_4:
+    j .l1868_5
+.l1868_4:
     sw s9, 240(sp)
     sw s9, 256(sp)
     sw s8, 244(sp)
@@ -99231,7 +99987,7 @@ cacosl:
     addi a2, sp, 272
     sw s6, 300(sp)
     call __subtf3
-    bnez s1, .l1855_6
+    bnez s1, .l1868_6
     lw a2, 316(sp)
     lw a0, 312(sp)
     lw a1, 308(sp)
@@ -99247,7 +100003,7 @@ cacosl:
     addi a1, sp, 208
     sw a2, 236(sp)
     call __unordtf2
-    beqz a0, .l1855_6
+    beqz a0, .l1868_6
     lui a0, 524288
     or a0, s6, a0
     mv s6, s5
@@ -99258,8 +100014,8 @@ cacosl:
     mv s3, s7
     mv s7, s2
     mv s2, a0
-    j .l1855_5
-.l1855_2:
+    j .l1868_5
+.l1868_2:
     sw s9, 640(sp)
     lui a0, 262128
     sw a0, 668(sp)
@@ -99451,11 +100207,11 @@ cacosl:
     lui a1, 524288
     lw a2, 44(sp)
     and a1, a2, a1
-.l1855_3:
+.l1868_3:
     slli a0, a0, 1
     srli a0, a0, 1
     or s2, a0, a1
-.l1855_5:
+.l1868_5:
     sw s6, 0(s0)
     sw s11, 4(s0)
     sw s10, 8(s0)
@@ -99479,7 +100235,7 @@ cacosl:
     lw s11, 1164(sp)
     addi sp, sp, 1216
     ret
-.l1855_6:
+.l1868_6:
     sw s5, 160(sp)
     sw s9, 176(sp)
     sw s4, 164(sp)
@@ -99537,16 +100293,16 @@ cacosl:
     call __unordtf2
     snez a0, a0
     and a0, s1, a0
-    bnez a0, .l1855_7
+    bnez a0, .l1868_7
     mv s2, s7
     mv s3, s10
     mv s4, s11
     mv s5, s6
-    j .l1855_5
-.l1855_7:
+    j .l1868_5
+.l1868_7:
     lui a0, 524288
     xor s2, s2, a0
-    j .l1855_5
+    j .l1868_5
 
 casinhl:
     addi sp, sp, -80
@@ -99662,14 +100418,14 @@ cacoshl:
     mv a1, sp
     sw s5, 16(sp)
     call __unordtf2
-    bnez a0, .l1857_0
+    bnez a0, .l1870_0
     lw a0, 28(s1)
     lui a1, 524288
     and a0, a0, a1
     slli s3, s3, 1
     srli a1, s3, 1
     or s3, a1, a0
-.l1857_0:
+.l1870_0:
     slli s8, s8, 1
     srli a0, s8, 1
     sw s9, 0(s0)
@@ -99733,7 +100489,7 @@ catanhl:
     addi a1, a1, 1
     sw s10, 100(s1)
     call __unordtf2
-    bnez a0, .l1858_0
+    bnez a0, .l1871_0
     sw s9, 52(s1)
     sw s9, 68(s1)
     sw s6, 56(s1)
@@ -99745,7 +100501,7 @@ catanhl:
     addi a1, sp, 2016
     sw s7, 80(s1)
     call __unordtf2
-    bnez a0, .l1858_0
+    bnez a0, .l1871_0
     sw s0, 44(sp)
     lui a0, 524288
     addi a0, a0, -1
@@ -99778,7 +100534,7 @@ catanhl:
     call __gttf2
     sw s7, 40(sp)
     sw s8, 36(sp)
-    bgtz a0, .l1858_1
+    bgtz a0, .l1871_1
     sw s2, 1932(sp)
     sw zero, 1928(sp)
     sw zero, 1924(sp)
@@ -99802,8 +100558,8 @@ catanhl:
     addi a1, sp, 1888
     sw s1, 1916(sp)
     call __gttf2
-    blez a0, .l1858_2
-.l1858_1:
+    blez a0, .l1871_2
+.l1871_1:
     sw s9, 800(sp)
     sw s10, 816(sp)
     sw s6, 804(sp)
@@ -99834,13 +100590,13 @@ catanhl:
     mv s3, s5
     mv s7, s11
     mv s8, s10
-    bgtz a0, .l1858_3
+    bgtz a0, .l1871_3
     mv s0, s2
     mv s3, s4
     mv s7, s6
     mv s8, s9
-.l1858_3:
-    blez s1, .l1858_4
+.l1871_3:
+    blez s1, .l1871_4
     sw s10, 704(sp)
     sw s9, 720(sp)
     sw s11, 708(sp)
@@ -99858,8 +100614,8 @@ catanhl:
     lw s6, 744(sp)
     lw s9, 740(sp)
     lw s4, 736(sp)
-    j .l1858_5
-.l1858_0:
+    j .l1871_5
+.l1871_0:
     sw zero, 332(sp)
     sw zero, 328(sp)
     sw zero, 324(sp)
@@ -99871,7 +100627,7 @@ catanhl:
     addi a1, sp, 320
     sw s8, 348(sp)
     call __eqtf2
-    beqz a0, .l1858_6
+    beqz a0, .l1871_6
     sw s10, 240(sp)
     sw s10, 256(sp)
     sw s11, 244(sp)
@@ -99896,7 +100652,7 @@ catanhl:
     addi a2, sp, 272
     sw s8, 300(sp)
     call __subtf3
-    bnez s1, .l1858_7
+    bnez s1, .l1871_7
     lw a2, 316(sp)
     lw a0, 312(sp)
     lw a1, 308(sp)
@@ -99912,15 +100668,15 @@ catanhl:
     addi a1, sp, 208
     sw a2, 236(sp)
     call __unordtf2
-    beqz a0, .l1858_7
-.l1858_6:
+    beqz a0, .l1871_7
+.l1871_6:
     li s3, 0
     li s2, 0
     li s1, 0
     lui a0, 524288
     and a0, s8, a0
-    j .l1858_8
-.l1858_4:
+    j .l1871_8
+.l1871_4:
     sw s9, 752(sp)
     sw s10, 768(sp)
     sw s6, 756(sp)
@@ -99938,7 +100694,7 @@ catanhl:
     lw s6, 792(sp)
     lw s9, 788(sp)
     lw s4, 784(sp)
-.l1858_5:
+.l1871_5:
     sw s8, 624(sp)
     sw s8, 640(sp)
     sw s7, 628(sp)
@@ -99963,7 +100719,7 @@ catanhl:
     addi a2, sp, 656
     sw s0, 684(sp)
     call __subtf3
-    bnez s1, .l1858_9
+    bnez s1, .l1871_9
     lw a2, 700(sp)
     lw a0, 696(sp)
     lw a1, 692(sp)
@@ -99979,13 +100735,13 @@ catanhl:
     addi a1, sp, 592
     sw a2, 620(sp)
     call __unordtf2
-    beqz a0, .l1858_9
+    beqz a0, .l1871_9
     li s3, 0
     li s2, 0
     li s1, 0
     li a0, 0
-    j .l1858_10
-.l1858_9:
+    j .l1871_10
+.l1871_9:
     sw s8, 544(sp)
     sw s10, 560(sp)
     sw s7, 548(sp)
@@ -100068,7 +100824,7 @@ catanhl:
     lw s1, 392(sp)
     lw s2, 388(sp)
     lw s3, 384(sp)
-.l1858_10:
+.l1871_10:
     lw s0, 44(sp)
     lui a1, 524288
     lw a2, 36(sp)
@@ -100078,7 +100834,7 @@ catanhl:
     or a0, a0, a2
     lw a2, 40(sp)
     and a1, a2, a1
-.l1858_11:
+.l1871_11:
     lui a2, 262137
     addi a2, a2, 543
     or s7, a1, a2
@@ -100088,8 +100844,8 @@ catanhl:
     addi s6, a1, -1652
     lui a1, 807280
     addi s9, a1, 440
-    j .l1858_8
-.l1858_2:
+    j .l1871_8
+.l1871_2:
     lui s0, 262128
     sw s0, 1868(sp)
     sw zero, 1864(sp)
@@ -100102,7 +100858,7 @@ catanhl:
     addi a1, sp, 1856
     sw s3, 1884(sp)
     call __netf2
-    bnez a0, .l1858_12
+    bnez a0, .l1871_12
     sw s0, 1836(sp)
     sw zero, 1832(sp)
     sw zero, 1828(sp)
@@ -100126,7 +100882,7 @@ catanhl:
     addi a1, sp, 1792
     sw s1, 1820(sp)
     call __lttf2
-    bgez a0, .l1858_12
+    bgez a0, .l1871_12
     sw zero, 1052(sp)
     sw zero, 1048(sp)
     sw zero, 1044(sp)
@@ -100139,7 +100895,7 @@ catanhl:
     sw s7, 1068(sp)
     call __netf2
     lw s0, 44(sp)
-    bnez a0, .l1858_13
+    bnez a0, .l1871_13
     sw s9, 864(sp)
     lui a0, 262128
     sw a0, 892(sp)
@@ -100161,8 +100917,8 @@ catanhl:
     li s6, 0
     li s4, 0
     li a1, 0
-    j .l1858_14
-.l1858_7:
+    j .l1871_14
+.l1871_7:
     sw s9, 128(sp)
     sw s9, 144(sp)
     sw s6, 132(sp)
@@ -100187,7 +100943,7 @@ catanhl:
     addi a2, sp, 160
     sw s7, 188(sp)
     call __subtf3
-    bnez s1, .l1858_15
+    bnez s1, .l1871_15
     lw a2, 204(sp)
     lw a0, 200(sp)
     lw a1, 196(sp)
@@ -100203,15 +100959,15 @@ catanhl:
     addi a1, sp, 96
     sw a2, 124(sp)
     call __unordtf2
-    beqz a0, .l1858_15
+    beqz a0, .l1871_15
     li s3, 0
     li s2, 0
     li s1, 0
     lui a1, 524288
     and a0, s8, a1
     and a1, s7, a1
-    j .l1858_11
-.l1858_12:
+    j .l1871_11
+.l1871_12:
     sw s0, 1772(sp)
     sw zero, 1768(sp)
     sw zero, 1764(sp)
@@ -100489,7 +101245,7 @@ catanhl:
     lw s6, 1108(sp)
     lw s9, 1104(sp)
     lw s0, 44(sp)
-.l1858_14:
+.l1871_14:
     lui a2, 524288
     and a0, s8, a2
     addi a3, a2, -1
@@ -100498,8 +101254,8 @@ catanhl:
     and a2, s7, a2
     and a1, a1, a3
     or s7, a1, a2
-    j .l1858_8
-.l1858_15:
+    j .l1871_8
+.l1871_15:
     sw s9, 48(sp)
     sw s10, 64(sp)
     sw s6, 52(sp)
@@ -100520,7 +101276,7 @@ catanhl:
     mv s6, s2
     mv s4, s1
     mv s7, a0
-.l1858_8:
+.l1871_8:
     sw s3, 0(s0)
     sw s2, 4(s0)
     sw s1, 8(s0)
@@ -100545,7 +101301,7 @@ catanhl:
     lw s11, 1980(sp)
     addi sp, sp, 2032
     ret
-.l1858_13:
+.l1871_13:
     sw s9, 1008(sp)
     sw s6, 1012(sp)
     sw s4, 1016(sp)
@@ -100606,7 +101362,7 @@ catanhl:
     addi s6, a0, -1652
     lui a0, 807280
     addi s9, a0, 440
-    j .l1858_14
+    j .l1871_14
 
 catanl:
     addi sp, sp, -80
@@ -100721,23 +101477,23 @@ conjf.ilp32f:
 cprojf:
     feq.s a0, fa0, fa0
     fcvt.d.s fa5, fa1
-    beqz a0, .l1871_0
+    beqz a0, .l1884_0
     fcvt.d.s fa4, fa0
     fsub.d fa4, fa4, fa4
     feq.d a0, fa4, fa4
-    beqz a0, .l1871_1
-.l1871_0:
+    beqz a0, .l1884_1
+.l1884_0:
     feq.s a0, fa1, fa1
-    beqz a0, .l1871_2
+    beqz a0, .l1884_2
     fsub.d fa4, fa5, fa5
     feq.d a0, fa4, fa4
-    bnez a0, .l1871_2
-.l1871_1:
+    bnez a0, .l1884_2
+.l1884_1:
     fcvt.s.d fa5, fa5
     fmv.w.x fa4, zero
     fsgnj.s fa1, fa4, fa5
     fli.s fa0, inf
-.l1871_2:
+.l1884_2:
     ret
 
 cprojf.ilp32:
@@ -100745,45 +101501,45 @@ cprojf.ilp32:
     fmv.w.x fa4, a1
     feq.s a2, fa3, fa3
     fcvt.d.s fa5, fa4
-    beqz a2, .l1872_0
+    beqz a2, .l1885_0
     fcvt.d.s fa3, fa3
     fsub.d fa3, fa3, fa3
     feq.d a2, fa3, fa3
-    beqz a2, .l1872_1
-.l1872_0:
+    beqz a2, .l1885_1
+.l1885_0:
     feq.s a2, fa4, fa4
-    beqz a2, .l1872_2
+    beqz a2, .l1885_2
     fsub.d fa4, fa5, fa5
     feq.d a2, fa4, fa4
-    bnez a2, .l1872_2
-.l1872_1:
+    bnez a2, .l1885_2
+.l1885_1:
     fmvh.x.d a0, fa5
     lui a1, 524288
     and a1, a0, a1
     lui a0, 522240
-.l1872_2:
+.l1885_2:
     ret
 
 cprojf.ilp32f:
     feq.s a0, fa0, fa0
     fcvt.d.s fa5, fa1
-    beqz a0, .l1873_0
+    beqz a0, .l1886_0
     fcvt.d.s fa4, fa0
     fsub.d fa4, fa4, fa4
     feq.d a0, fa4, fa4
-    beqz a0, .l1873_1
-.l1873_0:
+    beqz a0, .l1886_1
+.l1886_0:
     feq.s a0, fa1, fa1
-    beqz a0, .l1873_2
+    beqz a0, .l1886_2
     fsub.d fa4, fa5, fa5
     feq.d a0, fa4, fa4
-    bnez a0, .l1873_2
-.l1873_1:
+    bnez a0, .l1886_2
+.l1886_1:
     fcvt.s.d fa5, fa5
     fmv.w.x fa4, zero
     fsgnj.s fa1, fa4, fa5
     fli.s fa0, inf
-.l1873_2:
+.l1886_2:
     ret
 
 cpowf:
@@ -101084,12 +101840,12 @@ csinf:
     not a2, a2
     and a0, a0, a1
     and a0, a0, a2
-    bnez a0, .l1889_0
+    bnez a0, .l1902_0
     fneg.d fa5, fa0
-    j .l1889_1
-.l1889_0:
+    j .l1902_1
+.l1902_0:
     fabs.d fa5, fa0
-.l1889_1:
+.l1902_1:
     fcvt.s.d fa0, fa1
     fcvt.s.d fa1, fa5
     lw ra, 12(sp)
@@ -101645,9 +102401,9 @@ cacoshf:
     fmv.d fa1, fs0
     call cacos
     feq.d a0, fa0, fa0
-    beqz a0, .l1919_0
+    beqz a0, .l1932_0
     fsgnj.d fa0, fa0, fs0
-.l1919_0:
+.l1932_0:
     fcvt.s.d fa5, fa1
     fabs.s fa5, fa5
     fcvt.s.d fa1, fa0
@@ -101762,29 +102518,29 @@ __lasm_regex_room:
     lw a0, 12(s2)
     add a2, a2, a1
     li s1, 1
-    bge a0, a2, .l1925_0
+    bge a0, a2, .l1938_0
     slli a0, a0, 1
     add a1, a0, a1
     lui a0, 4096
     addi a0, a0, -17
-    blt a0, a1, .l1925_1
+    blt a0, a1, .l1938_1
     lw a0, 0(s2)
     addi s3, a1, 16
     li a1, 12
     mul a1, s3, a1
     call realloc
-    beqz a0, .l1925_1
+    beqz a0, .l1938_1
     sw a0, 0(s2)
     sw s3, 12(s2)
-    j .l1925_0
-.l1925_1:
+    j .l1938_0
+.l1938_1:
     lw a0, 24(s0)
-    bnez a0, .l1925_2
+    bnez a0, .l1938_2
     li a0, 12
-.l1925_2:
+.l1938_2:
     li s1, 0
     sw a0, 24(s0)
-.l1925_0:
+.l1938_0:
     mv a0, s1
     lw ra, 28(sp)
     lw s0, 24(sp)
@@ -101810,7 +102566,7 @@ __lasm_regex_emit:
     mv s3, a1
     li a1, 1
     call __lasm_regex_room
-    beqz a0, .l1926_0
+    beqz a0, .l1939_0
     lw a1, 0(s4)
     li a2, 12
     lw a3, 8(s4)
@@ -101829,7 +102585,7 @@ __lasm_regex_emit:
     sb zero, 1(a1)
     sw s1, 4(a1)
     sw s0, 8(a1)
-.l1926_0:
+.l1939_0:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -101854,7 +102610,7 @@ __lasm_regex_set:
     mul a1, a1, s1
     addi a1, a1, 48
     call realloc
-    beqz a0, .l1927_0
+    beqz a0, .l1940_0
     lw a1, 16(s2)
     sw a0, 4(s2)
     mul s1, a1, s1
@@ -101876,11 +102632,11 @@ __lasm_regex_set:
     snez a0, a0
     addi a0, a0, -1
     and a0, a0, s1
-    j .l1927_1
-.l1927_0:
+    j .l1940_1
+.l1940_0:
     li a1, 12
     sw a1, 24(s0)
-.l1927_1:
+.l1940_1:
     lw ra, 12(sp)
     lw s0, 8(sp)
     lw s1, 4(sp)
@@ -101899,72 +102655,72 @@ __lasm_regex_next:
     lw a2, 12(a0)
     li a0, 1
     sw a0, 52(s0)
-    bgeu s1, a2, .l1928_0
+    bgeu s1, a2, .l1941_0
     lb a0, 0(s1)
     lw s2, 20(s0)
     sw zero, 40(s0)
-    bltz a0, .l1928_1
+    bltz a0, .l1941_1
     andi a0, a0, 255
     li a3, 90
     sw a0, 44(s0)
-    blt a3, a0, .l1928_2
+    blt a3, a0, .l1941_2
     li a1, 36
-    beq a0, a1, .l1928_3
+    beq a0, a1, .l1941_3
     li a1, 42
-    beq a0, a1, .l1928_4
+    beq a0, a1, .l1941_4
     li a1, 46
-    bne a0, a1, .l1928_5
+    bne a0, a1, .l1941_5
     li a0, 11
-    j .l1928_6
-.l1928_0:
+    j .l1941_6
+.l1941_0:
     sw a0, 40(s0)
     sw zero, 44(s0)
-    j .l1928_7
-.l1928_1:
+    j .l1941_7
+.l1941_1:
     lb a0, 0(s1)
-    bltz a0, .l1928_8
-.l1928_9:
+    bltz a0, .l1941_8
+.l1941_9:
     andi a1, a0, 255
     li a0, 1
     sw a0, 52(s0)
-.l1928_10:
+.l1941_10:
     sw a1, 44(s0)
-    j .l1928_7
-.l1928_2:
+    j .l1941_7
+.l1941_2:
     li a3, 91
-    beq a0, a3, .l1928_11
+    beq a0, a3, .l1941_11
     li a3, 94
-    beq a0, a3, .l1928_12
+    beq a0, a3, .l1941_12
     li a1, 92
-    bne a0, a1, .l1928_5
+    bne a0, a1, .l1941_5
     addi s1, s1, 1
-    bgeu s1, a2, .l1928_13
+    bgeu s1, a2, .l1941_13
     lb a0, 0(s1)
-    bltz a0, .l1928_14
-.l1928_15:
+    bltz a0, .l1941_14
+.l1941_15:
     andi a1, a0, 255
     li a0, 2
     sw a0, 52(s0)
     mv a0, a1
-.l1928_16:
+.l1941_16:
     sw a0, 44(s0)
     li a0, 12
     li a2, 86
     sw a0, 40(s0)
-    blt a2, a1, .l1928_17
+    blt a2, a1, .l1941_17
     li a0, 61
-    bge a0, a1, .l1928_18
+    bge a0, a1, .l1941_18
     li a0, 62
-    beq a1, a0, .l1928_19
+    beq a1, a0, .l1941_19
     li a0, 66
-    beq a1, a0, .l1928_20
+    beq a1, a0, .l1941_20
     li a0, 83
-    beq a1, a0, .l1928_21
-    j .l1928_22
-.l1928_8:
+    beq a1, a0, .l1941_21
+    j .l1941_22
+.l1941_8:
     lw a1, 0(s0)
     lw a1, 32(a1)
-    beqz a1, .l1928_9
+    beqz a1, .l1941_9
     sw zero, 12(sp)
     sw zero, 8(sp)
     sub a2, a2, s1
@@ -101972,98 +102728,98 @@ __lasm_regex_next:
     addi a3, sp, 8
     mv a1, s1
     call mbrtowc
-    blez a0, .l1928_23
+    blez a0, .l1941_23
     lw a1, 4(sp)
     sw a0, 52(s0)
-    bgez a1, .l1928_10
-    j .l1928_24
-.l1928_3:
-    beqz s2, .l1928_25
-.l1928_26:
+    bgez a1, .l1941_10
+    j .l1941_24
+.l1941_3:
+    beqz s2, .l1941_25
+.l1941_26:
     li a0, 12
     sw a0, 40(s0)
     li a0, 36
-    j .l1928_27
-.l1928_11:
+    j .l1941_27
+.l1941_11:
     li a0, 10
-    j .l1928_6
-.l1928_5:
-    beqz s2, .l1928_7
+    j .l1941_6
+.l1941_5:
+    beqz s2, .l1941_7
     li a1, 62
-    bge a1, a0, .l1928_28
+    bge a1, a0, .l1941_28
     li a1, 123
-    blt a1, a0, .l1928_29
+    blt a1, a0, .l1941_29
     li a1, 63
-    beq a0, a1, .l1928_30
+    beq a0, a1, .l1941_30
     li a1, 123
-    bne a0, a1, .l1928_7
-.l1928_31:
+    bne a0, a1, .l1941_7
+.l1941_31:
     li a0, 8
-    j .l1928_6
-.l1928_4:
+    j .l1941_6
+.l1941_4:
     li a0, 3
-    j .l1928_6
-.l1928_12:
+    j .l1941_6
+.l1941_12:
     or a0, s2, a1
-    beqz a0, .l1928_32
-.l1928_33:
+    beqz a0, .l1941_32
+.l1941_33:
     li a0, 12
     sw a0, 40(s0)
     li a0, 94
-.l1928_27:
+.l1941_27:
     sw a0, 48(s0)
-    j .l1928_7
-.l1928_13:
+    j .l1941_7
+.l1941_13:
     li a0, 15
-    j .l1928_6
-.l1928_25:
+    j .l1941_6
+.l1941_25:
     addi a0, s1, 1
-    beq a0, a2, .l1928_26
+    beq a0, a2, .l1941_26
     lbu a0, 0(a0)
     li a1, 92
-    bne a0, a1, .l1928_7
+    bne a0, a1, .l1941_7
     addi s1, s1, 2
-    bgeu s1, a2, .l1928_7
+    bgeu s1, a2, .l1941_7
     lbu a0, 0(s1)
     li a1, 124
-    beq a0, a1, .l1928_26
+    beq a0, a1, .l1941_26
     li a1, 41
-    beq a0, a1, .l1928_26
-    j .l1928_7
-.l1928_32:
+    beq a0, a1, .l1941_26
+    j .l1941_7
+.l1941_32:
     lw a0, 8(s0)
-    bne s1, a0, .l1928_7
-    j .l1928_33
-.l1928_23:
+    bne s1, a0, .l1941_7
+    j .l1941_33
+.l1941_23:
     li a0, 1
     sw a0, 52(s0)
-.l1928_24:
+.l1941_24:
     lbu a1, 0(s1)
-    j .l1928_10
-.l1928_28:
+    j .l1941_10
+.l1941_28:
     li a1, 40
-    beq a0, a1, .l1928_34
+    beq a0, a1, .l1941_34
     li a1, 41
-    beq a0, a1, .l1928_35
+    beq a0, a1, .l1941_35
     li a1, 43
-    bne a0, a1, .l1928_7
-.l1928_36:
+    bne a0, a1, .l1941_7
+.l1941_36:
     li a0, 4
-    j .l1928_6
-.l1928_17:
+    j .l1941_6
+.l1941_17:
     li a0, 97
-    bge a0, a1, .l1928_37
+    bge a0, a1, .l1941_37
     li a0, 98
-    beq a1, a0, .l1928_20
+    beq a1, a0, .l1941_20
     li a0, 115
-    beq a1, a0, .l1928_21
+    beq a1, a0, .l1941_21
     li a0, 119
-    beq a1, a0, .l1928_21
-    j .l1928_22
-.l1928_14:
+    beq a1, a0, .l1941_21
+    j .l1941_22
+.l1941_14:
     lw a1, 0(s0)
     lw a1, 32(a1)
-    beqz a1, .l1928_15
+    beqz a1, .l1941_15
     sw zero, 12(sp)
     sw zero, 8(sp)
     sub a2, a2, s1
@@ -102071,93 +102827,93 @@ __lasm_regex_next:
     addi a3, sp, 8
     mv a1, s1
     call mbrtowc
-    blez a0, .l1928_38
+    blez a0, .l1941_38
     lw a1, 4(sp)
     addi a0, a0, 1
     sw a0, 52(s0)
     mv a0, a1
-    bgez a1, .l1928_16
-    j .l1928_39
-.l1928_29:
+    bgez a1, .l1941_16
+    j .l1941_39
+.l1941_29:
     li a1, 125
-    beq a0, a1, .l1928_40
+    beq a0, a1, .l1941_40
     li a1, 124
-    bne a0, a1, .l1928_7
-.l1928_41:
+    bne a0, a1, .l1941_7
+.l1941_41:
     li a0, 2
-    j .l1928_6
-.l1928_18:
+    j .l1941_6
+.l1941_18:
     li a0, 39
-    beq a1, a0, .l1928_20
+    beq a1, a0, .l1941_20
     li a0, 60
-    bne a1, a0, .l1928_22
+    bne a1, a0, .l1941_22
     li a0, 102
-    j .l1928_27
-.l1928_37:
+    j .l1941_27
+.l1941_37:
     li a0, 87
-    beq a1, a0, .l1928_21
+    beq a1, a0, .l1941_21
     li a0, 96
-    bne a1, a0, .l1928_22
-.l1928_20:
+    bne a1, a0, .l1941_22
+.l1941_20:
     sw a1, 48(s0)
-    j .l1928_7
-.l1928_21:
+    j .l1941_7
+.l1941_21:
     li a0, 14
-    j .l1928_6
-.l1928_19:
+    j .l1941_6
+.l1941_19:
     li a0, 108
-    j .l1928_27
-.l1928_22:
+    j .l1941_27
+.l1941_22:
     addi a0, a1, -49
     sltiu a0, a0, 9
     neg a0, a0
     andi a0, a0, 13
     sw a0, 40(s0)
-    bnez s2, .l1928_7
+    bnez s2, .l1941_7
     li a0, 62
-    bge a0, a1, .l1928_42
+    bge a0, a1, .l1941_42
     li a0, 123
-    blt a0, a1, .l1928_43
+    blt a0, a1, .l1941_43
     li a0, 63
-    beq a1, a0, .l1928_30
+    beq a1, a0, .l1941_30
     li a0, 123
-    beq a1, a0, .l1928_31
-    j .l1928_7
-.l1928_30:
+    beq a1, a0, .l1941_31
+    j .l1941_7
+.l1941_30:
     li a0, 5
-    j .l1928_6
-.l1928_38:
+    j .l1941_6
+.l1941_38:
     li a0, 2
     sw a0, 52(s0)
     li a1, -1
-.l1928_39:
+.l1941_39:
     lbu a0, 0(s1)
-    j .l1928_16
-.l1928_42:
+    j .l1941_16
+.l1941_42:
     li a0, 40
-    beq a1, a0, .l1928_34
+    beq a1, a0, .l1941_34
     li a0, 41
-    beq a1, a0, .l1928_35
+    beq a1, a0, .l1941_35
     li a0, 43
-    beq a1, a0, .l1928_36
-    j .l1928_7
-.l1928_34:
+    beq a1, a0, .l1941_36
+    j .l1941_7
+.l1941_34:
     li a0, 6
-    j .l1928_6
-.l1928_35:
+    j .l1941_6
+.l1941_35:
     li a0, 7
-    j .l1928_6
-.l1928_43:
+    j .l1941_6
+.l1941_43:
     li a0, 125
-    beq a1, a0, .l1928_40
+    beq a1, a0, .l1941_40
     li a0, 124
-    beq a1, a0, .l1928_41
-    j .l1928_7
-.l1928_40:
+    beq a1, a0, .l1941_41
+    j .l1941_7
+.l1941_40:
     li a0, 9
-.l1928_6:
+.l1941_6:
     sw a0, 40(s0)
-.l1928_7:
+.l1941_7:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -102182,30 +102938,30 @@ __lasm_regex_brackets:
     sw s11, 76(sp)
     mv s0, a0
     call __lasm_regex_set
-    beqz a0, .l1929_0
+    beqz a0, .l1942_0
     lw s3, 4(s0)
     lw a1, 12(s0)
     li s7, 2
-    bgeu s3, a1, .l1929_1
+    bgeu s3, a1, .l1942_1
     mv s1, a0
     lb a2, 0(s3)
     andi a0, a2, 255
     li s5, 1
-    bltz a2, .l1929_2
-.l1929_3:
+    bltz a2, .l1942_2
+.l1942_3:
     lw a1, 16(s0)
-    beqz a1, .l1929_4
+    beqz a1, .l1942_4
     li a1, 127
-    bltu a1, a0, .l1929_5
+    bltu a1, a0, .l1942_5
     addi a1, a0, -97
     sltiu a1, a1, 26
     neg a1, a1
     andi a1, a1, -32
     add a0, a1, a0
-    j .l1929_4
-.l1929_0:
+    j .l1942_4
+.l1942_0:
     li s7, 12
-.l1929_1:
+.l1942_1:
     mv a0, s7
     lw ra, 124(sp)
     lw s0, 120(sp)
@@ -102222,10 +102978,10 @@ __lasm_regex_brackets:
     lw s11, 76(sp)
     addi sp, sp, 128
     ret
-.l1929_2:
+.l1942_2:
     lw a2, 0(s0)
     lw a2, 32(a2)
-    beqz a2, .l1929_3
+    beqz a2, .l1942_3
     sw zero, 28(sp)
     sw zero, 24(sp)
     sub a2, a1, s3
@@ -102233,80 +102989,80 @@ __lasm_regex_brackets:
     addi a3, sp, 24
     mv a1, s3
     call mbrtowc
-    blez a0, .l1929_6
+    blez a0, .l1942_6
     mv s5, a0
     lw a0, 64(sp)
-    bgez a0, .l1929_3
-    j .l1929_7
-.l1929_5:
+    bgez a0, .l1942_3
+    j .l1942_7
+.l1942_5:
     lw a1, 0(s0)
     lw a1, 32(a1)
-    beqz a1, .l1929_4
+    beqz a1, .l1942_4
     call towupper
-.l1929_4:
+.l1942_4:
     lw a1, 12(s0)
     addi a2, s3, 1
-    bgeu a2, a1, .l1929_8
+    bgeu a2, a1, .l1942_8
     lbu s2, 0(a2)
-    j .l1929_9
-.l1929_8:
+    j .l1942_9
+.l1942_8:
     li s2, 0
-.l1929_9:
+.l1942_9:
     li a2, 94
-    beq a0, a2, .l1929_10
+    beq a0, a2, .l1942_10
     li a2, 91
-    beq a0, a2, .l1929_11
+    beq a0, a2, .l1942_11
     li a2, 45
-    bne a0, a2, .l1929_12
-    bne s2, a2, .l1929_13
+    bne a0, a2, .l1942_12
+    bne s2, a2, .l1942_13
     addi s3, s3, 2
-    bgeu s3, a1, .l1929_13
-.l1929_14:
+    bgeu s3, a1, .l1942_13
+.l1942_14:
     lbu a0, 0(s3)
     li s2, 45
-    bne a0, s2, .l1929_13
+    bne a0, s2, .l1942_13
     li s8, 0
     li s5, 3
-    j .l1929_15
-.l1929_10:
+    j .l1942_15
+.l1942_10:
     li a0, 1
     sw a0, 32(s1)
     lw a1, 0(s0)
     lbu a0, 20(a1)
     andi a0, a0, 4
-    beqz a0, .l1929_16
+    beqz a0, .l1942_16
     lw a0, 0(s1)
     ori a0, a0, 1024
     sw a0, 0(s1)
-.l1929_16:
+.l1942_16:
     lw s3, 4(s0)
     lw a2, 12(s0)
     addi s2, s3, 1
     sw s2, 4(s0)
-    bgeu s2, a2, .l1929_1
+    bgeu s2, a2, .l1942_1
     lb a3, 0(s2)
     andi a0, a3, 255
     li s5, 1
-    bltz a3, .l1929_17
-.l1929_18:
+    bltz a3, .l1942_17
+.l1942_18:
     lw a1, 16(s0)
-    beqz a1, .l1929_19
+    beqz a1, .l1942_19
     li a1, 127
-    bltu a1, a0, .l1929_20
+    bltu a1, a0, .l1942_20
     addi a1, a0, -97
     sltiu a1, a1, 26
     neg a1, a1
     andi a1, a1, -32
     add a0, a1, a0
-    j .l1929_19
-.l1929_6:
+    j .l1942_19
+.l1942_6:
     li s5, 1
-.l1929_7:
+.l1942_7:
     lbu a0, 0(s3)
-    j .l1929_3
-.l1929_17:
+    j .l1942_3
+.l1942_17:
     lw a1, 32(a1)
-    beqz a1, .l1929_18
+    beqz a1, .l1942_18
     sw zero, 28(sp)
     sw zero, 24(sp)
     sub a2, a2, s2
@@ -102314,62 +103070,62 @@ __lasm_regex_brackets:
     addi a3, sp, 24
     mv a1, s2
     call mbrtowc
-    blez a0, .l1929_21
+    blez a0, .l1942_21
     mv s5, a0
     lw a0, 64(sp)
-    bgez a0, .l1929_18
-    j .l1929_22
-.l1929_20:
+    bgez a0, .l1942_18
+    j .l1942_22
+.l1942_20:
     lw a1, 0(s0)
     lw a1, 32(a1)
-    beqz a1, .l1929_19
+    beqz a1, .l1942_19
     call towupper
-.l1929_19:
+.l1942_19:
     lw a1, 12(s0)
     addi a2, s3, 2
-    bgeu a2, a1, .l1929_23
+    bgeu a2, a1, .l1942_23
     lbu s2, 0(a2)
-    j .l1929_24
-.l1929_23:
+    j .l1942_24
+.l1942_23:
     li s2, 0
-.l1929_24:
+.l1942_24:
     li a2, 91
-    beq a0, a2, .l1929_11
+    beq a0, a2, .l1942_11
     li a2, 45
-    bne a0, a2, .l1929_12
-    bne s2, a2, .l1929_13
+    bne a0, a2, .l1942_12
+    bne s2, a2, .l1942_13
     addi s3, s3, 3
-    bltu s3, a1, .l1929_14
-.l1929_13:
+    bltu s3, a1, .l1942_14
+.l1942_13:
     li s8, 3
     li s2, 45
-    j .l1929_15
-.l1929_11:
+    j .l1942_15
+.l1942_11:
     li a0, 61
-    beq s2, a0, .l1929_25
+    beq s2, a0, .l1942_25
     li a0, 58
-    beq s2, a0, .l1929_26
+    beq s2, a0, .l1942_26
     li a0, 46
-    bne s2, a0, .l1929_27
-.l1929_25:
+    bne s2, a0, .l1942_27
+.l1942_25:
     addi a0, s2, -61
     snez s8, a0
     addi s8, s8, 5
     li s5, 2
-    j .l1929_15
-.l1929_12:
+    j .l1942_15
+.l1942_12:
     li s8, 0
     mv s2, a0
-    j .l1929_15
-.l1929_26:
+    j .l1942_15
+.l1942_26:
     li s8, 4
     li s5, 2
     li s2, 58
-    j .l1929_15
-.l1929_27:
+    j .l1942_15
+.l1942_27:
     li s8, 0
     li s2, 91
-.l1929_15:
+.l1942_15:
     li s10, 1
     li a6, 4
     li a7, 93
@@ -102377,71 +103133,71 @@ __lasm_regex_brackets:
     li t0, 32
     li t1, 45
     li s4, 128
-    lui a0, %hi(.l1929_28)
-    addi a0, a0, %lo(.l1929_28)
+    lui a0, %hi(.l1942_28)
+    addi a0, a0, %lo(.l1942_28)
     sw a0, 20(sp)
-    lui a0, %hi(.l1929_29)
-    addi a0, a0, %lo(.l1929_29)
+    lui a0, %hi(.l1942_29)
+    addi a0, a0, %lo(.l1942_29)
     sw a0, 12(sp)
-    lui a0, %hi(.l1929_30)
-    addi a0, a0, %lo(.l1929_30)
+    lui a0, %hi(.l1942_30)
+    addi a0, a0, %lo(.l1942_30)
     sw a0, 16(sp)
     li a0, 1
-.l1929_31:
+.l1942_31:
     lw s6, 4(s0)
     add s6, s6, s5
     sw s6, 4(s0)
-    bltu s8, a6, .l1929_32
+    bltu s8, a6, .l1942_32
     lw a0, 12(s0)
     li s5, 0
     sub a1, a0, s6
     sltu a2, a0, a1
     addi a2, a2, -1
     and a1, a2, a1
-.l1929_33:
+.l1942_33:
     li s7, 7
-    beq a1, s5, .l1929_1
+    beq a1, s5, .l1942_1
     add a2, s6, s5
     addi a4, a2, 1
     sw a4, 4(s0)
-    bgeu a4, a0, .l1929_1
+    bgeu a4, a0, .l1942_1
     lbu a3, 0(a2)
-    bne s2, a3, .l1929_34
+    bne s2, a3, .l1942_34
     lbu a4, 0(a4)
-    beq a4, a7, .l1929_35
-.l1929_34:
+    beq a4, a7, .l1942_35
+.l1942_34:
     add a2, s3, s5
     addi s5, s5, 1
     sb a3, 0(a2)
-    bne s5, t0, .l1929_33
-    j .l1929_1
-.l1929_32:
+    bne s5, t0, .l1942_33
+    j .l1942_1
+.l1942_32:
     addi a1, s8, -3
     snez a1, a1
     or a0, a1, a0
     andi a0, a0, 1
-    bnez a0, .l1929_36
+    bnez a0, .l1942_36
     lw a1, 12(s0)
     li s7, 11
-    bgeu s6, a1, .l1929_1
+    bgeu s6, a1, .l1942_1
     lb a2, 0(s6)
     andi a0, a2, 255
-    bltz a2, .l1929_37
-.l1929_38:
+    bltz a2, .l1942_37
+.l1942_38:
     lw a1, 16(s0)
-    beqz a1, .l1929_39
+    beqz a1, .l1942_39
     li a1, 127
-    bltu a1, a0, .l1929_40
+    bltu a1, a0, .l1942_40
     addi a1, a0, -97
     sltiu a1, a1, 26
     neg a1, a1
     andi a1, a1, -32
     add a0, a1, a0
-    j .l1929_39
-.l1929_37:
+    j .l1942_39
+.l1942_37:
     lw a2, 0(s0)
     lw a2, 32(a2)
-    beqz a2, .l1929_38
+    beqz a2, .l1942_38
     sw zero, 68(sp)
     sw zero, 64(sp)
     sub a2, a1, s6
@@ -102453,95 +103209,95 @@ __lasm_regex_brackets:
     li t0, 32
     li a7, 93
     li a6, 4
-    blez a0, .l1929_41
+    blez a0, .l1942_41
     lw a0, 60(sp)
-    bgez a0, .l1929_38
-.l1929_41:
+    bgez a0, .l1942_38
+.l1942_41:
     lbu a0, 0(s6)
-    j .l1929_38
-.l1929_40:
+    j .l1942_38
+.l1942_40:
     lw a1, 0(s0)
     lw a1, 32(a1)
-    beqz a1, .l1929_1
+    beqz a1, .l1942_1
     call towupper
     li t1, 45
     li t0, 32
     li a7, 93
     li a6, 4
-.l1929_39:
-    bne a0, a7, .l1929_1
-.l1929_36:
+.l1942_39:
+    bne a0, a7, .l1942_1
+.l1942_36:
     lw s6, 4(s0)
     lw a1, 12(s0)
-    bgeu s6, a1, .l1929_42
+    bgeu s6, a1, .l1942_42
     lb a2, 0(s6)
     andi a0, a2, 255
     li s5, 1
-    bltz a2, .l1929_43
-.l1929_44:
+    bltz a2, .l1942_43
+.l1942_44:
     lw a1, 16(s0)
-    beqz a1, .l1929_45
+    beqz a1, .l1942_45
     li a1, 127
-    bltu a1, a0, .l1929_46
+    bltu a1, a0, .l1942_46
     addi a1, a0, -97
     sltiu a1, a1, 26
     neg a1, a1
     andi a1, a1, -32
     add a0, a1, a0
-    j .l1929_45
-.l1929_42:
+    j .l1942_45
+.l1942_42:
     li s5, 0
     li s11, 0
     li s9, 1
-.l1929_47:
+.l1942_47:
     addi a0, s8, -6
     li a2, -3
-    bltu a2, a0, .l1929_48
+    bltu a2, a0, .l1942_48
     li s7, 7
     li a0, 3
-    beq s9, a0, .l1929_49
-    bne s9, s10, .l1929_50
-    j .l1929_1
-.l1929_48:
-    bne s8, a6, .l1929_50
+    beq s9, a0, .l1942_49
+    bne s9, s10, .l1942_50
+    j .l1942_1
+.l1942_48:
+    bne s8, a6, .l1942_50
     lw a0, 16(s0)
-    beqz a0, .l1929_51
+    beqz a0, .l1942_51
     addi a0, sp, 24
     lw a1, 20(sp)
     call strcmp
-    beqz a0, .l1929_52
+    beqz a0, .l1942_52
     addi a0, sp, 24
     addi s2, sp, 24
     lw a1, 16(sp)
     call strcmp
-    bnez a0, .l1929_53
-.l1929_52:
+    bnez a0, .l1942_53
+.l1942_52:
     lw s2, 12(sp)
-    j .l1929_53
-.l1929_49:
+    j .l1942_53
+.l1942_49:
     lw s9, 4(s0)
     add s9, s9, s5
     sw s9, 4(s0)
-    bgeu s9, a1, .l1929_1
+    bgeu s9, a1, .l1942_1
     lb a0, 0(s9)
     andi s6, a0, 255
     li s8, 1
-    bltz a0, .l1929_54
-.l1929_55:
+    bltz a0, .l1942_54
+.l1942_55:
     lw a0, 16(s0)
-    beqz a0, .l1929_56
+    beqz a0, .l1942_56
     li a0, 127
-    bltu a0, s6, .l1929_57
+    bltu a0, s6, .l1942_57
     addi a0, s6, -97
     sltiu a0, a0, 26
     neg a0, a0
     andi a0, a0, -32
     add s6, a0, s6
-    j .l1929_56
-.l1929_43:
+    j .l1942_56
+.l1942_43:
     lw a2, 0(s0)
     lw a2, 32(a2)
-    beqz a2, .l1929_44
+    beqz a2, .l1942_44
     sw zero, 68(sp)
     sw zero, 64(sp)
     sub a2, a1, s6
@@ -102549,65 +103305,65 @@ __lasm_regex_brackets:
     addi a3, sp, 64
     mv a1, s6
     call mbrtowc
-    blez a0, .l1929_58
+    blez a0, .l1942_58
     mv s5, a0
     lw a0, 60(sp)
     li a6, 4
     li a7, 93
     li t0, 32
     li t1, 45
-    bgez a0, .l1929_44
-    j .l1929_59
-.l1929_46:
+    bgez a0, .l1942_44
+    j .l1942_59
+.l1942_46:
     lw a1, 0(s0)
     lw a1, 32(a1)
-    beqz a1, .l1929_45
+    beqz a1, .l1942_45
     call towupper
     li t1, 45
     li t0, 32
     li a7, 93
     li a6, 4
-.l1929_45:
+.l1942_45:
     lw a1, 12(s0)
     addi a2, s6, 1
-    bgeu a2, a1, .l1929_60
+    bgeu a2, a1, .l1942_60
     lbu s11, 0(a2)
-    beq a0, t1, .l1929_61
-.l1929_62:
+    beq a0, t1, .l1942_61
+.l1942_62:
     li a2, 91
-    beq a0, a2, .l1929_63
-    bne a0, a7, .l1929_64
+    beq a0, a2, .l1942_63
+    bne a0, a7, .l1942_64
     li s9, 2
     li s11, 93
-    j .l1929_47
-.l1929_60:
+    j .l1942_47
+.l1942_60:
     li s11, 0
-    bne a0, t1, .l1929_62
-.l1929_61:
-    bne s11, t1, .l1929_65
+    bne a0, t1, .l1942_62
+.l1942_61:
+    bne s11, t1, .l1942_65
     addi s6, s6, 2
-    bgeu s6, a1, .l1929_65
+    bgeu s6, a1, .l1942_65
     lbu a0, 0(s6)
     li s11, 45
-    bne a0, s11, .l1929_65
+    bne a0, s11, .l1942_65
     li s9, 0
     li s5, 3
-    j .l1929_47
-.l1929_35:
+    j .l1942_47
+.l1942_35:
     addi a2, a2, 2
     sw a2, 4(s0)
     add a0, s3, s5
     sb zero, 0(a0)
-    beq s8, a6, .l1929_36
+    beq s8, a6, .l1942_36
     li s2, -1
-    beqz s5, .l1929_36
+    beqz s5, .l1942_36
     lb a2, 24(sp)
     andi a0, a2, 255
     li a1, 1
-    bgez a2, .l1929_66
+    bgez a2, .l1942_66
     lw a2, 0(s0)
     lw a2, 32(a2)
-    beqz a2, .l1929_66
+    beqz a2, .l1942_66
     sw zero, 68(sp)
     sw zero, 64(sp)
     addi a0, sp, 60
@@ -102616,9 +103372,9 @@ __lasm_regex_brackets:
     mv a2, s5
     call mbrtowc
     mv a1, a0
-    bgtz a0, .l1929_67
+    bgtz a0, .l1942_67
     li a1, 1
-.l1929_67:
+.l1942_67:
     lw a2, 60(sp)
     slti a0, a0, 1
     neg a0, a0
@@ -102627,51 +103383,51 @@ __lasm_regex_brackets:
     li a7, 93
     li t0, 32
     li t1, 45
-.l1929_66:
-    bne a1, s5, .l1929_36
+.l1942_66:
+    bne a1, s5, .l1942_36
     lw a1, 16(s0)
-    beqz a1, .l1929_68
+    beqz a1, .l1942_68
     li a1, 127
-    bltu a1, a0, .l1929_69
+    bltu a1, a0, .l1942_69
     addi a1, a0, -97
     sltiu a1, a1, 26
     neg a1, a1
     andi a1, a1, -32
     add s2, a1, a0
-    j .l1929_36
-.l1929_63:
+    j .l1942_36
+.l1942_63:
     li a0, 61
-    beq s11, a0, .l1929_70
+    beq s11, a0, .l1942_70
     li a0, 58
-    beq s11, a0, .l1929_71
+    beq s11, a0, .l1942_71
     li a0, 46
-    bne s11, a0, .l1929_72
-.l1929_70:
+    bne s11, a0, .l1942_72
+.l1942_70:
     addi a0, s11, -61
     snez s9, a0
     addi s9, s9, 5
-    j .l1929_73
-.l1929_64:
+    j .l1942_73
+.l1942_64:
     li s9, 0
     mv s11, a0
-    j .l1929_47
-.l1929_65:
+    j .l1942_47
+.l1942_65:
     li s9, 3
     li s11, 45
-    j .l1929_47
-.l1929_51:
+    j .l1942_47
+.l1942_51:
     addi s2, sp, 24
-.l1929_53:
+.l1942_53:
     mv a0, s2
     call wctype
-    beqz a0, .l1929_74
+    beqz a0, .l1942_74
     mv s2, a0
     li s6, 0
-.l1929_75:
+.l1942_75:
     mv a0, s6
     mv a1, s2
     call iswctype
-    beqz a0, .l1929_76
+    beqz a0, .l1942_76
     srli a0, s6, 3
     andi a0, a0, -4
     add a0, s1, a0
@@ -102679,18 +103435,18 @@ __lasm_regex_brackets:
     sll a2, s10, s6
     or a1, a1, a2
     sw a1, 0(a0)
-.l1929_76:
+.l1942_76:
     addi s6, s6, 1
-    bne s6, s4, .l1929_75
+    bne s6, s4, .l1942_75
     lw a0, 40(s1)
     sll a1, s10, s2
     or a0, a0, a1
     sw a0, 40(s1)
-    j .l1929_77
-.l1929_54:
+    j .l1942_77
+.l1942_54:
     lw a0, 0(s0)
     lw a0, 32(a0)
-    beqz a0, .l1929_55
+    beqz a0, .l1942_55
     sw zero, 68(sp)
     sw zero, 64(sp)
     sub a2, a1, s9
@@ -102698,19 +103454,19 @@ __lasm_regex_brackets:
     addi a3, sp, 64
     mv a1, s9
     call mbrtowc
-    blez a0, .l1929_78
+    blez a0, .l1942_78
     mv s8, a0
     lw s6, 60(sp)
     li a6, 4
     li a7, 93
     li t0, 32
     li t1, 45
-    bgez s6, .l1929_55
-    j .l1929_79
-.l1929_57:
+    bgez s6, .l1942_55
+    j .l1942_79
+.l1942_57:
     lw a0, 0(s0)
     lw a0, 32(a0)
-    beqz a0, .l1929_56
+    beqz a0, .l1942_56
     mv a0, s6
     call towupper
     li t1, 45
@@ -102718,50 +103474,50 @@ __lasm_regex_brackets:
     li a7, 93
     li a6, 4
     mv s6, a0
-.l1929_56:
+.l1942_56:
     lw a0, 12(s0)
     addi a1, s9, 1
-    bgeu a1, a0, .l1929_80
+    bgeu a1, a0, .l1942_80
     lbu a2, 0(a1)
-    j .l1929_81
-.l1929_80:
+    j .l1942_81
+.l1942_80:
     li a2, 0
-.l1929_81:
-    beq s6, a7, .l1929_82
+.l1942_81:
+    beq s6, a7, .l1942_82
     li a1, 91
-    beq s6, a1, .l1929_83
-    bne s6, t1, .l1929_84
-    bne a2, t1, .l1929_85
+    beq s6, a1, .l1942_83
+    bne s6, t1, .l1942_84
+    bne a2, t1, .l1942_85
     addi s9, s9, 2
-    bgeu s9, a0, .l1929_85
+    bgeu s9, a0, .l1942_85
     lbu a0, 0(s9)
-    bne a0, t1, .l1929_85
+    bne a0, t1, .l1942_85
     li s9, 0
     li s8, 3
-    j .l1929_86
-.l1929_83:
+    j .l1942_86
+.l1942_83:
     li a1, 46
-    beq a2, a1, .l1929_87
+    beq a2, a1, .l1942_87
     li a1, 58
-    beq a2, a1, .l1929_88
+    beq a2, a1, .l1942_88
     li a1, 61
-    bne a2, a1, .l1929_84
+    bne a2, a1, .l1942_84
     li a1, 0
     li s8, 5
     li s6, 61
-    j .l1929_89
-.l1929_84:
+    j .l1942_89
+.l1942_84:
     li s9, 0
-    j .l1929_86
-.l1929_82:
+    j .l1942_86
+.l1942_82:
     lw a0, 4(s0)
     li s9, 0
     sub a0, a0, s5
     sw a0, 4(s0)
-.l1929_50:
-    bltz s2, .l1929_90
+.l1942_50:
+    bltz s2, .l1942_90
     li a0, 255
-    bltu a0, s2, .l1929_91
+    bltu a0, s2, .l1942_91
     srli a0, s2, 3
     andi a0, a0, -4
     add a0, s1, a0
@@ -102769,17 +103525,17 @@ __lasm_regex_brackets:
     sll a2, s10, s2
     or a1, a1, a2
     sw a1, 0(a0)
-.l1929_91:
-    bltu s2, s4, .l1929_92
+.l1942_91:
+    bltu s2, s4, .l1942_92
     lw a0, 0(s0)
     lw a0, 32(a0)
-    beqz a0, .l1929_92
+    beqz a0, .l1942_92
     lw a1, 36(s1)
     lw a0, 44(s1)
     slli a1, a1, 3
     addi a1, a1, 8
     call realloc
-    beqz a0, .l1929_93
+    beqz a0, .l1942_93
     lw a1, 36(s1)
     sw a0, 44(s1)
     addi a2, a1, 1
@@ -102788,73 +103544,73 @@ __lasm_regex_brackets:
     add a0, a0, a1
     sw s2, 0(a0)
     sw s2, 4(a0)
-.l1929_77:
+.l1942_77:
     mv s2, s11
     mv s8, s9
-.l1929_94:
+.l1942_94:
     li a6, 4
     li a7, 93
     li t0, 32
     li t1, 45
-    j .l1929_95
-.l1929_92:
+    j .l1942_95
+.l1942_92:
     mv s2, s11
     mv s8, s9
-.l1929_95:
+.l1942_95:
     lw s7, 24(s0)
-    bnez s7, .l1929_1
-    beq s8, s10, .l1929_96
+    bnez s7, .l1942_1
+    beq s8, s10, .l1942_96
     li a0, 0
     li a1, 2
-    bne s8, a1, .l1929_31
-    j .l1929_97
-.l1929_85:
+    bne s8, a1, .l1942_31
+    j .l1942_97
+.l1942_85:
     li s9, 3
-.l1929_86:
+.l1942_86:
     lw a0, 4(s0)
     add a0, a0, s8
     sw a0, 4(s0)
-.l1929_98:
+.l1942_98:
     lw s7, 4(s0)
     lw a1, 12(s0)
-    bgeu s7, a1, .l1929_99
+    bgeu s7, a1, .l1942_99
     lb a2, 0(s7)
     andi a0, a2, 255
     li s5, 1
-    bltz a2, .l1929_100
-.l1929_101:
+    bltz a2, .l1942_100
+.l1942_101:
     lw a1, 16(s0)
-    beqz a1, .l1929_102
+    beqz a1, .l1942_102
     li a1, 127
-    bltu a1, a0, .l1929_103
+    bltu a1, a0, .l1942_103
     addi a1, a0, -97
     sltiu a1, a1, 26
     neg a1, a1
     andi a1, a1, -32
     add a0, a1, a0
-    j .l1929_102
-.l1929_99:
+    j .l1942_102
+.l1942_99:
     li s5, 0
     li s11, 0
     li s8, 1
-.l1929_104:
+.l1942_104:
     andi a0, s9, 6
     li s7, 11
-    beq a0, a6, .l1929_1
+    beq a0, a6, .l1942_1
     li s7, 3
-    bltz s2, .l1929_1
-    bltz s6, .l1929_1
+    bltz s2, .l1942_1
+    bltz s6, .l1942_1
     li s7, 11
-    bltu s6, s2, .l1929_1
+    bltu s6, s2, .l1942_1
     li a0, 255
-    bltu a0, s2, .l1929_105
+    bltu a0, s2, .l1942_105
     li a1, 255
     mv a0, s6
-    blt s6, a1, .l1929_106
+    blt s6, a1, .l1942_106
     li a0, 255
-.l1929_106:
+.l1942_106:
     mv a1, s2
-.l1929_107:
+.l1942_107:
     mv a2, a1
     srli a1, a1, 3
     andi a1, a1, 28
@@ -102864,18 +103620,18 @@ __lasm_regex_brackets:
     or a3, a3, a4
     sw a3, 0(a1)
     addi a1, a2, 1
-    blt a2, a0, .l1929_107
-.l1929_105:
-    blt s6, s4, .l1929_108
+    blt a2, a0, .l1942_107
+.l1942_105:
+    blt s6, s4, .l1942_108
     lw a0, 0(s0)
     lw a0, 32(a0)
-    beqz a0, .l1929_108
+    beqz a0, .l1942_108
     lw a1, 36(s1)
     lw a0, 44(s1)
     slli a1, a1, 3
     addi a1, a1, 8
     call realloc
-    beqz a0, .l1929_93
+    beqz a0, .l1942_93
     lw a1, 36(s1)
     sw a0, 44(s1)
     addi a2, a1, 1
@@ -102885,33 +103641,33 @@ __lasm_regex_brackets:
     sw s2, 0(a0)
     sw s6, 4(a0)
     mv s2, s11
-    j .l1929_94
-.l1929_108:
+    j .l1942_94
+.l1942_108:
     mv s2, s11
-    j .l1929_95
-.l1929_58:
+    j .l1942_95
+.l1942_58:
     li s5, 1
     li a6, 4
     li a7, 93
     li t0, 32
     li t1, 45
-.l1929_59:
+.l1942_59:
     lbu a0, 0(s6)
-    j .l1929_44
-.l1929_71:
+    j .l1942_44
+.l1942_71:
     li s9, 4
     li s11, 58
-.l1929_73:
+.l1942_73:
     li s5, 2
-    j .l1929_47
-.l1929_72:
+    j .l1942_47
+.l1942_72:
     li s9, 0
     li s11, 91
-    j .l1929_47
-.l1929_100:
+    j .l1942_47
+.l1942_100:
     lw a2, 0(s0)
     lw a2, 32(a2)
-    beqz a2, .l1929_101
+    beqz a2, .l1942_101
     sw zero, 68(sp)
     sw zero, 64(sp)
     sub a2, a1, s7
@@ -102919,138 +103675,138 @@ __lasm_regex_brackets:
     addi a3, sp, 64
     mv a1, s7
     call mbrtowc
-    blez a0, .l1929_109
+    blez a0, .l1942_109
     mv s5, a0
     lw a0, 60(sp)
     li a6, 4
     li a7, 93
     li t0, 32
     li t1, 45
-    bgez a0, .l1929_101
-    j .l1929_110
-.l1929_103:
+    bgez a0, .l1942_101
+    j .l1942_110
+.l1942_103:
     lw a1, 0(s0)
     lw a1, 32(a1)
-    beqz a1, .l1929_102
+    beqz a1, .l1942_102
     call towupper
     li t1, 45
     li t0, 32
     li a7, 93
     li a6, 4
-.l1929_102:
+.l1942_102:
     lw a1, 12(s0)
     addi a2, s7, 1
-    bgeu a2, a1, .l1929_111
+    bgeu a2, a1, .l1942_111
     lbu s11, 0(a2)
-    j .l1929_112
-.l1929_111:
+    j .l1942_112
+.l1942_111:
     li s11, 0
-.l1929_112:
-    beq a0, t1, .l1929_113
+.l1942_112:
+    beq a0, t1, .l1942_113
     li a1, 91
-    beq a0, a1, .l1929_114
-    bne a0, a7, .l1929_115
+    beq a0, a1, .l1942_114
+    bne a0, a7, .l1942_115
     li s8, 2
     li s11, 93
-    j .l1929_104
-.l1929_78:
+    j .l1942_104
+.l1942_78:
     li s8, 1
     li a6, 4
     li a7, 93
     li t0, 32
     li t1, 45
-.l1929_79:
+.l1942_79:
     lbu s6, 0(s9)
-    j .l1929_55
-.l1929_114:
+    j .l1942_55
+.l1942_114:
     li a0, 61
-    beq s11, a0, .l1929_116
+    beq s11, a0, .l1942_116
     li a0, 58
-    beq s11, a0, .l1929_117
+    beq s11, a0, .l1942_117
     li a0, 46
-    bne s11, a0, .l1929_118
-.l1929_116:
+    bne s11, a0, .l1942_118
+.l1942_116:
     addi a0, s11, -61
     snez s8, a0
     addi s8, s8, 5
-    j .l1929_119
-.l1929_113:
-    bne s11, t1, .l1929_120
+    j .l1942_119
+.l1942_113:
+    bne s11, t1, .l1942_120
     addi s7, s7, 2
-    bgeu s7, a1, .l1929_120
+    bgeu s7, a1, .l1942_120
     lbu a0, 0(s7)
     li s11, 45
-    bne a0, s11, .l1929_120
+    bne a0, s11, .l1942_120
     li s8, 0
     li s5, 3
-    j .l1929_104
-.l1929_115:
+    j .l1942_104
+.l1942_115:
     li s8, 0
     mv s11, a0
-    j .l1929_104
-.l1929_120:
+    j .l1942_104
+.l1942_120:
     li s8, 3
     li s11, 45
-    j .l1929_104
-.l1929_88:
+    j .l1942_104
+.l1942_88:
     li s8, 4
     li a1, 1
-    j .l1929_121
-.l1929_87:
+    j .l1942_121
+.l1942_87:
     li a1, 0
     li s8, 6
-.l1929_121:
+.l1942_121:
     mv s6, a2
-.l1929_89:
+.l1942_89:
     lw a2, 4(s0)
     li s5, 0
     addi a3, a2, 2
     sw a3, 4(s0)
-.l1929_122:
+.l1942_122:
     add a3, a2, s5
     addi a4, a3, 2
-    bgeu a4, a0, .l1929_1
+    bgeu a4, a0, .l1942_1
     addi a5, a3, 3
     sw a5, 4(s0)
-    bgeu a5, a0, .l1929_1
+    bgeu a5, a0, .l1942_1
     lbu a4, 0(a4)
-    bne s6, a4, .l1929_123
+    bne s6, a4, .l1942_123
     lbu a5, 0(a5)
-    beq a5, a7, .l1929_124
-.l1929_123:
+    beq a5, a7, .l1942_124
+.l1942_123:
     add a3, s3, s5
     addi s5, s5, 1
     sb a4, 0(a3)
-    bne s5, t0, .l1929_122
-    j .l1929_1
-.l1929_69:
+    bne s5, t0, .l1942_122
+    j .l1942_1
+.l1942_69:
     lw a1, 0(s0)
     lw a1, 32(a1)
-    beqz a1, .l1929_68
+    beqz a1, .l1942_68
     call towupper
     li t1, 45
     li t0, 32
     li a7, 93
     li a6, 4
-.l1929_68:
+.l1942_68:
     mv s2, a0
-    j .l1929_36
-.l1929_124:
+    j .l1942_36
+.l1942_124:
     addi a3, a3, 4
     sw a3, 4(s0)
     add a0, s3, s5
     sb zero, 0(a0)
     li s9, 4
-    bnez a1, .l1929_98
+    bnez a1, .l1942_98
     li s6, -1
-    beqz s5, .l1929_125
+    beqz s5, .l1942_125
     lb a2, 24(sp)
     andi a0, a2, 255
     li a1, 1
-    bgez a2, .l1929_126
+    bgez a2, .l1942_126
     lw a2, 0(s0)
     lw a2, 32(a2)
-    beqz a2, .l1929_126
+    beqz a2, .l1942_126
     sw zero, 68(sp)
     sw zero, 64(sp)
     addi a0, sp, 60
@@ -103059,9 +103815,9 @@ __lasm_regex_brackets:
     mv a2, s5
     call mbrtowc
     mv a1, a0
-    bgtz a0, .l1929_127
+    bgtz a0, .l1942_127
     li a1, 1
-.l1929_127:
+.l1942_127:
     lw a2, 60(sp)
     slti a0, a0, 1
     neg a0, a0
@@ -103070,87 +103826,87 @@ __lasm_regex_brackets:
     li a7, 93
     li t0, 32
     li t1, 45
-.l1929_126:
-    bne a1, s5, .l1929_125
+.l1942_126:
+    bne a1, s5, .l1942_125
     lw a1, 16(s0)
-    beqz a1, .l1929_128
+    beqz a1, .l1942_128
     li a1, 127
-    bltu a1, a0, .l1929_129
+    bltu a1, a0, .l1942_129
     addi a1, a0, -97
     sltiu a1, a1, 26
     neg a1, a1
     andi a1, a1, -32
     add s6, a1, a0
-.l1929_125:
+.l1942_125:
     mv s9, s8
-    j .l1929_98
-.l1929_109:
+    j .l1942_98
+.l1942_109:
     li s5, 1
     li a6, 4
     li a7, 93
     li t0, 32
     li t1, 45
-.l1929_110:
+.l1942_110:
     lbu a0, 0(s7)
-    j .l1929_101
-.l1929_117:
+    j .l1942_101
+.l1942_117:
     li s8, 4
     li s11, 58
-.l1929_119:
+.l1942_119:
     li s5, 2
-    j .l1929_104
-.l1929_118:
+    j .l1942_104
+.l1942_118:
     li s8, 0
     li s11, 91
-    j .l1929_104
-.l1929_128:
+    j .l1942_104
+.l1942_128:
     mv s9, s8
     mv s6, a0
-    j .l1929_98
-.l1929_129:
+    j .l1942_98
+.l1942_129:
     lw a1, 0(s0)
     lw a1, 32(a1)
-    beqz a1, .l1929_130
+    beqz a1, .l1942_130
     call towupper
     mv s6, a0
     mv s9, s8
-    j .l1929_131
-.l1929_130:
+    j .l1942_131
+.l1942_130:
     mv s9, s8
     mv s6, a0
-.l1929_131:
+.l1942_131:
     li a6, 4
     li a7, 93
     li t0, 32
     li t1, 45
-    j .l1929_98
-.l1929_97:
+    j .l1942_98
+.l1942_97:
     li s7, 0
-    j .l1929_1
-.l1929_96:
+    j .l1942_1
+.l1942_96:
     li s7, 7
-    j .l1929_1
-.l1929_90:
+    j .l1942_1
+.l1942_90:
     li s7, 3
-    j .l1929_1
-.l1929_21:
+    j .l1942_1
+.l1942_21:
     li s5, 1
-.l1929_22:
+.l1942_22:
     lbu a0, 0(s2)
-    j .l1929_18
-.l1929_93:
+    j .l1942_18
+.l1942_93:
     li s7, 12
     sw s7, 24(s0)
-    j .l1929_1
-.l1929_74:
+    j .l1942_1
+.l1942_74:
     li s7, 4
-    j .l1929_1
+    j .l1942_1
     .section .rodata
-.l1929_28:
+.l1942_28:
     .asciz "upper"
-.l1929_29:
+.l1942_29:
     .asciz "alpha"
-.l1929_30:
+.l1942_30:
     .asciz "lower"
     .balign 4
 
@@ -103185,143 +103941,143 @@ __lasm_regex_either:
     lui a1, 8
     addi a1, a1, -1
     sw a1, 68(sp)
-    lui a1, %hi(.l1930_0)
-    addi a1, a1, %lo(.l1930_0)
+    lui a1, %hi(.l1943_0)
+    addi a1, a1, %lo(.l1943_0)
     sw a1, 48(sp)
-    lui a1, %hi(.l1930_1)
-    addi a1, a1, %lo(.l1930_1)
+    lui a1, %hi(.l1943_1)
+    addi a1, a1, %lo(.l1943_1)
     sw a1, 56(sp)
-    lui a1, %hi(.l1930_2)
-    addi a1, a1, %lo(.l1930_2)
+    lui a1, %hi(.l1943_2)
+    addi a1, a1, %lo(.l1943_2)
     sw a1, 52(sp)
-    lui a1, %hi(.l1930_3)
-    addi a1, a1, %lo(.l1930_3)
+    lui a1, %hi(.l1943_3)
+    addi a1, a1, %lo(.l1943_3)
     sw a1, 40(sp)
-    lui a1, %hi(.l1930_4)
-    addi a1, a1, %lo(.l1930_4)
+    lui a1, %hi(.l1943_4)
+    addi a1, a1, %lo(.l1943_4)
     sw a1, 44(sp)
     sw s7, 84(sp)
-.l1930_5:
+.l1943_5:
     lw a1, 0(s0)
     lw s1, 8(a1)
-    blt s2, a0, .l1930_6
-    blt s6, a0, .l1930_7
+    blt s2, a0, .l1943_6
+    blt s6, a0, .l1943_7
     addi a2, a0, -3
     li a3, 3
-    bltu a2, a3, .l1930_8
+    bltu a2, a3, .l1943_8
     addi a0, a0, -1
-    bltu a0, s10, .l1930_9
-    j .l1930_10
-.l1930_6:
+    bltu a0, s10, .l1943_9
+    j .l1943_10
+.l1943_6:
     li a2, 11
-    bge a2, a0, .l1930_11
+    bge a2, a0, .l1943_11
     li a2, 13
-    blt a2, a0, .l1930_12
+    blt a2, a0, .l1943_12
     li a2, 12
-    beq a0, a2, .l1930_13
+    beq a0, a2, .l1943_13
     li a2, 13
-    bne a0, a2, .l1930_10
+    bne a0, a2, .l1943_10
     lw a0, 44(s0)
     lw a2, 32(s0)
     addi a3, a0, -49
     srl a2, a2, a3
     andi a2, a2, 1
-    bnez a2, .l1930_14
-    j .l1930_15
-.l1930_14:
+    bnez a2, .l1943_14
+    j .l1943_15
+.l1943_14:
     lw a2, 24(a1)
-    blt a3, a2, .l1930_16
+    blt a3, a2, .l1943_16
     addi a0, a0, -48
     sw a0, 24(a1)
-.l1930_16:
+.l1943_16:
     li a2, 4
     mv a0, s0
     mv a1, s1
-    j .l1930_17
-.l1930_11:
+    j .l1943_17
+.l1943_11:
     li a2, 8
-    beq a0, a2, .l1930_8
+    beq a0, a2, .l1943_8
     li a2, 10
-    beq a0, a2, .l1930_18
+    beq a0, a2, .l1943_18
     li a2, 11
-    bne a0, a2, .l1930_10
+    bne a0, a2, .l1943_10
     li a2, 2
     mv a0, s0
     mv a1, s1
     li a3, 0
-    j .l1930_17
-.l1930_8:
+    j .l1943_17
+.l1943_8:
     li s6, 13
     li a2, 8
-    beq a0, a2, .l1930_19
+    beq a0, a2, .l1943_19
     lw a2, 20(s0)
-    bnez a2, .l1930_19
+    bnez a2, .l1943_19
     lw s7, 84(sp)
     li s2, 7
     li s6, 5
     li s10, 2
-    bne a0, s2, .l1930_10
-    j .l1930_20
-.l1930_7:
+    bne a0, s2, .l1943_10
+    j .l1943_20
+.l1943_7:
     li a2, 6
-    beq a0, a2, .l1930_21
-    bne a0, s2, .l1930_10
+    beq a0, a2, .l1943_21
+    bne a0, s2, .l1943_10
     lw a0, 20(s0)
-    bnez a0, .l1930_10
-    j .l1930_20
-.l1930_10:
+    bnez a0, .l1943_10
+    j .l1943_20
+.l1943_10:
     lw a0, 16(s0)
     lw a3, 44(s0)
-    beqz a0, .l1930_22
+    beqz a0, .l1943_22
     li a0, 127
-    bltu a0, a3, .l1930_23
+    bltu a0, a3, .l1943_23
     addi a0, a3, -97
     sltiu a0, a0, 26
     neg a0, a0
     andi a0, a0, -32
     add a3, a0, a3
-    j .l1930_22
-.l1930_23:
+    j .l1943_22
+.l1943_23:
     lw a0, 32(a1)
-    beqz a0, .l1930_22
+    beqz a0, .l1943_22
     mv a0, a3
     call towupper
     lw a1, 0(s0)
     lw a1, 8(a1)
     mv a3, a0
-    j .l1930_24
-.l1930_22:
+    j .l1943_24
+.l1943_22:
     mv a1, s1
-.l1930_24:
+.l1943_24:
     li a2, 1
     mv a0, s0
-.l1930_17:
+.l1943_17:
     li a4, 0
     call __lasm_regex_emit
     li s9, -1
-.l1930_25:
+.l1943_25:
     lw a0, 24(s0)
-    beqz a0, .l1930_26
-.l1930_9:
+    beqz a0, .l1943_26
+.l1943_9:
     li s1, 0
-.l1930_27:
+.l1943_27:
     lw a0, 24(s0)
     or s8, s1, s8
-    bnez a0, .l1930_28
+    bnez a0, .l1943_28
     lw a0, 40(s0)
     addi a1, a0, -1
-    bltu a1, s10, .l1930_29
-    bne a0, s2, .l1930_5
+    bltu a1, s10, .l1943_29
+    bne a0, s2, .l1943_5
     lw a1, 28(s0)
-    beqz a1, .l1930_5
-    j .l1930_29
-.l1930_12:
+    beqz a1, .l1943_5
+    j .l1943_29
+.l1943_12:
     li a2, 14
-    bne a0, a2, .l1930_30
+    bne a0, a2, .l1943_30
     mv a0, s0
     call __lasm_regex_set
     li s9, -1
-    beqz a0, .l1930_31
+    beqz a0, .l1943_31
     mv s7, a0
     mv s5, s1
     mv s1, s8
@@ -103329,32 +104085,32 @@ __lasm_regex_either:
     andi a0, a0, -33
     lw s8, 56(sp)
     li a1, 87
-    beq a0, a1, .l1930_32
+    beq a0, a1, .l1943_32
     lw s8, 48(sp)
-.l1930_32:
+.l1943_32:
     lw a0, 16(s0)
-    beqz a0, .l1930_33
+    beqz a0, .l1943_33
     mv a0, s8
     lw a1, 52(sp)
     call strcmp
-    beqz a0, .l1930_34
+    beqz a0, .l1943_34
     mv a0, s8
     lw a1, 44(sp)
     call strcmp
-    bnez a0, .l1930_33
-.l1930_34:
+    bnez a0, .l1943_33
+.l1943_34:
     lw s8, 40(sp)
-.l1930_33:
+.l1943_33:
     mv a0, s8
     call wctype
-    beqz a0, .l1930_35
+    beqz a0, .l1943_35
     mv s8, a0
     li s9, 0
-.l1930_36:
+.l1943_36:
     mv a0, s9
     mv a1, s8
     call iswctype
-    beqz a0, .l1930_37
+    beqz a0, .l1943_37
     srli a0, s9, 3
     andi a0, a0, -4
     add a0, s7, a0
@@ -103362,46 +104118,46 @@ __lasm_regex_either:
     sll a2, s3, s9
     or a1, a1, a2
     sw a1, 0(a0)
-.l1930_37:
+.l1943_37:
     addi s9, s9, 1
     li a0, 128
-    bne s9, a0, .l1930_36
+    bne s9, a0, .l1943_36
     lw a0, 40(s7)
     sll a1, s3, s8
     or a0, a0, a1
     sw a0, 40(s7)
     li s9, -1
-.l1930_35:
+.l1943_35:
     lw a0, 44(s0)
     andi a1, a0, -33
     li a2, 87
-    bne a1, a2, .l1930_38
+    bne a1, a2, .l1943_38
     lw a0, 8(s7)
     lui a1, 524288
     or a0, a0, a1
     sw a0, 8(s7)
     lw a0, 44(s0)
-.l1930_38:
+.l1943_38:
     slti a0, a0, 97
     sw a0, 32(s7)
     mv s8, s1
     lw s7, 84(sp)
     mv s1, s5
-    j .l1930_25
-.l1930_13:
+    j .l1943_25
+.l1943_13:
     lw a0, 48(s0)
     li a1, 95
-    blt a1, a0, .l1930_39
+    blt a1, a0, .l1943_39
     li a1, 36
-    beq a0, a1, .l1930_40
+    beq a0, a1, .l1943_40
     li a1, 39
-    beq a0, a1, .l1930_41
+    beq a0, a1, .l1943_41
     li a1, 94
-    bne a0, a1, .l1930_42
+    bne a0, a1, .l1943_42
     li a2, 9
     li a3, 4
-    j .l1930_43
-.l1930_18:
+    j .l1943_43
+.l1943_18:
     lw a0, 4(s0)
     addi a0, a0, 1
     sw a0, 4(s0)
@@ -103410,16 +104166,16 @@ __lasm_regex_either:
     sw a0, 24(s0)
     sw s3, 52(s0)
     li s9, -1
-    bnez a0, .l1930_9
-.l1930_26:
+    bnez a0, .l1943_9
+.l1943_26:
     sw s9, 88(sp)
     lw a0, 40(s0)
-    beq a0, s3, .l1930_44
+    beq a0, s3, .l1943_44
     lw a0, 52(s0)
     lw a1, 4(s0)
     add a0, a1, a0
     sw a0, 4(s0)
-.l1930_44:
+.l1943_44:
     mv a0, s0
     li a1, 0
     call __lasm_regex_next
@@ -103436,87 +104192,87 @@ __lasm_regex_either:
     addi a0, s1, -1
     sw a0, 28(sp)
     li s1, 1
-.l1930_45:
+.l1943_45:
     lw a0, 40(s0)
     addi a1, a0, -3
     li a2, 3
-    bltu a1, a2, .l1930_46
+    bltu a1, a2, .l1943_46
     li a1, 8
-    bne a0, a1, .l1930_47
-.l1930_46:
+    bne a0, a1, .l1943_47
+.l1943_46:
     li a1, 8
-    bne a0, a1, .l1930_48
+    bne a0, a1, .l1943_48
     li a1, -1
     li a0, 8
     li s2, 44
-.l1930_49:
+.l1943_49:
     mv s10, a1
-    beq a0, s3, .l1930_50
+    beq a0, s3, .l1943_50
     lw a0, 52(s0)
     lw a1, 4(s0)
     add a0, a1, a0
     sw a0, 4(s0)
-.l1930_50:
+.l1943_50:
     mv a0, s0
     li a1, 0
     call __lasm_regex_next
     lw a0, 40(s0)
-    beq a0, s3, .l1930_51
-    beq a0, s4, .l1930_52
+    beq a0, s3, .l1943_51
+    beq a0, s4, .l1943_52
     lw a2, 44(s0)
-    beq a2, s2, .l1930_53
+    beq a2, s2, .l1943_53
     li a1, -2
-    bnez a0, .l1930_49
+    bnez a0, .l1943_49
     li a1, -2
-    beq s10, a1, .l1930_49
+    beq s10, a1, .l1943_49
     addi a3, a2, -48
-    bltu s4, a3, .l1930_49
+    bltu s4, a3, .l1943_49
     mv a1, a3
-    bltz s10, .l1930_49
+    bltz s10, .l1943_49
     li a1, 10
     mul a1, s10, a1
     add a2, a2, a1
     lui a1, 8
     addi a3, a1, 47
-    blt a3, a2, .l1930_49
+    blt a3, a2, .l1943_49
     addi a1, a2, -48
-    j .l1930_49
-.l1930_48:
+    j .l1943_49
+.l1943_48:
     addi a1, a0, -4
     seqz s10, a1
     addi a0, a0, -5
     seqz a0, a0
     addi a0, a0, -1
     ori s7, a0, 1
-    j .l1930_54
-.l1930_52:
+    j .l1943_54
+.l1943_52:
     li a0, 9
     mv s7, s10
     li a1, -3
-    bgeu a1, s10, .l1930_55
-    j .l1930_56
-.l1930_55:
+    bgeu a1, s10, .l1943_55
+    j .l1943_56
+.l1943_55:
     li a1, -2
-    bne s7, a1, .l1930_57
-    j .l1930_58
-.l1930_57:
+    bne s7, a1, .l1943_57
+    j .l1943_58
+.l1943_57:
     sltiu a1, s7, -1
     slt a2, s7, s10
     and a1, a1, a2
     li s6, 10
-    bnez a1, .l1930_19
-    bne a0, s4, .l1930_19
+    bnez a1, .l1943_19
+    bne a0, s4, .l1943_19
     mv a0, s10
     li a1, -1
-    beq s7, a1, .l1930_59
+    beq s7, a1, .l1943_59
     mv a0, s7
-.l1930_59:
+.l1943_59:
     lw a1, 68(sp)
-    bge a1, a0, .l1930_54
-    j .l1930_60
-.l1930_54:
+    bge a1, a0, .l1943_54
+    j .l1943_60
+.l1943_54:
     lw a0, 24(s0)
-    bnez a0, .l1930_28
+    bnez a0, .l1943_28
     lw a0, 52(s0)
     lw a1, 4(s0)
     add a0, a1, a0
@@ -103525,29 +104281,29 @@ __lasm_regex_either:
     li a1, 0
     call __lasm_regex_next
     li a0, 0
-    beqz s1, .l1930_61
-    bgez s7, .l1930_62
+    beqz s1, .l1943_61
+    bgez s7, .l1943_62
     li s9, 1
-    j .l1930_63
-.l1930_53:
+    j .l1943_63
+.l1943_53:
     li a1, -1
-    beq s10, a1, .l1930_64
+    beq s10, a1, .l1943_64
     li a1, -2
-    bne s10, a1, .l1930_65
-    j .l1930_58
-.l1930_65:
-    beqz a0, .l1930_66
-    j .l1930_58
-.l1930_66:
+    bne s10, a1, .l1943_65
+    j .l1943_58
+.l1943_65:
+    beqz a0, .l1943_66
+    j .l1943_58
+.l1943_66:
     lw a1, 44(s0)
-    beq a1, s2, .l1930_67
-    j .l1930_58
-.l1930_62:
+    beq a1, s2, .l1943_67
+    j .l1943_58
+.l1943_62:
     sub s9, s7, s10
-.l1930_63:
+.l1943_63:
     lw t6, 0(s0)
     or a0, s7, s10
-    beqz a0, .l1930_68
+    beqz a0, .l1943_68
     lw s11, 8(t6)
     lw a0, 72(sp)
     sub s2, s11, a0
@@ -103559,69 +104315,69 @@ __lasm_regex_either:
     sltu a0, a1, a0
     add a2, a2, a3
     add a0, a2, a0
-    beqz a0, .l1930_69
+    beqz a0, .l1943_69
     sgtz a0, a0
-    j .l1930_70
-.l1930_68:
+    j .l1943_70
+.l1943_68:
     li s1, 0
     lw s6, 72(sp)
-    j .l1930_71
-.l1930_64:
-    beqz a0, .l1930_72
-    j .l1930_56
-.l1930_72:
+    j .l1943_71
+.l1943_64:
+    beqz a0, .l1943_72
+    j .l1943_56
+.l1943_72:
     li s10, 0
-.l1930_67:
+.l1943_67:
     li a1, -1
-.l1930_73:
+.l1943_73:
     mv s7, a1
-    beq a0, s3, .l1930_74
+    beq a0, s3, .l1943_74
     lw a0, 52(s0)
     lw a1, 4(s0)
     add a0, a1, a0
     sw a0, 4(s0)
-.l1930_74:
+.l1943_74:
     mv a0, s0
     li a1, 0
     call __lasm_regex_next
     lw a0, 40(s0)
-    beq a0, s3, .l1930_51
-    beq a0, s4, .l1930_55
+    beq a0, s3, .l1943_51
+    beq a0, s4, .l1943_55
     lw a2, 44(s0)
-    beq a2, s2, .l1930_55
+    beq a2, s2, .l1943_55
     li a1, -2
-    bnez a0, .l1930_73
+    bnez a0, .l1943_73
     li a1, -2
-    beq s7, a1, .l1930_73
+    beq s7, a1, .l1943_73
     addi a3, a2, -48
-    bltu s4, a3, .l1930_73
+    bltu s4, a3, .l1943_73
     mv a1, a3
-    bltz s7, .l1930_73
+    bltz s7, .l1943_73
     li a1, 10
     mul a1, s7, a1
     add a2, a2, a1
     lui a1, 8
     addi a3, a1, 47
-    blt a3, a2, .l1930_73
+    blt a3, a2, .l1943_73
     addi a1, a2, -48
-    j .l1930_73
-.l1930_69:
+    j .l1943_73
+.l1943_69:
     srli a0, a1, 22
     snez a0, a0
-.l1930_70:
+.l1943_70:
     li s6, 12
-    bnez a0, .l1930_19
+    bnez a0, .l1943_19
     mv s5, t6
     addi a1, a1, 1
     mv a0, s0
     call __lasm_regex_room
-    beqz a0, .l1930_19
+    beqz a0, .l1943_19
     sw s8, 76(sp)
     mv t6, s5
     lw s8, 0(s5)
     li a0, 2
     mv ra, s11
-    blt s10, a0, .l1930_75
+    blt s10, a0, .l1943_75
     li a0, 0
     addi a3, s8, 4
     li a1, 12
@@ -103636,14 +104392,14 @@ __lasm_regex_either:
     lw a5, 32(sp)
     add a4, a5, a4
     li a5, 1
-.l1930_76:
-    blez s2, .l1930_77
+.l1943_76:
+    blez s2, .l1943_77
     mul a6, a2, a0
     add a6, a4, a6
     add a6, s8, a6
     mv a7, a3
     mv t0, a1
-.l1930_78:
+.l1943_78:
     lbu t1, -4(a7)
     lw t2, 0(a7)
     lw t3, 4(a7)
@@ -103653,17 +104409,17 @@ __lasm_regex_either:
     sw t3, 4(t0)
     addi t0, t0, 12
     addi a7, a7, 12
-    bne t0, a6, .l1930_78
-.l1930_77:
+    bne t0, a6, .l1943_78
+.l1943_77:
     addi a5, a5, 1
     add a1, a1, a2
     addi a0, a0, 1
-    bne a5, s10, .l1930_76
-.l1930_75:
+    bne a5, s10, .l1943_76
+.l1943_75:
     mul a0, s2, s10
     lw s6, 72(sp)
     add s6, a0, s6
-    beqz s9, .l1930_79
+    beqz s9, .l1943_79
     mv s4, a0
     li a2, 12
     mul a0, s6, a2
@@ -103677,9 +104433,9 @@ __lasm_regex_either:
     sw a1, 24(sp)
     sw a3, 20(sp)
     sw a2, 16(sp)
-    beqz s10, .l1930_80
+    beqz s10, .l1943_80
     li t5, 5
-    blez s2, .l1930_81
+    blez s2, .l1943_81
     addi a2, s8, 4
     lw a0, 64(sp)
     add a0, a2, a0
@@ -103691,7 +104447,7 @@ __lasm_regex_either:
     add a3, a3, s4
     mul a3, a3, a4
     add a2, a2, a3
-.l1930_82:
+.l1943_82:
     lbu a3, -4(a0)
     lw a4, 0(a0)
     lw a5, 4(a0)
@@ -103701,9 +104457,9 @@ __lasm_regex_either:
     sw a5, 4(a1)
     addi a1, a1, 12
     addi a0, a0, 12
-    bne a1, a2, .l1930_82
-    j .l1930_81
-.l1930_80:
+    bne a1, a2, .l1943_82
+    j .l1943_81
+.l1943_80:
     mv a0, a3
     mv s10, a6
     call memmove
@@ -103711,16 +104467,16 @@ __lasm_regex_either:
     mv ra, s11
     mv t6, s5
     li t5, 5
-.l1930_81:
+.l1943_81:
     li a1, 2
     lw a0, 88(sp)
-    bltz a0, .l1930_83
+    bltz a0, .l1943_83
     lw a0, 20(sp)
     lw a2, 16(sp)
     add a0, a0, a2
     sb s3, -11(a0)
-.l1930_83:
-    blt s9, a1, .l1930_84
+.l1943_83:
+    blt s9, a1, .l1943_84
     li a0, 0
     add a1, s9, ra
     add a1, a1, s4
@@ -103739,13 +104495,13 @@ __lasm_regex_either:
     add a5, a5, a6
     add a4, a4, a5
     li a5, 1
-.l1930_85:
-    blez s2, .l1930_86
+.l1943_85:
+    blez s2, .l1943_86
     mul a6, a2, a0
     add a6, a4, a6
     mv a7, a3
     mv t0, a1
-.l1930_87:
+.l1943_87:
     add t1, s8, a7
     lbu t2, 0(t1)
     add t3, s8, t0
@@ -103757,15 +104513,15 @@ __lasm_regex_either:
     sw t1, 8(t3)
     addi t0, t0, 12
     addi a7, a7, 12
-    bne t0, a6, .l1930_87
-.l1930_86:
+    bne t0, a6, .l1943_87
+.l1943_86:
     addi a5, a5, 1
     add a1, a1, a2
     addi a0, a0, 1
-    bne a5, s9, .l1930_85
-.l1930_84:
+    bne a5, s9, .l1943_85
+.l1943_84:
     addi s2, s2, 1
-    blez s9, .l1930_88
+    blez s9, .l1943_88
     mul a0, s9, s2
     lw a1, 28(sp)
     sub a1, a1, ra
@@ -103775,24 +104531,24 @@ __lasm_regex_either:
     add a2, a3, a2
     addi a2, a2, 4
     mv a3, s9
-.l1930_89:
+.l1943_89:
     sh t5, -4(a2)
     sw a0, 0(a2)
     sw zero, 4(a2)
     add a0, a0, a1
     addi a3, a3, -1
     addi a2, a2, 12
-    bnez a3, .l1930_89
-.l1930_88:
+    bnez a3, .l1943_89
+.l1943_88:
     mul a0, s2, s9
     add s6, a0, s6
     sw s6, 8(t6)
-    bltz s7, .l1930_90
+    bltz s7, .l1943_90
     mv a0, s1
     lw s8, 76(sp)
     li s4, 9
-    j .l1930_61
-.l1930_90:
+    j .l1943_61
+.l1943_90:
     lw a2, 12(sp)
     lw a1, 4(a2)
     addi a1, a1, 1
@@ -103807,29 +104563,29 @@ __lasm_regex_either:
     sw zero, 8(a1)
     lw s6, 8(t6)
     addi s6, s6, 1
-.l1930_79:
+.l1943_79:
     lw s8, 76(sp)
     li s4, 9
-.l1930_71:
+.l1943_71:
     sw s6, 8(t6)
     mv a0, s1
-.l1930_61:
+.l1943_61:
     lw a1, 24(s0)
-    bnez a1, .l1930_28
+    bnez a1, .l1943_28
     lw a1, 20(s0)
     li a2, -1
     sw a2, 88(sp)
     mv s1, a0
-    bnez a1, .l1930_45
+    bnez a1, .l1943_45
     lw a1, 40(s0)
     li s6, 13
     li a2, 3
-    beq a1, a2, .l1930_19
+    beq a1, a2, .l1943_19
     mv s1, a0
     li a0, 8
-    bne a1, a0, .l1930_45
-    j .l1930_19
-.l1930_21:
+    bne a1, a0, .l1943_45
+    j .l1943_19
+.l1943_21:
     lw s9, 36(s0)
     addi a0, s9, 1
     sw a0, 36(s0)
@@ -103840,41 +104596,41 @@ __lasm_regex_either:
     li a4, 0
     call __lasm_regex_emit
     lw a0, 40(s0)
-    beq a0, s3, .l1930_91
+    beq a0, s3, .l1943_91
     lw a0, 52(s0)
     lw a1, 4(s0)
     add a0, a1, a0
     sw a0, 4(s0)
-.l1930_91:
+.l1943_91:
     li a1, 1
     mv a0, s0
     call __lasm_regex_next
     lw a0, 40(s0)
-    beq a0, s2, .l1930_92
+    beq a0, s2, .l1943_92
     lw a0, 28(s0)
     addi a1, a0, 1
     sw a1, 28(s0)
     li a1, 999
-    blt a1, a0, .l1930_93
+    blt a1, a0, .l1943_93
     mv a0, s0
     call __lasm_regex_either
     lw a0, 28(s0)
     lw a1, 24(s0)
     addi a0, a0, -1
     sw a0, 28(s0)
-    bnez a1, .l1930_92
+    bnez a1, .l1943_92
     lw a0, 40(s0)
-    beq a0, s2, .l1930_92
+    beq a0, s2, .l1943_92
     li a0, 8
     sw a0, 24(s0)
-.l1930_92:
+.l1943_92:
     li a0, 8
-    blt a0, s9, .l1930_94
+    blt a0, s9, .l1943_94
     lw a0, 32(s0)
     sll a1, s3, s9
     or a0, a0, a1
     sw a0, 32(s0)
-.l1930_94:
+.l1943_94:
     lw a0, 0(s0)
     lw a1, 8(a0)
     li a2, 8
@@ -103882,78 +104638,78 @@ __lasm_regex_either:
     mv a3, s9
     li a4, 0
     call __lasm_regex_emit
-    j .l1930_25
-.l1930_39:
+    j .l1943_25
+.l1943_39:
     li a1, 96
-    beq a0, a1, .l1930_95
+    beq a0, a1, .l1943_95
     li a1, 102
-    beq a0, a1, .l1930_96
+    beq a0, a1, .l1943_96
     li a1, 108
-    bne a0, a1, .l1930_42
+    bne a0, a1, .l1943_42
     li a2, 9
     li a3, 16
     li a4, 32
-    j .l1930_97
-.l1930_31:
+    j .l1943_97
+.l1943_31:
     lw s7, 84(sp)
-    j .l1930_25
-.l1930_30:
+    j .l1943_25
+.l1943_30:
     li a2, 15
-    bne a0, a2, .l1930_10
-    j .l1930_98
-.l1930_40:
+    bne a0, a2, .l1943_10
+    j .l1943_98
+.l1943_40:
     li a2, 9
     li a3, 8
-    j .l1930_43
-.l1930_95:
+    j .l1943_43
+.l1943_95:
     li a2, 9
     li a3, 1
-    j .l1930_43
-.l1930_42:
+    j .l1943_43
+.l1943_42:
     addi a0, a0, -98
     seqz a3, a0
     li a2, 10
-    j .l1930_43
-.l1930_41:
+    j .l1943_43
+.l1943_41:
     li a2, 9
     li a3, 2
-.l1930_43:
+.l1943_43:
     mv a0, s0
     mv a1, s1
     li a4, 0
-    j .l1930_99
-.l1930_96:
+    j .l1943_99
+.l1943_96:
     li a2, 9
     li a3, 32
     li a4, 16
-.l1930_97:
+.l1943_97:
     mv a0, s0
     mv a1, s1
-.l1930_99:
+.l1943_99:
     call __lasm_regex_emit
     lw a0, 40(s0)
-    beq a0, s3, .l1930_100
+    beq a0, s3, .l1943_100
     lw a0, 52(s0)
     lw a1, 4(s0)
     add a0, a1, a0
     sw a0, 4(s0)
-.l1930_100:
+.l1943_100:
     mv a0, s0
     li a1, 0
     call __lasm_regex_next
     li s1, 1
-    j .l1930_27
-.l1930_47:
+    j .l1943_27
+.l1943_47:
     lw s7, 84(sp)
     li s2, 7
     li s6, 5
     li s10, 2
-    j .l1930_27
-.l1930_51:
+    j .l1943_27
+.l1943_51:
     li s6, 9
-.l1930_19:
+.l1943_19:
     sw s6, 24(s0)
-.l1930_28:
+.l1943_28:
     mv a0, s8
     lw ra, 140(sp)
     lw s0, 136(sp)
@@ -103970,7 +104726,7 @@ __lasm_regex_either:
     lw s11, 92(sp)
     addi sp, sp, 144
     ret
-.l1930_29:
+.l1943_29:
     li s2, 2
     li s3, 1
     li s4, 5
@@ -103978,24 +104734,24 @@ __lasm_regex_either:
     lui a0, 8
     addi a0, a0, -1
     sw a0, 44(sp)
-    lui a0, %hi(.l1930_0)
-    addi a0, a0, %lo(.l1930_0)
+    lui a0, %hi(.l1943_0)
+    addi a0, a0, %lo(.l1943_0)
     sw a0, 24(sp)
-    lui a0, %hi(.l1930_1)
-    addi a0, a0, %lo(.l1930_1)
+    lui a0, %hi(.l1943_1)
+    addi a0, a0, %lo(.l1943_1)
     sw a0, 32(sp)
-    lui a0, %hi(.l1930_2)
-    addi a0, a0, %lo(.l1930_2)
+    lui a0, %hi(.l1943_2)
+    addi a0, a0, %lo(.l1943_2)
     sw a0, 28(sp)
-    lui a0, %hi(.l1930_3)
-    addi a0, a0, %lo(.l1930_3)
+    lui a0, %hi(.l1943_3)
+    addi a0, a0, %lo(.l1943_3)
     sw a0, 16(sp)
-    lui a0, %hi(.l1930_4)
-    addi a0, a0, %lo(.l1930_4)
+    lui a0, %hi(.l1943_4)
+    addi a0, a0, %lo(.l1943_4)
     sw a0, 20(sp)
-.l1930_101:
+.l1943_101:
     lw a0, 40(s0)
-    bne a0, s2, .l1930_28
+    bne a0, s2, .l1943_28
     lw a0, 52(s0)
     lw a1, 4(s0)
     add a0, a1, a0
@@ -104006,14 +104762,14 @@ __lasm_regex_either:
     lw a0, 40(s0)
     lw s1, 8(s7)
     addi a1, a0, -1
-    bltu a1, s2, .l1930_102
-    bne a0, s6, .l1930_103
+    bltu a1, s2, .l1943_102
+    bne a0, s6, .l1943_103
     lw a1, 28(s0)
-    beqz a1, .l1930_103
-.l1930_102:
+    beqz a1, .l1943_103
+.l1943_102:
     li s11, 0
-    j .l1930_104
-.l1930_103:
+    j .l1943_104
+.l1943_103:
     lw a1, 32(s0)
     sw a1, 68(sp)
     li s11, 0
@@ -104021,97 +104777,97 @@ __lasm_regex_either:
     sw a1, 32(s0)
     sw s8, 76(sp)
     sw s1, 88(sp)
-.l1930_105:
+.l1943_105:
     lw a1, 0(s0)
     lw s10, 8(a1)
     li a2, 9
-    blt a2, a0, .l1930_106
-    blt s4, a0, .l1930_107
+    blt a2, a0, .l1943_106
+    blt s4, a0, .l1943_107
     addi a2, a0, -3
     li a3, 3
-    bltu a2, a3, .l1930_108
-    j .l1930_109
-.l1930_106:
+    bltu a2, a3, .l1943_108
+    j .l1943_109
+.l1943_106:
     li a2, 12
-    blt a2, a0, .l1930_110
+    blt a2, a0, .l1943_110
     li a2, 10
-    beq a0, a2, .l1930_111
+    beq a0, a2, .l1943_111
     li a2, 11
-    beq a0, a2, .l1930_112
+    beq a0, a2, .l1943_112
     li a2, 12
-    bne a0, a2, .l1930_109
+    bne a0, a2, .l1943_109
     lw a0, 48(s0)
     li a1, 95
-    blt a1, a0, .l1930_113
+    blt a1, a0, .l1943_113
     li a1, 36
     lw s1, 88(sp)
-    beq a0, a1, .l1930_114
+    beq a0, a1, .l1943_114
     li a1, 39
-    beq a0, a1, .l1930_115
+    beq a0, a1, .l1943_115
     li a1, 94
-    bne a0, a1, .l1930_116
+    bne a0, a1, .l1943_116
     li a2, 9
     li a3, 4
-    j .l1930_117
-.l1930_107:
+    j .l1943_117
+.l1943_107:
     li a2, 6
-    beq a0, a2, .l1930_118
-    beq a0, s6, .l1930_119
+    beq a0, a2, .l1943_118
+    beq a0, s6, .l1943_119
     li a2, 8
-    bne a0, a2, .l1930_109
-.l1930_108:
+    bne a0, a2, .l1943_109
+.l1943_108:
     li s6, 13
     li a2, 8
-    beq a0, a2, .l1930_120
+    beq a0, a2, .l1943_120
     lw a2, 20(s0)
-    bnez a2, .l1930_120
+    bnez a2, .l1943_120
     li s2, 2
     li s4, 5
     li s6, 7
-    bne a0, s6, .l1930_109
-    j .l1930_121
-.l1930_110:
+    bne a0, s6, .l1943_109
+    j .l1943_121
+.l1943_110:
     li a2, 13
-    beq a0, a2, .l1930_122
+    beq a0, a2, .l1943_122
     li a2, 14
-    bne a0, a2, .l1930_123
+    bne a0, a2, .l1943_123
     mv a0, s0
     call __lasm_regex_set
     li s9, -1
-    beqz a0, .l1930_124
+    beqz a0, .l1943_124
     mv s8, a0
     lw a0, 44(s0)
     andi a0, a0, -33
     lw s9, 32(sp)
     li a1, 87
-    beq a0, a1, .l1930_125
+    beq a0, a1, .l1943_125
     lw s9, 24(sp)
-.l1930_125:
+.l1943_125:
     lw a0, 16(s0)
     li s2, 128
-    beqz a0, .l1930_126
+    beqz a0, .l1943_126
     mv a0, s9
     lw a1, 28(sp)
     call strcmp
-    beqz a0, .l1930_127
+    beqz a0, .l1943_127
     mv a0, s9
     lw a1, 20(sp)
     call strcmp
-    bnez a0, .l1930_126
-.l1930_127:
+    bnez a0, .l1943_126
+.l1943_127:
     lw s9, 16(sp)
-.l1930_126:
+.l1943_126:
     mv a0, s9
     call wctype
-    beqz a0, .l1930_128
+    beqz a0, .l1943_128
     mv s9, a0
     mv s4, s10
     li s10, 0
-.l1930_129:
+.l1943_129:
     mv a0, s10
     mv a1, s9
     call iswctype
-    beqz a0, .l1930_130
+    beqz a0, .l1943_130
     srli a0, s10, 3
     andi a0, a0, -4
     add a0, s8, a0
@@ -104119,31 +104875,31 @@ __lasm_regex_either:
     sll a2, s3, s10
     or a1, a1, a2
     sw a1, 0(a0)
-.l1930_130:
+.l1943_130:
     addi s10, s10, 1
-    bne s10, s2, .l1930_129
+    bne s10, s2, .l1943_129
     lw a0, 40(s8)
     sll a1, s3, s9
     or a0, a0, a1
     sw a0, 40(s8)
     mv s10, s4
-.l1930_128:
+.l1943_128:
     lw a0, 44(s0)
     andi a1, a0, -33
     li a2, 87
-    bne a1, a2, .l1930_131
+    bne a1, a2, .l1943_131
     lw a0, 8(s8)
     lui a1, 524288
     or a0, a0, a1
     sw a0, 8(s8)
     lw a0, 44(s0)
-.l1930_131:
+.l1943_131:
     slti a0, a0, 97
     sw a0, 32(s8)
     li s2, 2
     li s4, 5
-    j .l1930_132
-.l1930_111:
+    j .l1943_132
+.l1943_111:
     lw a0, 4(s0)
     addi a0, a0, 1
     sw a0, 4(s0)
@@ -104152,16 +104908,16 @@ __lasm_regex_either:
     sw a0, 24(s0)
     sw s3, 52(s0)
     li s9, -1
-    bnez a0, .l1930_133
-.l1930_134:
+    bnez a0, .l1943_133
+.l1943_134:
     sw s9, 72(sp)
     lw a0, 40(s0)
-    beq a0, s3, .l1930_135
+    beq a0, s3, .l1943_135
     lw a0, 52(s0)
     lw a1, 4(s0)
     add a0, a1, a0
     sw a0, 4(s0)
-.l1930_135:
+.l1943_135:
     mv a0, s0
     li a1, 0
     call __lasm_regex_next
@@ -104178,84 +104934,84 @@ __lasm_regex_either:
     addi s10, s10, -1
     sw s10, 40(sp)
     li s8, 1
-.l1930_136:
+.l1943_136:
     lw a0, 40(s0)
     addi a1, a0, -3
     li a2, 3
-    bltu a1, a2, .l1930_137
+    bltu a1, a2, .l1943_137
     li a1, 8
-    bne a0, a1, .l1930_138
-.l1930_137:
+    bne a0, a1, .l1943_138
+.l1943_137:
     li a1, 8
-    bne a0, a1, .l1930_139
+    bne a0, a1, .l1943_139
     li a1, -1
     li a0, 8
     li s2, 44
     li s1, 9
-.l1930_140:
+.l1943_140:
     mv s9, a1
-    beq a0, s3, .l1930_141
+    beq a0, s3, .l1943_141
     lw a0, 52(s0)
     lw a1, 4(s0)
     add a0, a1, a0
     sw a0, 4(s0)
-.l1930_141:
+.l1943_141:
     mv a0, s0
     li a1, 0
     call __lasm_regex_next
     lw a0, 40(s0)
-    beq a0, s3, .l1930_142
-    beq a0, s1, .l1930_143
+    beq a0, s3, .l1943_142
+    beq a0, s1, .l1943_143
     lw a2, 44(s0)
-    beq a2, s2, .l1930_144
+    beq a2, s2, .l1943_144
     li a1, -2
-    bnez a0, .l1930_140
+    bnez a0, .l1943_140
     li a1, -2
-    beq s9, a1, .l1930_140
+    beq s9, a1, .l1943_140
     addi a3, a2, -48
-    bltu s1, a3, .l1930_140
+    bltu s1, a3, .l1943_140
     mv a1, a3
-    bltz s9, .l1930_140
+    bltz s9, .l1943_140
     li a1, 10
     mul a1, s9, a1
     add a2, a2, a1
     lui a1, 8
     addi a3, a1, 47
-    blt a3, a2, .l1930_140
+    blt a3, a2, .l1943_140
     addi a1, a2, -48
-    j .l1930_140
-.l1930_139:
+    j .l1943_140
+.l1943_139:
     addi a1, a0, -4
     seqz s9, a1
     addi a0, a0, -5
     seqz a0, a0
     addi a0, a0, -1
     ori s10, a0, 1
-    j .l1930_145
-.l1930_143:
+    j .l1943_145
+.l1943_143:
     li a0, 9
     mv s10, s9
     li a1, -3
-    bltu a1, s9, .l1930_146
-.l1930_147:
+    bltu a1, s9, .l1943_146
+.l1943_147:
     li a1, -2
-    beq s10, a1, .l1930_148
+    beq s10, a1, .l1943_148
     sltiu a1, s10, -1
     slt a2, s10, s9
     and a1, a1, a2
     li s6, 10
-    bnez a1, .l1930_120
-    bne a0, s1, .l1930_120
+    bnez a1, .l1943_120
+    bne a0, s1, .l1943_120
     mv a0, s9
     li a1, -1
-    beq s10, a1, .l1930_149
+    beq s10, a1, .l1943_149
     mv a0, s10
-.l1930_149:
+.l1943_149:
     lw a1, 44(sp)
-    blt a1, a0, .l1930_150
-.l1930_145:
+    blt a1, a0, .l1943_150
+.l1943_145:
     lw a0, 24(s0)
-    bnez a0, .l1930_151
+    bnez a0, .l1943_151
     lw a0, 52(s0)
     lw a1, 4(s0)
     add a0, a1, a0
@@ -104264,26 +105020,26 @@ __lasm_regex_either:
     li a1, 0
     call __lasm_regex_next
     li a0, 0
-    beqz s8, .l1930_152
-    bgez s10, .l1930_153
+    beqz s8, .l1943_152
+    bgez s10, .l1943_153
     li s4, 1
-    j .l1930_154
-.l1930_144:
+    j .l1943_154
+.l1943_144:
     li a1, -1
-    beq s9, a1, .l1930_155
+    beq s9, a1, .l1943_155
     li a1, -2
-    beq s9, a1, .l1930_148
-    bnez a0, .l1930_148
+    beq s9, a1, .l1943_148
+    bnez a0, .l1943_148
     lw a1, 44(s0)
     li s1, 9
-    beq a1, s2, .l1930_156
-    j .l1930_148
-.l1930_153:
+    beq a1, s2, .l1943_156
+    j .l1943_148
+.l1943_153:
     sub s4, s10, s9
-.l1930_154:
+.l1943_154:
     lw t6, 0(s0)
     or a0, s10, s9
-    beqz a0, .l1930_157
+    beqz a0, .l1943_157
     lw s5, 8(t6)
     lw a0, 64(sp)
     sub s2, s5, a0
@@ -104295,66 +105051,66 @@ __lasm_regex_either:
     sltu a0, a1, a0
     add a2, a2, a3
     add a0, a2, a0
-    beqz a0, .l1930_158
+    beqz a0, .l1943_158
     sgtz a0, a0
-    j .l1930_159
-.l1930_157:
+    j .l1943_159
+.l1943_157:
     li s8, 0
     lw s7, 64(sp)
-    j .l1930_160
-.l1930_155:
-    bnez a0, .l1930_146
+    j .l1943_160
+.l1943_155:
+    bnez a0, .l1943_146
     li s9, 0
-.l1930_156:
+.l1943_156:
     li a1, -1
-.l1930_161:
+.l1943_161:
     mv s10, a1
-    beq a0, s3, .l1930_162
+    beq a0, s3, .l1943_162
     lw a0, 52(s0)
     lw a1, 4(s0)
     add a0, a1, a0
     sw a0, 4(s0)
-.l1930_162:
+.l1943_162:
     mv a0, s0
     li a1, 0
     call __lasm_regex_next
     lw a0, 40(s0)
-    beq a0, s3, .l1930_142
-    beq a0, s1, .l1930_147
+    beq a0, s3, .l1943_142
+    beq a0, s1, .l1943_147
     lw a2, 44(s0)
-    beq a2, s2, .l1930_147
+    beq a2, s2, .l1943_147
     li a1, -2
-    bnez a0, .l1930_161
+    bnez a0, .l1943_161
     li a1, -2
-    beq s10, a1, .l1930_161
+    beq s10, a1, .l1943_161
     addi a3, a2, -48
-    bltu s1, a3, .l1930_161
+    bltu s1, a3, .l1943_161
     mv a1, a3
-    bltz s10, .l1930_161
+    bltz s10, .l1943_161
     li a1, 10
     mul a1, s10, a1
     add a2, a2, a1
     lui a1, 8
     addi a3, a1, 47
-    blt a3, a2, .l1930_161
+    blt a3, a2, .l1943_161
     addi a1, a2, -48
-    j .l1930_161
-.l1930_158:
+    j .l1943_161
+.l1943_158:
     srli a0, a1, 22
     snez a0, a0
-.l1930_159:
+.l1943_159:
     li s6, 12
-    bnez a0, .l1930_120
+    bnez a0, .l1943_120
     sw t6, 36(sp)
     addi a1, a1, 1
     mv a0, s0
     call __lasm_regex_room
-    beqz a0, .l1930_120
+    beqz a0, .l1943_120
     lw t6, 36(sp)
     lw s6, 0(t6)
     li a0, 2
     mv ra, s5
-    blt s9, a0, .l1930_163
+    blt s9, a0, .l1943_163
     li a0, 0
     addi a3, s6, 4
     li a1, 12
@@ -104369,14 +105125,14 @@ __lasm_regex_either:
     lw a5, 48(sp)
     add a4, a5, a4
     li a5, 1
-.l1930_164:
-    blez s2, .l1930_165
+.l1943_164:
+    blez s2, .l1943_165
     mul a6, a2, a0
     add a6, a4, a6
     add a6, s6, a6
     mv a7, a3
     mv t0, a1
-.l1930_166:
+.l1943_166:
     lbu t1, -4(a7)
     lw t2, 0(a7)
     lw t3, 4(a7)
@@ -104386,17 +105142,17 @@ __lasm_regex_either:
     sw t3, 4(t0)
     addi t0, t0, 12
     addi a7, a7, 12
-    bne t0, a6, .l1930_166
-.l1930_165:
+    bne t0, a6, .l1943_166
+.l1943_165:
     addi a5, a5, 1
     add a1, a1, a2
     addi a0, a0, 1
-    bne a5, s9, .l1930_164
-.l1930_163:
+    bne a5, s9, .l1943_164
+.l1943_163:
     mul a0, s2, s9
     lw s7, 64(sp)
     add s7, a0, s7
-    beqz s4, .l1930_160
+    beqz s4, .l1943_160
     mv s1, a0
     li a2, 12
     mul a0, s7, a2
@@ -104410,9 +105166,9 @@ __lasm_regex_either:
     sw a1, 12(sp)
     sw a3, 8(sp)
     sw a2, 4(sp)
-    beqz s9, .l1930_167
+    beqz s9, .l1943_167
     li t5, 5
-    blez s2, .l1930_168
+    blez s2, .l1943_168
     addi a2, s6, 4
     lw a0, 56(sp)
     add a0, a2, a0
@@ -104424,7 +105180,7 @@ __lasm_regex_either:
     add a3, a3, s1
     mul a3, a3, a4
     add a2, a2, a3
-.l1930_169:
+.l1943_169:
     lbu a3, -4(a0)
     lw a4, 0(a0)
     lw a5, 4(a0)
@@ -104434,9 +105190,9 @@ __lasm_regex_either:
     sw a5, 4(a1)
     addi a1, a1, 12
     addi a0, a0, 12
-    bne a1, a2, .l1930_169
-    j .l1930_168
-.l1930_167:
+    bne a1, a2, .l1943_169
+    j .l1943_168
+.l1943_167:
     mv a0, a3
     mv s9, a6
     call memmove
@@ -104444,16 +105200,16 @@ __lasm_regex_either:
     mv ra, s5
     lw t6, 36(sp)
     li t5, 5
-.l1930_168:
+.l1943_168:
     li a1, 2
     lw a0, 72(sp)
-    bltz a0, .l1930_170
+    bltz a0, .l1943_170
     lw a0, 8(sp)
     lw a2, 4(sp)
     add a0, a0, a2
     sb s3, -11(a0)
-.l1930_170:
-    blt s4, a1, .l1930_171
+.l1943_170:
+    blt s4, a1, .l1943_171
     li a0, 0
     add a1, s4, ra
     add a1, a1, s1
@@ -104472,13 +105228,13 @@ __lasm_regex_either:
     add a5, a5, a6
     add a4, a4, a5
     li a5, 1
-.l1930_172:
-    blez s2, .l1930_173
+.l1943_172:
+    blez s2, .l1943_173
     mul a6, a2, a0
     add a6, a4, a6
     mv a7, a3
     mv t0, a1
-.l1930_174:
+.l1943_174:
     add t1, s6, a7
     lbu t2, 0(t1)
     add t3, s6, t0
@@ -104490,15 +105246,15 @@ __lasm_regex_either:
     sw t1, 8(t3)
     addi t0, t0, 12
     addi a7, a7, 12
-    bne t0, a6, .l1930_174
-.l1930_173:
+    bne t0, a6, .l1943_174
+.l1943_173:
     addi a5, a5, 1
     add a1, a1, a2
     addi a0, a0, 1
-    bne a5, s4, .l1930_172
-.l1930_171:
+    bne a5, s4, .l1943_172
+.l1943_171:
     addi s2, s2, 1
-    blez s4, .l1930_175
+    blez s4, .l1943_175
     mul a0, s4, s2
     lw a1, 40(sp)
     sub a1, a1, ra
@@ -104508,19 +105264,19 @@ __lasm_regex_either:
     add a2, a3, a2
     addi a2, a2, 4
     mv a3, s4
-.l1930_176:
+.l1943_176:
     sh t5, -4(a2)
     sw a0, 0(a2)
     sw zero, 4(a2)
     add a0, a0, a1
     addi a3, a3, -1
     addi a2, a2, 12
-    bnez a3, .l1930_176
-.l1930_175:
+    bnez a3, .l1943_176
+.l1943_175:
     mul a0, s2, s4
     add s7, a0, s7
     sw s7, 8(t6)
-    bgez s10, .l1930_177
+    bgez s10, .l1943_177
     lw a2, 0(sp)
     lw a1, 4(a2)
     addi a1, a1, 1
@@ -104535,28 +105291,28 @@ __lasm_regex_either:
     sw zero, 8(a1)
     lw s7, 8(t6)
     addi s7, s7, 1
-.l1930_160:
+.l1943_160:
     sw s7, 8(t6)
-.l1930_177:
+.l1943_177:
     mv a0, s8
     lw s7, 84(sp)
-.l1930_152:
+.l1943_152:
     lw a1, 24(s0)
-    bnez a1, .l1930_151
+    bnez a1, .l1943_151
     lw a1, 20(s0)
     li a2, -1
     sw a2, 72(sp)
     mv s8, a0
-    bnez a1, .l1930_136
+    bnez a1, .l1943_136
     lw a1, 40(s0)
     li s6, 13
     li a2, 3
-    beq a1, a2, .l1930_120
+    beq a1, a2, .l1943_120
     mv s8, a0
     li a0, 8
-    bne a1, a0, .l1930_136
-    j .l1930_120
-.l1930_118:
+    bne a1, a0, .l1943_136
+    j .l1943_120
+.l1943_118:
     lw s9, 36(s0)
     addi a0, s9, 1
     sw a0, 36(s0)
@@ -104567,41 +105323,41 @@ __lasm_regex_either:
     li a4, 0
     call __lasm_regex_emit
     lw a0, 40(s0)
-    beq a0, s3, .l1930_178
+    beq a0, s3, .l1943_178
     lw a0, 52(s0)
     lw a1, 4(s0)
     add a0, a1, a0
     sw a0, 4(s0)
-.l1930_178:
+.l1943_178:
     li a1, 1
     mv a0, s0
     call __lasm_regex_next
     lw a0, 40(s0)
-    beq a0, s6, .l1930_179
+    beq a0, s6, .l1943_179
     lw a0, 28(s0)
     addi a1, a0, 1
     sw a1, 28(s0)
     li a1, 999
-    blt a1, a0, .l1930_180
+    blt a1, a0, .l1943_180
     mv a0, s0
     call __lasm_regex_either
     lw a0, 28(s0)
     lw a1, 24(s0)
     addi a0, a0, -1
     sw a0, 28(s0)
-    bnez a1, .l1930_179
+    bnez a1, .l1943_179
     lw a0, 40(s0)
-    beq a0, s6, .l1930_179
+    beq a0, s6, .l1943_179
     li a0, 8
     sw a0, 24(s0)
-.l1930_179:
+.l1943_179:
     li a0, 8
-    blt a0, s9, .l1930_181
+    blt a0, s9, .l1943_181
     lw a0, 32(s0)
     sll a1, s3, s9
     or a0, a0, a1
     sw a0, 32(s0)
-.l1930_181:
+.l1943_181:
     lw a0, 0(s0)
     lw a1, 8(a0)
     li a2, 8
@@ -104609,165 +105365,165 @@ __lasm_regex_either:
     mv a3, s9
     li a4, 0
     call __lasm_regex_emit
-    j .l1930_124
-.l1930_122:
+    j .l1943_124
+.l1943_122:
     lw a0, 44(s0)
     lw a2, 32(s0)
     addi a3, a0, -49
     srl a2, a2, a3
     andi a2, a2, 1
-    beqz a2, .l1930_182
+    beqz a2, .l1943_182
     lw a2, 24(a1)
-    blt a3, a2, .l1930_183
+    blt a3, a2, .l1943_183
     addi a0, a0, -48
     sw a0, 24(a1)
-.l1930_183:
+.l1943_183:
     li a2, 4
     mv a0, s0
     mv a1, s10
-    j .l1930_184
-.l1930_112:
+    j .l1943_184
+.l1943_112:
     li a2, 2
     mv a0, s0
     mv a1, s10
     li a3, 0
-    j .l1930_184
-.l1930_119:
+    j .l1943_184
+.l1943_119:
     lw a0, 20(s0)
-    bnez a0, .l1930_109
-    j .l1930_121
-.l1930_113:
+    bnez a0, .l1943_109
+    j .l1943_121
+.l1943_113:
     li a1, 96
     lw s1, 88(sp)
-    beq a0, a1, .l1930_185
+    beq a0, a1, .l1943_185
     li a1, 102
-    beq a0, a1, .l1930_186
+    beq a0, a1, .l1943_186
     li a1, 108
-    bne a0, a1, .l1930_116
+    bne a0, a1, .l1943_116
     li a2, 9
     li a3, 16
     li a4, 32
-    j .l1930_187
-.l1930_123:
+    j .l1943_187
+.l1943_123:
     li a2, 15
-    beq a0, a2, .l1930_188
-.l1930_109:
+    beq a0, a2, .l1943_188
+.l1943_109:
     lw a0, 16(s0)
     lw a3, 44(s0)
-    beqz a0, .l1930_189
+    beqz a0, .l1943_189
     li a0, 127
-    bltu a0, a3, .l1930_190
+    bltu a0, a3, .l1943_190
     addi a0, a3, -97
     sltiu a0, a0, 26
     neg a0, a0
     andi a0, a0, -32
     add a3, a0, a3
-    j .l1930_189
-.l1930_190:
+    j .l1943_189
+.l1943_190:
     lw a0, 32(a1)
-    beqz a0, .l1930_189
+    beqz a0, .l1943_189
     mv a0, a3
     call towupper
     lw a1, 0(s0)
     lw a1, 8(a1)
     mv a3, a0
-    j .l1930_191
-.l1930_189:
+    j .l1943_191
+.l1943_189:
     mv a1, s10
-.l1930_191:
+.l1943_191:
     li a2, 1
     mv a0, s0
-.l1930_184:
+.l1943_184:
     li a4, 0
     call __lasm_regex_emit
-.l1930_132:
+.l1943_132:
     li s9, -1
-.l1930_124:
+.l1943_124:
     lw a0, 24(s0)
-    beqz a0, .l1930_134
-.l1930_133:
+    beqz a0, .l1943_134
+.l1943_133:
     li s8, 0
-.l1930_192:
+.l1943_192:
     lw s1, 88(sp)
-.l1930_193:
+.l1943_193:
     lw a0, 24(s0)
     or s11, s8, s11
-    bnez a0, .l1930_194
+    bnez a0, .l1943_194
     lw a0, 40(s0)
     addi a1, a0, -1
     lw s8, 76(sp)
-    bltu a1, s2, .l1930_195
-    bne a0, s6, .l1930_105
+    bltu a1, s2, .l1943_195
+    bne a0, s6, .l1943_105
     lw a1, 28(s0)
-    beqz a1, .l1930_105
-    j .l1930_195
-.l1930_114:
+    beqz a1, .l1943_105
+    j .l1943_195
+.l1943_114:
     li a2, 9
     li a3, 8
-    j .l1930_117
-.l1930_185:
+    j .l1943_117
+.l1943_185:
     li a2, 9
     li a3, 1
-    j .l1930_117
-.l1930_116:
+    j .l1943_117
+.l1943_116:
     addi a0, a0, -98
     seqz a3, a0
     li a2, 10
-    j .l1930_117
-.l1930_115:
+    j .l1943_117
+.l1943_115:
     li a2, 9
     li a3, 2
-.l1930_117:
+.l1943_117:
     mv a0, s0
     mv a1, s10
     li a4, 0
-    j .l1930_196
-.l1930_186:
+    j .l1943_196
+.l1943_186:
     li a2, 9
     li a3, 32
     li a4, 16
-.l1930_187:
+.l1943_187:
     mv a0, s0
     mv a1, s10
-.l1930_196:
+.l1943_196:
     call __lasm_regex_emit
     lw a0, 40(s0)
-    beq a0, s3, .l1930_197
+    beq a0, s3, .l1943_197
     lw a0, 52(s0)
     lw a1, 4(s0)
     add a0, a1, a0
     sw a0, 4(s0)
-.l1930_197:
+.l1943_197:
     mv a0, s0
     li a1, 0
     call __lasm_regex_next
     li s8, 1
-    j .l1930_193
-.l1930_138:
+    j .l1943_193
+.l1943_138:
     li s2, 2
     li s4, 5
     li s6, 7
-    j .l1930_192
-.l1930_142:
+    j .l1943_192
+.l1943_142:
     li s6, 9
-.l1930_120:
+.l1943_120:
     sw s6, 24(s0)
-.l1930_151:
+.l1943_151:
     lw s8, 76(sp)
     li s2, 2
     li s4, 5
     li s6, 7
     lw s1, 88(sp)
-.l1930_195:
+.l1943_195:
     lw a0, 32(s0)
     lw a1, 68(sp)
     or a0, a0, a1
     sw a0, 32(s0)
-.l1930_104:
+.l1943_104:
     lw a0, 24(s0)
-    bnez a0, .l1930_28
-    beqz s8, .l1930_198
-    beqz s11, .l1930_198
+    bnez a0, .l1943_28
+    beqz s8, .l1943_198
+    beqz s11, .l1943_198
     lw a0, 8(s7)
     sub a3, a0, s1
     addi a3, a3, 1
@@ -104777,14 +105533,14 @@ __lasm_regex_either:
     li a4, 0
     call __lasm_regex_emit
     li a0, 2
-    j .l1930_199
-.l1930_198:
+    j .l1943_199
+.l1943_198:
     or a0, s8, s11
-    beqz a0, .l1930_200
+    beqz a0, .l1943_200
     lw s1, 8(s7)
     li a0, 1
     li s8, 1
-.l1930_199:
+.l1943_199:
     add a0, s1, a0
     lw a1, 80(sp)
     sub a3, a0, a1
@@ -104792,72 +105548,72 @@ __lasm_regex_either:
     mv a0, s0
     li a4, 0
     call __lasm_regex_emit
-    j .l1930_201
-.l1930_200:
+    j .l1943_201
+.l1943_200:
     li s8, 0
-.l1930_201:
+.l1943_201:
     lw a0, 24(s0)
-    beqz a0, .l1930_101
-    j .l1930_28
-.l1930_194:
+    beqz a0, .l1943_101
+    j .l1943_28
+.l1943_194:
     lw s8, 76(sp)
-    j .l1930_195
-.l1930_148:
+    j .l1943_195
+.l1943_148:
     addi a0, a0, -1
     snez s6, a0
     addi s6, s6, 9
-    j .l1930_120
-.l1930_121:
+    j .l1943_120
+.l1943_121:
     li s6, 16
-    j .l1930_120
-.l1930_146:
+    j .l1943_120
+.l1943_146:
     li s6, 10
-    j .l1930_120
-.l1930_150:
+    j .l1943_120
+.l1943_150:
     li s6, 15
-    j .l1930_120
-.l1930_188:
+    j .l1943_120
+.l1943_188:
     li s6, 5
-    j .l1930_120
-.l1930_182:
+    j .l1943_120
+.l1943_182:
     li s6, 6
-    j .l1930_120
-.l1930_180:
+    j .l1943_120
+.l1943_180:
     li s6, 12
-    j .l1930_120
-.l1930_58:
+    j .l1943_120
+.l1943_58:
     addi a0, a0, -1
     snez s6, a0
     addi s6, s6, 9
-    j .l1930_19
-.l1930_20:
+    j .l1943_19
+.l1943_20:
     li s6, 16
-    j .l1930_19
-.l1930_56:
+    j .l1943_19
+.l1943_56:
     li s6, 10
-    j .l1930_19
-.l1930_60:
+    j .l1943_19
+.l1943_60:
     li s6, 15
-    j .l1930_19
-.l1930_98:
+    j .l1943_19
+.l1943_98:
     li s6, 5
-    j .l1930_19
-.l1930_15:
+    j .l1943_19
+.l1943_15:
     li s6, 6
-    j .l1930_19
-.l1930_93:
+    j .l1943_19
+.l1943_93:
     li s6, 12
-    j .l1930_19
+    j .l1943_19
     .section .rodata
-.l1930_0:
+.l1943_0:
     .asciz "space"
-.l1930_1:
+.l1943_1:
     .asciz "alnum"
-.l1930_2:
+.l1943_2:
     .asciz "upper"
-.l1930_3:
+.l1943_3:
     .asciz "alpha"
-.l1930_4:
+.l1943_4:
     .asciz "lower"
     .balign 4
 
@@ -104883,7 +105639,7 @@ regcomp:
     mv a0, s1
     li a1, 0
     call memset
-    beqz s0, .l1931_0
+    beqz s0, .l1944_0
     li a2, 72
     mv a0, s0
     li a1, 0
@@ -104893,17 +105649,17 @@ regcomp:
     li a1, 0
     call setlocale
     mv s4, a0
-    lui a0, %hi(.l1931_1)
-    addi a1, a0, %lo(.l1931_1)
+    lui a0, %hi(.l1944_1)
+    addi a1, a0, %lo(.l1944_1)
     mv a0, s4
     call strcmp
-    beqz a0, .l1931_2
-    lui a0, %hi(.l1931_3)
-    addi a1, a0, %lo(.l1931_3)
+    beqz a0, .l1944_2
+    lui a0, %hi(.l1944_3)
+    addi a1, a0, %lo(.l1944_3)
     mv a0, s4
     call strcmp
     snez a0, a0
-.l1931_2:
+.l1944_2:
     sw a0, 32(s0)
     sw s0, 0(sp)
     sw s3, 4(sp)
@@ -104937,12 +105693,12 @@ regcomp:
     li a4, 0
     call __lasm_regex_emit
     lw a0, 24(sp)
-    beqz a0, .l1931_4
+    beqz a0, .l1944_4
     lw a0, 16(s0)
-    blez a0, .l1931_5
+    blez a0, .l1944_5
     li s1, 0
     li s2, 44
-.l1931_6:
+.l1944_6:
     lw a0, 4(s0)
     add a0, a0, s2
     lw a0, 0(a0)
@@ -104950,8 +105706,8 @@ regcomp:
     lw a0, 16(s0)
     addi s1, s1, 1
     addi s2, s2, 48
-    blt s1, a0, .l1931_6
-.l1931_5:
+    blt s1, a0, .l1944_6
+.l1944_5:
     lw a0, 4(s0)
     call free
     lw a0, 0(s0)
@@ -104960,13 +105716,13 @@ regcomp:
     call free
     lw a0, 24(sp)
     li a1, 16
-    bne a0, a1, .l1931_7
+    bne a0, a1, .l1944_7
     li a0, 8
-    j .l1931_7
-.l1931_0:
+    j .l1944_7
+.l1944_0:
     li a0, 12
-    j .l1931_7
-.l1931_4:
+    j .l1944_7
+.l1944_4:
     lw a0, 36(sp)
     lw a1, 8(s0)
     sw a0, 28(s0)
@@ -104981,8 +105737,8 @@ regcomp:
     seqz a1, s3
     or a0, a0, a1
     sw a0, 36(s0)
-    beqz a0, .l1931_8
-.l1931_9:
+    beqz a0, .l1944_8
+.l1944_9:
     mv a0, s2
     call free
     mv a0, s3
@@ -104991,7 +105747,7 @@ regcomp:
     li a0, 0
     sw s0, 0(s1)
     sw a1, 24(s1)
-.l1931_7:
+.l1944_7:
     lw ra, 92(sp)
     lw s0, 88(sp)
     lw s1, 84(sp)
@@ -105004,7 +105760,7 @@ regcomp:
     lw s8, 56(sp)
     addi sp, sp, 96
     ret
-.l1931_8:
+.l1944_8:
     lw a2, 8(s0)
     mv a0, s3
     li a1, 0
@@ -105024,51 +105780,51 @@ regcomp:
     li t3, 5
     li t4, 6
     li s5, 1
-.l1931_10:
+.l1944_10:
     lw t5, 36(s0)
-    bnez t5, .l1931_9
+    bnez t5, .l1944_9
     addi t5, s5, -1
     slli s6, t5, 2
     add s6, s2, s6
     lw s4, 0(s6)
     add t6, s3, s4
     lbu s7, 0(t6)
-    bnez s7, .l1931_11
+    bnez s7, .l1944_11
     sb a2, 0(t6)
     lw t6, 0(s0)
     mul s7, s4, a3
     add t6, t6, s7
     lbu s7, 0(t6)
     lw t6, 4(t6)
-    bge a4, s7, .l1931_12
-    blt t0, s7, .l1931_13
-    beq s7, t1, .l1931_14
-    beq s7, t0, .l1931_15
-    j .l1931_16
-.l1931_12:
-    beqz s7, .l1931_15
-    beq s7, a2, .l1931_17
-    beq s7, a4, .l1931_15
-    j .l1931_16
-.l1931_13:
-    beq s7, t3, .l1931_18
-    bne s7, t4, .l1931_16
+    bge a4, s7, .l1944_12
+    blt t0, s7, .l1944_13
+    beq s7, t1, .l1944_14
+    beq s7, t0, .l1944_15
+    j .l1944_16
+.l1944_12:
+    beqz s7, .l1944_15
+    beq s7, a2, .l1944_17
+    beq s7, a4, .l1944_15
+    j .l1944_16
+.l1944_13:
+    beq s7, t3, .l1944_18
+    bne s7, t4, .l1944_16
     add t6, t6, s4
     sw t6, 0(s6)
     mv t5, s5
-    j .l1931_11
-.l1931_14:
+    j .l1944_11
+.l1944_14:
     lbu s4, 20(s0)
     andi s4, s4, 2
-    bnez s4, .l1931_15
+    bnez s4, .l1944_15
     lw s4, 32(s0)
-    bnez s4, .l1931_15
+    bnez s4, .l1944_15
     lw s4, 4(s0)
     mul t6, t6, t2
     add t6, s4, t6
     addi s4, t6, 32
     mv s5, a0
-.l1931_19:
+.l1944_19:
     lw s6, 0(s4)
     lw s7, 0(t6)
     lw s8, 0(s5)
@@ -105079,27 +105835,27 @@ regcomp:
     sw s6, 0(s5)
     addi s5, s5, 4
     addi t6, t6, 4
-    bne s5, a1, .l1931_19
-    j .l1931_11
-.l1931_18:
+    bne s5, a1, .l1944_19
+    j .l1944_11
+.l1944_18:
     add t6, t6, s4
     sw t6, 0(s6)
     mv t5, s5
-.l1931_16:
+.l1944_16:
     addi s4, s4, 1
     slli t6, t5, 2
     addi t5, t5, 1
     add t6, s2, t6
     sw s4, 0(t6)
-    j .l1931_11
-.l1931_17:
+    j .l1944_11
+.l1944_17:
     lbu s4, 20(s0)
     andi s4, s4, 2
-    bnez s4, .l1931_20
-    blt t6, a5, .l1931_21
+    bnez s4, .l1944_20
+    blt t6, a5, .l1944_21
     lw s4, 32(s0)
-    bnez s4, .l1931_15
-.l1931_21:
+    bnez s4, .l1944_15
+.l1944_21:
     srai s4, t6, 5
     slli s4, s4, 2
     add s4, s0, s4
@@ -105107,18 +105863,18 @@ regcomp:
     sll t6, a2, t6
     or t6, s5, t6
     sw t6, 40(s4)
-    j .l1931_11
-.l1931_20:
-    blt a6, t6, .l1931_15
+    j .l1944_11
+.l1944_20:
+    blt a6, t6, .l1944_15
     lw s4, 32(s0)
-    beqz s4, .l1931_22
-.l1931_15:
+    beqz s4, .l1944_22
+.l1944_15:
     sw a2, 36(s0)
-.l1931_11:
+.l1944_11:
     mv s5, t5
-    bnez t5, .l1931_10
-    j .l1931_9
-.l1931_22:
+    bnez t5, .l1944_10
+    j .l1944_9
+.l1944_22:
     srai s4, t6, 5
     slli s4, s4, 2
     add s5, s0, s4
@@ -105127,15 +105883,15 @@ regcomp:
     or s6, s6, s4
     addi t6, t6, -65
     sw s6, 40(s5)
-    bltu a7, t6, .l1931_11
+    bltu a7, t6, .l1944_11
     lw t6, 52(s0)
     or t6, t6, s4
     sw t6, 52(s0)
-    j .l1931_11
+    j .l1944_11
     .section .rodata
-.l1931_1:
+.l1944_1:
     .asciz "C"
-.l1931_3:
+.l1944_3:
     .asciz "POSIX"
     .balign 4
 
@@ -105148,12 +105904,12 @@ regfree:
     sw s3, 12(sp)
     mv s0, a0
     lw s1, 0(a0)
-    beqz s1, .l1932_0
+    beqz s1, .l1945_0
     lw a0, 16(s1)
-    blez a0, .l1932_1
+    blez a0, .l1945_1
     li s2, 0
     li s3, 44
-.l1932_2:
+.l1945_2:
     lw a0, 4(s1)
     add a0, a0, s3
     lw a0, 0(a0)
@@ -105161,15 +105917,15 @@ regfree:
     lw a0, 16(s1)
     addi s2, s2, 1
     addi s3, s3, 48
-    blt s2, a0, .l1932_2
-.l1932_1:
+    blt s2, a0, .l1945_2
+.l1945_1:
     lw a0, 4(s1)
     call free
     lw a0, 0(s1)
     call free
     mv a0, s1
     call free
-.l1932_0:
+.l1945_0:
     sw zero, 0(s0)
     lw ra, 28(sp)
     lw s0, 24(sp)
@@ -105191,32 +105947,32 @@ regerror:
     mv s0, a2
     lui a1, %hi(regerror.texts)
     addi s2, a1, %lo(regerror.texts)
-    blez a0, .l1933_0
+    blez a0, .l1946_0
     addi s3, a0, 1
     li s4, 1
-.l1933_1:
+.l1946_1:
     mv a0, s2
     call strlen
     add a0, a0, s2
     addi s3, s3, -1
     addi s2, a0, 1
-    bltu s4, s3, .l1933_1
-.l1933_0:
+    bltu s4, s3, .l1946_1
+.l1946_0:
     mv a0, s2
     call strlen
     addi s3, a0, 1
-    beqz s1, .l1933_2
+    beqz s1, .l1946_2
     mv s4, s3
-    bltu s3, s1, .l1933_3
+    bltu s3, s1, .l1946_3
     mv s4, s1
-.l1933_3:
+.l1946_3:
     mv a0, s0
     mv a1, s2
     mv a2, s4
     call memcpy
     add s0, s0, s4
     sb zero, -1(s0)
-.l1933_2:
+.l1946_2:
     mv a0, s3
     lw ra, 28(sp)
     lw s0, 24(sp)
@@ -105249,8 +106005,8 @@ __lasm_regex_follow:
     lw s9, 8(s0)
     sw a1, 40(sp)
     sw zero, 48(s0)
-    beqz a0, .l1934_0
-.l1934_1:
+    beqz a0, .l1947_0
+.l1947_1:
     lw ra, 92(sp)
     lw s0, 88(sp)
     lw s1, 84(sp)
@@ -105266,7 +106022,7 @@ __lasm_regex_follow:
     lw s11, 44(sp)
     addi sp, sp, 96
     ret
-.l1934_0:
+.l1947_0:
     mv t0, a2
     addi t1, s4, 12
     slli a0, s9, 1
@@ -105275,9 +106031,9 @@ __lasm_regex_follow:
     srli a2, a2, 5
     xor a1, a1, a2
     li t3, 1
-    bgtz a0, .l1934_2
+    bgtz a0, .l1947_2
     li a0, 1
-.l1934_2:
+.l1947_2:
     add a2, t1, t2
     sw a2, 12(sp)
     lw s5, 0(s4)
@@ -105294,32 +106050,32 @@ __lasm_regex_follow:
     sw t1, 28(sp)
     sw t2, 24(sp)
     sw t4, 20(sp)
-.l1934_3:
+.l1947_3:
     lw s6, 0(s3)
     mul a0, s5, t5
     add s6, s6, a0
     lbu a2, 0(s6)
     lw s8, 4(s6)
-    bne a2, t6, .l1934_4
+    bne a2, t6, .l1947_4
     lw a0, 72(s0)
     add a0, a0, s5
     lbu a0, 0(a0)
-    beqz a0, .l1934_4
-.l1934_5:
+    beqz a0, .l1947_4
+.l1947_5:
     mv a0, s8
-    bnez s8, .l1934_6
-    j .l1934_7
-.l1934_4:
+    bnez s8, .l1947_6
+    j .l1947_7
+.l1947_4:
     lw s11, 12(s0)
     lw a1, 56(s0)
     slli s2, s5, 2
     add a0, a1, s2
-    beqz s11, .l1934_8
+    beqz s11, .l1947_8
     slli s10, s11, 1
     mv a3, s10
-    bgtz s10, .l1934_9
+    bgtz s10, .l1947_9
     li a3, 1
-.l1934_9:
+.l1947_9:
     lw a4, 76(s0)
     addi s10, s10, 1
     addi s1, a4, 12
@@ -105327,10 +106083,10 @@ __lasm_regex_follow:
     slli a3, a3, 2
     add a3, a4, a3
     addi s7, a3, 12
-.l1934_10:
+.l1947_10:
     lw a0, 0(a0)
-    beqz a0, .l1934_11
-    blez s11, .l1934_7
+    beqz a0, .l1947_11
+    blez s11, .l1947_7
     lw a3, 60(s0)
     addi a4, a0, -1
     mul a0, a4, s10
@@ -105341,7 +106097,7 @@ __lasm_regex_follow:
     addi a4, a3, 4
     li a3, 1
     mv a5, s1
-.l1934_12:
+.l1947_12:
     lw a6, 0(a4)
     lw a7, 0(a5)
     xor a6, a6, a7
@@ -105350,35 +106106,35 @@ __lasm_regex_follow:
     and a3, a6, a3
     addi a5, a5, 4
     addi a4, a4, 4
-    bne a5, s7, .l1934_12
-    beqz a3, .l1934_10
-    j .l1934_7
-.l1934_8:
+    bne a5, s7, .l1947_12
+    beqz a3, .l1947_10
+    j .l1947_7
+.l1947_8:
     lw a1, 0(a0)
     sw t3, 0(a0)
-    beqz a1, .l1934_13
-.l1934_7:
+    beqz a1, .l1947_13
+.l1947_7:
     lw a3, 48(s0)
-    beqz a3, .l1934_1
+    beqz a3, .l1947_1
     lw a2, 4(s0)
     lw a1, 44(s0)
     addi a3, a3, -1
     sw a3, 48(s0)
-    blez a2, .l1934_14
+    blez a2, .l1947_14
     li a0, 0
     mul a2, a2, a3
     slli a2, a2, 2
     add a1, a1, a2
     mv a2, s4
-.l1934_15:
+.l1947_15:
     lw a3, 0(a1)
     sw a3, 0(a2)
     lw a3, 4(s0)
     addi a0, a0, 1
     addi a2, a2, 4
     addi a1, a1, 4
-    blt a0, a3, .l1934_15
-.l1934_14:
+    blt a0, a3, .l1947_15
+.l1947_14:
     lw s5, 0(s4)
     lw a0, 72(s0)
     add a0, a0, s5
@@ -105387,23 +106143,23 @@ __lasm_regex_follow:
     mul a1, s5, t5
     add a0, a0, a1
     lw a0, 4(a0)
-.l1934_6:
+.l1947_6:
     add s5, a0, s5
     lw a0, 16(s0)
-    beqz a0, .l1934_3
-    j .l1934_1
-.l1934_11:
+    beqz a0, .l1947_3
+    j .l1947_1
+.l1947_11:
     lw a2, 64(s0)
     lw a3, 68(s0)
     lw a0, 60(s0)
-    bne a2, a3, .l1934_16
+    bne a2, a3, .l1947_16
     mv s4, s9
     slli a2, a2, 1
     addi s9, a2, 16
     mul a1, s10, s9
     slli a1, a1, 2
     call realloc
-    beqz a0, .l1934_17
+    beqz a0, .l1947_17
     lw a2, 64(s0)
     lw a1, 56(s0)
     sw a0, 60(s0)
@@ -105418,7 +106174,7 @@ __lasm_regex_follow:
     li t5, 12
     li t6, 5
     li ra, 6
-.l1934_16:
+.l1947_16:
     addi a3, a2, 1
     sw a3, 64(s0)
     add a1, a1, s2
@@ -105427,78 +106183,78 @@ __lasm_regex_follow:
     slli a2, a2, 2
     add a0, a0, a2
     sw a3, 0(a0)
-    blez s11, .l1934_18
+    blez s11, .l1947_18
     addi a0, a0, 4
-.l1934_19:
+.l1947_19:
     lw a2, 0(s1)
     sw a2, 0(a0)
     addi s1, s1, 4
     addi a0, a0, 4
-    bne s1, s7, .l1934_19
-.l1934_18:
+    bne s1, s7, .l1947_19
+.l1947_18:
     lw a0, 64(s0)
     lbu a2, 0(s6)
     sw a0, 0(a1)
-.l1934_13:
-    bge ra, a2, .l1934_20
+.l1947_13:
+    bge ra, a2, .l1947_20
     li a0, 8
-    blt a0, a2, .l1934_21
+    blt a0, a2, .l1947_21
     li a0, 7
-    beq a2, a0, .l1934_22
+    beq a2, a0, .l1947_22
     li a0, 8
-    bne a2, a0, .l1934_23
+    bne a2, a0, .l1947_23
     li a0, 1
-    bge s8, s9, .l1934_6
+    bge s8, s9, .l1947_6
     slli a1, s8, 3
     add a1, t1, a1
     lw a2, 0(a1)
     slli a1, s8, 1
     lw a3, 40(sp)
-    bge a2, a3, .l1934_24
+    bge a2, a3, .l1947_24
     slli a1, a1, 2
     add a1, t1, a1
     sw a3, 4(a1)
-    blez s9, .l1934_6
+    blez s9, .l1947_6
     mv a1, t1
-.l1934_25:
+.l1947_25:
     lw a2, 0(a1)
     add a3, a1, t2
     addi a1, a1, 4
     sw a2, 0(a3)
-    bne a1, t4, .l1934_25
-    j .l1934_6
-.l1934_20:
+    bne a1, t4, .l1947_25
+    j .l1947_6
+.l1947_20:
     li a0, 4
-    beq a2, a0, .l1934_26
-    beq a2, t6, .l1934_27
-    beq a2, ra, .l1934_5
-    j .l1934_23
-.l1934_21:
+    beq a2, a0, .l1947_26
+    beq a2, t6, .l1947_27
+    beq a2, ra, .l1947_5
+    j .l1947_23
+.l1947_21:
     li a0, 9
-    beq a2, a0, .l1934_28
+    beq a2, a0, .l1947_28
     li a0, 10
-    bne a2, a0, .l1934_23
+    bne a2, a0, .l1947_23
     lw a0, 16(sp)
     xor a0, a0, s8
-    j .l1934_29
-.l1934_26:
+    j .l1947_29
+.l1947_26:
     slli a0, s8, 3
     add a0, t1, a0
     lw a1, 4(a0)
-    bltz a1, .l1934_7
+    bltz a1, .l1947_7
     slli s8, s8, 1
     slli s8, s8, 2
     add s8, t1, s8
     lw a2, 0(s8)
     li a0, 1
-    beq a2, a1, .l1934_6
-.l1934_23:
+    beq a2, a1, .l1947_6
+.l1947_23:
     sw s5, 0(s4)
     sw zero, 4(s4)
     lw a2, 36(s0)
     lw a1, 40(s0)
     lw a0, 32(s0)
-    bne a2, a1, .l1934_30
+    bne a2, a1, .l1947_30
     mv s4, s9
     lw a1, 4(s0)
     slli a2, a2, 1
@@ -105506,7 +106262,7 @@ __lasm_regex_follow:
     mul a1, s1, a1
     slli a1, a1, 2
     call realloc
-    beqz a0, .l1934_17
+    beqz a0, .l1947_17
     lw a2, 36(s0)
     sw a0, 32(s0)
     lw a1, 4(s0)
@@ -105526,9 +106282,9 @@ __lasm_regex_follow:
     li t5, 12
     li t6, 5
     li ra, 6
-    bgtz a1, .l1934_31
-    j .l1934_7
-.l1934_17:
+    bgtz a1, .l1947_31
+    j .l1947_7
+.l1947_17:
     li t3, 1
     sw t3, 16(s0)
     mv s9, s4
@@ -105540,26 +106296,26 @@ __lasm_regex_follow:
     li t5, 12
     li t6, 5
     li ra, 6
-    j .l1934_7
-.l1934_22:
+    j .l1947_7
+.l1947_22:
     li a0, 1
-    bge s8, s9, .l1934_6
+    bge s8, s9, .l1947_6
     slli s8, s8, 3
     add s8, t1, s8
     lw a1, 40(sp)
     sw a1, 0(s8)
     li a1, -1
     sw a1, 4(s8)
-    j .l1934_6
-.l1934_28:
+    j .l1947_6
+.l1947_28:
     and a0, s8, t0
-    bne a0, s8, .l1934_32
+    bne a0, s8, .l1947_32
     lw a0, 8(s6)
     and a0, a0, t0
-.l1934_29:
+.l1947_29:
     seqz s8, a0
-    j .l1934_5
-.l1934_27:
+    j .l1947_5
+.l1947_27:
     lw a0, 72(s0)
     add a0, a0, s5
     sb t3, 0(a0)
@@ -105567,7 +106323,7 @@ __lasm_regex_follow:
     lw a1, 48(s0)
     lw a2, 52(s0)
     lw a0, 44(s0)
-    bne a1, a2, .l1934_33
+    bne a1, a2, .l1947_33
     mv s8, t4
     mv s7, t2
     mv s6, t1
@@ -105578,7 +106334,7 @@ __lasm_regex_follow:
     mul a1, s1, a2
     slli a1, a1, 2
     call realloc
-    beqz a0, .l1934_34
+    beqz a0, .l1947_34
     lw a1, 48(s0)
     sw a0, 44(s0)
     lw a2, 4(s0)
@@ -105596,72 +106352,72 @@ __lasm_regex_follow:
     li t5, 12
     li t6, 5
     li ra, 6
-    j .l1934_35
-.l1934_30:
+    j .l1947_35
+.l1947_30:
     addi a1, a2, 1
     sw a1, 36(s0)
-    beqz a0, .l1934_7
+    beqz a0, .l1947_7
     lw a1, 4(s0)
     mul a2, a1, a2
     slli a2, a2, 2
     add a0, a0, a2
-    blez a1, .l1934_7
-.l1934_31:
+    blez a1, .l1947_7
+.l1947_31:
     lw a1, 76(s0)
     li a2, 0
-.l1934_36:
+.l1947_36:
     lw a3, 0(a1)
     sw a3, 0(a0)
     lw a3, 4(s0)
     addi a2, a2, 1
     addi a1, a1, 4
     addi a0, a0, 4
-    blt a2, a3, .l1934_36
-    j .l1934_7
-.l1934_32:
+    blt a2, a3, .l1947_36
+    j .l1947_7
+.l1947_32:
     li s8, 0
-    j .l1934_5
-.l1934_33:
+    j .l1947_5
+.l1947_33:
     addi a2, a1, 1
     sw a2, 48(s0)
-    beqz a0, .l1934_37
+    beqz a0, .l1947_37
     lw a2, 4(s0)
     mul a1, a2, a1
     slli a1, a1, 2
     add a1, a0, a1
-.l1934_35:
+.l1947_35:
     li a0, 1
-    blez a2, .l1934_6
+    blez a2, .l1947_6
     lw a2, 76(s0)
     li a3, 0
-.l1934_38:
+.l1947_38:
     lw a4, 0(a2)
     sw a4, 0(a1)
     lw a4, 4(s0)
     addi a3, a3, 1
     addi a2, a2, 4
     addi a1, a1, 4
-    blt a3, a4, .l1934_38
-    j .l1934_6
-.l1934_24:
+    blt a3, a4, .l1947_38
+    j .l1947_6
+.l1947_24:
     lbu a2, 1(s6)
     slli a1, a1, 2
-    beqz a2, .l1934_39
+    beqz a2, .l1947_39
     lw a2, 12(sp)
     add a2, a2, a1
     lw a2, 0(a2)
     li a4, -1
-    beq a2, a4, .l1934_39
-    blez s9, .l1934_6
+    beq a2, a4, .l1947_39
+    blez s9, .l1947_6
     mv a1, t1
-.l1934_40:
+.l1947_40:
     add a2, a1, t2
     lw a2, 0(a2)
     sw a2, 0(a1)
     addi a1, a1, 4
-    bne a1, t4, .l1934_40
-    j .l1934_6
-.l1934_34:
+    bne a1, t4, .l1947_40
+    j .l1947_6
+.l1947_34:
     li a0, 1
     sw a0, 16(s0)
     mv t0, s2
@@ -105672,14 +106428,14 @@ __lasm_regex_follow:
     li t5, 12
     li t6, 5
     li ra, 6
-    j .l1934_6
-.l1934_37:
+    j .l1947_6
+.l1947_37:
     li a0, 1
-    j .l1934_6
-.l1934_39:
+    j .l1947_6
+.l1947_39:
     add a1, t1, a1
     sw a3, 4(a1)
-    j .l1934_6
+    j .l1947_6
 
 regexec:
     addi sp, sp, -240
@@ -105699,36 +106455,36 @@ regexec:
     mv s9, a1
     li a1, 7
     li s7, 2
-    bltu a1, a4, .l1935_0
+    bltu a1, a4, .l1948_0
     mv s4, a4
     mv s0, a3
     mv s5, a2
     lw s10, 0(a0)
     li a0, 4
-    bgeu a4, a0, .l1935_1
+    bgeu a4, a0, .l1948_1
     mv a0, s9
     call strlen
     li s3, 0
-    j .l1935_2
-.l1935_1:
+    j .l1948_2
+.l1948_1:
     lw s3, 0(s0)
     lw a0, 4(s0)
-.l1935_2:
+.l1948_2:
     lbu a1, 20(s10)
     slli a1, a1, 28
     srli a1, a1, 31
     addi a1, a1, -1
     and s8, a1, s5
     li a1, 2
-    bltu s8, a1, .l1935_3
+    bltu s8, a1, .l1948_3
     lw a1, 28(s10)
     addi s2, s8, -1
-    bltu s2, a1, .l1935_4
+    bltu s2, a1, .l1948_4
     mv s2, a1
-    j .l1935_4
-.l1935_3:
+    j .l1948_4
+.l1948_3:
     li s2, 0
-.l1935_4:
+.l1948_4:
     sw a0, 80(sp)
     sw s0, 20(sp)
     addi a0, sp, 96
@@ -105738,9 +106494,9 @@ regexec:
     lw a0, 24(s10)
     sw s10, 92(sp)
     mv s1, s2
-    blt a0, s2, .l1935_5
+    blt a0, s2, .l1948_5
     mv s1, a0
-.l1935_5:
+.l1948_5:
     sw s1, 100(sp)
     sw a0, 104(sp)
     slli s0, s1, 2
@@ -105763,10 +106519,10 @@ regexec:
     addi a0, a0, 8
     call malloc
     sw a0, 168(sp)
-    beqz s5, .l1935_6
-    beqz s7, .l1935_6
+    beqz s5, .l1948_6
+    beqz s7, .l1948_6
     mv s6, a0
-    beqz a0, .l1935_6
+    beqz a0, .l1948_6
     lw a2, 8(s10)
     mv a0, s7
     li a1, 0
@@ -105777,19 +106533,19 @@ regexec:
     li a1, 0
     call memset
     lw a0, 32(s10)
-    beqz a0, .l1935_7
-    blez s3, .l1935_8
+    beqz a0, .l1948_7
+    blez s3, .l1948_8
     li s2, 0
     lw s7, 80(sp)
     add s7, s9, s7
-.l1935_9:
+.l1948_9:
     add a1, s9, s2
     lb a0, 0(a1)
     andi s5, a0, 255
     li a2, 1
-    bgez a0, .l1935_10
+    bgez a0, .l1948_10
     lw a0, 32(s10)
-    beqz a0, .l1935_10
+    beqz a0, .l1948_10
     sw zero, 180(sp)
     sw zero, 176(sp)
     sub a2, s7, a1
@@ -105797,23 +106553,23 @@ regexec:
     addi a3, sp, 176
     call mbrtowc
     mv a2, a0
-    bgtz a0, .l1935_11
+    bgtz a0, .l1948_11
     li a2, 1
-.l1935_11:
+.l1948_11:
     lw a1, 172(sp)
     slti a0, a0, 1
     neg a0, a0
     or s5, a0, a1
-.l1935_10:
+.l1948_10:
     add s2, a2, s2
-    blt s2, s3, .l1935_9
+    blt s2, s3, .l1948_9
     lw a0, 108(sp)
     seqz a0, a0
-    j .l1935_12
-.l1935_6:
+    j .l1948_12
+.l1948_6:
     li s7, 1
     sw s7, 108(sp)
-.l1935_13:
+.l1948_13:
     lw a0, 148(sp)
     call free
     lw a0, 164(sp)
@@ -105829,9 +106585,9 @@ regexec:
     lw a0, 152(sp)
     call free
     lw a0, 108(sp)
-    beqz a0, .l1935_0
+    beqz a0, .l1948_0
     li s7, 12
-.l1935_0:
+.l1948_0:
     mv a0, s7
     lw ra, 236(sp)
     lw s0, 232(sp)
@@ -105848,33 +106604,33 @@ regexec:
     lw s11, 188(sp)
     addi sp, sp, 240
     ret
-.l1935_7:
+.l1948_7:
     li a0, 1
-    beqz s3, .l1935_14
+    beqz s3, .l1948_14
     add a1, s9, s3
     lbu s5, -1(a1)
-    j .l1935_12
-.l1935_8:
+    j .l1948_12
+.l1948_8:
     li s5, -1
     li a0, 1
-    j .l1935_12
-.l1935_14:
+    j .l1948_12
+.l1948_14:
     li s5, -1
-.l1935_12:
+.l1948_12:
     li s7, 1
-    beqz a0, .l1935_13
+    beqz a0, .l1948_13
     lw a0, 80(sp)
-    blt a0, s3, .l1935_13
+    blt a0, s3, .l1948_13
     slli a2, s0, 2
     lw a0, 20(s10)
     slli s4, s4, 2
     andi a1, s4, 4
     li s11, 1
     lw a3, 60(sp)
-    bgtz a3, .l1935_15
+    bgtz a3, .l1948_15
     li a3, 1
     sw a3, 60(sp)
-.l1935_15:
+.l1948_15:
     li s0, 0
     add a2, s6, a2
     sw a2, 88(sp)
@@ -105900,19 +106656,19 @@ regexec:
     li s4, 128
     sw s8, 32(sp)
     sw s9, 72(sp)
-.l1935_16:
+.l1948_16:
     lw a0, 116(sp)
-    bnez a0, .l1935_17
-    bnez s0, .l1935_18
+    bnez a0, .l1948_17
+    bnez s0, .l1948_18
     lw a0, 36(s10)
-    bnez a0, .l1935_19
-    bge s3, s6, .l1935_19
+    bnez a0, .l1948_19
+    bge s3, s6, .l1948_19
     li a0, 0
     lw a2, 8(sp)
     add a2, a2, s3
     add a1, s9, s3
     mv a3, s9
-.l1935_20:
+.l1948_20:
     add a4, a3, s3
     lbu a4, 0(a4)
     srli a5, a4, 3
@@ -105921,34 +106677,34 @@ regexec:
     lw a5, 40(a5)
     srl a4, a5, a4
     andi a4, a4, 1
-    bnez a4, .l1935_21
+    bnez a4, .l1948_21
     addi a0, a0, -1
     addi a3, a3, 1
     addi a1, a1, 1
-    bne a2, a0, .l1935_20
-    j .l1935_22
-.l1935_19:
-    bnez a0, .l1935_17
-    j .l1935_23
-.l1935_21:
-    beq a2, a0, .l1935_23
-    beqz a0, .l1935_17
+    bne a2, a0, .l1948_20
+    j .l1948_22
+.l1948_19:
+    bnez a0, .l1948_17
+    j .l1948_23
+.l1948_21:
+    beq a2, a0, .l1948_23
+    beqz a0, .l1948_17
     lw a2, 32(s10)
     sub s1, s3, a0
     mv a0, s1
-.l1935_24:
+.l1948_24:
     lbu s5, -1(a1)
     addi a0, a0, -1
     addi a1, a1, -1
-    beqz a2, .l1935_25
-    bge s3, a0, .l1935_25
+    beqz a2, .l1948_25
+    bge s3, a0, .l1948_25
     andi a3, s5, 192
-    beq a3, s4, .l1935_24
-.l1935_25:
-    beqz a2, .l1935_26
+    beq a3, s4, .l1948_24
+.l1948_25:
+    beqz a2, .l1948_26
     slli a2, s5, 24
     srai a2, a2, 24
-    bgez a2, .l1935_26
+    bgez a2, .l1948_26
     sw zero, 180(sp)
     sw zero, 176(sp)
     sub a2, s6, a0
@@ -105959,19 +106715,19 @@ regexec:
     slti a0, a0, 1
     neg a0, a0
     or s5, a0, a1
-.l1935_26:
+.l1948_26:
     mv s3, s1
-.l1935_17:
+.l1948_17:
     li a0, 1
     sw a0, 76(sp)
     li s7, -1
-    bge s3, s6, .l1935_27
+    bge s3, s6, .l1948_27
     add a1, s9, s3
     lb a0, 0(a1)
     andi s7, a0, 255
-    bgez a0, .l1935_27
+    bgez a0, .l1948_27
     lw a0, 32(s10)
-    beqz a0, .l1935_27
+    beqz a0, .l1948_27
     sw zero, 180(sp)
     sw zero, 176(sp)
     lw a2, 12(sp)
@@ -105980,89 +106736,89 @@ regexec:
     addi a3, sp, 176
     call mbrtowc
     sw a0, 76(sp)
-    bgtz a0, .l1935_28
+    bgtz a0, .l1948_28
     li a1, 1
     sw a1, 76(sp)
-.l1935_28:
+.l1948_28:
     lw a1, 172(sp)
     slti a0, a0, 1
     neg a0, a0
     or s7, a0, a1
-.l1935_27:
+.l1948_27:
     lw a0, 56(sp)
     snez a0, a0
     lw a1, 36(sp)
-    beqz s3, .l1935_29
+    beqz s3, .l1948_29
     addi a1, s5, -10
     seqz a1, a1
     and a1, a0, a1
     slli a1, a1, 2
-.l1935_29:
-    bne s3, s6, .l1935_30
+.l1948_29:
+    bne s3, s6, .l1948_30
     lw a0, 16(sp)
     or a0, a0, a1
     xori s2, a0, 10
-    bgez s5, .l1935_31
-    j .l1935_32
-.l1935_30:
+    bgez s5, .l1948_31
+    j .l1948_32
+.l1948_30:
     addi a2, s7, -10
     seqz a2, a2
     and a0, a0, a2
     slli a0, a0, 3
     or s2, a1, a0
-    bltz s5, .l1935_32
-.l1935_31:
+    bltz s5, .l1948_32
+.l1948_31:
     addi s1, s2, 16
-    bgeu s5, s4, .l1935_33
+    bgeu s5, s4, .l1948_33
     addi a0, s5, -48
     li a1, 10
-    bgeu a0, a1, .l1935_34
-    j .l1935_35
-.l1935_33:
+    bgeu a0, a1, .l1948_34
+    j .l1948_35
+.l1948_33:
     lw a0, 32(s10)
-    beqz a0, .l1935_34
+    beqz a0, .l1948_34
     li a1, 1
     mv a0, s5
     call iswctype
-    bnez a0, .l1935_35
-    j .l1935_32
-.l1935_34:
+    bnez a0, .l1948_35
+    j .l1948_32
+.l1948_34:
     ori a0, s5, 32
     addi a0, a0, -97
     li a1, 26
-    bltu a0, a1, .l1935_35
+    bltu a0, a1, .l1948_35
     addi a0, s5, -95
     seqz a0, a0
-    bnez a0, .l1935_35
-.l1935_32:
+    bnez a0, .l1948_35
+.l1948_32:
     mv s1, s2
-.l1935_35:
-    bltz s7, .l1935_36
+.l1948_35:
+    bltz s7, .l1948_36
     addi s5, s1, 32
-    bgeu s7, s4, .l1935_37
+    bgeu s7, s4, .l1948_37
     addi a0, s7, -48
     li a1, 10
-    bgeu a0, a1, .l1935_38
-    j .l1935_39
-.l1935_37:
+    bgeu a0, a1, .l1948_38
+    j .l1948_39
+.l1948_37:
     lw a0, 32(s10)
-    beqz a0, .l1935_38
+    beqz a0, .l1948_38
     li a1, 1
     mv a0, s7
     call iswctype
-    bnez a0, .l1935_39
-    j .l1935_36
-.l1935_38:
+    bnez a0, .l1948_39
+    j .l1948_36
+.l1948_38:
     ori a0, s7, 32
     addi a0, a0, -97
     li a1, 26
-    bltu a0, a1, .l1935_39
+    bltu a0, a1, .l1948_39
     addi a0, s7, -95
     seqz a0, a0
-    bnez a0, .l1935_39
-.l1935_36:
+    bnez a0, .l1948_39
+.l1948_36:
     mv s5, s1
-.l1935_39:
+.l1948_39:
     sw s7, 84(sp)
     lw s1, 112(sp)
     lw s2, 116(sp)
@@ -106074,136 +106830,136 @@ regexec:
     li a1, 0
     call memset
     lw a0, 108(sp)
-    blez s2, .l1935_40
-    bnez a0, .l1935_40
+    blez s2, .l1948_40
+    bnez a0, .l1948_40
     li s6, 0
     li s7, 0
-.l1935_41:
+.l1948_41:
     lw a1, 96(sp)
     lw a0, 168(sp)
-    blez a1, .l1935_42
+    blez a1, .l1948_42
     li a2, 0
     mul a3, a1, s6
     add a3, s1, a3
     mv a4, a0
-.l1935_43:
+.l1948_43:
     lw a1, 0(a3)
     sw a1, 0(a4)
     lw a1, 96(sp)
     addi a2, a2, 1
     addi a4, a4, 4
     addi a3, a3, 4
-    blt a2, a1, .l1935_43
-.l1935_42:
+    blt a2, a1, .l1948_43
+.l1948_42:
     lw a0, 4(a0)
-    beqz a0, .l1935_44
+    beqz a0, .l1948_44
     lw a2, 128(sp)
     lw a3, 132(sp)
     lw a0, 124(sp)
-    bne a2, a3, .l1935_45
+    bne a2, a3, .l1948_45
     slli a2, a2, 1
     addi s4, a2, 8
     mul a1, a1, s4
     slli a1, a1, 2
     call realloc
-    beqz a0, .l1935_46
+    beqz a0, .l1948_46
     lw a2, 128(sp)
     lw a1, 96(sp)
     sw a0, 124(sp)
     sw s4, 132(sp)
-.l1935_45:
+.l1948_45:
     addi a3, a2, 1
     sw a3, 128(sp)
-    beqz a0, .l1935_47
-    blez a1, .l1935_47
+    beqz a0, .l1948_47
+    blez a1, .l1948_47
     li a3, 0
     lw a4, 168(sp)
     mul a1, a1, a2
     slli a1, a1, 2
     add a0, a0, a1
-.l1935_48:
+.l1948_48:
     lw a1, 0(a4)
     sw a1, 0(a0)
     lw a1, 96(sp)
     addi a3, a3, 1
     addi a4, a4, 4
     addi a0, a0, 4
-    blt a3, a1, .l1935_48
-    j .l1935_47
-.l1935_44:
+    blt a3, a1, .l1948_48
+    j .l1948_47
+.l1948_44:
     addi a0, sp, 92
     mv a1, s3
     mv a2, s5
     call __lasm_regex_follow
-    j .l1935_47
-.l1935_46:
+    j .l1948_47
+.l1948_46:
     sw s11, 108(sp)
-.l1935_47:
+.l1948_47:
     lw a0, 108(sp)
     addi s7, s7, 1
-    bge s7, s2, .l1935_40
+    bge s7, s2, .l1948_40
     addi s6, s6, 4
-    beqz a0, .l1935_41
-.l1935_40:
+    beqz a0, .l1948_41
+.l1948_40:
     lw s1, 84(sp)
-    bnez s0, .l1935_49
+    bnez s0, .l1948_49
     lw a1, 96(sp)
     lw a0, 168(sp)
-    blez a1, .l1935_50
+    blez a1, .l1948_50
     li a1, 0
     mv a2, a0
-.l1935_51:
+.l1948_51:
     sltiu a3, a1, 3
     addi a3, a3, -1
     sw a3, 0(a2)
     lw a3, 96(sp)
     addi a1, a1, 1
     addi a2, a2, 4
-    blt a1, a3, .l1935_51
-.l1935_50:
+    blt a1, a3, .l1948_51
+.l1948_50:
     sw s3, 8(a0)
     addi a0, sp, 92
     mv a1, s3
     mv a2, s5
     call __lasm_regex_follow
     lw a0, 108(sp)
-.l1935_49:
-    bnez a0, .l1935_52
+.l1948_49:
+    bnez a0, .l1948_52
     lw s8, 124(sp)
     lw s9, 128(sp)
     li a1, 0
     sw zero, 116(sp)
     lw a0, 52(sp)
-    beqz a0, .l1935_53
+    beqz a0, .l1948_53
     mv s5, s1
     lw s6, 80(sp)
-    bltz s1, .l1935_54
+    bltz s1, .l1948_54
     li a0, 127
-    bltu a0, s1, .l1935_55
+    bltu a0, s1, .l1948_55
     li a1, 0
     addi a0, s1, -97
     sltiu a0, a0, 26
     neg a0, a0
     andi a0, a0, -32
     add s5, a0, s1
-    bgtz s9, .l1935_56
-    j .l1935_57
-.l1935_53:
+    bgtz s9, .l1948_56
+    j .l1948_57
+.l1948_53:
     mv s5, s1
     lw s6, 80(sp)
-    bgtz s9, .l1935_56
-    j .l1935_57
-.l1935_55:
+    bgtz s9, .l1948_56
+    j .l1948_57
+.l1948_55:
     lw a0, 32(s10)
-    beqz a0, .l1935_58
+    beqz a0, .l1948_58
     mv a0, s1
     call towupper
     lw a1, 108(sp)
     mv s5, a0
-.l1935_54:
-    blez s9, .l1935_57
-.l1935_56:
-    bnez a1, .l1935_57
+.l1948_54:
+    blez s9, .l1948_57
+.l1948_56:
+    bnez a1, .l1948_57
     li s2, 0
     li s7, 0
     lw a0, 56(sp)
@@ -106223,31 +106979,31 @@ regexec:
     sw a0, 48(sp)
     slli a1, a1, 2
     sw a1, 40(sp)
-.l1935_59:
+.l1948_59:
     lw s1, 96(sp)
     mul a0, s1, s7
     slli a0, a0, 2
     add a0, s8, a0
-    beqz s0, .l1935_60
+    beqz s0, .l1948_60
     lw a1, 8(a0)
     lw a2, 88(sp)
     lw a2, 0(a2)
-    blt a2, a1, .l1935_61
-.l1935_60:
+    blt a2, a1, .l1948_61
+.l1948_60:
     lw a1, 0(a0)
     lw a2, 0(s10)
     li a3, 12
     mul a1, a1, a3
     add a1, a2, a1
     lbu a2, 0(a1)
-    bge s11, a2, .l1935_62
+    bge s11, a2, .l1948_62
     li a3, 2
-    beq a2, a3, .l1935_63
+    beq a2, a3, .l1948_63
     li a3, 3
-    beq a2, a3, .l1935_64
+    beq a2, a3, .l1948_64
     li a3, 4
-    bne a2, a3, .l1935_65
-    beq s3, s6, .l1935_65
+    bne a2, a3, .l1948_65
+    beq s3, s6, .l1948_65
     lw a1, 4(a1)
     slli a1, a1, 3
     add a1, a0, a1
@@ -106259,9 +107015,9 @@ regexec:
     add a1, a0, a1
     lb a2, 0(a1)
     andi a0, a2, 255
-    bgez a2, .l1935_66
+    bgez a2, .l1948_66
     lw a2, 32(s10)
-    beqz a2, .l1935_66
+    beqz a2, .l1948_66
     sw zero, 180(sp)
     sw zero, 176(sp)
     lw a2, 12(sp)
@@ -106273,143 +107029,143 @@ regexec:
     slti a0, a0, 1
     neg a0, a0
     or a0, a0, a1
-.l1935_66:
+.l1948_66:
     lw a1, 84(sp)
-    bltz a1, .l1935_67
+    bltz a1, .l1948_67
     lw a1, 52(sp)
-    beqz a1, .l1935_68
+    beqz a1, .l1948_68
     li a1, 127
-    bltu a1, a0, .l1935_69
+    bltu a1, a0, .l1948_69
     addi a1, a0, -97
     sltiu a1, a1, 26
     neg a1, a1
     andi a1, a1, -32
     add a0, a1, a0
-    j .l1935_68
-.l1935_62:
-    beqz a2, .l1935_70
-    bne a2, s11, .l1935_65
+    j .l1948_68
+.l1948_62:
+    beqz a2, .l1948_70
+    bne a2, s11, .l1948_65
     lw a0, 84(sp)
-    bltz a0, .l1935_71
+    bltz a0, .l1948_71
     lw a0, 4(a1)
-    beq s5, a0, .l1935_72
-    j .l1935_65
-.l1935_63:
+    beq s5, a0, .l1948_72
+    j .l1948_65
+.l1948_63:
     lw a0, 64(sp)
     lw a1, 84(sp)
-    blez a1, .l1935_73
-.l1935_74:
+    blez a1, .l1948_73
+.l1948_74:
     li s11, 1
-    bnez a0, .l1935_72
-    j .l1935_65
-.l1935_64:
-    bltz s5, .l1935_65
+    bnez a0, .l1948_72
+    j .l1948_65
+.l1948_64:
+    bltz s5, .l1948_65
     lw a0, 4(a1)
     lw s11, 4(s10)
     li a1, 48
     mul a0, a0, a1
     add s11, s11, a0
     li a0, 128
-    bltu s5, a0, .l1935_75
+    bltu s5, a0, .l1948_75
     li a0, 255
-    bltu a0, s5, .l1935_76
+    bltu a0, s5, .l1948_76
     lw a0, 32(s10)
-    bnez a0, .l1935_76
-.l1935_75:
+    bnez a0, .l1948_76
+.l1948_75:
     lw a0, 40(sp)
     add a0, s11, a0
     lw a0, 0(a0)
     lw a1, 44(sp)
     srl a0, a0, a1
     andi a0, a0, 1
-.l1935_77:
+.l1948_77:
     lw a1, 32(s11)
     li s11, 1
-    bne a0, a1, .l1935_72
-    j .l1935_65
-.l1935_70:
+    bne a0, a1, .l1948_72
+    j .l1948_65
+.l1948_70:
     lw a0, 8(a0)
-    beqz s0, .l1935_78
+    beqz s0, .l1948_78
     lw a1, 88(sp)
     lw a1, 0(a1)
-    blt a0, a1, .l1935_78
+    blt a0, a1, .l1948_78
     lw a1, 88(sp)
     lw a1, 4(a1)
     li s0, 1
-    bge a1, s3, .l1935_65
-.l1935_78:
+    bge a1, s3, .l1948_65
+.l1948_78:
     lw a1, 88(sp)
     sw a0, 0(a1)
     sw s3, 4(a1)
     li s0, 1
     lw a0, 68(sp)
-    blez a0, .l1935_65
+    blez a0, .l1948_65
     mul a0, s1, s2
     lw a1, 48(sp)
     add a0, a1, a0
     lw a1, 24(sp)
     lw a2, 60(sp)
-.l1935_79:
+.l1948_79:
     lw a3, 0(a0)
     sw a3, 0(a1)
     addi a2, a2, -1
     addi a0, a0, 4
     addi a1, a1, 4
-    bnez a2, .l1935_79
-    j .l1935_65
-.l1935_71:
-    bge s3, s6, .l1935_65
+    bnez a2, .l1948_79
+    j .l1948_65
+.l1948_71:
+    bge s3, s6, .l1948_65
     lw a0, 28(sp)
     lbu a0, 0(a0)
     lw a1, 4(a1)
-    bne a1, a0, .l1935_65
-.l1935_72:
+    bne a1, a0, .l1948_65
+.l1948_72:
     lw a2, 116(sp)
     lw a3, 120(sp)
     lw a0, 112(sp)
     lw a1, 96(sp)
-    bne a2, a3, .l1935_80
+    bne a2, a3, .l1948_80
     slli a2, a2, 1
     addi s4, a2, 8
     mul a1, s4, a1
     slli a1, a1, 2
     call realloc
-    beqz a0, .l1935_81
+    beqz a0, .l1948_81
     lw a2, 116(sp)
     sw a0, 112(sp)
     lw a1, 96(sp)
     sw s4, 120(sp)
     addi a3, a2, 1
     sw a3, 116(sp)
-    j .l1935_82
-.l1935_80:
+    j .l1948_82
+.l1948_80:
     addi a3, a2, 1
     sw a3, 116(sp)
-    beqz a0, .l1935_65
-.l1935_82:
+    beqz a0, .l1948_65
+.l1948_82:
     mul a2, a1, a2
     slli a2, a2, 2
     add a0, a0, a2
-    blez a1, .l1935_83
+    blez a1, .l1948_83
     li a1, 0
     mul a2, s1, s2
     add a2, s8, a2
     mv a3, a0
-.l1935_84:
+.l1948_84:
     lw a4, 0(a2)
     sw a4, 0(a3)
     lw a4, 96(sp)
     addi a1, a1, 1
     addi a3, a3, 4
     addi a2, a2, 4
-    blt a1, a4, .l1935_84
-.l1935_83:
+    blt a1, a4, .l1948_84
+.l1948_83:
     lw a1, 0(a0)
     addi a1, a1, 1
     sw a1, 0(a0)
     sw zero, 4(a0)
-    j .l1935_65
-.l1935_67:
+    j .l1948_65
+.l1948_67:
     lw a1, 0(s6)
     lw a0, 72(sp)
     add a0, a0, s11
@@ -106418,184 +107174,184 @@ regexec:
     lw a2, 28(sp)
     lbu a2, 0(a2)
     xor a0, a0, a2
-    j .l1935_85
-.l1935_76:
+    j .l1948_85
+.l1948_76:
     lw a0, 36(s11)
-    blez a0, .l1935_86
+    blez a0, .l1948_86
     lw a1, 44(s11)
     addi a1, a1, 4
     li a2, 1
-.l1935_87:
+.l1948_87:
     lw a3, -4(a1)
-    bge s5, a3, .l1935_88
+    bge s5, a3, .l1948_88
     li a3, 0
-    blt a2, a0, .l1935_89
-    j .l1935_90
-.l1935_88:
+    blt a2, a0, .l1948_89
+    j .l1948_90
+.l1948_88:
     lw a3, 0(a1)
     slt a3, a3, s5
     xori a3, a3, 1
-    bge a2, a0, .l1935_90
-.l1935_89:
+    bge a2, a0, .l1948_90
+.l1948_89:
     addi a1, a1, 8
     addi a2, a2, 1
-    beqz a3, .l1935_87
-.l1935_90:
+    beqz a3, .l1948_87
+.l1948_90:
     li a0, 1
-    bnez a3, .l1935_77
-.l1935_86:
+    bnez a3, .l1948_77
+.l1948_86:
     addi s4, s11, 40
     li s6, 1
-.l1935_91:
+.l1948_91:
     lw a0, 0(s4)
     srl a0, a0, s6
     andi a0, a0, 1
-    beqz a0, .l1935_92
+    beqz a0, .l1948_92
     mv a0, s5
     mv a1, s6
     call iswctype
     snez a0, a0
-.l1935_92:
+.l1948_92:
     li a1, 30
-    bltu a1, s6, .l1935_93
+    bltu a1, s6, .l1948_93
     addi s6, s6, 1
-    beqz a0, .l1935_91
-.l1935_93:
+    beqz a0, .l1948_91
+.l1948_93:
     lw s6, 80(sp)
-    j .l1935_77
-.l1935_69:
+    j .l1948_77
+.l1948_69:
     lw a1, 32(s10)
-    beqz a1, .l1935_68
+    beqz a1, .l1948_68
     call towupper
-.l1935_68:
+.l1948_68:
     lw a1, 0(s6)
     xor a0, a0, s5
-.l1935_85:
+.l1948_85:
     seqz a0, a0
     lw a2, 4(s6)
     lw a3, 76(sp)
     add s11, s11, a3
     sub a2, a2, a1
-    bge s11, a2, .l1935_94
+    bge s11, a2, .l1948_94
     lw s6, 80(sp)
-    beqz a0, .l1935_74
+    beqz a0, .l1948_74
     lw a2, 116(sp)
     lw a3, 120(sp)
     lw a0, 112(sp)
     lw a1, 96(sp)
-    bne a2, a3, .l1935_95
+    bne a2, a3, .l1948_95
     slli a2, a2, 1
     addi s4, a2, 8
     mul a1, s4, a1
     slli a1, a1, 2
     call realloc
-    beqz a0, .l1935_96
+    beqz a0, .l1948_96
     lw a2, 116(sp)
     sw a0, 112(sp)
     lw a1, 96(sp)
     sw s4, 120(sp)
     addi a3, a2, 1
     sw a3, 116(sp)
-    j .l1935_97
-.l1935_94:
+    j .l1948_97
+.l1948_94:
     lw s6, 80(sp)
-    j .l1935_74
-.l1935_95:
+    j .l1948_74
+.l1948_95:
     addi a3, a2, 1
     sw a3, 116(sp)
-    beqz a0, .l1935_73
-.l1935_97:
+    beqz a0, .l1948_73
+.l1948_97:
     mul a2, a1, a2
     slli a2, a2, 2
     add a0, a0, a2
-    blez a1, .l1935_98
+    blez a1, .l1948_98
     li a1, 0
     mul a2, s1, s2
     add a2, s8, a2
     mv a3, a0
-.l1935_99:
+.l1948_99:
     lw a4, 0(a2)
     sw a4, 0(a3)
     lw a4, 96(sp)
     addi a1, a1, 1
     addi a3, a3, 4
     addi a2, a2, 4
-    blt a1, a4, .l1935_99
-.l1935_98:
+    blt a1, a4, .l1948_99
+.l1948_98:
     sw s11, 4(a0)
-.l1935_73:
+.l1948_73:
     li s11, 1
-    j .l1935_65
-.l1935_96:
+    j .l1948_65
+.l1948_96:
     li s11, 1
-.l1935_81:
+.l1948_81:
     sw s11, 108(sp)
-.l1935_65:
+.l1948_65:
     lw a1, 108(sp)
     addi s7, s7, 1
-    bge s7, s9, .l1935_57
+    bge s7, s9, .l1948_57
     addi s2, s2, 4
-    beqz a1, .l1935_59
-    j .l1935_57
-.l1935_61:
+    beqz a1, .l1948_59
+    j .l1948_57
+.l1948_61:
     li a1, 0
     li s0, 1
-.l1935_57:
+.l1948_57:
     lw s8, 32(sp)
-    bnez s8, .l1935_100
-    bnez s0, .l1935_52
-.l1935_100:
-    bnez a1, .l1935_101
+    bnez s8, .l1948_100
+    bnez s0, .l1948_52
+.l1948_100:
+    bnez a1, .l1948_101
     lw a0, 76(sp)
     add s3, a0, s3
     lw s5, 84(sp)
     lw s9, 72(sp)
     li s4, 128
-    bge s6, s3, .l1935_16
-    j .l1935_101
-.l1935_58:
+    bge s6, s3, .l1948_16
+    j .l1948_101
+.l1948_58:
     li a1, 0
     mv s5, s1
-    bgtz s9, .l1935_56
-    j .l1935_57
-.l1935_22:
+    bgtz s9, .l1948_56
+    j .l1948_57
+.l1948_22:
     li s7, 1
-    j .l1935_13
-.l1935_18:
+    j .l1948_13
+.l1948_18:
     li a1, 0
     li s0, 1
-.l1935_101:
+.l1948_101:
     seqz s7, s0
-    beqz s0, .l1935_13
-    bnez a1, .l1935_13
-    beqz s8, .l1935_13
+    beqz s0, .l1948_13
+    bnez a1, .l1948_13
+    beqz s8, .l1948_13
     li a0, 0
     lw a1, 20(sp)
     addi a1, a1, 4
     lw a2, 4(sp)
     addi a2, a2, 16
     lw a6, 68(sp)
-.l1935_102:
+.l1948_102:
     li a3, -1
     li a4, -1
-    bltu a6, a0, .l1935_103
+    bltu a6, a0, .l1948_103
     lw a3, 0(a2)
     lw a4, -4(a2)
     srai a5, a3, 31
     or a4, a5, a4
-.l1935_103:
+.l1948_103:
     sw a4, -4(a1)
     sw a3, 0(a1)
     addi a0, a0, 1
     addi a1, a1, 8
     addi a2, a2, 8
-    bltu a0, s8, .l1935_102
-    j .l1935_13
-.l1935_23:
+    bltu a0, s8, .l1948_102
+    j .l1948_13
+.l1948_23:
     li s0, 0
-.l1935_52:
+.l1948_52:
     seqz s7, s0
-    j .l1935_13
+    j .l1948_13
 
 regerror.texts:
     .section .data.rel.ro
@@ -106629,10 +107385,10 @@ __lasm_put_count:
     lw a1, 4(s1)
     li a2, 256
     mv s0, a0
-    bne a1, a2, .l1938_0
+    bne a1, a2, .l1951_0
     call __lasm_flush_counts
     lw a1, 4(s1)
-.l1938_0:
+.l1951_0:
     addi a0, a1, 1
     sw a0, 4(s1)
     slli a1, a1, 2
@@ -106642,16 +107398,16 @@ __lasm_put_count:
     lw a1, 8(s1)
     addi a2, a0, 1
     sw a2, 12(s1)
-    bge a0, a1, .l1938_1
+    bge a0, a1, .l1951_1
     lui a1, %hi(__lasm_counts+20)
     lw a1, %lo(__lasm_counts+20)(a1)
     slli a0, a0, 2
     add a0, a1, a0
     lw a0, 0(a0)
-    j .l1938_2
-.l1938_1:
+    j .l1951_2
+.l1951_1:
     li a0, 0
-.l1938_2:
+.l1951_2:
     lw ra, 12(sp)
     lw s0, 8(sp)
     lw s1, 4(sp)
@@ -106680,13 +107436,13 @@ __lasm_open_counts:
     li a2, 438
     call open
     mv s3, a0
-    bgez a0, .l1939_0
+    bgez a0, .l1952_0
     li s6, 1
-.l1939_1:
+.l1952_1:
     add a0, s4, s6
     lbu a0, 0(a0)
     addi s6, s6, 1
-    bnez a0, .l1939_1
+    bnez a0, .l1952_1
     mv s5, sp
     addi a0, s6, 15
     andi a0, a0, -16
@@ -106694,29 +107450,29 @@ __lasm_open_counts:
     mv sp, s3
     li s7, 0
     li s8, 47
-.l1939_2:
+.l1952_2:
     add s9, s3, s7
     sb zero, 0(s9)
     add s10, s4, s7
-    beqz s7, .l1939_3
+    beqz s7, .l1952_3
     lbu a0, 0(s10)
-    bne a0, s8, .l1939_3
+    bne a0, s8, .l1952_3
     li a1, 493
     mv a0, s3
     call mkdir
-.l1939_3:
+.l1952_3:
     lbu a0, 0(s10)
     addi s7, s7, 1
     sb a0, 0(s9)
-    bne s6, s7, .l1939_2
+    bne s6, s7, .l1952_2
     li a1, 66
     li a2, 438
     mv a0, s4
     call open
     mv s3, a0
     mv sp, s5
-    bltz a0, .l1939_4
-.l1939_0:
+    bltz a0, .l1952_4
+.l1952_0:
     lui a3, %hi(__lasm_counts)
     addi a0, a3, %lo(__lasm_counts)
     sw zero, 8(a0)
@@ -106726,14 +107482,14 @@ __lasm_open_counts:
     srli a1, a2, 24
     li a4, 65
     sw s3, %lo(__lasm_counts)(a3)
-    bltu a1, a4, .l1939_5
+    bltu a1, a4, .l1952_5
     li a3, 10
     mul a1, a1, a3
     slli a2, a2, 8
     srli a2, a2, 24
     add a1, a1, a2
     addi a1, a1, -650
-.l1939_5:
+.l1952_5:
     addi a1, a1, -48
     sw a1, 16(a0)
     li a2, 2
@@ -106745,69 +107501,69 @@ __lasm_open_counts:
     li a1, 0
     li a2, 0
     call lseek
-    blez s5, .l1939_6
+    blez s5, .l1952_6
     mv a0, s5
     call malloc
     mv s4, a0
     lui a0, %hi(__lasm_counts+20)
     sw s4, %lo(__lasm_counts+20)(a0)
-    beqz s4, .l1939_7
+    beqz s4, .l1952_7
     mv a0, s3
     mv a1, s4
     mv a2, s5
     call read
-    bne a0, s5, .l1939_7
+    bne a0, s5, .l1952_7
     slli a1, s2, 2
-    blt s5, a1, .l1939_7
+    blt s5, a1, .l1952_7
     srli a2, s5, 2
     lui a0, %hi(__lasm_counts+8)
     sw a2, %lo(__lasm_counts+8)(a0)
-    blez s2, .l1939_8
+    blez s2, .l1952_8
     add a1, s1, a1
     mv a2, s1
-.l1939_9:
+.l1952_9:
     lw a3, 0(s4)
     lw a4, 0(a2)
-    beq a3, a4, .l1939_10
+    beq a3, a4, .l1952_10
     sw zero, %lo(__lasm_counts+8)(a0)
-.l1939_10:
+.l1952_10:
     addi a2, a2, 4
     addi s4, s4, 4
-    bne a2, a1, .l1939_9
-    j .l1939_7
-.l1939_6:
+    bne a2, a1, .l1952_9
+    j .l1952_7
+.l1952_6:
     lui a0, %hi(__lasm_counts+20)
     sw zero, %lo(__lasm_counts+20)(a0)
-.l1939_7:
+.l1952_7:
     mv a0, s3
     li a1, 0
     li a2, 0
     call lseek
     li s3, 1
-    blez s2, .l1939_11
+    blez s2, .l1952_11
     slli s2, s2, 2
     add s2, s1, s2
-.l1939_12:
+.l1952_12:
     lw a0, 0(s1)
     call __lasm_put_count
     addi s1, s1, 4
-    bne s1, s2, .l1939_12
-    j .l1939_11
-.l1939_4:
-    lui a0, %hi(.l1939_13)
-    addi a1, a0, %lo(.l1939_13)
+    bne s1, s2, .l1952_12
+    j .l1952_11
+.l1952_4:
+    lui a0, %hi(.l1952_13)
+    addi a1, a0, %lo(.l1952_13)
     li a0, 2
     mv a2, s4
     call fprintf
     li s3, 0
-    j .l1939_11
-.l1939_8:
+    j .l1952_11
+.l1952_8:
     mv a0, s3
     li a1, 0
     li a2, 0
     call lseek
     li s3, 1
-.l1939_11:
+.l1952_11:
     mv a0, s3
     addi sp, s0, -48
     lw ra, 44(sp)
@@ -106825,7 +107581,7 @@ __lasm_open_counts:
     addi sp, sp, 48
     ret
     .section .rodata
-.l1939_13:
+.l1952_13:
     .asciz "profiling:%s:Cannot open\n"
     .balign 4
 
@@ -106867,108 +107623,108 @@ __lasm_write_counts:
     mv s2, a1
     li a1, 11
     slli s4, s2, 1
-    blt a1, a4, .l1941_0
+    blt a1, a4, .l1954_0
     mv s3, s4
-    j .l1941_1
-.l1941_0:
+    j .l1954_1
+.l1954_0:
     slli s3, s2, 3
-.l1941_1:
+.l1954_1:
     lw s7, 20(a6)
     addi s5, s8, 2
     slli s8, s8, 2
     slli a0, a0, 17
-    bltu a5, s5, .l1941_2
+    bltu a5, s5, .l1954_2
     add a1, s7, s8
     lw a2, 0(a1)
     lui a3, 6672
     add a3, a0, a3
-    bne a2, a3, .l1941_2
+    bne a2, a3, .l1954_2
     lw a1, 4(a1)
     add a2, s5, s4
-    bltu a5, a2, .l1941_3
+    bltu a5, a2, .l1954_3
     li s6, 1
-    beq a1, s3, .l1941_4
-.l1941_3:
+    beq a1, s3, .l1954_4
+.l1954_3:
     neg a2, s3
     li s6, 0
-    beq a1, a2, .l1941_4
+    beq a1, a2, .l1954_4
     li s6, 0
     lui a1, %hi(__lasm_counts+8)
     sw zero, %lo(__lasm_counts+8)(a1)
-    j .l1941_4
-.l1941_2:
+    j .l1954_4
+.l1954_2:
     li s6, 0
-.l1941_4:
+.l1954_4:
     li a1, 0
-    beqz s2, .l1941_5
+    beqz s2, .l1954_5
     xori a2, s6, 1
     add a3, s7, s8
     addi a3, a3, 12
     mv a5, s1
     mv a6, s2
-.l1941_6:
+.l1954_6:
     lw a7, 4(a5)
     lw t0, 0(a5)
     or a7, t0, a7
     snez a7, a7
     or t0, a7, a2
-    bnez t0, .l1941_7
+    bnez t0, .l1954_7
     lw a7, -4(a3)
     lw t0, 0(a3)
     or a7, t0, a7
     snez a7, a7
-.l1941_7:
+.l1954_7:
     or a1, a1, a7
     addi a6, a6, -1
     addi a5, a5, 8
     addi a3, a3, 8
-    bnez a6, .l1941_6
+    bnez a6, .l1954_6
     snez a1, a1
-.l1941_5:
+.l1954_5:
     slti a2, a4, 10
     or s9, a1, a2
     lui a1, 6672
     add a0, a0, a1
     call __lasm_put_count
-    bnez s9, .l1941_8
+    bnez s9, .l1954_8
     neg s3, s3
-.l1941_8:
+.l1954_8:
     mv a0, s3
     call __lasm_put_count
-    beqz s2, .l1941_9
-    beqz s9, .l1941_9
+    beqz s2, .l1954_9
+    beqz s9, .l1954_9
     li s9, 0
     add s7, s7, s8
     addi s7, s7, 12
-.l1941_10:
-    beqz s6, .l1941_11
+.l1954_10:
+    beqz s6, .l1954_11
     lw a0, -4(s7)
     lw a1, 0(s7)
-    j .l1941_12
-.l1941_11:
+    j .l1954_12
+.l1954_11:
     li a0, 0
     li a1, 0
-.l1941_12:
+.l1954_12:
     lw a2, 0(s1)
     lw a3, 4(s1)
-    beqz s0, .l1941_13
+    beqz s0, .l1954_13
     or a0, a2, a0
     or s3, a3, a1
-    j .l1941_14
-.l1941_13:
+    j .l1954_14
+.l1954_13:
     add a1, a3, a1
     add a0, a2, a0
     sltu s3, a0, a2
     add s3, a1, s3
-.l1941_14:
+.l1954_14:
     call __lasm_put_count
     mv a0, s3
     call __lasm_put_count
     addi s9, s9, 1
     addi s1, s1, 8
     addi s7, s7, 8
-    bltu s9, s2, .l1941_10
-.l1941_9:
+    bltu s9, s2, .l1954_10
+.l1954_9:
     neg a0, s6
     and a0, a0, s4
     add a0, a0, s5
@@ -107007,19 +107763,19 @@ __lasm_write_all:
     sw s0, 8(sp)
     lui a0, %hi(__lasm_writers)
     lw s0, %lo(__lasm_writers)(a0)
-    beqz s0, .l1945_0
-.l1945_1:
+    beqz s0, .l1958_0
+.l1958_1:
     lw a0, 4(s0)
     jalr a0
     lw s0, 0(s0)
-    bnez s0, .l1945_1
+    bnez s0, .l1958_1
     lui a0, %hi(__lasm_writers)
     lw a0, %lo(__lasm_writers)(a0)
-    beqz a0, .l1945_0
+    beqz a0, .l1958_0
     lui a0, %hi(__lasm_writers_counted)
     li a1, 1
     sb a1, %lo(__lasm_writers_counted)(a0)
-.l1945_0:
+.l1958_0:
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
@@ -107043,44 +107799,44 @@ __gcov_dump:
     call __lasm_write_all
     lui a0, %hi(__lasm_dumped)
     lbu a1, %lo(__lasm_dumped)(a0)
-    bnez a1, .l1946_0
+    bnez a1, .l1959_0
     lui a1, %hi(__lasm_units)
     lw s1, %lo(__lasm_units)(a1)
     li a1, 1
     sb a1, %lo(__lasm_dumped)(a0)
-    beqz s1, .l1946_0
+    beqz s1, .l1959_0
     li s2, 0
     li a4, 0
     li a0, 64
     li a1, 10
     li a2, 62
     mv a3, s1
-.l1946_1:
+.l1959_1:
     lw a5, 0(a3)
     srli a7, a5, 24
     mul a6, a7, a1
     slli t0, a5, 8
-    bgeu a0, a7, .l1946_2
+    bgeu a0, a7, .l1959_2
     srli a5, t0, 24
     add a5, a6, a5
     addi t1, a5, -650
     slti a5, t1, 60
     xori a5, a5, 1
-    blt a2, t1, .l1946_3
-.l1946_4:
+    blt a2, t1, .l1959_3
+.l1959_4:
     addi t1, t1, -62
     seqz t1, t1
     addi t1, t1, 8
-    j .l1946_5
-.l1946_2:
+    j .l1959_5
+.l1959_2:
     srli a5, a5, 26
     sltiu a5, a5, 15
     xori a5, a5, 1
     mv t1, a7
-    bge a2, a7, .l1946_4
-.l1946_3:
+    bge a2, a7, .l1959_4
+.l1959_3:
     li t1, 10
-.l1946_5:
+.l1959_5:
     slli a5, a5, 2
     add a5, a3, a5
     addi a5, a5, 15
@@ -107088,12 +107844,12 @@ __gcov_dump:
     slli t1, t1, 2
     add t1, a5, t1
     lw a5, 4(t1)
-    beqz a5, .l1946_6
-    bgeu a0, a7, .l1946_7
+    beqz a5, .l1959_6
+    bgeu a0, a7, .l1959_7
     srli a7, t0, 24
     add a6, a6, a7
     addi a7, a6, -650
-.l1946_7:
+.l1959_7:
     lw a6, 8(t1)
     slti a7, a7, 60
     xori a7, a7, 1
@@ -107104,54 +107860,54 @@ __gcov_dump:
     lw a7, 4(a7)
     li t0, 0
     mv t1, s2
-.l1946_8:
-    beqz a7, .l1946_9
+.l1959_8:
+    beqz a7, .l1959_9
     slli t2, t0, 2
     add t2, a6, t2
     lw t2, 0(t2)
-    beqz t2, .l1946_9
+    beqz t2, .l1959_9
     lw t3, 0(t2)
-    beq t3, a3, .l1946_10
-.l1946_9:
+    beq t3, a3, .l1959_10
+.l1959_9:
     mv s2, t1
     mv t2, a4
-.l1946_11:
+.l1959_11:
     addi t0, t0, 1
     mv t1, s2
     mv a4, t2
-    bne t0, a5, .l1946_8
-    j .l1946_12
-.l1946_10:
+    bne t0, a5, .l1959_8
+    j .l1959_12
+.l1959_10:
     lw t3, 16(t2)
-    beqz t3, .l1946_9
+    beqz t3, .l1959_9
     lw t4, 20(t2)
-.l1946_13:
+.l1959_13:
     lw t2, 4(t4)
     lw s2, 0(t4)
-    beq t2, a4, .l1946_14
+    beq t2, a4, .l1959_14
     sltu t5, a4, t2
-    beqz t5, .l1946_15
-    j .l1946_16
-.l1946_14:
+    beqz t5, .l1959_15
+    j .l1959_16
+.l1959_14:
     sltu t5, t1, s2
-    bnez t5, .l1946_16
-.l1946_15:
+    bnez t5, .l1959_16
+.l1959_15:
     mv t2, a4
     mv s2, t1
-.l1946_16:
+.l1959_16:
     addi t3, t3, -1
     addi t4, t4, 8
     mv t1, s2
     mv a4, t2
-    bnez t3, .l1946_13
-    j .l1946_11
-.l1946_6:
+    bnez t3, .l1959_13
+    j .l1959_11
+.l1959_6:
     mv t2, a4
-.l1946_12:
+.l1959_12:
     lw a3, 4(a3)
     mv a4, t2
-    bnez a3, .l1946_1
-    beqz s1, .l1946_0
+    bnez a3, .l1959_1
+    beqz s1, .l1959_0
     li s4, 10
     li s5, 62
     lui a0, 423478
@@ -107163,11 +107919,11 @@ __gcov_dump:
     lui a0, %hi(__gcov_merge_ior)
     addi s11, a0, %lo(__gcov_merge_ior)
     sw s3, 8(sp)
-.l1946_17:
+.l1959_17:
     lw a0, 0(s1)
     srli a1, a0, 24
     li a2, 64
-    bgeu a2, a1, .l1946_18
+    bgeu a2, a1, .l1959_18
     mul a2, a1, s4
     slli a3, a0, 8
     srli a3, a3, 24
@@ -107175,21 +107931,21 @@ __gcov_dump:
     addi a3, a2, -650
     slti a2, a3, 60
     xori a2, a2, 1
-    blt s5, a3, .l1946_19
-.l1946_20:
+    blt s5, a3, .l1959_19
+.l1959_20:
     addi a3, a3, -62
     seqz a3, a3
     addi a3, a3, 8
-    j .l1946_21
-.l1946_18:
+    j .l1959_21
+.l1959_18:
     srli a2, a0, 26
     sltiu a2, a2, 15
     xori a2, a2, 1
     mv a3, a1
-    bge s5, a1, .l1946_20
-.l1946_19:
+    bge s5, a1, .l1959_20
+.l1959_19:
     li a3, 10
-.l1946_21:
+.l1959_21:
     slli a2, a2, 2
     addi a4, s1, 12
     add a2, a4, a2
@@ -107206,28 +107962,28 @@ __gcov_dump:
     sw a3, 12(sp)
     sw a0, 16(sp)
     sw a2, 24(sp)
-    bltu a1, s7, .l1946_22
+    bltu a1, s7, .l1959_22
     mul a1, a1, s4
     slli a0, a0, 8
     srli a0, a0, 24
     add a0, a1, a0
     addi a1, a0, -650
-.l1946_22:
+.l1959_22:
     lw a0, 0(s6)
     slti a1, a1, 60
     xori a2, a1, 1
     addi a2, a2, 3
     addi a1, sp, 12
     call __lasm_open_counts
-    beqz a0, .l1946_23
+    beqz a0, .l1959_23
     lui a0, 659456
     call __lasm_put_count
     lw a1, 16(s3)
     li a0, 8
     li a2, 11
-    blt a2, a1, .l1946_24
+    blt a2, a1, .l1959_24
     li a0, 2
-.l1946_24:
+.l1959_24:
     call __lasm_put_count
     lw a1, 12(s3)
     lui a0, %hi(__lasm_run_counted)
@@ -107236,45 +107992,45 @@ __gcov_dump:
     addi a3, a1, 2
     not a0, s0
     andi a0, a0, 1
-    blt a2, a3, .l1946_25
+    blt a2, a3, .l1959_25
     lw a2, 20(s3)
-    beqz a2, .l1946_25
+    beqz a2, .l1959_25
     slli a1, a1, 2
     add s3, a2, a1
     lw a1, 0(s3)
     add a0, a1, a0
     call __lasm_put_count
     lw a0, 4(s3)
-    j .l1946_26
-.l1946_25:
+    j .l1959_26
+.l1959_25:
     call __lasm_put_count
     li a0, 0
-.l1946_26:
+.l1959_26:
     andi s0, s0, 1
     addi s0, s0, -1
     and a1, s0, s2
     add a0, a0, a1
     call __lasm_put_count
-    beqz s9, .l1946_27
+    beqz s9, .l1959_27
     li s3, 0
     addi s6, s6, 4
     sw s6, 4(sp)
-.l1946_28:
+.l1959_28:
     slli a0, s3, 2
     add a0, s10, a0
     lw s8, 0(a0)
-    beqz s8, .l1946_29
+    beqz s8, .l1959_29
     lw s0, 0(s8)
     lui a0, 4096
     call __lasm_put_count
-    bne s0, s1, .l1946_30
+    bne s0, s1, .l1959_30
     lw a0, 8(sp)
     lw a1, 16(a0)
     li a2, 12
     li a0, 3
-    blt a1, a2, .l1946_31
+    blt a1, a2, .l1959_31
     li a0, 12
-.l1946_31:
+.l1959_31:
     call __lasm_put_count
     lw a0, 4(s8)
     call __lasm_put_count
@@ -107285,28 +108041,28 @@ __gcov_dump:
     li s0, 0
     addi s8, s8, 16
     lw s6, 4(sp)
-.l1946_32:
+.l1959_32:
     lw a1, 0(s1)
     srli a0, a1, 24
-    bltu a0, s7, .l1946_33
+    bltu a0, s7, .l1959_33
     mul a0, a0, s4
     slli a1, a1, 8
     srli a1, a1, 24
     add a0, a0, a1
     addi a0, a0, -650
-.l1946_33:
-    bge s5, a0, .l1946_34
+.l1959_33:
+    bge s5, a0, .l1959_34
     li a0, 10
-    bltu s0, a0, .l1946_35
-    j .l1946_36
-.l1946_34:
+    bltu s0, a0, .l1959_35
+    j .l1959_36
+.l1959_34:
     addi a0, a0, -62
     seqz a0, a0
     addi a0, a0, 8
-    bgeu s0, a0, .l1946_36
-.l1946_35:
+    bgeu s0, a0, .l1959_36
+.l1959_35:
     lw a0, 0(s6)
-    beqz a0, .l1946_37
+    beqz a0, .l1959_37
     lw a1, 0(s8)
     lw a2, 4(s8)
     xor a0, a0, s11
@@ -107314,34 +108070,34 @@ __gcov_dump:
     mv a0, s0
     call __lasm_write_counts
     addi s8, s8, 8
-.l1946_37:
+.l1959_37:
     addi s0, s0, 1
     addi s6, s6, 4
-    j .l1946_32
-.l1946_29:
+    j .l1959_32
+.l1959_29:
     lui a0, 4096
     call __lasm_put_count
-.l1946_30:
+.l1959_30:
     li a0, 0
     call __lasm_put_count
-.l1946_36:
+.l1959_36:
     addi s3, s3, 1
-    bne s3, s9, .l1946_28
-.l1946_27:
+    bne s3, s9, .l1959_28
+.l1959_27:
     li a0, 0
     call __lasm_put_count
     call __lasm_close_counts
     lw s3, 8(sp)
-.l1946_23:
+.l1959_23:
     lw s1, 4(s1)
-    bnez s1, .l1946_17
+    bnez s1, .l1959_17
     lui a0, %hi(__lasm_units)
     lw a0, %lo(__lasm_units)(a0)
-    beqz a0, .l1946_0
+    beqz a0, .l1959_0
     lui a0, %hi(__lasm_run_counted)
     li a1, 1
     sb a1, %lo(__lasm_run_counted)(a0)
-.l1946_0:
+.l1959_0:
     lw ra, 76(sp)
     lw s0, 72(sp)
     lw s1, 68(sp)
@@ -107377,46 +108133,46 @@ __gcov_reset:
     sw s10, 0(sp)
     lui a0, %hi(__lasm_writers)
     lw s0, %lo(__lasm_writers)(a0)
-    beqz s0, .l1948_0
-.l1948_1:
+    beqz s0, .l1961_0
+.l1961_1:
     lw a0, 8(s0)
     jalr a0
     lw s0, 0(s0)
-    bnez s0, .l1948_1
-.l1948_0:
+    bnez s0, .l1961_1
+.l1961_0:
     lui a0, %hi(__lasm_units)
     lw s0, %lo(__lasm_units)(a0)
     lui a0, %hi(__lasm_dumped)
     sb zero, %lo(__lasm_dumped)(a0)
-    beqz s0, .l1948_2
+    beqz s0, .l1961_2
     li s1, 64
     li s2, 10
     li s3, 62
     li s4, 65
-.l1948_3:
+.l1961_3:
     lw a0, 0(s0)
     srli a2, a0, 24
-    bgeu s1, a2, .l1948_4
+    bgeu s1, a2, .l1961_4
     mul a1, a2, s2
     slli a2, a0, 8
     srli a2, a2, 24
     add a1, a1, a2
     addi a2, a1, -650
     slti a1, a2, 60
-    j .l1948_5
-.l1948_4:
+    j .l1961_5
+.l1961_4:
     srli a1, a0, 26
     sltiu a1, a1, 15
-.l1948_5:
+.l1961_5:
     xori a1, a1, 1
-    bge s3, a2, .l1948_6
+    bge s3, a2, .l1961_6
     li a2, 10
-    j .l1948_7
-.l1948_6:
+    j .l1961_7
+.l1961_6:
     addi a2, a2, -62
     seqz a2, a2
     addi a2, a2, 8
-.l1948_7:
+.l1961_7:
     slli a1, a1, 2
     add a1, s0, a1
     addi a1, a1, 15
@@ -107424,51 +108180,51 @@ __gcov_reset:
     slli a2, a2, 2
     add a1, a1, a2
     lw s5, 4(a1)
-    beqz s5, .l1948_8
+    beqz s5, .l1961_8
     lw s6, 8(a1)
     li s7, 0
-.l1948_9:
+.l1961_9:
     slli a1, s7, 2
     add a1, s6, a1
     lw s9, 0(a1)
-    beqz s9, .l1948_10
+    beqz s9, .l1961_10
     lw a1, 0(s9)
-    beq a1, s0, .l1948_11
-.l1948_10:
+    beq a1, s0, .l1961_11
+.l1961_10:
     addi s7, s7, 1
-    bne s7, s5, .l1948_9
-    j .l1948_8
-.l1948_11:
+    bne s7, s5, .l1961_9
+    j .l1961_8
+.l1961_11:
     li s8, 0
     addi s9, s9, 16
     li s10, 4
-.l1948_12:
+.l1961_12:
     srli a1, a0, 24
-    bltu a1, s4, .l1948_13
+    bltu a1, s4, .l1961_13
     li a2, 10
     mul a1, a1, a2
     slli a3, a0, 8
     srli a3, a3, 24
     add a1, a1, a3
     addi a1, a1, -650
-    blt s3, a1, .l1948_14
+    blt s3, a1, .l1961_14
     addi a2, a1, -62
     seqz a2, a2
     addi a2, a2, 8
-.l1948_14:
-    bltu s8, a2, .l1948_15
-    j .l1948_10
-.l1948_13:
-    bgeu s3, a1, .l1948_16
+.l1961_14:
+    bltu s8, a2, .l1961_15
+    j .l1961_10
+.l1961_13:
+    bgeu s3, a1, .l1961_16
     li a2, 10
-    bltu s8, a2, .l1948_15
-    j .l1948_10
-.l1948_16:
+    bltu s8, a2, .l1961_15
+    j .l1961_10
+.l1961_16:
     addi a2, a1, -62
     seqz a2, a2
     addi a2, a2, 8
-    bgeu s8, a2, .l1948_10
-.l1948_15:
+    bgeu s8, a2, .l1961_10
+.l1961_15:
     slti a1, a1, 60
     xori a1, a1, 1
     slli a1, a1, 2
@@ -107477,7 +108233,7 @@ __gcov_reset:
     andi a1, a1, -4
     add a1, a1, s10
     lw a1, 0(a1)
-    beqz a1, .l1948_17
+    beqz a1, .l1961_17
     lw a2, 0(s9)
     lw a0, 4(s9)
     slli a2, a2, 3
@@ -107485,14 +108241,14 @@ __gcov_reset:
     call memset
     lw a0, 0(s0)
     addi s9, s9, 8
-.l1948_17:
+.l1961_17:
     addi s8, s8, 1
     addi s10, s10, 4
-    j .l1948_12
-.l1948_8:
+    j .l1961_12
+.l1961_8:
     lw s0, 4(s0)
-    bnez s0, .l1948_3
-.l1948_2:
+    bnez s0, .l1961_3
+.l1961_2:
     lw ra, 44(sp)
     lw s0, 40(sp)
     lw s1, 36(sp)
@@ -107527,21 +108283,21 @@ llvm_gcov_init:
     mv s1, a0
     li a0, 12
     call malloc
-    beqz a0, .l1950_0
+    beqz a0, .l1963_0
     mv s2, a0
     lui s3, %hi(__lasm_writers)
     lw a0, %lo(__lasm_writers)(s3)
-    bnez a0, .l1950_1
+    bnez a0, .l1963_1
     lui a0, %hi(__lasm_write_all)
     addi a0, a0, %lo(__lasm_write_all)
     call atexit
     lw a0, %lo(__lasm_writers)(s3)
-.l1950_1:
+.l1963_1:
     sw a0, 0(s2)
     sw s1, 4(s2)
     sw s0, 8(s2)
     sw s2, %lo(__lasm_writers)(s3)
-.l1950_0:
+.l1963_0:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -107583,9 +108339,9 @@ llvm_gcda_emit_function:
     lw a1, %lo(__lasm_counts+16)(a0)
     li a2, 12
     li a0, 3
-    blt a1, a2, .l1952_0
+    blt a1, a2, .l1965_0
     li a0, 12
-.l1952_0:
+.l1965_0:
     call __lasm_put_count
     mv a0, s2
     call __lasm_put_count
@@ -107619,9 +108375,9 @@ llvm_gcda_summary_info:
     addi s2, s2, 2
     li s1, 8
     lui a0, 659456
-    blt s1, s0, .l1954_0
+    blt s1, s0, .l1967_0
     lui a0, 667648
-.l1954_0:
+.l1967_0:
     call __lasm_put_count
     lw a0, %lo(__lasm_counts+16)(s3)
     slti a0, a0, 12
@@ -107629,25 +108385,25 @@ llvm_gcda_summary_info:
     slli a0, a0, 1
     sll a0, s2, a0
     call __lasm_put_count
-    blt s1, s0, .l1954_1
+    blt s1, s0, .l1967_1
     li a0, 0
     call __lasm_put_count
     li a0, 0
     call __lasm_put_count
-.l1954_1:
+.l1967_1:
     lui a0, %hi(__lasm_counts)
     addi a1, a0, %lo(__lasm_counts)
     lw a0, 12(a1)
     lw a2, 8(a1)
-    bge a0, a2, .l1954_2
+    bge a0, a2, .l1967_2
     lw a1, 20(a1)
     slli a0, a0, 2
     add a0, a1, a0
     lw a0, 0(a0)
-    j .l1954_3
-.l1954_2:
+    j .l1967_3
+.l1967_2:
     li a0, 0
-.l1954_3:
+.l1967_3:
     lui a1, %hi(__lasm_writers_counted)
     lbu a1, %lo(__lasm_writers_counted)(a1)
     not a1, a1
@@ -107655,7 +108411,7 @@ llvm_gcda_summary_info:
     add a0, a0, a1
     call __lasm_put_count
     li a0, 9
-    blt s0, a0, .l1954_4
+    blt s0, a0, .l1967_4
     li a0, 0
     lw ra, 28(sp)
     lw s0, 24(sp)
@@ -107664,7 +108420,7 @@ llvm_gcda_summary_info:
     lw s3, 12(sp)
     addi sp, sp, 32
     tail __lasm_put_count
-.l1954_4:
+.l1967_4:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -107728,32 +108484,32 @@ __lasm_quad_pack:
     mv s0, a2
     mv s2, a1
     mv s1, a0
-    beqz a4, .l1962_0
+    beqz a4, .l1975_0
     mv s5, a3
     call __lasm_rounding
     mv s3, a0
-    beqz a0, .l1962_1
+    beqz a0, .l1975_1
     li a0, 3
-    bne s3, a0, .l1962_2
+    bne s3, a0, .l1975_2
     li s3, -1
-.l1962_1:
-    beqz s5, .l1962_3
-.l1962_4:
+.l1975_1:
+    beqz s5, .l1975_3
+.l1975_4:
     lui a0, 8
     addi a0, a0, -1
-    bge s5, a0, .l1962_5
+    bge s5, a0, .l1975_5
     lw a4, 4(s4)
     lw a5, 0(s4)
     lw a1, 12(s4)
     lw a2, 8(s4)
     li a0, 16
-    blez s5, .l1962_6
+    blez s5, .l1975_6
     mv a6, a5
-    j .l1962_7
-.l1962_0:
+    j .l1975_7
+.l1975_0:
     li s6, 0
-    j .l1962_8
-.l1962_2:
+    j .l1975_8
+.l1975_2:
     or a0, s2, s0
     snez a0, a0
     addi s3, s3, -1
@@ -107761,8 +108517,8 @@ __lasm_quad_pack:
     xor a0, a0, a1
     neg a0, a0
     ori s3, a0, 1
-    bnez s5, .l1962_4
-.l1962_3:
+    bnez s5, .l1975_4
+.l1975_3:
     lw a4, 4(s4)
     lw a5, 0(s4)
     lw a1, 12(s4)
@@ -107770,38 +108526,38 @@ __lasm_quad_pack:
     and a0, a5, a4
     li a6, -1
     slti a3, s5, 1
-    bne a0, a6, .l1962_9
+    bne a0, a6, .l1975_9
     lui a0, 1048568
     sltu a0, a2, a0
     sltiu a4, a1, -1
     or a0, a0, a4
-    bnez a0, .l1962_10
+    bnez a0, .l1975_10
     slli a0, a2, 17
     srli a0, a0, 17
-    beqz s3, .l1962_11
+    beqz s3, .l1975_11
     sgtz a3, s3
     snez a0, a0
     and a0, a3, a0
-    j .l1962_12
-.l1962_6:
+    j .l1975_12
+.l1975_6:
     li a3, 1
-    j .l1962_9
-.l1962_11:
+    j .l1975_9
+.l1975_11:
     srli a0, a0, 14
     snez a0, a0
-.l1962_12:
+.l1975_12:
     xori a3, a0, 1
-.l1962_10:
+.l1975_10:
     li a5, -1
     li a4, -1
-.l1962_9:
+.l1975_9:
     li a0, 1
     sub a0, a0, s5
     li a6, 128
-    blt a0, a6, .l1962_13
+    blt a0, a6, .l1975_13
     li a0, 128
-.l1962_13:
-    bltu a0, a6, .l1962_14
+.l1975_13:
+    bltu a0, a6, .l1975_14
     li a6, 0
     or a2, a2, a5
     or a1, a1, a4
@@ -107809,10 +108565,10 @@ __lasm_quad_pack:
     snez a2, a1
     li a4, 0
     li a1, 0
-    j .l1962_15
-.l1962_14:
+    j .l1975_15
+.l1975_14:
     li a6, -63
-    blt a6, s5, .l1962_16
+    blt a6, s5, .l1975_16
     addi a6, s5, 63
     seqz a6, a6
     neg t1, a0
@@ -107821,7 +108577,7 @@ __lasm_quad_pack:
     sub t2, a7, a0
     srai a7, t2, 31
     and a7, a7, t0
-    bgez t2, .l1962_17
+    bgez t2, .l1975_17
     li t0, 128
     sub t0, t0, a0
     sll t1, a4, t1
@@ -107829,7 +108585,7 @@ __lasm_quad_pack:
     srli t2, a5, 1
     srl t0, t2, t0
     or t0, t1, t0
-.l1962_17:
+.l1975_17:
     addi a6, a6, -1
     and t0, a6, t0
     and a6, a6, a7
@@ -107837,35 +108593,35 @@ __lasm_quad_pack:
     or a7, t0, a1
     addi t0, a0, -96
     srl a1, a4, a0
-    bltz t0, .l1962_18
+    bltz t0, .l1975_18
     mv a0, a1
-    j .l1962_19
-.l1962_16:
+    j .l1975_19
+.l1975_16:
     not t0, a0
     addi t3, a0, -32
     srl a7, a4, a0
-    bltz t3, .l1962_20
+    bltz t3, .l1975_20
     mv a6, a7
-    j .l1962_21
-.l1962_18:
+    j .l1975_21
+.l1975_18:
     srl a5, a5, a0
     not a0, a0
     slli a4, a4, 1
     sll a0, a4, a0
     or a0, a5, a0
-.l1962_19:
+.l1975_19:
     li a6, 0
     li a4, 0
     srai a5, t0, 31
     and a1, a5, a1
     or a2, a2, a7
-    j .l1962_22
-.l1962_20:
+    j .l1975_22
+.l1975_20:
     srl a6, a5, a0
     slli t1, a4, 1
     sll t1, t1, t0
     or a6, a6, t1
-.l1962_21:
+.l1975_21:
     li t1, 64
     sub t1, t1, a0
     neg t2, a0
@@ -107873,58 +108629,58 @@ __lasm_quad_pack:
     li t4, 32
     sub t4, t4, a0
     sll t6, a5, t2
-    bltz t4, .l1962_23
+    bltz t4, .l1975_23
     mv a5, t6
-    j .l1962_24
-.l1962_23:
+    j .l1975_24
+.l1975_23:
     sll a4, a4, t2
     srli a5, a5, 1
     srl a5, a5, t1
     or a5, a4, a5
-.l1962_24:
+.l1975_24:
     srai a4, t3, 31
     srai t5, t4, 31
     and t6, t5, t6
     srl s5, a1, a0
-    bltz t3, .l1962_25
+    bltz t3, .l1975_25
     mv a0, s5
-    j .l1962_26
-.l1962_25:
+    j .l1975_26
+.l1975_25:
     srl a0, a2, a0
     slli t3, a1, 1
     sll t0, t3, t0
     or a0, a0, t0
-.l1962_26:
+.l1975_26:
     and t0, a4, s5
     or a0, a0, t6
     sll t3, a2, t2
-    bltz t4, .l1962_27
+    bltz t4, .l1975_27
     mv a2, t3
-    j .l1962_28
-.l1962_27:
+    j .l1975_28
+.l1975_27:
     sll a1, a1, t2
     srli a2, a2, 1
     srl a2, a2, t1
     or a2, a1, a2
-.l1962_28:
+.l1975_28:
     and a4, a4, a7
     or a1, t0, a5
     and a5, t5, t3
     or a2, a5, a2
-.l1962_22:
+.l1975_22:
     snez a2, a2
     or a2, a0, a2
-.l1962_15:
+.l1975_15:
     sw a6, 0(s4)
     sw a4, 4(s4)
     sw a2, 8(s4)
     sw a1, 12(s4)
     li a0, 24
-    bnez a3, .l1962_29
+    bnez a3, .l1975_29
     li a0, 16
-.l1962_29:
+.l1975_29:
     li s5, 0
-.l1962_7:
+.l1975_7:
     srli a3, a6, 15
     slli a5, a4, 17
     or s7, a3, a5
@@ -107944,17 +108700,17 @@ __lasm_quad_pack:
     addi a2, a2, -1
     and a2, a2, a3
     add s5, a2, a4
-    beqz s3, .l1962_30
-    blez s3, .l1962_31
-    bnez a1, .l1962_32
-    j .l1962_31
-.l1962_30:
+    beqz s3, .l1975_30
+    blez s3, .l1975_31
+    bnez a1, .l1975_32
+    j .l1975_31
+.l1975_30:
     lui a2, 4
-    bltu a2, a1, .l1962_32
-    bne a1, a2, .l1962_31
+    bltu a2, a1, .l1975_32
+    bne a1, a2, .l1975_31
     andi a2, s6, 1
-    beqz a2, .l1962_31
-.l1962_32:
+    beqz a2, .l1975_31
+.l1975_32:
     addi s6, s6, 1
     seqz a1, s6
     add s4, s4, a1
@@ -107967,36 +108723,36 @@ __lasm_quad_pack:
     xor a2, s5, a2
     or a2, a1, a2
     mv s7, a1
-    bnez a2, .l1962_33
-.l1962_5:
+    bnez a2, .l1975_33
+.l1975_5:
     li s4, -1
     lui s5, 524272
     addi s5, s5, -1
     li a0, 20
     call __lasm_flag
-    bltz s3, .l1962_34
+    bltz s3, .l1975_34
     li s6, 0
     addi s4, s4, 1
     seqz a0, s4
     add a0, s5, a0
     or s2, s2, s4
     or s0, s0, a0
-.l1962_8:
+.l1975_8:
     li s4, 0
-    j .l1962_35
-.l1962_31:
-    beqz a1, .l1962_36
-.l1962_33:
+    j .l1975_35
+.l1975_31:
+    beqz a1, .l1975_36
+.l1975_33:
     call __lasm_flag
-.l1962_36:
+.l1975_36:
     or s2, s7, s2
     or s0, s5, s0
-    j .l1962_35
-.l1962_34:
+    j .l1975_35
+.l1975_34:
     or s2, s2, s4
     or s0, s0, s5
     li s6, -1
-.l1962_35:
+.l1975_35:
     sw s6, 0(s1)
     sw s4, 4(s1)
     sw s2, 8(s1)
@@ -108034,32 +108790,32 @@ __lasm_quad_sum:
     lui a3, 524272
     and a4, s1, a3
     slli t0, s1, 1
-    beq a4, a3, .l1963_0
+    beq a4, a3, .l1976_0
     lw a0, 4(a2)
     and a5, a0, a3
-    bne a5, a3, .l1963_1
-.l1963_0:
+    bne a5, a3, .l1976_1
+.l1976_0:
     srli s9, t0, 1
     lui s11, 524288
-    beq s9, a3, .l1963_2
+    beq s9, a3, .l1976_2
     sltu a0, a3, s9
-    j .l1963_3
-.l1963_2:
+    j .l1976_3
+.l1976_2:
     snez a0, s0
-.l1963_3:
+.l1976_3:
     lw s3, 12(a1)
     lw a6, 8(a1)
     li a7, -1
     addi t0, s11, -1
     lui s11, 8
     sw s10, 12(sp)
-    beqz a0, .l1963_4
+    beqz a0, .l1976_4
     lw s8, 4(a2)
     lw t1, 0(a2)
     lw s6, 12(a2)
     lw s5, 8(a2)
-    j .l1963_5
-.l1963_4:
+    j .l1976_5
+.l1976_4:
     lui a1, 524272
     lw s8, 4(a2)
     lw t1, 0(a2)
@@ -108068,16 +108824,16 @@ __lasm_quad_sum:
     xor a0, s9, a1
     or a2, s0, a0
     or a0, a6, s3
-    bnez a2, .l1963_6
-    bnez a0, .l1963_5
-.l1963_6:
+    bnez a2, .l1976_6
+    bnez a0, .l1976_5
+.l1976_6:
     and a5, s8, t0
     and a2, t1, a7
-    beq a5, a1, .l1963_7
+    beq a5, a1, .l1976_7
     sltu a1, a1, a5
-    beqz a1, .l1963_8
-    j .l1963_9
-.l1963_1:
+    beqz a1, .l1976_8
+    j .l1976_9
+.l1976_1:
     lw a3, 0(a2)
     lw a4, 12(a1)
     lw a1, 8(a1)
@@ -108087,7 +108843,7 @@ __lasm_quad_sum:
     or a6, a1, a6
     or a5, a4, a5
     or a5, a6, a5
-    bnez a5, .l1963_10
+    bnez a5, .l1976_10
     lw a6, 12(a2)
     lw a7, 8(a2)
     srli t1, a3, 31
@@ -108097,15 +108853,15 @@ __lasm_quad_sum:
     or a7, a7, t2
     or a6, a6, t1
     or a6, a7, a6
-    beqz a6, .l1963_11
-.l1963_10:
+    beqz a6, .l1976_11
+.l1976_10:
     li s8, -1
     lui a7, 524288
     addi a7, a7, -1
     lui t1, 8
     srli t5, t0, 17
     addi t1, t1, -1
-    beqz t5, .l1963_12
+    beqz t5, .l1976_12
     slli a6, s0, 15
     srli t0, a4, 17
     or a6, a6, t0
@@ -108122,26 +108878,26 @@ __lasm_quad_sum:
     slli t2, a4, 15
     or t3, t2, a6
     slli t2, a1, 15
-    j .l1963_13
-.l1963_7:
+    j .l1976_13
+.l1976_7:
     snez a1, a2
-    bnez a1, .l1963_9
-.l1963_8:
+    bnez a1, .l1976_9
+.l1976_8:
     lui a1, 524272
     xor a5, a5, a1
     or a2, a2, a5
-    bnez a2, .l1963_14
+    bnez a2, .l1976_14
     or a2, s5, s6
-    beqz a2, .l1963_14
-.l1963_9:
+    beqz a2, .l1976_14
+.l1976_9:
     lui a1, 524272
     xor a1, s9, a1
     or a1, s0, a1
-    bnez a1, .l1963_15
-    beqz a0, .l1963_15
-.l1963_5:
+    bnez a1, .l1976_15
+    beqz a0, .l1976_15
+.l1976_5:
     and a0, s1, s11
-    bnez a0, .l1963_15
+    bnez a0, .l1976_15
     mv s11, s5
     mv s5, s1
     mv s1, s3
@@ -108155,23 +108911,23 @@ __lasm_quad_sum:
     li a0, 1
     call __lasm_flag
     lui a0, 524272
-    beq s7, a0, .l1963_16
+    beq s7, a0, .l1976_16
     sltu a0, a0, s7
-    j .l1963_17
-.l1963_15:
+    j .l1976_17
+.l1976_15:
     and s7, s8, t0
     lui a0, 524272
     and s4, t1, a7
-    beq s7, a0, .l1963_18
+    beq s7, a0, .l1976_18
     sltu a0, a0, s7
-    bnez a0, .l1963_19
-.l1963_20:
+    bnez a0, .l1976_19
+.l1976_20:
     lui a0, 524272
     xor a0, s7, a0
     or a0, s4, a0
-    bnez a0, .l1963_21
+    bnez a0, .l1976_21
     or a0, s5, s6
-    beqz a0, .l1963_21
+    beqz a0, .l1976_21
     li a0, 1
     mv s4, a6
     mv s2, t0
@@ -108183,14 +108939,14 @@ __lasm_quad_sum:
     mv a6, s4
     li s4, 0
     lui s7, 524272
-    j .l1963_21
-.l1963_18:
+    j .l1976_21
+.l1976_18:
     snez a0, s4
-    beqz a0, .l1963_20
-.l1963_19:
+    beqz a0, .l1976_20
+.l1976_19:
     and a0, s8, s11
     li s10, 1
-    bnez a0, .l1963_22
+    bnez a0, .l1976_22
     li a0, 1
     li s10, 1
     mv s4, a6
@@ -108201,10 +108957,10 @@ __lasm_quad_sum:
     mv t0, s2
     li a7, -1
     mv a6, s4
-    j .l1963_22
-.l1963_16:
+    j .l1976_22
+.l1976_16:
     snez a0, s4
-.l1963_17:
+.l1976_17:
     mv a6, s6
     mv s6, s0
     mv s0, s3
@@ -108216,138 +108972,138 @@ __lasm_quad_sum:
     mv t0, s2
     mv t1, s10
     li s10, 1
-    bnez a0, .l1963_22
-.l1963_21:
+    bnez a0, .l1976_22
+.l1976_21:
     lui a0, 524272
     xor a1, s7, a0
     or a1, s4, a1
-    bnez a1, .l1963_23
+    bnez a1, .l1976_23
     or a1, s5, s6
-    beqz a1, .l1963_23
+    beqz a1, .l1976_23
     li s10, 0
-.l1963_22:
+.l1976_22:
     lui a0, 524272
-    beq s9, a0, .l1963_24
+    beq s9, a0, .l1976_24
     sltu a0, a0, s9
-    beqz a0, .l1963_25
-    j .l1963_26
-.l1963_24:
+    beqz a0, .l1976_25
+    j .l1976_26
+.l1976_24:
     snez a0, s0
-    bnez a0, .l1963_26
-.l1963_25:
+    bnez a0, .l1976_26
+.l1976_25:
     lui a0, 524272
     xor a0, s9, a0
     or a0, s0, a0
-    bnez a0, .l1963_27
+    bnez a0, .l1976_27
     or a0, a6, s3
-    beqz a0, .l1963_27
-.l1963_26:
+    beqz a0, .l1976_27
+.l1976_26:
     and a0, s1, s11
     snez a0, a0
     and a1, s8, s11
     seqz a2, a1
     and a2, a0, a2
-    bnez a2, .l1963_28
+    bnez a2, .l1976_28
     mv s8, s1
     mv t1, s0
-.l1963_28:
+.l1976_28:
     and a0, s8, t0
     lui a3, 524272
     and a1, t1, a7
     lw s10, 12(sp)
-    beq a0, a3, .l1963_29
+    beq a0, a3, .l1976_29
     sltu a3, a3, a0
-    bnez a3, .l1963_30
-.l1963_31:
-    bnez a2, .l1963_32
+    bnez a3, .l1976_30
+.l1976_31:
+    bnez a2, .l1976_32
     mv s5, a6
     mv s6, s3
-.l1963_32:
+.l1976_32:
     li a2, 0
     lui a3, 524272
     xor a0, a0, a3
     or a0, a1, a0
     lui s1, 524280
-    bnez a0, .l1963_33
+    bnez a0, .l1976_33
     or a0, s5, s6
-    j .l1963_34
-.l1963_29:
+    j .l1976_34
+.l1976_29:
     snez a3, a1
-    beqz a3, .l1963_31
-.l1963_30:
+    beqz a3, .l1976_31
+.l1976_30:
     and a0, s8, s11
-    beqz a0, .l1963_35
-    j .l1963_36
-.l1963_23:
+    beqz a0, .l1976_35
+    j .l1976_36
+.l1976_23:
     lw s10, 12(sp)
-    beq s9, a0, .l1963_37
+    beq s9, a0, .l1976_37
     sltu a0, a0, s9
-    bnez a0, .l1963_38
-.l1963_39:
+    bnez a0, .l1976_38
+.l1976_39:
     li a2, 0
     lui a0, 524272
     xor a0, s9, a0
     or a0, s0, a0
     lui s1, 524280
-    bnez a0, .l1963_33
+    bnez a0, .l1976_33
     or a0, a6, s3
-.l1963_34:
+.l1976_34:
     mv s3, a2
     mv s0, a2
-    bnez a0, .l1963_35
-    j .l1963_40
-.l1963_27:
+    bnez a0, .l1976_35
+    j .l1976_40
+.l1976_27:
     li a2, 0
     and a0, s8, s11
     lui s1, 524280
-    bnez a0, .l1963_41
+    bnez a0, .l1976_41
     or a0, s5, s6
     snez a0, a0
     or a0, s10, a0
-    beqz a0, .l1963_41
+    beqz a0, .l1976_41
     li a0, 1
     call __lasm_flag
     li a2, 0
     li s3, 0
     li s0, 0
-    j .l1963_42
-.l1963_37:
+    j .l1976_42
+.l1976_37:
     snez a0, s0
-    beqz a0, .l1963_39
-.l1963_38:
+    beqz a0, .l1976_39
+.l1976_38:
     and a0, s1, s11
-    beqz a0, .l1963_35
-    j .l1963_36
-.l1963_12:
+    beqz a0, .l1976_35
+    j .l1976_36
+.l1976_12:
     slli a6, s1, 16
     srli s11, a6, 16
     or a6, a1, s0
     or t2, a4, s11
     or a6, a6, t2
-    beqz a6, .l1963_43
+    beqz a6, .l1976_43
     or a6, s0, s11
-    beqz a6, .l1963_44
+    beqz a6, .l1976_44
     li t5, 0
     li t2, 32
     li t3, 64
     li t4, 32
     mv s2, s0
     mv t6, s11
-.l1963_45:
+.l1976_45:
     neg s4, t4
     sub a6, t2, t4
     srl s3, t6, s4
-    bltz a6, .l1963_46
+    bltz a6, .l1976_46
     mv s4, s3
-    j .l1963_47
-.l1963_46:
+    j .l1976_47
+.l1976_46:
     sub s5, t3, t4
     srl s4, s2, s4
     not s5, s5
     slli s6, t6, 1
     sll s5, s6, s5
     or s4, s4, s5
-.l1963_47:
+.l1976_47:
     srai a6, a6, 31
     and a6, a6, s3
     or a6, s4, a6
@@ -108356,57 +109112,57 @@ __lasm_quad_sum:
     and s3, a6, t4
     addi s4, s3, -32
     sll a6, s2, s3
-    bltz s4, .l1963_48
+    bltz s4, .l1976_48
     mv t6, a6
-    j .l1963_49
-.l1963_48:
+    j .l1976_49
+.l1976_48:
     sll t6, t6, s3
     not s5, s3
     srli s2, s2, 1
     srl s2, s2, s5
     or t6, t6, s2
-.l1963_49:
+.l1976_49:
     srai s2, s4, 31
     and s2, s2, a6
     srli t4, t4, 1
     add t5, s3, t5
-    bnez t4, .l1963_45
+    bnez t4, .l1976_45
     or a6, s2, t6
     seqz a6, a6
     add t5, t5, a6
-    bnez t5, .l1963_50
+    bnez t5, .l1976_50
     sw s0, 8(sp)
     mv t2, a1
     mv t3, a4
-    j .l1963_51
-.l1963_33:
+    j .l1976_51
+.l1976_33:
     mv s3, a2
     mv s0, a2
-    j .l1963_40
-.l1963_41:
+    j .l1976_40
+.l1976_41:
     mv s3, a2
     mv s0, a2
-.l1963_42:
+.l1976_42:
     lw s10, 12(sp)
-    j .l1963_40
-.l1963_14:
-    bne a4, a1, .l1963_52
+    j .l1976_40
+.l1976_14:
+    bne a4, a1, .l1976_52
     xor a0, s0, t1
     xor a1, s1, s8
     or a0, a0, a1
-    beqz a0, .l1963_53
+    beqz a0, .l1976_53
     and a0, s8, a3
     lui a1, 524272
-    bne a0, a1, .l1963_53
-.l1963_35:
+    bne a0, a1, .l1976_53
+.l1976_35:
     li a0, 1
     call __lasm_flag
-.l1963_36:
+.l1976_36:
     li a2, 0
     li s3, 0
     li s0, 0
     lui s1, 524280
-.l1963_40:
+.l1976_40:
     sw a2, 0(s10)
     sw s3, 4(s10)
     sw s0, 8(s10)
@@ -108426,54 +109182,54 @@ __lasm_quad_sum:
     lw s11, 60(sp)
     addi sp, sp, 112
     ret
-.l1963_11:
+.l1976_11:
     xor a3, s0, a3
     xor a0, s1, a0
     or a0, a3, a0
-    beqz a0, .l1963_54
+    beqz a0, .l1976_54
     call __lasm_rounding
     li s0, 0
     addi a0, a0, -1
     seqz s1, a0
     slli s1, s1, 31
-.l1963_54:
+.l1976_54:
     li a2, 0
     li s3, 0
-    j .l1963_40
-.l1963_43:
+    j .l1976_40
+.l1976_43:
     li t5, 0
     sw s0, 8(sp)
     mv t2, a1
     mv t3, a4
-    j .l1963_13
-.l1963_52:
+    j .l1976_13
+.l1976_52:
     mv a2, s5
     mv s3, s6
     mv s0, t1
     mv s1, s8
-    j .l1963_40
-.l1963_44:
+    j .l1976_40
+.l1976_44:
     li t2, 0
     li t3, 32
     li t4, 64
     li t5, 32
     mv s2, a1
     mv t6, a4
-.l1963_55:
+.l1976_55:
     neg s4, t5
     sub a6, t3, t5
     srl s3, t6, s4
-    bltz a6, .l1963_56
+    bltz a6, .l1976_56
     mv s4, s3
-    j .l1963_57
-.l1963_56:
+    j .l1976_57
+.l1976_56:
     sub s5, t4, t5
     srl s4, s2, s4
     not s5, s5
     slli s6, t6, 1
     sll s5, s6, s5
     or s4, s4, s5
-.l1963_57:
+.l1976_57:
     srai a6, a6, 31
     and a6, a6, s3
     or a6, s4, a6
@@ -108482,70 +109238,70 @@ __lasm_quad_sum:
     and s3, a6, t5
     addi s4, s3, -32
     sll a6, s2, s3
-    bltz s4, .l1963_58
+    bltz s4, .l1976_58
     mv t6, a6
-    j .l1963_59
-.l1963_58:
+    j .l1976_59
+.l1976_58:
     sll t6, t6, s3
     not s5, s3
     srli s2, s2, 1
     srl s2, s2, s5
     or t6, t6, s2
-.l1963_59:
+.l1976_59:
     srai s2, s4, 31
     and s2, s2, a6
     srli t5, t5, 1
     add t2, s3, t2
-    bnez t5, .l1963_55
+    bnez t5, .l1976_55
     or a6, s2, t6
     seqz a6, a6
     add a6, t2, a6
     addi t5, a6, 64
-.l1963_50:
+.l1976_50:
     li a6, 64
     not t2, t5
     srli t4, a1, 1
     sll t3, a4, t5
-    blt t5, a6, .l1963_60
+    blt t5, a6, .l1976_60
     addi s2, t5, -96
     sll t6, a1, t5
-    bltz s2, .l1963_61
+    bltz s2, .l1976_61
     mv s11, t6
-    j .l1963_62
-.l1963_60:
+    j .l1976_62
+.l1976_60:
     addi t6, t5, -32
     sll s3, s0, t5
-    bltz t6, .l1963_63
+    bltz t6, .l1976_63
     mv t0, s3
-    j .l1963_64
-.l1963_53:
+    j .l1976_64
+.l1976_53:
     mv a2, a6
-    j .l1963_40
-.l1963_61:
+    j .l1976_40
+.l1976_61:
     srl a6, t4, t2
     or s11, t3, a6
-.l1963_62:
+.l1976_62:
     li t2, 0
     li t3, 0
     srai a6, s2, 31
     and a6, a6, t6
     sw a6, 8(sp)
-    j .l1963_51
-.l1963_63:
+    j .l1976_51
+.l1976_63:
     srli a6, s0, 1
     srl a6, a6, t2
     sll t0, s11, t5
     or t0, t0, a6
-.l1963_64:
+.l1976_64:
     srai s2, t6, 31
     neg a6, t5
     li s4, 32
     sub s5, s4, t5
     srl s6, a4, a6
-    bltz s5, .l1963_65
+    bltz s5, .l1976_65
     mv s4, s6
-    j .l1963_66
-.l1963_65:
+    j .l1976_66
+.l1976_65:
     li s4, 64
     sub s4, s4, t5
     srl a6, a1, a6
@@ -108553,26 +109309,26 @@ __lasm_quad_sum:
     slli s7, a4, 1
     sll s4, s7, s4
     or s4, a6, s4
-.l1963_66:
+.l1976_66:
     and a6, s2, s3
     sll s3, a1, t5
     srai s5, s5, 31
     and s5, s5, s6
-    bltz t6, .l1963_67
+    bltz t6, .l1976_67
     mv t3, s3
-    j .l1963_68
-.l1963_67:
+    j .l1976_68
+.l1976_67:
     srl t2, t4, t2
     or t3, t3, t2
-.l1963_68:
+.l1976_68:
     or s11, s5, t0
     or a6, s4, a6
     sw a6, 8(sp)
     and t2, s2, s3
-.l1963_51:
+.l1976_51:
     li a6, 16
     sub t5, a6, t5
-.l1963_13:
+.l1976_13:
     lw s3, 12(a2)
     lw a2, 8(a2)
     addi s5, s8, 1
@@ -108580,7 +109336,7 @@ __lasm_quad_sum:
     srli a6, a0, 16
     and t6, a6, t1
     add s6, a7, s6
-    beqz t6, .l1963_69
+    beqz t6, .l1976_69
     slli a6, a3, 15
     srli t4, s3, 17
     srli t1, a3, 17
@@ -108593,8 +109349,8 @@ __lasm_quad_sum:
     slli t4, s3, 15
     or s2, t4, a6
     slli s7, a2, 15
-    j .l1963_70
-.l1963_69:
+    j .l1976_70
+.l1976_69:
     lui a6, 16
     addi a6, a6, -1
     and s4, a3, s8
@@ -108602,7 +109358,7 @@ __lasm_quad_sum:
     or a6, a2, s4
     or t4, s3, t0
     or a6, a6, t4
-    beqz a6, .l1963_71
+    beqz a6, .l1976_71
     sw s11, 4(sp)
     sw s10, 12(sp)
     li t6, 0
@@ -108610,24 +109366,24 @@ __lasm_quad_sum:
     li s7, 64
     li s8, 32
     or a6, s4, t0
-    beqz a6, .l1963_72
+    beqz a6, .l1976_72
     mv s10, s4
     mv t1, t0
-.l1963_73:
+.l1976_73:
     neg t4, s8
     sub a6, s2, s8
     srl s11, t1, t4
-    bltz a6, .l1963_74
+    bltz a6, .l1976_74
     mv t4, s11
-    j .l1963_75
-.l1963_74:
+    j .l1976_75
+.l1976_74:
     sub ra, s7, s8
     srl t4, s10, t4
     not ra, ra
     slli s9, t1, 1
     sll s9, s9, ra
     or t4, t4, s9
-.l1963_75:
+.l1976_75:
     srai a6, a6, 31
     and a6, a6, s11
     or a6, t4, a6
@@ -108636,53 +109392,53 @@ __lasm_quad_sum:
     and s11, a6, s8
     addi ra, s11, -32
     sll a6, s10, s11
-    bltz ra, .l1963_76
+    bltz ra, .l1976_76
     mv t1, a6
-    j .l1963_77
-.l1963_76:
+    j .l1976_77
+.l1976_76:
     sll t1, t1, s11
     not t4, s11
     srli s9, s10, 1
     srl t4, s9, t4
     or t1, t1, t4
-.l1963_77:
+.l1976_77:
     srai t4, ra, 31
     and s10, t4, a6
     srli s8, s8, 1
     add t6, s11, t6
-    bnez s8, .l1963_73
+    bnez s8, .l1976_73
     or a6, s10, t1
     seqz a6, a6
     add t6, t6, a6
-    bnez t6, .l1963_78
+    bnez t6, .l1976_78
     mv s7, a2
     mv s2, s3
     lw s10, 12(sp)
     li s8, -1
-    j .l1963_79
-.l1963_71:
+    j .l1976_79
+.l1976_71:
     li t6, 0
     mv s7, a2
     mv s2, s3
-    j .l1963_70
-.l1963_72:
+    j .l1976_70
+.l1976_72:
     mv s10, a2
     mv s9, s3
-.l1963_80:
+.l1976_80:
     neg t4, s8
     sub a6, s2, s8
     srl s11, s9, t4
-    bltz a6, .l1963_81
+    bltz a6, .l1976_81
     mv t4, s11
-    j .l1963_82
-.l1963_81:
+    j .l1976_82
+.l1976_81:
     sub t1, s7, s8
     srl t4, s10, t4
     not t1, t1
     slli ra, s9, 1
     sll t1, ra, t1
     or t4, t4, t1
-.l1963_82:
+.l1976_82:
     srai a6, a6, 31
     and a6, a6, s11
     or a6, t4, a6
@@ -108691,69 +109447,69 @@ __lasm_quad_sum:
     and s11, a6, s8
     addi ra, s11, -32
     sll a6, s10, s11
-    bltz ra, .l1963_83
+    bltz ra, .l1976_83
     mv s9, a6
-    j .l1963_84
-.l1963_83:
+    j .l1976_84
+.l1976_83:
     sll t1, s9, s11
     not t4, s11
     srli s9, s10, 1
     srl t4, s9, t4
     or s9, t1, t4
-.l1963_84:
+.l1976_84:
     srai t1, ra, 31
     and s10, t1, a6
     srli s8, s8, 1
     add t6, s11, t6
-    bnez s8, .l1963_80
+    bnez s8, .l1976_80
     or a6, s10, s9
     seqz a6, a6
     add a6, t6, a6
     addi t6, a6, 64
-.l1963_78:
+.l1976_78:
     li a6, 64
     not s2, t6
     srli s8, a2, 1
     sll s7, s3, t6
     lw s10, 12(sp)
-    blt t6, a6, .l1963_85
+    blt t6, a6, .l1976_85
     addi s9, t6, -96
     sll s4, a2, t6
     lw s11, 4(sp)
-    bltz s9, .l1963_86
+    bltz s9, .l1976_86
     mv t0, s4
-    j .l1963_87
-.l1963_85:
+    j .l1976_87
+.l1976_85:
     addi s9, t6, -32
     sll s11, s4, t6
-    bltz s9, .l1963_88
+    bltz s9, .l1976_88
     mv t1, s11
-    j .l1963_89
-.l1963_86:
+    j .l1976_89
+.l1976_86:
     srl a6, s8, s2
     or t0, s7, a6
-.l1963_87:
+.l1976_87:
     li s8, -1
     li s7, 0
     li s2, 0
     srai a6, s9, 31
     and s4, a6, s4
-    j .l1963_90
-.l1963_88:
+    j .l1976_90
+.l1976_88:
     srli a6, s4, 1
     srl a6, a6, s2
     sll t0, t0, t6
     or t1, t0, a6
-.l1963_89:
+.l1976_89:
     srai s10, s9, 31
     neg a6, t6
     li t0, 32
     sub ra, t0, t6
     srl s4, s3, a6
-    bltz ra, .l1963_91
+    bltz ra, .l1976_91
     mv a6, s4
-    j .l1963_92
-.l1963_91:
+    j .l1976_92
+.l1976_91:
     li t0, 64
     sub t0, t0, t6
     srl a6, a2, a6
@@ -108761,30 +109517,30 @@ __lasm_quad_sum:
     slli t4, s3, 1
     sll t0, t4, t0
     or a6, a6, t0
-.l1963_92:
+.l1976_92:
     and s11, s10, s11
     sll t4, a2, t6
     srai t0, ra, 31
     and s4, t0, s4
-    bltz s9, .l1963_93
+    bltz s9, .l1976_93
     mv s2, t4
-    j .l1963_94
-.l1963_93:
+    j .l1976_94
+.l1976_93:
     srl t0, s8, s2
     or s2, s7, t0
-.l1963_94:
+.l1976_94:
     li s8, -1
     or t0, s4, t1
     or s4, a6, s11
     and s7, s10, t4
     lw s10, 12(sp)
-.l1963_79:
+.l1976_79:
     lw s11, 4(sp)
-.l1963_90:
+.l1976_90:
     li a6, 16
     sub t6, a6, t6
-.l1963_70:
-    beqz a5, .l1963_95
+.l1976_70:
+    beqz a5, .l1976_95
     srli a5, a3, 31
     slli a6, a0, 1
     or a5, a6, a5
@@ -108792,7 +109548,7 @@ __lasm_quad_sum:
     or a2, a2, a6
     or a5, s3, a5
     or a2, a2, a5
-    beqz a2, .l1963_96
+    beqz a2, .l1976_96
     addi a6, s8, 1
     seqz a1, a6
     add a1, a1, a7
@@ -108800,8 +109556,8 @@ __lasm_quad_sum:
     and a1, a3, s5
     and a2, a0, s6
     lw t1, 8(sp)
-    bge t5, t6, .l1963_97
-.l1963_98:
+    bge t5, t6, .l1976_97
+.l1976_98:
     mv a0, a6
     mv a3, a4
     mv s3, t5
@@ -108809,45 +109565,45 @@ __lasm_quad_sum:
     mv s5, s11
     mv a7, t2
     mv s0, t3
-    j .l1963_99
-.l1963_95:
+    j .l1976_99
+.l1976_95:
     mv s0, a3
     mv s1, a0
-    j .l1963_40
-.l1963_96:
+    j .l1976_40
+.l1976_96:
     mv a2, a1
     mv s3, a4
-    j .l1963_40
-.l1963_97:
-    bne t5, t6, .l1963_100
+    j .l1976_40
+.l1976_97:
+    bne t5, t6, .l1976_100
     xor a3, t1, s4
     xor a5, s11, t0
-    beq s11, t0, .l1963_101
+    beq s11, t0, .l1976_101
     sltu a0, s11, t0
-    j .l1963_102
-.l1963_100:
+    j .l1976_102
+.l1976_100:
     mv a0, a1
     mv a3, a2
     mv s3, t6
-    j .l1963_103
-.l1963_101:
+    j .l1976_103
+.l1976_101:
     sltu a0, t1, s4
-.l1963_102:
+.l1976_102:
     or a3, a3, a5
-    beq t3, s2, .l1963_104
+    beq t3, s2, .l1976_104
     sltu a5, t3, s2
-    j .l1963_105
-.l1963_104:
+    j .l1976_105
+.l1976_104:
     sltu a5, t2, s7
-.l1963_105:
-    beqz a3, .l1963_106
+.l1976_105:
+    beqz a3, .l1976_106
     mv a5, a0
-.l1963_106:
-    bnez a5, .l1963_98
+.l1976_106:
+    bnez a5, .l1976_98
     mv a0, a1
     mv a3, a2
     mv s3, t5
-.l1963_103:
+.l1976_103:
     mv a5, s4
     mv s5, t0
     mv a7, s7
@@ -108859,7 +109615,7 @@ __lasm_quad_sum:
     mv t0, s11
     mv s7, t2
     mv s2, t3
-.l1963_99:
+.l1976_99:
     srli a4, s7, 2
     slli t2, s2, 30
     andi t3, s7, 3
@@ -108875,9 +109631,9 @@ __lasm_quad_sum:
     li a6, 128
     snez s9, a5
     mv s0, t5
-    blt t5, a6, .l1963_107
+    blt t5, a6, .l1976_107
     li s0, 128
-.l1963_107:
+.l1976_107:
     srli a6, s4, 2
     slli a7, t0, 30
     slli s4, s4, 30
@@ -108888,12 +109644,12 @@ __lasm_quad_sum:
     srli t4, s5, 2
     or t2, s6, s7
     or t3, s8, s9
-    bne t6, s3, .l1963_108
+    bne t6, s3, .l1976_108
     mv t5, s1
-    j .l1963_109
-.l1963_108:
+    j .l1976_109
+.l1976_108:
     li t1, 128
-    blt t5, t1, .l1963_110
+    blt t5, t1, .l1976_110
     li t5, 0
     or t1, t3, s1
     or t2, t2, t4
@@ -108901,10 +109657,10 @@ __lasm_quad_sum:
     snez t3, t1
     li t2, 0
     li t4, 0
-    j .l1963_109
-.l1963_110:
+    j .l1976_109
+.l1976_110:
     li t1, 64
-    blt t5, t1, .l1963_111
+    blt t5, t1, .l1976_111
     addi t1, t5, -64
     seqz t5, t1
     neg s5, s0
@@ -108913,7 +109669,7 @@ __lasm_quad_sum:
     sub t1, t1, s0
     srai s2, t1, 31
     and s2, s2, s3
-    bgez t1, .l1963_112
+    bgez t1, .l1976_112
     li t1, 128
     sub t1, t1, s0
     sll s3, t4, s5
@@ -108921,7 +109677,7 @@ __lasm_quad_sum:
     srli s5, s1, 1
     srl t1, s5, t1
     or s3, s3, t1
-.l1963_112:
+.l1976_112:
     addi t5, t5, -1
     and t1, t5, s3
     and t5, t5, s2
@@ -108929,36 +109685,36 @@ __lasm_quad_sum:
     or s2, t1, t2
     addi s3, s0, -96
     srl t2, t4, s0
-    bltz s3, .l1963_113
+    bltz s3, .l1976_113
     mv s0, t2
-    j .l1963_114
-.l1963_111:
+    j .l1976_114
+.l1976_111:
     not s3, s0
     addi s7, s0, -32
     srl s2, t4, s0
     sw s10, 12(sp)
-    bltz s7, .l1963_115
+    bltz s7, .l1976_115
     mv t5, s2
-    j .l1963_116
-.l1963_113:
+    j .l1976_116
+.l1976_113:
     srl t1, s1, s0
     not t5, s0
     slli t4, t4, 1
     sll t4, t4, t5
     or s0, t1, t4
-.l1963_114:
+.l1976_114:
     li t5, 0
     li t4, 0
     srai t1, s3, 31
     and t2, t1, t2
     or t1, t3, s2
-    j .l1963_117
-.l1963_115:
+    j .l1976_117
+.l1976_115:
     srl t1, s1, s0
     slli t5, t4, 1
     sll t5, t5, s3
     or t5, t1, t5
-.l1963_116:
+.l1976_116:
     li t1, 64
     sub t1, t1, s0
     neg s6, s0
@@ -108966,49 +109722,49 @@ __lasm_quad_sum:
     li t1, 32
     sub s8, t1, s0
     sll s10, s1, s6
-    bltz s8, .l1963_118
+    bltz s8, .l1976_118
     mv s1, s10
-    j .l1963_119
-.l1963_118:
+    j .l1976_119
+.l1976_118:
     sll t1, t4, s6
     srli s1, s1, 1
     srl t4, s1, s5
     or s1, t1, t4
-.l1963_119:
+.l1976_119:
     srai t4, s7, 31
     srai s9, s8, 31
     and s10, s9, s10
     srl s11, t2, s0
-    bltz s7, .l1963_120
+    bltz s7, .l1976_120
     mv s0, s11
-    j .l1963_121
-.l1963_120:
+    j .l1976_121
+.l1976_120:
     srl t1, t3, s0
     slli s0, t2, 1
     sll s0, s0, s3
     or s0, t1, s0
-.l1963_121:
+.l1976_121:
     and s3, t4, s11
     or s0, s10, s0
     sll s7, t3, s6
-    bltz s8, .l1963_122
+    bltz s8, .l1976_122
     mv t3, s7
-    j .l1963_123
-.l1963_122:
+    j .l1976_123
+.l1976_122:
     sll t1, t2, s6
     srli t2, t3, 1
     srl t2, t2, s5
     or t3, t1, t2
-.l1963_123:
+.l1976_123:
     lw s10, 12(sp)
     and t4, t4, s2
     or t2, s1, s3
     and t1, s9, s7
     or t1, t1, t3
-.l1963_117:
+.l1976_117:
     snez t1, t1
     or t3, s0, t1
-.l1963_109:
+.l1976_109:
     or a6, a6, a7
     srli t1, t0, 2
     or a7, s4, ra
@@ -109016,14 +109772,14 @@ __lasm_quad_sum:
     xor a3, a2, a3
     or a0, a0, a3
     or a4, a4, a5
-    bnez a0, .l1963_124
+    bnez a0, .l1976_124
     add a4, t3, a4
     sltu a3, a4, t3
     add a0, t2, a7
     add a0, a0, a3
-    beq a0, t2, .l1963_125
+    beq a0, t2, .l1976_125
     sltu a3, a0, t2
-.l1963_125:
+.l1976_125:
     add a5, t5, a6
     sltu a6, a5, t5
     add t1, t4, t1
@@ -109031,52 +109787,52 @@ __lasm_quad_sum:
     add a6, a5, a3
     sltu a5, a6, a5
     add a5, t1, a5
-    j .l1963_126
-.l1963_124:
+    j .l1976_126
+.l1976_124:
     sltu a0, a6, t5
     sub a3, t1, t4
     sub a3, a3, a0
     sltu a0, a4, t3
     sub a6, a6, t5
     mv t0, a0
-    beq a7, t2, .l1963_127
+    beq a7, t2, .l1976_127
     sltu t0, a7, t2
-.l1963_127:
+.l1976_127:
     sltu a5, a6, t0
     sub a5, a3, a5
     sub a6, a6, t0
     sub a3, a7, t2
     sub a0, a3, a0
     sub a4, a4, t3
-.l1963_126:
+.l1976_126:
     or a3, a6, a4
     or a7, a5, a0
     or a3, a3, a7
-    beqz a3, .l1963_128
+    beqz a3, .l1976_128
     or a3, a6, a5
     addi t6, t6, 2
-    beqz a3, .l1963_129
+    beqz a3, .l1976_129
     li a7, 0
     li a3, 32
     li t0, 64
     li t1, 32
     mv t3, a6
     mv t2, a5
-.l1963_130:
+.l1976_130:
     neg s0, t1
     sub t4, a3, t1
     srl t5, t2, s0
-    bltz t4, .l1963_131
+    bltz t4, .l1976_131
     mv s0, t5
-    j .l1963_132
-.l1963_131:
+    j .l1976_132
+.l1976_131:
     sub s1, t0, t1
     srl s0, t3, s0
     not s1, s1
     slli s2, t2, 1
     sll s1, s2, s1
     or s0, s0, s1
-.l1963_132:
+.l1976_132:
     srai t4, t4, 31
     and t4, t4, t5
     or t4, s0, t4
@@ -109085,30 +109841,30 @@ __lasm_quad_sum:
     and t4, t4, t1
     addi s0, t4, -32
     sll t5, t3, t4
-    bltz s0, .l1963_133
+    bltz s0, .l1976_133
     mv t2, t5
-    j .l1963_134
-.l1963_133:
+    j .l1976_134
+.l1976_133:
     sll t2, t2, t4
     not s1, t4
     srli t3, t3, 1
     srl t3, t3, s1
     or t2, t2, t3
-.l1963_134:
+.l1976_134:
     srai s0, s0, 31
     and t3, s0, t5
     srli t1, t1, 1
     add a7, t4, a7
-    bnez t1, .l1963_130
+    bnez t1, .l1976_130
     or a3, t3, t2
     seqz a3, a3
     add a7, a7, a3
     sub a3, t6, a7
-    bnez a7, .l1963_135
+    bnez a7, .l1976_135
     sw a6, 40(sp)
     sw a5, 44(sp)
-    j .l1963_136
-.l1963_128:
+    j .l1976_136
+.l1976_128:
     call __lasm_rounding
     li a2, 0
     li s3, 0
@@ -109116,28 +109872,28 @@ __lasm_quad_sum:
     addi a0, a0, -1
     seqz s1, a0
     slli s1, s1, 31
-    j .l1963_40
-.l1963_129:
+    j .l1976_40
+.l1976_129:
     li a7, 32
     li t0, 64
     li t1, 32
     mv t3, a4
     mv t2, a0
-.l1963_137:
+.l1976_137:
     neg s0, t1
     sub t4, a7, t1
     srl t5, t2, s0
-    bltz t4, .l1963_138
+    bltz t4, .l1976_138
     mv s0, t5
-    j .l1963_139
-.l1963_138:
+    j .l1976_139
+.l1976_138:
     sub s1, t0, t1
     srl s0, t3, s0
     not s1, s1
     slli s2, t2, 1
     sll s1, s2, s1
     or s0, s0, s1
-.l1963_139:
+.l1976_139:
     srai t4, t4, 31
     and t4, t4, t5
     or t4, s0, t4
@@ -109146,71 +109902,71 @@ __lasm_quad_sum:
     and t4, t4, t1
     addi s0, t4, -32
     sll t5, t3, t4
-    bltz s0, .l1963_140
+    bltz s0, .l1976_140
     mv t2, t5
-    j .l1963_141
-.l1963_140:
+    j .l1976_141
+.l1976_140:
     sll t2, t2, t4
     not s1, t4
     srli t3, t3, 1
     srl t3, t3, s1
     or t2, t2, t3
-.l1963_141:
+.l1976_141:
     srai s0, s0, 31
     and t3, s0, t5
     srli t1, t1, 1
     add a3, t4, a3
-    bnez t1, .l1963_137
+    bnez t1, .l1976_137
     or a7, t3, t2
     seqz a7, a7
     add a3, a3, a7
     addi a7, a3, 64
     sub a3, t6, a7
-.l1963_135:
+.l1976_135:
     li t0, 64
-    blt a7, t0, .l1963_142
+    blt a7, t0, .l1976_142
     addi a6, a7, -96
     sll a5, a4, a7
-    bltz a6, .l1963_143
+    bltz a6, .l1976_143
     mv a0, a5
-    j .l1963_144
-.l1963_142:
+    j .l1976_144
+.l1976_142:
     not t0, a7
     addi t1, a7, -32
     sll t2, a6, a7
-    bltz t1, .l1963_145
+    bltz t1, .l1976_145
     mv a6, t2
-    j .l1963_146
-.l1963_143:
+    j .l1976_146
+.l1976_143:
     not t0, a7
     srli a4, a4, 1
     srl a4, a4, t0
     sll a0, a0, a7
     or a0, a0, a4
-.l1963_144:
+.l1976_144:
     srai a4, a6, 31
     and a4, a4, a5
     sw a4, 40(sp)
     sw a0, 44(sp)
     sw zero, 52(sp)
     sw zero, 48(sp)
-    j .l1963_147
-.l1963_145:
+    j .l1976_147
+.l1976_145:
     srli a6, a6, 1
     srl a6, a6, t0
     sll a5, a5, a7
     or a6, a5, a6
-.l1963_146:
+.l1976_146:
     srai a5, t1, 31
     and t2, a5, t2
     neg t5, a7
     li t3, 32
     sub t3, t3, a7
     srl t4, a0, t5
-    bltz t3, .l1963_148
+    bltz t3, .l1976_148
     mv t5, t4
-    j .l1963_149
-.l1963_148:
+    j .l1976_149
+.l1976_148:
     li t6, 64
     sub t6, t6, a7
     srl t5, a4, t5
@@ -109218,7 +109974,7 @@ __lasm_quad_sum:
     slli s0, a0, 1
     sll t6, s0, t6
     or t5, t5, t6
-.l1963_149:
+.l1976_149:
     srai t3, t3, 31
     and t3, t3, t4
     or a6, t3, a6
@@ -109226,20 +109982,20 @@ __lasm_quad_sum:
     sw a6, 44(sp)
     sw t2, 40(sp)
     sll a6, a4, a7
-    bltz t1, .l1963_150
+    bltz t1, .l1976_150
     mv a0, a6
-    j .l1963_151
-.l1963_150:
+    j .l1976_151
+.l1976_150:
     srli a4, a4, 1
     srl a4, a4, t0
     sll a0, a0, a7
     or a0, a0, a4
-.l1963_151:
+.l1976_151:
     and a4, a5, a6
-.l1963_136:
+.l1976_136:
     sw a4, 48(sp)
     sw a0, 52(sp)
-.l1963_147:
+.l1976_147:
     addi a0, sp, 16
     addi a4, sp, 40
     call __lasm_quad_pack
@@ -109247,7 +110003,7 @@ __lasm_quad_sum:
     lw s0, 24(sp)
     lw s3, 20(sp)
     lw a2, 16(sp)
-    j .l1963_40
+    j .l1976_40
 
 __addtf3:
     addi sp, sp, -64
@@ -109297,26 +110053,26 @@ __subtf3:
     srli t1, a5, 1
     lui a5, 524272
     mv s0, a0
-    beq t1, a5, .l1965_0
+    beq t1, a5, .l1978_0
     sltu t2, a5, t1
-    j .l1965_1
-.l1965_0:
+    j .l1978_1
+.l1978_0:
     snez t2, a4
-.l1965_1:
+.l1978_1:
     lw a6, 12(a1)
     lw t0, 8(a1)
     lw a5, 4(a1)
     lw a7, 0(a1)
     lw a1, 4(a2)
     lw a0, 0(a2)
-    bnez t2, .l1965_2
+    bnez t2, .l1978_2
     or a2, a0, a1
-    beqz a2, .l1965_3
+    beqz a2, .l1978_3
     lui a2, 524272
     xor a2, t1, a2
     or a2, a4, a2
-    bnez a2, .l1965_3
-.l1965_2:
+    bnez a2, .l1978_3
+.l1978_2:
     sw t0, 72(sp)
     sw a6, 76(sp)
     sw a7, 80(sp)
@@ -109333,8 +110089,8 @@ __subtf3:
     lw a1, 8(sp)
     lw a2, 4(sp)
     lw a3, 0(sp)
-    j .l1965_4
-.l1965_3:
+    j .l1978_4
+.l1978_3:
     lui a2, 524288
     li t1, -1
     addi a2, a2, -1
@@ -109359,7 +110115,7 @@ __subtf3:
     lw a1, 24(sp)
     lw a2, 20(sp)
     lw a3, 16(sp)
-.l1965_4:
+.l1978_4:
     sw a3, 0(s0)
     sw a2, 4(s0)
     sw a1, 8(s0)
@@ -109402,9 +110158,9 @@ __multf3:
     and a5, a0, a2
     and a0, s10, a1
     li a4, -1
-    beq a0, a1, .l1966_0
+    beq a0, a1, .l1979_0
     and a0, s7, a1
-    beq a0, a1, .l1966_0
+    beq a0, a1, .l1979_0
     srli a1, s5, 31
     slli a0, s10, 1
     or a1, a0, a1
@@ -109412,7 +110168,7 @@ __multf3:
     or a2, a2, s11
     or a1, a1, s8
     or a1, a2, a1
-    beqz a1, .l1966_1
+    beqz a1, .l1979_1
     srli a1, s0, 31
     slli a2, s7, 1
     or a1, a2, a1
@@ -109420,13 +110176,13 @@ __multf3:
     or a2, a2, a7
     or a1, a1, s6
     or a1, a2, a1
-    beqz a1, .l1966_1
+    beqz a1, .l1979_1
     lui a2, 8
     addi a2, a2, -1
     srli a0, a0, 17
     addi a3, a4, 1
     sw a5, 8(sp)
-    beqz a0, .l1966_2
+    beqz a0, .l1979_2
     sw a0, 4(sp)
     slli a1, s5, 15
     srli a4, s8, 17
@@ -109442,36 +110198,36 @@ __multf3:
     slli a5, s8, 15
     or s8, a5, a4
     slli s11, s11, 15
-    j .l1966_3
-.l1966_0:
+    j .l1979_3
+.l1979_0:
     and s1, s10, s9
     and a3, s5, a4
-    beq s1, a1, .l1966_4
+    beq s1, a1, .l1979_4
     sltu a0, a1, s1
-    j .l1966_5
-.l1966_1:
+    j .l1979_5
+.l1979_1:
     li a0, 0
     li a2, 0
     li a3, 0
-    j .l1966_6
-.l1966_4:
+    j .l1979_6
+.l1979_4:
     snez a0, a3
-.l1966_5:
+.l1979_5:
     lui a6, 8
     sw s4, 12(sp)
-    bnez a0, .l1966_7
+    bnez a0, .l1979_7
     or a0, s11, s8
-    beqz a0, .l1966_8
+    beqz a0, .l1979_8
     lui a2, 524272
     xor a2, s1, a2
     or a2, a3, a2
-    bnez a2, .l1966_8
-.l1966_7:
+    bnez a2, .l1979_8
+.l1979_7:
     and a0, s10, a6
     and s2, s0, a4
     and s3, s7, s9
-    bnez a0, .l1966_9
-.l1966_10:
+    bnez a0, .l1979_9
+.l1979_10:
     sw s7, 8(sp)
     mv s7, a3
     mv s4, s9
@@ -109484,20 +110240,20 @@ __multf3:
     li a0, 1
     call __lasm_flag
     lui a0, 524272
-    beq s3, a0, .l1966_11
+    beq s3, a0, .l1979_11
     sltu a0, a0, s3
-    j .l1966_12
-.l1966_8:
+    j .l1979_12
+.l1979_8:
     and s3, s7, s9
     lui a2, 524272
     and s2, s0, a4
-    beq s3, a2, .l1966_13
+    beq s3, a2, .l1979_13
     sltu a2, a2, s3
-    beqz a2, .l1966_14
-    j .l1966_15
-.l1966_11:
+    beqz a2, .l1979_14
+    j .l1979_15
+.l1979_11:
     snez a0, s2
-.l1966_12:
+.l1979_12:
     mv a7, s11
     mv s11, s8
     mv s8, s6
@@ -109510,39 +110266,39 @@ __multf3:
     mv a3, s7
     lw s7, 8(sp)
     li s4, 1
-    beqz a0, .l1966_16
-    j .l1966_17
-.l1966_2:
+    beqz a0, .l1979_16
+    j .l1979_17
+.l1979_2:
     slli a1, s10, 16
     srli a1, a1, 16
     or a0, s5, s11
     or a4, a1, s8
     or a0, a0, a4
-    beqz a0, .l1966_18
+    beqz a0, .l1979_18
     mv t6, a7
     or a0, s5, a1
-    beqz a0, .l1966_19
+    beqz a0, .l1979_19
     li a0, 0
     li a4, 32
     li a5, 64
     li a6, 32
     mv t0, s5
     mv a7, a1
-.l1966_20:
+.l1979_20:
     neg t3, a6
     sub t1, a4, a6
     srl t2, a7, t3
-    bltz t1, .l1966_21
+    bltz t1, .l1979_21
     mv t3, t2
-    j .l1966_22
-.l1966_21:
+    j .l1979_22
+.l1979_21:
     sub t4, a5, a6
     srl t3, t0, t3
     not t4, t4
     slli t5, a7, 1
     sll t4, t5, t4
     or t3, t3, t4
-.l1966_22:
+.l1979_22:
     srai t1, t1, 31
     and t1, t1, t2
     or t1, t3, t1
@@ -109551,54 +110307,54 @@ __multf3:
     and t1, t1, a6
     addi t3, t1, -32
     sll t2, t0, t1
-    bltz t3, .l1966_23
+    bltz t3, .l1979_23
     mv a7, t2
-    j .l1966_24
-.l1966_23:
+    j .l1979_24
+.l1979_23:
     sll a7, a7, t1
     not t4, t1
     srli t0, t0, 1
     srl t0, t0, t4
     or a7, a7, t0
-.l1966_24:
+.l1979_24:
     srai t0, t3, 31
     and t0, t0, t2
     srli a6, a6, 1
     add a0, t1, a0
-    bnez a6, .l1966_20
+    bnez a6, .l1979_20
     or a4, t0, a7
     seqz a4, a4
     add a0, a0, a4
-    bnez a0, .l1966_25
-    j .l1966_26
-.l1966_13:
+    bnez a0, .l1979_25
+    j .l1979_26
+.l1979_13:
     snez a2, s2
-    bnez a2, .l1966_15
-.l1966_14:
+    bnez a2, .l1979_15
+.l1979_14:
     or a2, a7, s6
-    beqz a2, .l1966_27
+    beqz a2, .l1979_27
     lui a2, 524272
     xor a2, s3, a2
     or a2, s2, a2
-    bnez a2, .l1966_27
-.l1966_15:
-    beqz a0, .l1966_9
+    bnez a2, .l1979_27
+.l1979_15:
+    beqz a0, .l1979_9
     lui a0, 524272
     xor a0, s1, a0
     or a0, a3, a0
-    beqz a0, .l1966_10
-.l1966_9:
+    beqz a0, .l1979_10
+.l1979_9:
     lui a0, 524272
-    beq s3, a0, .l1966_28
+    beq s3, a0, .l1979_28
     sltu a0, a0, s3
-    bnez a0, .l1966_29
-.l1966_30:
+    bnez a0, .l1979_29
+.l1979_30:
     or a0, a7, s6
-    beqz a0, .l1966_16
+    beqz a0, .l1979_16
     lui a0, 524272
     xor a0, s3, a0
     or a0, s2, a0
-    bnez a0, .l1966_16
+    bnez a0, .l1979_16
     li a0, 1
     mv s2, a7
     mv s3, a3
@@ -109609,36 +110365,36 @@ __multf3:
     mv a7, s2
     li s2, 0
     lui s3, 524272
-.l1966_16:
+.l1979_16:
     or a0, a7, s6
-    beqz a0, .l1966_31
+    beqz a0, .l1979_31
     lui a0, 524272
     xor a0, s3, a0
     or a0, s2, a0
-    bnez a0, .l1966_31
+    bnez a0, .l1979_31
     li s4, 0
-    j .l1966_17
-.l1966_31:
+    j .l1979_17
+.l1979_31:
     lui a0, 524272
     lw s4, 12(sp)
-    beq s1, a0, .l1966_32
+    beq s1, a0, .l1979_32
     sltu a0, a0, s1
-    bnez a0, .l1966_33
-.l1966_34:
+    bnez a0, .l1979_33
+.l1979_34:
     or a1, s11, s8
     lui a5, 524280
-    beqz a1, .l1966_35
+    beqz a1, .l1979_35
     lui a1, 524272
     xor a1, s1, a1
     or a1, a3, a1
-    j .l1966_36
-.l1966_28:
+    j .l1979_36
+.l1979_28:
     snez a0, s2
-    beqz a0, .l1966_30
-.l1966_29:
+    beqz a0, .l1979_30
+.l1979_29:
     and a0, s7, a6
     li s4, 1
-    bnez a0, .l1966_17
+    bnez a0, .l1979_17
     li a0, 1
     li s4, 1
     mv s2, a7
@@ -109648,97 +110404,97 @@ __multf3:
     lui a6, 8
     li a4, -1
     mv a7, s2
-.l1966_17:
+.l1979_17:
     lui a0, 524272
-    beq s1, a0, .l1966_37
+    beq s1, a0, .l1979_37
     sltu a0, a0, s1
-    beqz a0, .l1966_38
-    j .l1966_39
-.l1966_37:
+    beqz a0, .l1979_38
+    j .l1979_39
+.l1979_37:
     snez a0, a3
-    bnez a0, .l1966_39
-.l1966_38:
+    bnez a0, .l1979_39
+.l1979_38:
     or a0, s11, s8
-    beqz a0, .l1966_40
+    beqz a0, .l1979_40
     lui a0, 524272
     xor a0, s1, a0
     or a0, a3, a0
-    bnez a0, .l1966_40
-.l1966_39:
+    bnez a0, .l1979_40
+.l1979_39:
     and a0, s10, a6
     snez a0, a0
     and a1, s7, a6
     seqz a1, a1
     and a0, a0, a1
-    bnez a0, .l1966_41
+    bnez a0, .l1979_41
     mv s7, s10
     mv s0, s5
-.l1966_41:
+.l1979_41:
     and a1, s7, s9
     lui a3, 524272
     and a2, s0, a4
     lw s4, 12(sp)
-    beq a1, a3, .l1966_42
+    beq a1, a3, .l1979_42
     sltu a3, a3, a1
-    bnez a3, .l1966_43
-.l1966_44:
-    bnez a0, .l1966_45
+    bnez a3, .l1979_43
+.l1979_44:
+    bnez a0, .l1979_45
     mv a7, s11
     mv s6, s8
-.l1966_45:
+.l1979_45:
     li a0, 0
     or a3, a7, s6
     lui a5, 524280
-    beqz a3, .l1966_35
+    beqz a3, .l1979_35
     lui a3, 524272
     xor a1, a1, a3
     or a1, a2, a1
-.l1966_36:
+.l1979_36:
     mv a2, a0
     mv a3, a0
-    beqz a1, .l1966_46
-    j .l1966_6
-.l1966_42:
+    beqz a1, .l1979_46
+    j .l1979_6
+.l1979_42:
     snez a3, a2
-    beqz a3, .l1966_44
-.l1966_43:
+    beqz a3, .l1979_44
+.l1979_43:
     and a0, s7, a6
-    beqz a0, .l1966_46
-    j .l1966_47
-.l1966_40:
+    beqz a0, .l1979_46
+    j .l1979_47
+.l1979_40:
     li a0, 0
     and a1, s7, a6
     lui a5, 524280
-    bnez a1, .l1966_48
+    bnez a1, .l1979_48
     or a1, a7, s6
     snez a1, a1
     or a1, a1, s4
-    beqz a1, .l1966_48
+    beqz a1, .l1979_48
     li a0, 1
     call __lasm_flag
     lui a5, 524280
     li a0, 0
     li a2, 0
     li a3, 0
-    j .l1966_49
-.l1966_32:
+    j .l1979_49
+.l1979_32:
     snez a0, a3
-    beqz a0, .l1966_34
-.l1966_33:
+    beqz a0, .l1979_34
+.l1979_33:
     and a0, s10, a6
-    bnez a0, .l1966_47
-    j .l1966_46
-.l1966_35:
+    bnez a0, .l1979_47
+    j .l1979_46
+.l1979_35:
     mv a2, a0
     mv a3, a0
-    j .l1966_6
-.l1966_48:
+    j .l1979_6
+.l1979_48:
     mv a2, a0
     mv a3, a0
-.l1966_49:
+.l1979_49:
     lw s4, 12(sp)
-    j .l1966_6
-.l1966_27:
+    j .l1979_6
+.l1979_27:
     mv a3, s6
     srli a0, s5, 31
     slli s10, s10, 1
@@ -109747,7 +110503,7 @@ __multf3:
     or a2, s6, s11
     or a0, a0, s8
     or a0, a2, a0
-    beqz a0, .l1966_46
+    beqz a0, .l1979_46
     srli a0, s0, 31
     slli s7, s7, 1
     or a0, s7, a0
@@ -109755,45 +110511,45 @@ __multf3:
     or a2, s8, a7
     or a0, a0, a3
     or a0, a2, a0
-    beqz a0, .l1966_46
+    beqz a0, .l1979_46
     li a0, 0
     li a2, 0
     li a3, 0
     or a5, a5, a1
-    j .l1966_6
-.l1966_46:
+    j .l1979_6
+.l1979_46:
     li a0, 1
     call __lasm_flag
-.l1966_47:
+.l1979_47:
     li a0, 0
     li a2, 0
     li a3, 0
     lui a5, 524280
-    j .l1966_6
-.l1966_18:
+    j .l1979_6
+.l1979_18:
     sw zero, 4(sp)
-    j .l1966_3
-.l1966_19:
+    j .l1979_3
+.l1979_19:
     li a4, 32
     li a5, 64
     li a6, 32
     mv t0, s11
     mv a7, s8
-.l1966_50:
+.l1979_50:
     neg t3, a6
     sub t1, a4, a6
     srl t2, a7, t3
-    bltz t1, .l1966_51
+    bltz t1, .l1979_51
     mv t3, t2
-    j .l1966_52
-.l1966_51:
+    j .l1979_52
+.l1979_51:
     sub t4, a5, a6
     srl t3, t0, t3
     not t4, t4
     slli t5, a7, 1
     sll t4, t5, t4
     or t3, t3, t4
-.l1966_52:
+.l1979_52:
     srai t1, t1, 31
     and t1, t1, t2
     or t1, t3, t1
@@ -109802,68 +110558,68 @@ __multf3:
     and t1, t1, a6
     addi t3, t1, -32
     sll t2, t0, t1
-    bltz t3, .l1966_53
+    bltz t3, .l1979_53
     mv a7, t2
-    j .l1966_54
-.l1966_53:
+    j .l1979_54
+.l1979_53:
     sll a7, a7, t1
     not t4, t1
     srli t0, t0, 1
     srl t0, t0, t4
     or a7, a7, t0
-.l1966_54:
+.l1979_54:
     srai t0, t3, 31
     and t0, t0, t2
     srli a6, a6, 1
     add a0, t1, a0
-    bnez a6, .l1966_50
+    bnez a6, .l1979_50
     or a4, t0, a7
     seqz a4, a4
     add a0, a0, a4
     addi a0, a0, 64
-.l1966_25:
+.l1979_25:
     li a4, 64
-    blt a0, a4, .l1966_55
+    blt a0, a4, .l1979_55
     addi a5, a0, -96
     sll a4, s11, a0
     mv a7, t6
-    bltz a5, .l1966_56
+    bltz a5, .l1979_56
     mv a1, a4
-    j .l1966_57
-.l1966_55:
+    j .l1979_57
+.l1979_55:
     not a4, a0
     addi a5, a0, -32
     sll a7, s5, a0
-    bltz a5, .l1966_58
+    bltz a5, .l1979_58
     mv a1, a7
-    j .l1966_59
-.l1966_56:
+    j .l1979_59
+.l1979_56:
     not a1, a0
     srli a6, s11, 1
     srl a1, a6, a1
     sll a6, s8, a0
     or a1, a6, a1
-.l1966_57:
+.l1979_57:
     li s11, 0
     li s8, 0
     srai a5, a5, 31
     and s5, a5, a4
-    j .l1966_60
-.l1966_58:
+    j .l1979_60
+.l1979_58:
     srli a6, s5, 1
     srl a6, a6, a4
     sll a1, a1, a0
     or a1, a1, a6
-.l1966_59:
+.l1979_59:
     srai a6, a5, 31
     neg t0, a0
     li t1, 32
     sub t1, t1, a0
     srl t2, s8, t0
-    bltz t1, .l1966_61
+    bltz t1, .l1979_61
     mv t0, t2
-    j .l1966_62
-.l1966_61:
+    j .l1979_62
+.l1979_61:
     li t3, 64
     sub t3, t3, a0
     srl t0, s11, t0
@@ -109871,34 +110627,34 @@ __multf3:
     slli t4, s8, 1
     sll t3, t4, t3
     or t0, t0, t3
-.l1966_62:
+.l1979_62:
     and a7, a6, a7
     srai t1, t1, 31
     and t2, t1, t2
     sll t1, s11, a0
-    bltz a5, .l1966_63
+    bltz a5, .l1979_63
     mv s8, t1
-    j .l1966_64
-.l1966_63:
+    j .l1979_64
+.l1979_63:
     srli a5, s11, 1
     srl a4, a5, a4
     sll a5, s8, a0
     or s8, a5, a4
-.l1966_64:
+.l1979_64:
     or a1, t2, a1
     or s5, t0, a7
     and s11, a6, t1
-.l1966_26:
+.l1979_26:
     mv a7, t6
-.l1966_60:
+.l1979_60:
     li a4, 16
     sub a4, a4, a0
     sw a4, 4(sp)
-.l1966_3:
+.l1979_3:
     srli a4, s7, 16
     and a2, a4, a2
     sw s4, 12(sp)
-    beqz a2, .l1966_65
+    beqz a2, .l1979_65
     sw a2, 0(sp)
     slli a4, s0, 15
     srli a5, s6, 17
@@ -109916,8 +110672,8 @@ __multf3:
     or s6, s5, a5
     mv s5, a0
     slli a7, a7, 15
-    j .l1966_66
-.l1966_65:
+    j .l1979_66
+.l1979_65:
     lui a2, 16
     li a3, -1
     addi a2, a2, -1
@@ -109926,31 +110682,31 @@ __multf3:
     or a2, a3, a7
     or a5, a4, s6
     or a2, a2, a5
-    beqz a2, .l1966_67
+    beqz a2, .l1979_67
     mv s0, a7
     or a2, a3, a4
-    beqz a2, .l1966_68
+    beqz a2, .l1979_68
     li a2, 0
     li a5, 32
     li a6, 64
     li a7, 32
     mv t1, a3
     mv t0, a4
-.l1966_69:
+.l1979_69:
     neg t4, a7
     sub t2, a5, a7
     srl t3, t0, t4
-    bltz t2, .l1966_70
+    bltz t2, .l1979_70
     mv t4, t3
-    j .l1966_71
-.l1966_70:
+    j .l1979_71
+.l1979_70:
     sub t5, a6, a7
     srl t4, t1, t4
     not t5, t5
     slli t6, t0, 1
     sll t5, t6, t5
     or t4, t4, t5
-.l1966_71:
+.l1979_71:
     srai t2, t2, 31
     and t2, t2, t3
     or t2, t4, t2
@@ -109959,51 +110715,51 @@ __multf3:
     and t2, t2, a7
     addi t4, t2, -32
     sll t3, t1, t2
-    bltz t4, .l1966_72
+    bltz t4, .l1979_72
     mv t0, t3
-    j .l1966_73
-.l1966_72:
+    j .l1979_73
+.l1979_72:
     sll t0, t0, t2
     not t5, t2
     srli t1, t1, 1
     srl t1, t1, t5
     or t0, t0, t1
-.l1966_73:
+.l1979_73:
     srai t1, t4, 31
     and t1, t1, t3
     srli a7, a7, 1
     add a2, t2, a2
-    bnez a7, .l1966_69
+    bnez a7, .l1979_69
     or a5, t1, t0
     seqz a5, a5
     add a2, a2, a5
-    bnez a2, .l1966_74
+    bnez a2, .l1979_74
     mv a7, s0
-    j .l1966_75
-.l1966_67:
+    j .l1979_75
+.l1979_67:
     sw zero, 0(sp)
-    j .l1966_66
-.l1966_68:
+    j .l1979_66
+.l1979_68:
     li a5, 32
     li a6, 64
     li a7, 32
     mv t1, s0
     mv t0, s6
-.l1966_76:
+.l1979_76:
     neg t4, a7
     sub t2, a5, a7
     srl t3, t0, t4
-    bltz t2, .l1966_77
+    bltz t2, .l1979_77
     mv t4, t3
-    j .l1966_78
-.l1966_77:
+    j .l1979_78
+.l1979_77:
     sub t5, a6, a7
     srl t4, t1, t4
     not t5, t5
     slli t6, t0, 1
     sll t5, t6, t5
     or t4, t4, t5
-.l1966_78:
+.l1979_78:
     srai t2, t2, 31
     and t2, t2, t3
     or t2, t4, t2
@@ -110012,68 +110768,68 @@ __multf3:
     and t2, t2, a7
     addi t4, t2, -32
     sll t3, t1, t2
-    bltz t4, .l1966_79
+    bltz t4, .l1979_79
     mv t0, t3
-    j .l1966_80
-.l1966_79:
+    j .l1979_80
+.l1979_79:
     sll t0, t0, t2
     not t5, t2
     srli t1, t1, 1
     srl t1, t1, t5
     or t0, t0, t1
-.l1966_80:
+.l1979_80:
     srai t1, t4, 31
     and t1, t1, t3
     srli a7, a7, 1
     add a2, t2, a2
-    bnez a7, .l1966_76
+    bnez a7, .l1979_76
     or a5, t1, t0
     seqz a5, a5
     add a2, a2, a5
     addi a2, a2, 64
-.l1966_74:
+.l1979_74:
     li a5, 64
-    blt a2, a5, .l1966_81
+    blt a2, a5, .l1979_81
     mv a0, s0
     addi a5, a2, -96
     sll a3, s0, a2
-    bltz a5, .l1966_82
+    bltz a5, .l1979_82
     mv a4, a3
-    j .l1966_83
-.l1966_81:
+    j .l1979_83
+.l1979_81:
     not a5, a2
     addi a6, a2, -32
     sll t0, a3, a2
-    bltz a6, .l1966_84
+    bltz a6, .l1979_84
     mv a3, t0
-    j .l1966_85
-.l1966_82:
+    j .l1979_85
+.l1979_82:
     not a4, a2
     srli a6, a0, 1
     srl a4, a6, a4
     sll a6, s6, a2
     or a4, a6, a4
-.l1966_83:
+.l1979_83:
     li a7, 0
     li s6, 0
     srai a5, a5, 31
     and a3, a5, a3
-    j .l1966_75
-.l1966_84:
+    j .l1979_75
+.l1979_84:
     srli a3, a3, 1
     srl a3, a3, a5
     sll a4, a4, a2
     or a3, a4, a3
-.l1966_85:
+.l1979_85:
     srai a7, a6, 31
     neg t1, a2
     li a4, 32
     sub a4, a4, a2
     srl t2, s6, t1
-    bltz a4, .l1966_86
+    bltz a4, .l1979_86
     mv t1, t2
-    j .l1966_87
-.l1966_86:
+    j .l1979_87
+.l1979_86:
     li t3, 64
     sub t3, t3, a2
     srl t1, s0, t1
@@ -110081,28 +110837,28 @@ __multf3:
     slli t4, s6, 1
     sll t3, t4, t3
     or t1, t1, t3
-.l1966_87:
+.l1979_87:
     and t0, a7, t0
     srai a4, a4, 31
     and a4, a4, t2
     sll t2, s0, a2
-    bltz a6, .l1966_88
+    bltz a6, .l1979_88
     mv s6, t2
-    j .l1966_89
-.l1966_88:
+    j .l1979_89
+.l1979_88:
     srli a6, s0, 1
     srl a5, a6, a5
     sll a6, s6, a2
     or s6, a6, a5
-.l1966_89:
+.l1979_89:
     or a4, a4, a3
     or a3, t1, t0
     and a7, a7, t2
-.l1966_75:
+.l1979_75:
     li a5, 16
     sub a5, a5, a2
     sw a5, 0(sp)
-.l1966_66:
+.l1979_66:
     mulhu t2, a3, s5
     mulhu t0, a3, a1
     mul t3, a3, a1
@@ -110181,9 +110937,9 @@ __multf3:
     sltu t1, s4, t1
     add s1, s1, t1
     add s10, s8, s10
-    beq s1, s5, .l1966_90
+    beq s1, s5, .l1979_90
     sltu t1, s1, s5
-.l1966_90:
+.l1979_90:
     mulhu s5, a4, ra
     sltu s7, t3, t2
     sltu s8, a5, t3
@@ -110200,20 +110956,20 @@ __multf3:
     xor s0, t3, s3
     xor s9, t2, s2
     or s0, s9, s0
-    beq t3, s3, .l1966_91
+    beq t3, s3, .l1979_91
     sltu s2, t3, s3
-    j .l1966_92
-.l1966_91:
+    j .l1979_92
+.l1979_91:
     sltu s2, t2, s2
-.l1966_92:
+.l1979_92:
     add s7, s7, s8
     mulhu a4, a4, a1
     sltu t0, t4, t0
     add s5, t4, s5
     add a1, t5, t6
-    beqz s0, .l1966_93
+    beqz s0, .l1979_93
     mv t1, s2
-.l1966_93:
+.l1979_93:
     add s0, a4, t0
     sltu t5, s5, t4
     add t0, s1, a1
@@ -110221,9 +110977,9 @@ __multf3:
     sltu t6, a4, s4
     add t0, t0, t6
     add t4, s5, s7
-    beq t0, s1, .l1966_94
+    beq t0, s1, .l1979_94
     sltu t6, t0, s1
-.l1966_94:
+.l1979_94:
     add s0, s0, t5
     sltu s1, t4, s5
     mul t5, a3, ra
@@ -110233,12 +110989,12 @@ __multf3:
     or a3, t6, t3
     seqz t2, a3
     lw s4, 12(sp)
-    beq t0, a1, .l1966_95
+    beq t0, a1, .l1979_95
     sltu a1, t0, a1
-    j .l1966_96
-.l1966_95:
+    j .l1979_96
+.l1979_95:
     sltu a1, a4, a6
-.l1966_96:
+.l1979_96:
     add s0, s0, s1
     mul a3, a0, a2
     and a6, t2, a1
@@ -110247,9 +111003,9 @@ __multf3:
     add a1, t3, a5
     add a1, a1, t5
     add a6, a6, t1
-    beq a1, t3, .l1966_97
+    beq a1, t3, .l1979_97
     sltu t5, a1, t3
-.l1966_97:
+.l1979_97:
     add t5, t4, t5
     sltu a5, t5, t4
     add a5, s0, a5
@@ -110264,32 +111020,32 @@ __multf3:
     or a3, a5, a1
     or a7, a6, a4
     or a3, a7, a3
-    beqz a3, .l1966_98
+    beqz a3, .l1979_98
     lui a3, 1048572
     or a7, a6, a5
     addi a3, a3, 2
-    beqz a7, .l1966_99
+    beqz a7, .l1979_99
     li a7, 0
     li t0, 32
     li t1, 64
     li t2, 32
     mv t4, a6
     mv t3, a5
-.l1966_100:
+.l1979_100:
     neg s0, t2
     sub t5, t0, t2
     srl t6, t3, s0
-    bltz t5, .l1966_101
+    bltz t5, .l1979_101
     mv s0, t6
-    j .l1966_102
-.l1966_101:
+    j .l1979_102
+.l1979_101:
     sub s1, t1, t2
     srl s0, t4, s0
     not s1, s1
     slli s2, t3, 1
     sll s1, s2, s1
     or s0, s0, s1
-.l1966_102:
+.l1979_102:
     srai t5, t5, 31
     and t5, t5, t6
     or t5, s0, t5
@@ -110298,21 +111054,21 @@ __multf3:
     and t5, t5, t2
     addi s0, t5, -32
     sll t6, t4, t5
-    bltz s0, .l1966_103
+    bltz s0, .l1979_103
     mv t3, t6
-    j .l1966_104
-.l1966_103:
+    j .l1979_104
+.l1979_103:
     sll t3, t3, t5
     not s1, t5
     srli t4, t4, 1
     srl t4, t4, s1
     or t3, t3, t4
-.l1966_104:
+.l1979_104:
     srai s0, s0, 31
     and t4, s0, t6
     srli t2, t2, 1
     add a7, t5, a7
-    bnez t2, .l1966_100
+    bnez t2, .l1979_100
     or t0, t4, t3
     seqz t0, t0
     add a7, a7, t0
@@ -110321,38 +111077,38 @@ __multf3:
     lw a2, 0(sp)
     add a0, a0, a2
     sub a3, a0, a7
-    bnez a7, .l1966_105
+    bnez a7, .l1979_105
     sw a6, 40(sp)
     sw a5, 44(sp)
     sw a4, 48(sp)
     sw a1, 52(sp)
-    j .l1966_106
-.l1966_98:
+    j .l1979_106
+.l1979_98:
     li a0, 0
     li a2, 0
     lw a5, 8(sp)
-    j .l1966_6
-.l1966_99:
+    j .l1979_6
+.l1979_99:
     li t0, 32
     li t1, 64
     li t2, 32
     mv t4, a4
     mv t3, a1
-.l1966_107:
+.l1979_107:
     neg s0, t2
     sub t5, t0, t2
     srl t6, t3, s0
-    bltz t5, .l1966_108
+    bltz t5, .l1979_108
     mv s0, t6
-    j .l1966_109
-.l1966_108:
+    j .l1979_109
+.l1979_108:
     sub s1, t1, t2
     srl s0, t4, s0
     not s1, s1
     slli s2, t3, 1
     sll s1, s2, s1
     or s0, s0, s1
-.l1966_109:
+.l1979_109:
     srai t5, t5, 31
     and t5, t5, t6
     or t5, s0, t5
@@ -110361,21 +111117,21 @@ __multf3:
     and t5, t5, t2
     addi s0, t5, -32
     sll t6, t4, t5
-    bltz s0, .l1966_110
+    bltz s0, .l1979_110
     mv t3, t6
-    j .l1966_111
-.l1966_110:
+    j .l1979_111
+.l1979_110:
     sll t3, t3, t5
     not s1, t5
     srli t4, t4, 1
     srl t4, t4, s1
     or t3, t3, t4
-.l1966_111:
+.l1979_111:
     srai s0, s0, 31
     and t4, s0, t6
     srli t2, t2, 1
     add a7, t5, a7
-    bnez t2, .l1966_107
+    bnez t2, .l1979_107
     or t0, t4, t3
     seqz t0, t0
     add a7, a7, t0
@@ -110385,28 +111141,28 @@ __multf3:
     lw a2, 0(sp)
     add a0, a0, a2
     sub a3, a0, a7
-.l1966_105:
+.l1979_105:
     li a0, 64
-    blt a7, a0, .l1966_112
+    blt a7, a0, .l1979_112
     addi a6, a7, -96
     sll a0, a4, a7
-    bltz a6, .l1966_113
+    bltz a6, .l1979_113
     mv a1, a0
-    j .l1966_114
-.l1966_112:
+    j .l1979_114
+.l1979_112:
     not a0, a7
     addi a2, a7, -32
     sll t0, a6, a7
-    bltz a2, .l1966_115
+    bltz a2, .l1979_115
     mv a6, t0
-    j .l1966_116
-.l1966_113:
+    j .l1979_116
+.l1979_113:
     not a5, a7
     srli a4, a4, 1
     srl a4, a4, a5
     sll a1, a1, a7
     or a1, a1, a4
-.l1966_114:
+.l1979_114:
     lw a2, 8(sp)
     srai a4, a6, 31
     and a0, a4, a0
@@ -110414,23 +111170,23 @@ __multf3:
     sw a1, 44(sp)
     sw zero, 52(sp)
     sw zero, 48(sp)
-    j .l1966_117
-.l1966_115:
+    j .l1979_117
+.l1979_115:
     srli a6, a6, 1
     srl a6, a6, a0
     sll a5, a5, a7
     or a6, a5, a6
-.l1966_116:
+.l1979_116:
     srai a5, a2, 31
     and t0, a5, t0
     neg t3, a7
     li t1, 32
     sub t1, t1, a7
     srl t2, a1, t3
-    bltz t1, .l1966_118
+    bltz t1, .l1979_118
     mv t3, t2
-    j .l1966_119
-.l1966_118:
+    j .l1979_119
+.l1979_118:
     li t4, 64
     sub t4, t4, a7
     srl t3, a4, t3
@@ -110438,7 +111194,7 @@ __multf3:
     slli t5, a1, 1
     sll t4, t5, t4
     or t3, t3, t4
-.l1966_119:
+.l1979_119:
     srai t1, t1, 31
     and t1, t1, t2
     or a6, t1, a6
@@ -110446,21 +111202,21 @@ __multf3:
     sw a6, 44(sp)
     sw t0, 40(sp)
     sll a6, a4, a7
-    bltz a2, .l1966_120
+    bltz a2, .l1979_120
     mv a0, a6
-    j .l1966_121
-.l1966_120:
+    j .l1979_121
+.l1979_120:
     srli a4, a4, 1
     srl a0, a4, a0
     sll a1, a1, a7
     or a0, a1, a0
-.l1966_121:
+.l1979_121:
     and a1, a5, a6
     sw a1, 48(sp)
     sw a0, 52(sp)
-.l1966_106:
+.l1979_106:
     lw a2, 8(sp)
-.l1966_117:
+.l1979_117:
     addi a0, sp, 16
     addi a4, sp, 40
     li a1, 0
@@ -110469,7 +111225,7 @@ __multf3:
     lw a3, 24(sp)
     lw a2, 20(sp)
     lw a0, 16(sp)
-.l1966_6:
+.l1979_6:
     sw a0, 0(s4)
     sw a2, 4(s4)
     sw a3, 8(s4)
@@ -110523,9 +111279,9 @@ __divtf3:
     and ra, a0, a1
     and a2, s10, s2
     li s4, -1
-    beq a2, s2, .l1967_0
+    beq a2, s2, .l1980_0
     and a0, s7, s2
-    beq a0, s2, .l1967_0
+    beq a0, s2, .l1980_0
     srli a0, a7, 31
     slli a1, s7, 1
     or a0, a1, a0
@@ -110540,13 +111296,13 @@ __divtf3:
     or a3, a3, s8
     or a0, a0, s6
     or a0, a3, a0
-    beqz a2, .l1967_1
-    beqz a0, .l1967_2
+    beqz a2, .l1980_1
+    beqz a0, .l1980_2
     lui a3, 8
     addi a3, a3, -1
     srli a1, a1, 17
     addi a2, s4, 1
-    beqz a1, .l1967_3
+    beqz a1, .l1980_3
     slli a0, s3, 15
     srli a4, s6, 17
     or a4, a0, a4
@@ -110561,30 +111317,30 @@ __divtf3:
     slli a5, s6, 15
     or s6, a5, a4
     slli s8, s8, 15
-    j .l1967_4
-.l1967_0:
+    j .l1980_4
+.l1980_0:
     and s5, s10, s9
     and a3, s3, s4
-    beq s5, s2, .l1967_5
+    beq s5, s2, .l1980_5
     sltu a0, s2, s5
-    j .l1967_6
-.l1967_5:
+    j .l1980_6
+.l1980_5:
     snez a0, a3
-.l1967_6:
+.l1980_6:
     lui a4, 8
-    bnez a0, .l1967_7
+    bnez a0, .l1980_7
     or a0, s8, s6
-    beqz a0, .l1967_8
+    beqz a0, .l1980_8
     lui a1, 524272
     xor a1, s5, a1
     or a1, a3, a1
-    bnez a1, .l1967_8
-.l1967_7:
+    bnez a1, .l1980_8
+.l1980_7:
     and a0, s10, a4
     and a5, a7, s4
     and s1, s7, s9
-    bnez a0, .l1967_9
-.l1967_10:
+    bnez a0, .l1980_9
+.l1980_10:
     mv s4, a5
     sw a3, 12(sp)
     sw s7, 8(sp)
@@ -110599,13 +111355,13 @@ __divtf3:
     li a0, 1
     call __lasm_flag
     lui a0, 524272
-    beq s1, a0, .l1967_11
+    beq s1, a0, .l1980_11
     sltu a0, a0, s1
     mv t0, s0
     mv a5, s4
-    j .l1967_12
-.l1967_1:
-    beqz a0, .l1967_13
+    j .l1980_12
+.l1980_1:
+    beqz a0, .l1980_13
     li a0, 2
     mv s1, ra
     call __lasm_flag
@@ -110614,20 +111370,20 @@ __divtf3:
     li a1, 0
     li a3, 0
     or ra, s1, s2
-    j .l1967_14
-.l1967_8:
+    j .l1980_14
+.l1980_8:
     and s1, s7, s9
     lui a1, 524272
     and a5, a7, s4
-    beq s1, a1, .l1967_15
+    beq s1, a1, .l1980_15
     sltu a1, a1, s1
-    beqz a1, .l1967_16
-    j .l1967_17
-.l1967_11:
+    beqz a1, .l1980_16
+    j .l1980_17
+.l1980_11:
     mv a5, s4
     snez a0, s4
     mv t0, s0
-.l1967_12:
+.l1980_12:
     mv s0, s6
     mv s6, s11
     mv s11, s8
@@ -110640,40 +111396,40 @@ __divtf3:
     lui a4, 8
     lw a3, 12(sp)
     li a2, 1
-    beqz a0, .l1967_18
-    j .l1967_19
-.l1967_3:
+    beqz a0, .l1980_18
+    j .l1980_19
+.l1980_3:
     slli a0, s10, 16
     srli a0, a0, 16
     or a1, s3, s8
     or a4, a0, s6
     or a1, a1, a4
-    beqz a1, .l1967_4
+    beqz a1, .l1980_4
     mv s1, a7
     mv t6, t0
     or a1, s3, a0
-    beqz a1, .l1967_20
+    beqz a1, .l1980_20
     li a1, 0
     li a4, 32
     li a5, 64
     li a6, 32
     mv t0, s3
     mv a7, a0
-.l1967_21:
+.l1980_21:
     neg t3, a6
     sub t1, a4, a6
     srl t2, a7, t3
-    bltz t1, .l1967_22
+    bltz t1, .l1980_22
     mv t3, t2
-    j .l1967_23
-.l1967_22:
+    j .l1980_23
+.l1980_22:
     sub t4, a5, a6
     srl t3, t0, t3
     not t4, t4
     slli t5, a7, 1
     sll t4, t5, t4
     or t3, t3, t4
-.l1967_23:
+.l1980_23:
     srai t1, t1, 31
     and t1, t1, t2
     or t1, t3, t1
@@ -110682,54 +111438,54 @@ __divtf3:
     and t1, t1, a6
     addi t3, t1, -32
     sll t2, t0, t1
-    bltz t3, .l1967_24
+    bltz t3, .l1980_24
     mv a7, t2
-    j .l1967_25
-.l1967_24:
+    j .l1980_25
+.l1980_24:
     sll a7, a7, t1
     not t4, t1
     srli t0, t0, 1
     srl t0, t0, t4
     or a7, a7, t0
-.l1967_25:
+.l1980_25:
     srai t0, t3, 31
     and t0, t0, t2
     srli a6, a6, 1
     add a1, t1, a1
-    bnez a6, .l1967_21
+    bnez a6, .l1980_21
     or a4, t0, a7
     seqz a4, a4
     add a1, a1, a4
-    bnez a1, .l1967_26
-    j .l1967_27
-.l1967_15:
+    bnez a1, .l1980_26
+    j .l1980_27
+.l1980_15:
     snez a1, a5
-    bnez a1, .l1967_17
-.l1967_16:
+    bnez a1, .l1980_17
+.l1980_16:
     or a1, s11, t0
-    beqz a1, .l1967_28
+    beqz a1, .l1980_28
     lui a1, 524272
     xor a1, s1, a1
     or a1, a5, a1
-    bnez a1, .l1967_28
-.l1967_17:
-    beqz a0, .l1967_9
+    bnez a1, .l1980_28
+.l1980_17:
+    beqz a0, .l1980_9
     lui a0, 524272
     xor a0, s5, a0
     or a0, a3, a0
-    beqz a0, .l1967_10
-.l1967_9:
+    beqz a0, .l1980_10
+.l1980_9:
     lui a0, 524272
-    beq s1, a0, .l1967_29
+    beq s1, a0, .l1980_29
     sltu a0, a0, s1
-    bnez a0, .l1967_30
-.l1967_31:
+    bnez a0, .l1980_30
+.l1980_31:
     or a0, s11, t0
-    beqz a0, .l1967_18
+    beqz a0, .l1980_18
     lui a0, 524272
     xor a0, s1, a0
     or a0, a5, a0
-    bnez a0, .l1967_18
+    bnez a0, .l1980_18
     li a0, 1
     mv s1, s0
     mv s0, t0
@@ -110749,35 +111505,35 @@ __divtf3:
     mv s0, s1
     li a5, 0
     lui s1, 524272
-.l1967_18:
+.l1980_18:
     or a0, s11, t0
-    beqz a0, .l1967_32
+    beqz a0, .l1980_32
     lui a0, 524272
     xor a0, s1, a0
     or a0, a5, a0
-    bnez a0, .l1967_32
+    bnez a0, .l1980_32
     li a2, 0
-    j .l1967_19
-.l1967_32:
+    j .l1980_19
+.l1980_32:
     lui a0, 524272
-    beq s5, a0, .l1967_33
+    beq s5, a0, .l1980_33
     sltu a0, a0, s5
-    bnez a0, .l1967_34
-.l1967_35:
+    bnez a0, .l1980_34
+.l1980_35:
     or a1, s8, s6
     lui ra, 524280
-    beqz a1, .l1967_36
+    beqz a1, .l1980_36
     lui a1, 524272
     xor a1, s5, a1
     or a2, a3, a1
-    j .l1967_37
-.l1967_29:
+    j .l1980_37
+.l1980_29:
     snez a0, a5
-    beqz a0, .l1967_31
-.l1967_30:
+    beqz a0, .l1980_31
+.l1980_30:
     and a0, s7, a4
     li a2, 1
-    bnez a0, .l1967_19
+    bnez a0, .l1980_19
     li a0, 1
     mv s1, s0
     mv s0, t0
@@ -110796,125 +111552,125 @@ __divtf3:
     mv a7, s2
     mv t0, s0
     mv s0, s1
-.l1967_19:
+.l1980_19:
     lui a0, 524272
-    beq s5, a0, .l1967_38
+    beq s5, a0, .l1980_38
     sltu a0, a0, s5
-    beqz a0, .l1967_39
-    j .l1967_40
-.l1967_38:
+    beqz a0, .l1980_39
+    j .l1980_40
+.l1980_38:
     snez a0, a3
-    bnez a0, .l1967_40
-.l1967_39:
+    bnez a0, .l1980_40
+.l1980_39:
     or a0, s8, s6
-    beqz a0, .l1967_41
+    beqz a0, .l1980_41
     lui a0, 524272
     xor a0, s5, a0
     or a0, a3, a0
-    bnez a0, .l1967_41
-.l1967_40:
+    bnez a0, .l1980_41
+.l1980_40:
     and a0, s10, a4
     snez a0, a0
     and a1, s7, a4
     seqz a1, a1
     and a0, a0, a1
-    bnez a0, .l1967_42
+    bnez a0, .l1980_42
     mv s7, s10
     mv a7, s3
-.l1967_42:
+.l1980_42:
     and a1, s7, s9
     lui a3, 524272
     and a2, a7, s4
-    beq a1, a3, .l1967_43
+    beq a1, a3, .l1980_43
     sltu a3, a3, a1
-    bnez a3, .l1967_44
-.l1967_45:
-    bnez a0, .l1967_46
+    bnez a3, .l1980_44
+.l1980_45:
+    bnez a0, .l1980_46
     mv s11, s8
     mv t0, s6
-.l1967_46:
+.l1980_46:
     li a0, 0
     or a3, s11, t0
     lui ra, 524280
-    beqz a3, .l1967_36
+    beqz a3, .l1980_36
     lui a3, 524272
     xor a1, a1, a3
     or a2, a2, a1
-.l1967_37:
+.l1980_37:
     mv a1, a0
     mv a3, a0
-    beqz a2, .l1967_13
-    j .l1967_14
-.l1967_43:
+    beqz a2, .l1980_13
+    j .l1980_14
+.l1980_43:
     snez a3, a2
-    beqz a3, .l1967_45
-.l1967_44:
+    beqz a3, .l1980_45
+.l1980_44:
     and a0, s7, a4
-    beqz a0, .l1967_13
-    j .l1967_47
-.l1967_41:
+    beqz a0, .l1980_13
+    j .l1980_47
+.l1980_41:
     li a0, 0
     and a1, s7, a4
     lui ra, 524280
-    bnez a1, .l1967_36
+    bnez a1, .l1980_36
     or a1, s11, t0
     snez a1, a1
     or a1, a1, a2
-    beqz a1, .l1967_36
+    beqz a1, .l1980_36
     li a0, 1
     call __lasm_flag
     lui ra, 524280
     li a0, 0
-.l1967_2:
+.l1980_2:
     li a1, 0
     li a3, 0
-    j .l1967_14
-.l1967_36:
+    j .l1980_14
+.l1980_36:
     mv a1, a0
     mv a3, a0
-    j .l1967_14
-.l1967_33:
+    j .l1980_14
+.l1980_33:
     snez a0, a3
-    beqz a0, .l1967_35
-.l1967_34:
+    beqz a0, .l1980_35
+.l1980_34:
     and a0, s10, a4
-    beqz a0, .l1967_13
-    j .l1967_47
-.l1967_28:
+    beqz a0, .l1980_13
+    j .l1980_47
+.l1980_28:
     and a0, s10, s7
     and a0, a0, s2
     lui a4, 524272
-    bne a0, a4, .l1967_48
-.l1967_13:
+    bne a0, a4, .l1980_48
+.l1980_13:
     li a0, 1
     call __lasm_flag
-.l1967_47:
+.l1980_47:
     li a0, 0
     li a1, 0
     li a3, 0
     lui ra, 524280
-    j .l1967_14
-.l1967_20:
+    j .l1980_14
+.l1980_20:
     li a4, 32
     li a5, 64
     li a6, 32
     mv t0, s8
     mv a7, s6
-.l1967_49:
+.l1980_49:
     neg t3, a6
     sub t1, a4, a6
     srl t2, a7, t3
-    bltz t1, .l1967_50
+    bltz t1, .l1980_50
     mv t3, t2
-    j .l1967_51
-.l1967_50:
+    j .l1980_51
+.l1980_50:
     sub t4, a5, a6
     srl t3, t0, t3
     not t4, t4
     slli t5, a7, 1
     sll t4, t5, t4
     or t3, t3, t4
-.l1967_51:
+.l1980_51:
     srai t1, t1, 31
     and t1, t1, t2
     or t1, t3, t1
@@ -110923,43 +111679,43 @@ __divtf3:
     and t1, t1, a6
     addi t3, t1, -32
     sll t2, t0, t1
-    bltz t3, .l1967_52
+    bltz t3, .l1980_52
     mv a7, t2
-    j .l1967_53
-.l1967_52:
+    j .l1980_53
+.l1980_52:
     sll a7, a7, t1
     not t4, t1
     srli t0, t0, 1
     srl t0, t0, t4
     or a7, a7, t0
-.l1967_53:
+.l1980_53:
     srai t0, t3, 31
     and t0, t0, t2
     srli a6, a6, 1
     add a1, t1, a1
-    bnez a6, .l1967_49
+    bnez a6, .l1980_49
     or a4, t0, a7
     seqz a4, a4
     add a1, a1, a4
     addi a1, a1, 64
-.l1967_26:
+.l1980_26:
     li a4, 64
-    blt a1, a4, .l1967_54
+    blt a1, a4, .l1980_54
     mv t0, t6
     addi a5, a1, -96
     sll a4, s8, a1
     mv a7, s1
-    bltz a5, .l1967_55
+    bltz a5, .l1980_55
     mv a0, a4
-    j .l1967_56
-.l1967_54:
+    j .l1980_56
+.l1980_54:
     not a4, a1
     addi a5, a1, -32
     sll a7, s3, a1
-    bltz a5, .l1967_57
+    bltz a5, .l1980_57
     mv a0, a7
-    j .l1967_58
-.l1967_48:
+    j .l1980_58
+.l1980_48:
     li a0, 0
     li a1, 0
     li a3, 0
@@ -110968,34 +111724,34 @@ __divtf3:
     addi a2, a2, -1
     and a2, a2, s2
     or ra, ra, a2
-    j .l1967_14
-.l1967_55:
+    j .l1980_14
+.l1980_55:
     not a0, a1
     srli a6, s8, 1
     srl a0, a6, a0
     sll a6, s6, a1
     or a0, a6, a0
-.l1967_56:
+.l1980_56:
     li s8, 0
     li s6, 0
     srai a5, a5, 31
     and s3, a5, a4
-    j .l1967_59
-.l1967_57:
+    j .l1980_59
+.l1980_57:
     srli a6, s3, 1
     srl a6, a6, a4
     sll a0, a0, a1
     or a0, a0, a6
-.l1967_58:
+.l1980_58:
     srai a6, a5, 31
     neg t0, a1
     li t1, 32
     sub t1, t1, a1
     srl t2, s6, t0
-    bltz t1, .l1967_60
+    bltz t1, .l1980_60
     mv t0, t2
-    j .l1967_61
-.l1967_60:
+    j .l1980_61
+.l1980_60:
     li t3, 64
     sub t3, t3, a1
     srl t0, s8, t0
@@ -111003,33 +111759,33 @@ __divtf3:
     slli t4, s6, 1
     sll t3, t4, t3
     or t0, t0, t3
-.l1967_61:
+.l1980_61:
     and a7, a6, a7
     srai t1, t1, 31
     and t2, t1, t2
     sll t1, s8, a1
-    bltz a5, .l1967_62
+    bltz a5, .l1980_62
     mv s6, t1
-    j .l1967_63
-.l1967_62:
+    j .l1980_63
+.l1980_62:
     srli a5, s8, 1
     srl a4, a5, a4
     sll a5, s6, a1
     or s6, a5, a4
-.l1967_63:
+.l1980_63:
     or a0, t2, a0
     or s3, t0, a7
     and s8, a6, t1
-.l1967_27:
+.l1980_27:
     mv t0, t6
     mv a7, s1
-.l1967_59:
+.l1980_59:
     li a4, 16
     sub a1, a4, a1
-.l1967_4:
+.l1980_4:
     srli a4, s7, 16
     and t3, a4, a3
-    beqz t3, .l1967_64
+    beqz t3, .l1980_64
     slli a3, a7, 15
     srli a4, t0, 17
     or a4, a3, a4
@@ -111044,8 +111800,8 @@ __divtf3:
     slli a5, t0, 15
     or s1, a5, a4
     slli s11, s11, 15
-    j .l1967_65
-.l1967_64:
+    j .l1980_65
+.l1980_64:
     lui a2, 16
     li a3, -1
     addi a4, a2, -1
@@ -111054,9 +111810,9 @@ __divtf3:
     or a4, a2, s11
     or a5, a3, t0
     or a4, a4, a5
-    beqz a4, .l1967_66
+    beqz a4, .l1980_66
     or a4, a2, a3
-    beqz a4, .l1967_67
+    beqz a4, .l1980_67
     mv s1, t0
     li a4, 0
     li a5, 32
@@ -111064,21 +111820,21 @@ __divtf3:
     li a7, 32
     mv t1, a2
     mv t0, a3
-.l1967_68:
+.l1980_68:
     neg t4, a7
     sub t2, a5, a7
     srl t3, t0, t4
-    bltz t2, .l1967_69
+    bltz t2, .l1980_69
     mv t4, t3
-    j .l1967_70
-.l1967_69:
+    j .l1980_70
+.l1980_69:
     sub t5, a6, a7
     srl t4, t1, t4
     not t5, t5
     slli t6, t0, 1
     sll t5, t6, t5
     or t4, t4, t5
-.l1967_70:
+.l1980_70:
     srai t2, t2, 31
     and t2, t2, t3
     or t2, t4, t2
@@ -111087,51 +111843,51 @@ __divtf3:
     and t2, t2, a7
     addi t4, t2, -32
     sll t3, t1, t2
-    bltz t4, .l1967_71
+    bltz t4, .l1980_71
     mv t0, t3
-    j .l1967_72
-.l1967_71:
+    j .l1980_72
+.l1980_71:
     sll t0, t0, t2
     not t5, t2
     srli t1, t1, 1
     srl t1, t1, t5
     or t0, t0, t1
-.l1967_72:
+.l1980_72:
     srai t1, t4, 31
     and t1, t1, t3
     srli a7, a7, 1
     add a4, t2, a4
-    bnez a7, .l1967_68
+    bnez a7, .l1980_68
     or a5, t1, t0
     seqz a5, a5
     add a4, a4, a5
-    bnez a4, .l1967_73
-    j .l1967_74
-.l1967_66:
+    bnez a4, .l1980_73
+    j .l1980_74
+.l1980_66:
     li t3, 0
     mv s1, t0
-    j .l1967_65
-.l1967_67:
+    j .l1980_65
+.l1980_67:
     li a5, 32
     li a6, 64
     li a7, 32
     mv t1, s11
     mv s1, t0
-.l1967_75:
+.l1980_75:
     neg t4, a7
     sub t2, a5, a7
     srl t3, t0, t4
-    bltz t2, .l1967_76
+    bltz t2, .l1980_76
     mv t4, t3
-    j .l1967_77
-.l1967_76:
+    j .l1980_77
+.l1980_76:
     sub t5, a6, a7
     srl t4, t1, t4
     not t5, t5
     slli t6, t0, 1
     sll t5, t6, t5
     or t4, t4, t5
-.l1967_77:
+.l1980_77:
     srai t2, t2, 31
     and t2, t2, t3
     or t2, t4, t2
@@ -111140,68 +111896,68 @@ __divtf3:
     and t2, t2, a7
     addi t4, t2, -32
     sll t3, t1, t2
-    bltz t4, .l1967_78
+    bltz t4, .l1980_78
     mv t0, t3
-    j .l1967_79
-.l1967_78:
+    j .l1980_79
+.l1980_78:
     sll t0, t0, t2
     not t5, t2
     srli t1, t1, 1
     srl t1, t1, t5
     or t0, t0, t1
-.l1967_79:
+.l1980_79:
     srai t1, t4, 31
     and t1, t1, t3
     srli a7, a7, 1
     add a4, t2, a4
-    bnez a7, .l1967_75
+    bnez a7, .l1980_75
     or a5, t1, t0
     seqz a5, a5
     add a4, a4, a5
     addi a4, a4, 64
-.l1967_73:
+.l1980_73:
     li a5, 64
-    blt a4, a5, .l1967_80
+    blt a4, a5, .l1980_80
     addi a5, a4, -96
     sll a2, s11, a4
-    bltz a5, .l1967_81
+    bltz a5, .l1980_81
     mv a3, a2
-    j .l1967_82
-.l1967_80:
+    j .l1980_82
+.l1980_80:
     not a5, a4
     addi a6, a4, -32
     sll t0, a2, a4
-    bltz a6, .l1967_83
+    bltz a6, .l1980_83
     mv a2, t0
-    j .l1967_84
-.l1967_81:
+    j .l1980_84
+.l1980_81:
     not a3, a4
     srli a6, s11, 1
     srl a3, a6, a3
     sll a6, s1, a4
     or a3, a6, a3
-.l1967_82:
+.l1980_82:
     li s11, 0
     li s1, 0
     srai a5, a5, 31
     and a2, a5, a2
-    j .l1967_74
-.l1967_83:
+    j .l1980_74
+.l1980_83:
     srli a2, a2, 1
     srl a2, a2, a5
     sll a3, a3, a4
     or a2, a3, a2
-.l1967_84:
+.l1980_84:
     srai a7, a6, 31
     neg t1, a4
     li a3, 32
     sub a3, a3, a4
     srl t2, s1, t1
-    bltz a3, .l1967_85
+    bltz a3, .l1980_85
     mv t5, s1
     mv t1, t2
-    j .l1967_86
-.l1967_85:
+    j .l1980_86
+.l1980_85:
     li t3, 64
     sub t3, t3, a4
     srl t1, s11, t1
@@ -111210,27 +111966,27 @@ __divtf3:
     slli t4, s1, 1
     sll t3, t4, t3
     or t1, t1, t3
-.l1967_86:
+.l1980_86:
     and t0, a7, t0
     srai a3, a3, 31
     and a3, a3, t2
     sll t2, s11, a4
-    bltz a6, .l1967_87
+    bltz a6, .l1980_87
     mv s1, t2
-    j .l1967_88
-.l1967_87:
+    j .l1980_88
+.l1980_87:
     srli a6, s11, 1
     srl a5, a6, a5
     sll a6, t5, a4
     or s1, a6, a5
-.l1967_88:
+.l1980_88:
     or a3, a3, a2
     or a2, t1, t0
     and s11, a7, t2
-.l1967_74:
+.l1980_74:
     li a5, 16
     sub t3, a5, a4
-.l1967_65:
+.l1980_65:
     srli a4, s3, 1
     slli a5, a0, 31
     or a5, a4, a5
@@ -111255,32 +112011,32 @@ __divtf3:
     andi t5, s11, 1
     xor t6, a5, a6
     xor s2, t0, a7
-    beq t0, a7, .l1967_89
+    beq t0, a7, .l1980_89
     sltu a3, t0, a7
-    j .l1967_90
-.l1967_89:
+    j .l1980_90
+.l1980_89:
     sltu a3, a5, a6
-.l1967_90:
+.l1980_90:
     lui s1, 4
     or t1, t1, t2
     or t2, t4, t5
     or t5, t6, s2
-    beq a4, a2, .l1967_91
+    beq a4, a2, .l1980_91
     sltu t4, a4, a2
-    j .l1967_92
-.l1967_91:
+    j .l1980_92
+.l1980_91:
     sltu t4, t1, t2
-.l1967_92:
+.l1980_92:
     addi s1, s1, -2
     sub a1, a1, t3
-    beqz t5, .l1967_93
+    beqz t5, .l1980_93
     mv t4, a3
-.l1967_93:
+.l1980_93:
     add a3, a1, s1
-    bnez t4, .l1967_94
+    bnez t4, .l1980_94
     addi a3, a3, 1
-    j .l1967_95
-.l1967_94:
+    j .l1980_95
+.l1980_94:
     andi a1, s3, -2
     srli a5, a4, 31
     or a5, a5, a1
@@ -111289,7 +112045,7 @@ __divtf3:
     or a4, a4, a1
     slli t1, t1, 1
     mv t0, a0
-.l1967_95:
+.l1980_95:
     li a1, 0
     li a0, 0
     li t3, 0
@@ -111298,33 +112054,33 @@ __divtf3:
     li s2, 128
     li t6, 64
     li s1, 12
-.l1967_96:
+.l1980_96:
     mv s3, s2
-    beq t0, a7, .l1967_97
+    beq t0, a7, .l1980_97
     sltu s2, t0, a7
-    bne a4, a2, .l1967_98
-.l1967_99:
+    bne a4, a2, .l1980_98
+.l1980_99:
     sltu s4, t1, t2
-    j .l1967_100
-.l1967_97:
+    j .l1980_100
+.l1980_97:
     sltu s2, a5, a6
-    beq a4, a2, .l1967_99
-.l1967_98:
+    beq a4, a2, .l1980_99
+.l1980_98:
     sltu s4, a4, a2
-.l1967_100:
+.l1980_100:
     xor s5, a5, a6
     xor s6, t0, a7
     or s5, s5, s6
-    beqz s5, .l1967_101
+    beqz s5, .l1980_101
     mv s4, s2
-.l1967_101:
+.l1980_101:
     addi s2, s3, -1
-    bnez s4, .l1967_102
+    bnez s4, .l1980_102
     sltu s4, t1, t2
     mv s5, s4
-    beq a4, a2, .l1967_103
+    beq a4, a2, .l1980_103
     sltu s5, a4, a2
-.l1967_103:
+.l1980_103:
     sltu s6, a5, a6
     sub t0, t0, a7
     sub t0, t0, s6
@@ -111335,7 +112091,7 @@ __divtf3:
     sub a4, a4, a2
     sub a4, a4, s4
     sub t1, t1, t2
-    bltu s2, t6, .l1967_104
+    bltu s2, t6, .l1980_104
     addi s4, s3, -65
     addi s3, s3, -97
     sll s5, t5, s3
@@ -111347,8 +112103,8 @@ __divtf3:
     and s3, s3, s4
     or t3, s3, t3
     or t4, s5, t4
-    j .l1967_102
-.l1967_104:
+    j .l1980_102
+.l1980_104:
     sll s3, t5, s2
     addi s4, s2, -32
     slti s5, s4, 0
@@ -111358,7 +112114,7 @@ __divtf3:
     and s3, s4, s3
     or a1, s3, a1
     or a0, s5, a0
-.l1967_102:
+.l1980_102:
     srli s3, a5, 31
     slli t0, t0, 1
     or t0, t0, s3
@@ -111369,7 +112125,7 @@ __divtf3:
     slli a4, a4, 1
     or a4, a4, s3
     slli t1, t1, 1
-    bltu s1, s2, .l1967_96
+    bltu s1, s2, .l1980_96
     or a2, t1, a5
     or a4, a4, t0
     or a2, a2, a4
@@ -111388,7 +112144,7 @@ __divtf3:
     lw a3, 24(sp)
     lw a1, 20(sp)
     lw a0, 16(sp)
-.l1967_14:
+.l1980_14:
     sw a0, 0(s0)
     sw a1, 4(s0)
     sw a3, 8(s0)
@@ -111429,12 +112185,12 @@ __eqtf2:
     srli t0, t3, 1
     lui a2, 524272
     lui t2, 524288
-    beq t0, a2, .l1969_0
+    beq t0, a2, .l1982_0
     sltu a7, a2, t0
-    j .l1969_1
-.l1969_0:
+    j .l1982_1
+.l1982_0:
     snez a7, a4
-.l1969_1:
+.l1982_1:
     addi sp, sp, -16
     sw ra, 12(sp)
     sw s0, 8(sp)
@@ -111444,84 +112200,84 @@ __eqtf2:
     lw a1, 0(a1)
     li t1, -1
     addi t2, t2, -1
-    bnez a7, .l1969_2
+    bnez a7, .l1982_2
     lw a7, 4(a0)
     lw a0, 0(a0)
     or t4, a0, a7
-    beqz t4, .l1969_3
+    beqz t4, .l1982_3
     lui t5, 524272
     xor t5, t0, t5
     or t5, a4, t5
-    bnez t5, .l1969_3
-.l1969_2:
+    bnez t5, .l1982_3
+.l1982_2:
     slli a5, a5, 16
-    bgez a5, .l1969_4
+    bgez a5, .l1982_4
     and t1, a6, t1
     and t2, a2, t2
-.l1969_5:
+.l1982_5:
     lui a0, 524272
-    beq t2, a0, .l1969_6
+    beq t2, a0, .l1982_6
     sltu a0, a0, t2
-    bnez a0, .l1969_7
-.l1969_8:
+    bnez a0, .l1982_7
+.l1982_8:
     or a1, a1, a3
     li s0, 1
-    beqz a1, .l1969_9
+    beqz a1, .l1982_9
     lui a0, 524272
     xor a0, t2, a0
     or a0, t1, a0
-    beqz a0, .l1969_4
-    j .l1969_9
-.l1969_3:
+    beqz a0, .l1982_4
+    j .l1982_9
+.l1982_3:
     and t2, a2, t2
     lui t5, 524272
     and t1, a6, t1
-    beq t2, t5, .l1969_10
+    beq t2, t5, .l1982_10
     sltu t5, t5, t2
-    beqz t5, .l1969_11
-    j .l1969_12
-.l1969_6:
+    beqz t5, .l1982_11
+    j .l1982_12
+.l1982_6:
     snez a0, t1
-    beqz a0, .l1969_8
-.l1969_7:
+    beqz a0, .l1982_8
+.l1982_7:
     slli a2, a2, 16
     li s0, 1
-    bgez a2, .l1969_4
-    j .l1969_9
-.l1969_10:
+    bgez a2, .l1982_4
+    j .l1982_9
+.l1982_10:
     snez t5, t1
-    bnez t5, .l1969_12
-.l1969_11:
+    bnez t5, .l1982_12
+.l1982_11:
     or t5, a1, a3
-    beqz t5, .l1969_13
+    beqz t5, .l1982_13
     lui t5, 524272
     xor t5, t2, t5
     or t5, t1, t5
-    bnez t5, .l1969_13
-.l1969_12:
-    beqz t4, .l1969_5
+    bnez t5, .l1982_13
+.l1982_12:
+    beqz t4, .l1982_5
     lui a0, 524272
     xor a0, t0, a0
     or a0, a4, a0
-    bnez a0, .l1969_5
-.l1969_4:
+    bnez a0, .l1982_5
+.l1982_4:
     li a0, 1
     li s0, 1
     call __lasm_flag
-.l1969_9:
+.l1982_9:
     mv a0, s0
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.l1969_13:
+.l1982_13:
     srli t0, a4, 31
     or t0, t3, t0
     slli t1, a4, 1
     or t1, t1, a0
     or t0, t0, a7
     or t0, t1, t0
-    bnez t0, .l1969_14
+    bnez t0, .l1982_14
     srli t0, a6, 31
     slli t1, a2, 1
     or t0, t1, t0
@@ -111529,12 +112285,12 @@ __eqtf2:
     or t1, t1, a1
     or t0, t0, a3
     or t0, t1, t0
-    beqz t0, .l1969_15
-.l1969_14:
+    beqz t0, .l1982_15
+.l1982_14:
     srli t0, a5, 31
     srli t1, a2, 31
     li s0, 1
-    bne t0, t1, .l1969_9
+    bne t0, t1, .l1982_9
     xor a4, a4, a6
     xor a2, a5, a2
     or a2, a4, a2
@@ -111543,10 +112299,10 @@ __eqtf2:
     or a0, a0, a1
     or a0, a2, a0
     snez s0, a0
-    j .l1969_9
-.l1969_15:
+    j .l1982_9
+.l1982_15:
     li s0, 0
-    j .l1969_9
+    j .l1982_9
 
 __netf2:
     lw a5, 12(a0)
@@ -111555,12 +112311,12 @@ __netf2:
     srli t0, t3, 1
     lui a2, 524272
     lui t2, 524288
-    beq t0, a2, .l1970_0
+    beq t0, a2, .l1983_0
     sltu a7, a2, t0
-    j .l1970_1
-.l1970_0:
+    j .l1983_1
+.l1983_0:
     snez a7, a4
-.l1970_1:
+.l1983_1:
     addi sp, sp, -16
     sw ra, 12(sp)
     sw s0, 8(sp)
@@ -111570,84 +112326,84 @@ __netf2:
     lw a1, 0(a1)
     li t1, -1
     addi t2, t2, -1
-    bnez a7, .l1970_2
+    bnez a7, .l1983_2
     lw a7, 4(a0)
     lw a0, 0(a0)
     or t4, a0, a7
-    beqz t4, .l1970_3
+    beqz t4, .l1983_3
     lui t5, 524272
     xor t5, t0, t5
     or t5, a4, t5
-    bnez t5, .l1970_3
-.l1970_2:
+    bnez t5, .l1983_3
+.l1983_2:
     slli a5, a5, 16
-    bgez a5, .l1970_4
+    bgez a5, .l1983_4
     and t1, a6, t1
     and t2, a2, t2
-.l1970_5:
+.l1983_5:
     lui a0, 524272
-    beq t2, a0, .l1970_6
+    beq t2, a0, .l1983_6
     sltu a0, a0, t2
-    bnez a0, .l1970_7
-.l1970_8:
+    bnez a0, .l1983_7
+.l1983_8:
     or a1, a1, a3
     li s0, 1
-    beqz a1, .l1970_9
+    beqz a1, .l1983_9
     lui a0, 524272
     xor a0, t2, a0
     or a0, t1, a0
-    beqz a0, .l1970_4
-    j .l1970_9
-.l1970_3:
+    beqz a0, .l1983_4
+    j .l1983_9
+.l1983_3:
     and t2, a2, t2
     lui t5, 524272
     and t1, a6, t1
-    beq t2, t5, .l1970_10
+    beq t2, t5, .l1983_10
     sltu t5, t5, t2
-    beqz t5, .l1970_11
-    j .l1970_12
-.l1970_6:
+    beqz t5, .l1983_11
+    j .l1983_12
+.l1983_6:
     snez a0, t1
-    beqz a0, .l1970_8
-.l1970_7:
+    beqz a0, .l1983_8
+.l1983_7:
     slli a2, a2, 16
     li s0, 1
-    bgez a2, .l1970_4
-    j .l1970_9
-.l1970_10:
+    bgez a2, .l1983_4
+    j .l1983_9
+.l1983_10:
     snez t5, t1
-    bnez t5, .l1970_12
-.l1970_11:
+    bnez t5, .l1983_12
+.l1983_11:
     or t5, a1, a3
-    beqz t5, .l1970_13
+    beqz t5, .l1983_13
     lui t5, 524272
     xor t5, t2, t5
     or t5, t1, t5
-    bnez t5, .l1970_13
-.l1970_12:
-    beqz t4, .l1970_5
+    bnez t5, .l1983_13
+.l1983_12:
+    beqz t4, .l1983_5
     lui a0, 524272
     xor a0, t0, a0
     or a0, a4, a0
-    bnez a0, .l1970_5
-.l1970_4:
+    bnez a0, .l1983_5
+.l1983_4:
     li a0, 1
     li s0, 1
     call __lasm_flag
-.l1970_9:
+.l1983_9:
     mv a0, s0
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.l1970_13:
+.l1983_13:
     srli t0, a4, 31
     or t0, t3, t0
     slli t1, a4, 1
     or t1, t1, a0
     or t0, t0, a7
     or t0, t1, t0
-    bnez t0, .l1970_14
+    bnez t0, .l1983_14
     srli t0, a6, 31
     slli t1, a2, 1
     or t0, t1, t0
@@ -111655,12 +112411,12 @@ __netf2:
     or t1, t1, a1
     or t0, t0, a3
     or t0, t1, t0
-    beqz t0, .l1970_15
-.l1970_14:
+    beqz t0, .l1983_15
+.l1983_14:
     srli t0, a5, 31
     srli t1, a2, 31
     li s0, 1
-    bne t0, t1, .l1970_9
+    bne t0, t1, .l1983_9
     xor a4, a4, a6
     xor a2, a5, a2
     or a2, a4, a2
@@ -111669,10 +112425,10 @@ __netf2:
     or a0, a0, a1
     or a0, a2, a0
     snez s0, a0
-    j .l1970_9
-.l1970_15:
+    j .l1983_9
+.l1983_15:
     li s0, 0
-    j .l1970_9
+    j .l1983_9
 
 __lttf2:
     lw a2, 12(a0)
@@ -111680,14 +112436,14 @@ __lttf2:
     slli t0, a2, 1
     srli t1, t0, 1
     lui a4, 524272
-    beq t1, a4, .l1971_0
+    beq t1, a4, .l1984_0
     sltu a4, a4, t1
-    beqz a4, .l1971_1
-    j .l1971_2
-.l1971_0:
+    beqz a4, .l1984_1
+    j .l1984_2
+.l1984_0:
     snez a4, a3
-    bnez a4, .l1971_2
-.l1971_1:
+    bnez a4, .l1984_2
+.l1984_1:
     lw a5, 12(a1)
     lw a4, 4(a0)
     lw a0, 0(a0)
@@ -111695,33 +112451,33 @@ __lttf2:
     lw a6, 4(a1)
     lw a1, 0(a1)
     or t2, a0, a4
-    beqz t2, .l1971_3
+    beqz t2, .l1984_3
     lui t2, 524272
     xor t1, t1, t2
     or t1, a3, t1
-    beqz t1, .l1971_2
-.l1971_3:
+    beqz t1, .l1984_2
+.l1984_3:
     lui t1, 524288
     li t2, -1
     addi t1, t1, -1
     and t1, a5, t1
     lui t3, 524272
     and t2, a7, t2
-    beq t1, t3, .l1971_4
+    beq t1, t3, .l1984_4
     sltu t3, t3, t1
-    beqz t3, .l1971_5
-    j .l1971_2
-.l1971_4:
+    beqz t3, .l1984_5
+    j .l1984_2
+.l1984_4:
     snez t3, t2
-    bnez t3, .l1971_2
-.l1971_5:
+    bnez t3, .l1984_2
+.l1984_5:
     or t3, a1, a6
-    beqz t3, .l1971_6
+    beqz t3, .l1984_6
     lui t3, 524272
     xor t1, t1, t3
     or t1, t2, t1
-    bnez t1, .l1971_6
-.l1971_2:
+    bnez t1, .l1984_6
+.l1984_2:
     addi sp, sp, -16
     sw ra, 12(sp)
     li a0, 1
@@ -111730,14 +112486,14 @@ __lttf2:
     lw ra, 12(sp)
     addi sp, sp, 16
     ret
-.l1971_6:
+.l1984_6:
     srli t1, a3, 31
     or t0, t0, t1
     slli t1, a3, 1
     or t1, t1, a0
     or t0, t0, a4
     or t0, t1, t0
-    bnez t0, .l1971_7
+    bnez t0, .l1984_7
     srli t0, a7, 31
     slli t1, a5, 1
     or t0, t1, t0
@@ -111745,40 +112501,40 @@ __lttf2:
     or t1, t1, a1
     or t0, t0, a6
     or t0, t1, t0
-    beqz t0, .l1971_8
-.l1971_7:
+    beqz t0, .l1984_8
+.l1984_7:
     srli t0, a2, 31
     srli t1, a5, 31
-    bne t0, t1, .l1971_9
+    bne t0, t1, .l1984_9
     xor t1, a3, a7
     xor t2, a2, a5
     or t1, t1, t2
-    bnez t1, .l1971_10
+    bnez t1, .l1984_10
     xor a2, a0, a1
     xor a3, a4, a6
     or a2, a2, a3
-    bnez a2, .l1971_11
-.l1971_8:
+    bnez a2, .l1984_11
+.l1984_8:
     li a0, 0
     ret
-.l1971_9:
+.l1984_9:
     srai a2, a2, 31
     ori a0, a2, 1
     ret
-.l1971_10:
-    beq a2, a5, .l1971_12
+.l1984_10:
+    beq a2, a5, .l1984_12
     sltu a0, a2, a5
-    j .l1971_13
-.l1971_11:
-    beq a4, a6, .l1971_14
+    j .l1984_13
+.l1984_11:
+    beq a4, a6, .l1984_14
     sltu a0, a4, a6
-    j .l1971_13
-.l1971_12:
+    j .l1984_13
+.l1984_12:
     sltu a0, a3, a7
-    j .l1971_13
-.l1971_14:
+    j .l1984_13
+.l1984_14:
     sltu a0, a0, a1
-.l1971_13:
+.l1984_13:
     xor a0, a0, t0
     seqz a0, a0
     addi a0, a0, -1
@@ -111791,14 +112547,14 @@ __letf2:
     slli t0, a2, 1
     srli t1, t0, 1
     lui a4, 524272
-    beq t1, a4, .l1972_0
+    beq t1, a4, .l1985_0
     sltu a4, a4, t1
-    beqz a4, .l1972_1
-    j .l1972_2
-.l1972_0:
+    beqz a4, .l1985_1
+    j .l1985_2
+.l1985_0:
     snez a4, a3
-    bnez a4, .l1972_2
-.l1972_1:
+    bnez a4, .l1985_2
+.l1985_1:
     lw a5, 12(a1)
     lw a4, 4(a0)
     lw a0, 0(a0)
@@ -111806,33 +112562,33 @@ __letf2:
     lw a6, 4(a1)
     lw a1, 0(a1)
     or t2, a0, a4
-    beqz t2, .l1972_3
+    beqz t2, .l1985_3
     lui t2, 524272
     xor t1, t1, t2
     or t1, a3, t1
-    beqz t1, .l1972_2
-.l1972_3:
+    beqz t1, .l1985_2
+.l1985_3:
     lui t1, 524288
     li t2, -1
     addi t1, t1, -1
     and t1, a5, t1
     lui t3, 524272
     and t2, a7, t2
-    beq t1, t3, .l1972_4
+    beq t1, t3, .l1985_4
     sltu t3, t3, t1
-    beqz t3, .l1972_5
-    j .l1972_2
-.l1972_4:
+    beqz t3, .l1985_5
+    j .l1985_2
+.l1985_4:
     snez t3, t2
-    bnez t3, .l1972_2
-.l1972_5:
+    bnez t3, .l1985_2
+.l1985_5:
     or t3, a1, a6
-    beqz t3, .l1972_6
+    beqz t3, .l1985_6
     lui t3, 524272
     xor t1, t1, t3
     or t1, t2, t1
-    bnez t1, .l1972_6
-.l1972_2:
+    bnez t1, .l1985_6
+.l1985_2:
     addi sp, sp, -16
     sw ra, 12(sp)
     li a0, 1
@@ -111841,14 +112597,14 @@ __letf2:
     lw ra, 12(sp)
     addi sp, sp, 16
     ret
-.l1972_6:
+.l1985_6:
     srli t1, a3, 31
     or t0, t0, t1
     slli t1, a3, 1
     or t1, t1, a0
     or t0, t0, a4
     or t0, t1, t0
-    bnez t0, .l1972_7
+    bnez t0, .l1985_7
     srli t0, a7, 31
     slli t1, a5, 1
     or t0, t1, t0
@@ -111856,40 +112612,40 @@ __letf2:
     or t1, t1, a1
     or t0, t0, a6
     or t0, t1, t0
-    beqz t0, .l1972_8
-.l1972_7:
+    beqz t0, .l1985_8
+.l1985_7:
     srli t0, a2, 31
     srli t1, a5, 31
-    bne t0, t1, .l1972_9
+    bne t0, t1, .l1985_9
     xor t1, a3, a7
     xor t2, a2, a5
     or t1, t1, t2
-    bnez t1, .l1972_10
+    bnez t1, .l1985_10
     xor a2, a0, a1
     xor a3, a4, a6
     or a2, a2, a3
-    bnez a2, .l1972_11
-.l1972_8:
+    bnez a2, .l1985_11
+.l1985_8:
     li a0, 0
     ret
-.l1972_9:
+.l1985_9:
     srai a2, a2, 31
     ori a0, a2, 1
     ret
-.l1972_10:
-    beq a2, a5, .l1972_12
+.l1985_10:
+    beq a2, a5, .l1985_12
     sltu a0, a2, a5
-    j .l1972_13
-.l1972_11:
-    beq a4, a6, .l1972_14
+    j .l1985_13
+.l1985_11:
+    beq a4, a6, .l1985_14
     sltu a0, a4, a6
-    j .l1972_13
-.l1972_12:
+    j .l1985_13
+.l1985_12:
     sltu a0, a3, a7
-    j .l1972_13
-.l1972_14:
+    j .l1985_13
+.l1985_14:
     sltu a0, a0, a1
-.l1972_13:
+.l1985_13:
     xor a0, a0, t0
     seqz a0, a0
     addi a0, a0, -1
@@ -111902,14 +112658,14 @@ __gttf2:
     slli t0, a2, 1
     srli t1, t0, 1
     lui a4, 524272
-    beq t1, a4, .l1973_0
+    beq t1, a4, .l1986_0
     sltu a4, a4, t1
-    beqz a4, .l1973_1
-    j .l1973_2
-.l1973_0:
+    beqz a4, .l1986_1
+    j .l1986_2
+.l1986_0:
     snez a4, a3
-    bnez a4, .l1973_2
-.l1973_1:
+    bnez a4, .l1986_2
+.l1986_1:
     lw a5, 12(a1)
     lw a4, 4(a0)
     lw a0, 0(a0)
@@ -111917,33 +112673,33 @@ __gttf2:
     lw a6, 4(a1)
     lw a1, 0(a1)
     or t2, a0, a4
-    beqz t2, .l1973_3
+    beqz t2, .l1986_3
     lui t2, 524272
     xor t1, t1, t2
     or t1, a3, t1
-    beqz t1, .l1973_2
-.l1973_3:
+    beqz t1, .l1986_2
+.l1986_3:
     lui t1, 524288
     li t2, -1
     addi t1, t1, -1
     and t1, a5, t1
     lui t3, 524272
     and t2, a7, t2
-    beq t1, t3, .l1973_4
+    beq t1, t3, .l1986_4
     sltu t3, t3, t1
-    beqz t3, .l1973_5
-    j .l1973_2
-.l1973_4:
+    beqz t3, .l1986_5
+    j .l1986_2
+.l1986_4:
     snez t3, t2
-    bnez t3, .l1973_2
-.l1973_5:
+    bnez t3, .l1986_2
+.l1986_5:
     or t3, a1, a6
-    beqz t3, .l1973_6
+    beqz t3, .l1986_6
     lui t3, 524272
     xor t1, t1, t3
     or t1, t2, t1
-    bnez t1, .l1973_6
-.l1973_2:
+    bnez t1, .l1986_6
+.l1986_2:
     addi sp, sp, -16
     sw ra, 12(sp)
     li a0, 1
@@ -111952,14 +112708,14 @@ __gttf2:
     lw ra, 12(sp)
     addi sp, sp, 16
     ret
-.l1973_6:
+.l1986_6:
     srli t1, a3, 31
     or t0, t0, t1
     slli t1, a3, 1
     or t1, t1, a0
     or t0, t0, a4
     or t0, t1, t0
-    bnez t0, .l1973_7
+    bnez t0, .l1986_7
     srli t0, a7, 31
     slli t1, a5, 1
     or t0, t1, t0
@@ -111967,40 +112723,40 @@ __gttf2:
     or t1, t1, a1
     or t0, t0, a6
     or t0, t1, t0
-    beqz t0, .l1973_8
-.l1973_7:
+    beqz t0, .l1986_8
+.l1986_7:
     srli t0, a2, 31
     srli t1, a5, 31
-    bne t0, t1, .l1973_9
+    bne t0, t1, .l1986_9
     xor t1, a3, a7
     xor t2, a2, a5
     or t1, t1, t2
-    bnez t1, .l1973_10
+    bnez t1, .l1986_10
     xor a2, a0, a1
     xor a3, a4, a6
     or a2, a2, a3
-    bnez a2, .l1973_11
-.l1973_8:
+    bnez a2, .l1986_11
+.l1986_8:
     li a0, 0
     ret
-.l1973_9:
+.l1986_9:
     srai a2, a2, 31
     ori a0, a2, 1
     ret
-.l1973_10:
-    beq a2, a5, .l1973_12
+.l1986_10:
+    beq a2, a5, .l1986_12
     sltu a0, a2, a5
-    j .l1973_13
-.l1973_11:
-    beq a4, a6, .l1973_14
+    j .l1986_13
+.l1986_11:
+    beq a4, a6, .l1986_14
     sltu a0, a4, a6
-    j .l1973_13
-.l1973_12:
+    j .l1986_13
+.l1986_12:
     sltu a0, a3, a7
-    j .l1973_13
-.l1973_14:
+    j .l1986_13
+.l1986_14:
     sltu a0, a0, a1
-.l1973_13:
+.l1986_13:
     xor a0, a0, t0
     seqz a0, a0
     addi a0, a0, -1
@@ -112013,14 +112769,14 @@ __getf2:
     slli t0, a2, 1
     srli t1, t0, 1
     lui a4, 524272
-    beq t1, a4, .l1974_0
+    beq t1, a4, .l1987_0
     sltu a4, a4, t1
-    beqz a4, .l1974_1
-    j .l1974_2
-.l1974_0:
+    beqz a4, .l1987_1
+    j .l1987_2
+.l1987_0:
     snez a4, a3
-    bnez a4, .l1974_2
-.l1974_1:
+    bnez a4, .l1987_2
+.l1987_1:
     lw a5, 12(a1)
     lw a4, 4(a0)
     lw a0, 0(a0)
@@ -112028,33 +112784,33 @@ __getf2:
     lw a6, 4(a1)
     lw a1, 0(a1)
     or t2, a0, a4
-    beqz t2, .l1974_3
+    beqz t2, .l1987_3
     lui t2, 524272
     xor t1, t1, t2
     or t1, a3, t1
-    beqz t1, .l1974_2
-.l1974_3:
+    beqz t1, .l1987_2
+.l1987_3:
     lui t1, 524288
     li t2, -1
     addi t1, t1, -1
     and t1, a5, t1
     lui t3, 524272
     and t2, a7, t2
-    beq t1, t3, .l1974_4
+    beq t1, t3, .l1987_4
     sltu t3, t3, t1
-    beqz t3, .l1974_5
-    j .l1974_2
-.l1974_4:
+    beqz t3, .l1987_5
+    j .l1987_2
+.l1987_4:
     snez t3, t2
-    bnez t3, .l1974_2
-.l1974_5:
+    bnez t3, .l1987_2
+.l1987_5:
     or t3, a1, a6
-    beqz t3, .l1974_6
+    beqz t3, .l1987_6
     lui t3, 524272
     xor t1, t1, t3
     or t1, t2, t1
-    bnez t1, .l1974_6
-.l1974_2:
+    bnez t1, .l1987_6
+.l1987_2:
     addi sp, sp, -16
     sw ra, 12(sp)
     li a0, 1
@@ -112063,14 +112819,14 @@ __getf2:
     lw ra, 12(sp)
     addi sp, sp, 16
     ret
-.l1974_6:
+.l1987_6:
     srli t1, a3, 31
     or t0, t0, t1
     slli t1, a3, 1
     or t1, t1, a0
     or t0, t0, a4
     or t0, t1, t0
-    bnez t0, .l1974_7
+    bnez t0, .l1987_7
     srli t0, a7, 31
     slli t1, a5, 1
     or t0, t1, t0
@@ -112078,40 +112834,40 @@ __getf2:
     or t1, t1, a1
     or t0, t0, a6
     or t0, t1, t0
-    beqz t0, .l1974_8
-.l1974_7:
+    beqz t0, .l1987_8
+.l1987_7:
     srli t0, a2, 31
     srli t1, a5, 31
-    bne t0, t1, .l1974_9
+    bne t0, t1, .l1987_9
     xor t1, a3, a7
     xor t2, a2, a5
     or t1, t1, t2
-    bnez t1, .l1974_10
+    bnez t1, .l1987_10
     xor a2, a0, a1
     xor a3, a4, a6
     or a2, a2, a3
-    bnez a2, .l1974_11
-.l1974_8:
+    bnez a2, .l1987_11
+.l1987_8:
     li a0, 0
     ret
-.l1974_9:
+.l1987_9:
     srai a2, a2, 31
     ori a0, a2, 1
     ret
-.l1974_10:
-    beq a2, a5, .l1974_12
+.l1987_10:
+    beq a2, a5, .l1987_12
     sltu a0, a2, a5
-    j .l1974_13
-.l1974_11:
-    beq a4, a6, .l1974_14
+    j .l1987_13
+.l1987_11:
+    beq a4, a6, .l1987_14
     sltu a0, a4, a6
-    j .l1974_13
-.l1974_12:
+    j .l1987_13
+.l1987_12:
     sltu a0, a3, a7
-    j .l1974_13
-.l1974_14:
+    j .l1987_13
+.l1987_14:
     sltu a0, a0, a1
-.l1974_13:
+.l1987_13:
     xor a0, a0, t0
     seqz a0, a0
     addi a0, a0, -1
@@ -112125,12 +112881,12 @@ __unordtf2:
     srli a5, a5, 1
     lui a2, 524272
     lui t2, 524288
-    beq a5, a2, .l1975_0
+    beq a5, a2, .l1988_0
     sltu a7, a2, a5
-    j .l1975_1
-.l1975_0:
+    j .l1988_1
+.l1988_0:
     snez a7, a4
-.l1975_1:
+.l1988_1:
     addi sp, sp, -16
     sw ra, 12(sp)
     sw s0, 8(sp)
@@ -112140,72 +112896,72 @@ __unordtf2:
     lw a1, 0(a1)
     li t1, -1
     addi t2, t2, -1
-    bnez a7, .l1975_2
+    bnez a7, .l1988_2
     lw a7, 4(a0)
     lw a0, 0(a0)
     or a7, a0, a7
-    beqz a7, .l1975_3
+    beqz a7, .l1988_3
     lui a0, 524272
     xor a0, a5, a0
     or a0, a4, a0
-    bnez a0, .l1975_3
-.l1975_2:
+    bnez a0, .l1988_3
+.l1988_2:
     slli a6, a6, 16
-    bgez a6, .l1975_4
+    bgez a6, .l1988_4
     and a0, t0, t1
     and a6, a2, t2
-.l1975_5:
+.l1988_5:
     lui a4, 524272
-    beq a6, a4, .l1975_6
+    beq a6, a4, .l1988_6
     sltu a4, a4, a6
-    bnez a4, .l1975_7
-.l1975_8:
+    bnez a4, .l1988_7
+.l1988_8:
     or a1, a1, a3
     li s0, 1
-    beqz a1, .l1975_9
+    beqz a1, .l1988_9
     lui a1, 524272
     xor a1, a6, a1
     or a0, a0, a1
-    beqz a0, .l1975_4
-    j .l1975_9
-.l1975_3:
+    beqz a0, .l1988_4
+    j .l1988_9
+.l1988_3:
     and a6, a2, t2
     lui t2, 524272
     and a0, t0, t1
-    beq a6, t2, .l1975_10
+    beq a6, t2, .l1988_10
     sltu t0, t2, a6
-    beqz t0, .l1975_11
-    j .l1975_12
-.l1975_6:
+    beqz t0, .l1988_11
+    j .l1988_12
+.l1988_6:
     snez a4, a0
-    beqz a4, .l1975_8
-.l1975_7:
+    beqz a4, .l1988_8
+.l1988_7:
     slli a2, a2, 16
     li s0, 1
-    bgez a2, .l1975_4
-    j .l1975_9
-.l1975_10:
+    bgez a2, .l1988_4
+    j .l1988_9
+.l1988_10:
     snez t0, a0
-    bnez t0, .l1975_12
-.l1975_11:
+    bnez t0, .l1988_12
+.l1988_11:
     or t0, a1, a3
     li s0, 0
-    beqz t0, .l1975_9
+    beqz t0, .l1988_9
     lui t0, 524272
     xor t0, a6, t0
     or t0, a0, t0
-    bnez t0, .l1975_9
-.l1975_12:
-    beqz a7, .l1975_5
+    bnez t0, .l1988_9
+.l1988_12:
+    beqz a7, .l1988_5
     lui a7, 524272
     xor a5, a5, a7
     or a4, a4, a5
-    bnez a4, .l1975_5
-.l1975_4:
+    bnez a4, .l1988_5
+.l1988_4:
     li a0, 1
     li s0, 1
     call __lasm_flag
-.l1975_9:
+.l1988_9:
     mv a0, s0
     lw ra, 12(sp)
     lw s0, 8(sp)
@@ -112231,22 +112987,22 @@ __extenddftf2:
     lui a1, 128
     addi a4, a1, -1
     slli a1, s4, 1
-    beq a3, a4, .l1976_0
+    beq a3, a4, .l1989_0
     srli a3, a3, 19
     snez a2, a3
-.l1976_0:
+.l1989_0:
     and s1, s4, a0
     srli a1, a1, 21
-    bnez a2, .l1976_1
+    bnez a2, .l1989_1
     li a0, 2047
-    bne a1, a0, .l1976_1
+    bne a1, a0, .l1989_1
     li a0, 1
     call __lasm_flag
-    j .l1976_2
-.l1976_1:
+    j .l1989_2
+.l1989_1:
     li a0, 2047
-    bne a1, a0, .l1976_3
-.l1976_2:
+    bne a1, a0, .l1989_3
+.l1989_2:
     li a0, 0
     or a1, s2, s3
     snez a2, a1
@@ -112259,9 +113015,9 @@ __extenddftf2:
     lui a4, 524272
     or a3, a3, a4
     or s1, a3, a2
-.l1976_4:
+.l1989_4:
     slli s2, s2, 28
-.l1976_5:
+.l1989_5:
     sw a0, 0(s0)
     sw s2, 4(s0)
     sw a1, 8(s0)
@@ -112274,8 +113030,8 @@ __extenddftf2:
     lw s4, 40(sp)
     addi sp, sp, 64
     ret
-.l1976_3:
-    beqz a1, .l1976_6
+.l1989_3:
+    beqz a1, .l1989_6
     li a0, 0
     li a2, 15
     slli a2, a2, 10
@@ -112287,31 +113043,31 @@ __extenddftf2:
     srli a3, s3, 4
     or a3, a3, s1
     or s1, a2, a3
-    j .l1976_4
-.l1976_6:
+    j .l1989_4
+.l1989_6:
     or a0, s2, s3
-    beqz a0, .l1976_7
+    beqz a0, .l1989_7
     li a0, 0
     li a1, 32
     li a2, 64
     li a3, 32
     mv a5, s2
     mv a4, s3
-.l1976_8:
+.l1989_8:
     neg t0, a3
     sub a6, a1, a3
     srl a7, a4, t0
-    bltz a6, .l1976_9
+    bltz a6, .l1989_9
     mv t0, a7
-    j .l1976_10
-.l1976_9:
+    j .l1989_10
+.l1989_9:
     sub t1, a2, a3
     srl t0, a5, t0
     not t1, t1
     slli t2, a4, 1
     sll t1, t2, t1
     or t0, t0, t1
-.l1976_10:
+.l1989_10:
     srai a6, a6, 31
     and a6, a6, a7
     or a6, t0, a6
@@ -112320,21 +113076,21 @@ __extenddftf2:
     and a6, a6, a3
     addi t0, a6, -32
     sll a7, a5, a6
-    bltz t0, .l1976_11
+    bltz t0, .l1989_11
     mv a4, a7
-    j .l1976_12
-.l1976_11:
+    j .l1989_12
+.l1989_11:
     sll a4, a4, a6
     not t1, a6
     srli a5, a5, 1
     srl a5, a5, t1
     or a4, a4, a5
-.l1976_12:
+.l1989_12:
     srai a5, t0, 31
     and a5, a5, a7
     srli a3, a3, 1
     add a0, a6, a0
-    bnez a3, .l1976_8
+    bnez a3, .l1989_8
     or a4, a5, a4
     seqz a1, a4
     add a0, a0, a1
@@ -112342,38 +113098,38 @@ __extenddftf2:
     slli a1, a1, 10
     sub a1, a1, a0
     addi a3, a1, 12
-    beqz a0, .l1976_13
+    beqz a0, .l1989_13
     li a1, 64
-    bltu a0, a1, .l1976_14
+    bltu a0, a1, .l1989_14
     sw zero, 28(sp)
     sw zero, 24(sp)
-    j .l1976_15
-.l1976_7:
+    j .l1989_15
+.l1989_7:
     li s2, 0
     li a1, 0
-    j .l1976_5
-.l1976_13:
+    j .l1989_5
+.l1989_13:
     sw s2, 24(sp)
     sw s3, 28(sp)
-    j .l1976_15
-.l1976_14:
+    j .l1989_15
+.l1989_14:
     addi a2, a0, -32
     sll a1, s2, a0
-    bltz a2, .l1976_16
+    bltz a2, .l1989_16
     mv a0, a1
-    j .l1976_17
-.l1976_16:
+    j .l1989_17
+.l1989_16:
     not a4, a0
     srli a5, s2, 1
     srl a4, a5, a4
     sll a0, s3, a0
     or a0, a0, a4
-.l1976_17:
+.l1989_17:
     srai a2, a2, 31
     and a1, a2, a1
     sw a1, 24(sp)
     sw a0, 28(sp)
-.l1976_15:
+.l1989_15:
     sw zero, 36(sp)
     sw zero, 32(sp)
     mv a0, sp
@@ -112385,7 +113141,7 @@ __extenddftf2:
     lw a1, 8(sp)
     lw s2, 4(sp)
     lw a0, 0(sp)
-    j .l1976_5
+    j .l1989_5
 
 __extenddftf2.ilp32:
     addi sp, sp, -64
@@ -112406,22 +113162,22 @@ __extenddftf2.ilp32:
     lui a1, 128
     addi a4, a1, -1
     slli a1, s3, 1
-    beq a3, a4, .l1977_0
+    beq a3, a4, .l1990_0
     srli a3, a3, 19
     snez a2, a3
-.l1977_0:
+.l1990_0:
     and s1, s3, a0
     srli a1, a1, 21
-    bnez a2, .l1977_1
+    bnez a2, .l1990_1
     li a0, 2047
-    bne a1, a0, .l1977_1
+    bne a1, a0, .l1990_1
     li a0, 1
     call __lasm_flag
-    j .l1977_2
-.l1977_1:
+    j .l1990_2
+.l1990_1:
     li a0, 2047
-    bne a1, a0, .l1977_3
-.l1977_2:
+    bne a1, a0, .l1990_3
+.l1990_2:
     li a0, 0
     or a1, s2, s4
     snez a2, a1
@@ -112434,9 +113190,9 @@ __extenddftf2.ilp32:
     lui a4, 524272
     or a3, a3, a4
     or s1, a3, a2
-.l1977_4:
+.l1990_4:
     slli s2, s2, 28
-.l1977_5:
+.l1990_5:
     sw a0, 0(s0)
     sw s2, 4(s0)
     sw a1, 8(s0)
@@ -112449,8 +113205,8 @@ __extenddftf2.ilp32:
     lw s4, 40(sp)
     addi sp, sp, 64
     ret
-.l1977_3:
-    beqz a1, .l1977_6
+.l1990_3:
+    beqz a1, .l1990_6
     li a0, 0
     li a2, 15
     slli a2, a2, 10
@@ -112462,31 +113218,31 @@ __extenddftf2.ilp32:
     srli a3, s4, 4
     or a3, a3, s1
     or s1, a2, a3
-    j .l1977_4
-.l1977_6:
+    j .l1990_4
+.l1990_6:
     or a0, s2, s4
-    beqz a0, .l1977_7
+    beqz a0, .l1990_7
     li a0, 0
     li a1, 32
     li a2, 64
     li a3, 32
     mv a5, s2
     mv a4, s4
-.l1977_8:
+.l1990_8:
     neg t0, a3
     sub a6, a1, a3
     srl a7, a4, t0
-    bltz a6, .l1977_9
+    bltz a6, .l1990_9
     mv t0, a7
-    j .l1977_10
-.l1977_9:
+    j .l1990_10
+.l1990_9:
     sub t1, a2, a3
     srl t0, a5, t0
     not t1, t1
     slli t2, a4, 1
     sll t1, t2, t1
     or t0, t0, t1
-.l1977_10:
+.l1990_10:
     srai a6, a6, 31
     and a6, a6, a7
     or a6, t0, a6
@@ -112495,21 +113251,21 @@ __extenddftf2.ilp32:
     and a6, a6, a3
     addi t0, a6, -32
     sll a7, a5, a6
-    bltz t0, .l1977_11
+    bltz t0, .l1990_11
     mv a4, a7
-    j .l1977_12
-.l1977_11:
+    j .l1990_12
+.l1990_11:
     sll a4, a4, a6
     not t1, a6
     srli a5, a5, 1
     srl a5, a5, t1
     or a4, a4, a5
-.l1977_12:
+.l1990_12:
     srai a5, t0, 31
     and a5, a5, a7
     srli a3, a3, 1
     add a0, a6, a0
-    bnez a3, .l1977_8
+    bnez a3, .l1990_8
     or a4, a5, a4
     seqz a1, a4
     add a0, a0, a1
@@ -112517,38 +113273,38 @@ __extenddftf2.ilp32:
     slli a1, a1, 10
     sub a1, a1, a0
     addi a3, a1, 12
-    beqz a0, .l1977_13
+    beqz a0, .l1990_13
     li a1, 64
-    bltu a0, a1, .l1977_14
+    bltu a0, a1, .l1990_14
     sw zero, 28(sp)
     sw zero, 24(sp)
-    j .l1977_15
-.l1977_7:
+    j .l1990_15
+.l1990_7:
     li s2, 0
     li a1, 0
-    j .l1977_5
-.l1977_13:
+    j .l1990_5
+.l1990_13:
     sw s2, 24(sp)
     sw s4, 28(sp)
-    j .l1977_15
-.l1977_14:
+    j .l1990_15
+.l1990_14:
     addi a2, a0, -32
     sll a1, s2, a0
-    bltz a2, .l1977_16
+    bltz a2, .l1990_16
     mv a0, a1
-    j .l1977_17
-.l1977_16:
+    j .l1990_17
+.l1990_16:
     not a4, a0
     srli a5, s2, 1
     srl a4, a5, a4
     sll a0, s4, a0
     or a0, a0, a4
-.l1977_17:
+.l1990_17:
     srai a2, a2, 31
     and a1, a2, a1
     sw a1, 24(sp)
     sw a0, 28(sp)
-.l1977_15:
+.l1990_15:
     sw zero, 36(sp)
     sw zero, 32(sp)
     mv a0, sp
@@ -112560,7 +113316,7 @@ __extenddftf2.ilp32:
     lw a1, 8(sp)
     lw s2, 4(sp)
     lw a0, 0(sp)
-    j .l1977_5
+    j .l1990_5
 
 __extendsftf2:
     addi sp, sp, -48
@@ -112577,28 +113333,28 @@ __extendsftf2:
     srli a2, a0, 24
     li a0, 255
     srli s2, a1, 9
-    bne a2, a0, .l1978_0
+    bne a2, a0, .l1991_0
     addi a1, s2, -1
     lui a3, 1024
     addi a3, a3, -2
-    bltu a3, a1, .l1978_0
+    bltu a3, a1, .l1991_0
     li a0, 1
     call __lasm_flag
-    j .l1978_1
-.l1978_0:
-    bne a2, a0, .l1978_2
-.l1978_1:
+    j .l1991_1
+.l1991_0:
+    bne a2, a0, .l1991_2
+.l1991_1:
     srli a3, s2, 7
     lui a4, 524272
-    beqz s2, .l1978_3
+    beqz s2, .l1991_3
     lui a4, 524280
-.l1978_3:
+.l1991_3:
     li a0, 0
     li a1, 0
     slli a2, s2, 25
     or a4, a4, s1
     or s1, a4, a3
-.l1978_4:
+.l1991_4:
     sw a0, 0(s0)
     sw a1, 4(s0)
     sw a2, 8(s0)
@@ -112609,9 +113365,9 @@ __extendsftf2:
     lw s2, 32(sp)
     addi sp, sp, 48
     ret
-.l1978_2:
+.l1991_2:
     li a0, 0
-    beqz a2, .l1978_5
+    beqz a2, .l1991_5
     li a1, 0
     lui a3, 4
     addi a3, a3, -128
@@ -112621,29 +113377,29 @@ __extendsftf2:
     srli a4, s2, 7
     or a4, a4, s1
     or s1, a3, a4
-    j .l1978_4
-.l1978_5:
-    beqz s2, .l1978_6
+    j .l1991_4
+.l1991_5:
+    beqz s2, .l1991_6
     li a5, 0
     li a1, 32
     li a2, 64
     li a3, 32
     mv a4, s2
-.l1978_7:
+.l1991_7:
     neg t0, a3
     sub a6, a1, a3
     srl a7, a4, t0
-    bltz a6, .l1978_8
+    bltz a6, .l1991_8
     mv t0, a7
-    j .l1978_9
-.l1978_8:
+    j .l1991_9
+.l1991_8:
     sub t1, a2, a3
     srl t0, a5, t0
     not t1, t1
     slli t2, a4, 1
     sll t1, t2, t1
     or t0, t0, t1
-.l1978_9:
+.l1991_9:
     srai a6, a6, 31
     and a6, a6, a7
     or a6, t0, a6
@@ -112652,21 +113408,21 @@ __extendsftf2:
     and a6, a6, a3
     addi t0, a6, -32
     sll a7, a5, a6
-    bltz t0, .l1978_10
+    bltz t0, .l1991_10
     mv a4, a7
-    j .l1978_11
-.l1978_10:
+    j .l1991_11
+.l1991_10:
     sll a4, a4, a6
     not t1, a6
     srli a5, a5, 1
     srl a5, a5, t1
     or a4, a4, a5
-.l1978_11:
+.l1991_11:
     srai a5, t0, 31
     and a5, a5, a7
     srli a3, a3, 1
     add a0, a6, a0
-    bnez a3, .l1978_7
+    bnez a3, .l1991_7
     or a4, a5, a4
     seqz a1, a4
     add a0, a0, a1
@@ -112674,28 +113430,28 @@ __extendsftf2:
     addi a1, a1, -128
     sub a1, a1, a0
     addi a3, a1, 9
-    beqz a0, .l1978_12
+    beqz a0, .l1991_12
     li a1, 64
-    bltu a0, a1, .l1978_13
+    bltu a0, a1, .l1991_13
     sw zero, 20(sp)
     sw zero, 16(sp)
-    j .l1978_14
-.l1978_6:
+    j .l1991_14
+.l1991_6:
     li a1, 0
     li a2, 0
-    j .l1978_4
-.l1978_12:
+    j .l1991_4
+.l1991_12:
     sw zero, 16(sp)
     sw s2, 20(sp)
-    j .l1978_14
-.l1978_13:
+    j .l1991_14
+.l1991_13:
     sll a1, s2, a0
     addi a0, a0, -32
     srai a0, a0, 31
     and a0, a0, a1
     sw zero, 16(sp)
     sw a0, 20(sp)
-.l1978_14:
+.l1991_14:
     sw zero, 28(sp)
     sw zero, 24(sp)
     mv a0, sp
@@ -112707,7 +113463,7 @@ __extendsftf2:
     lw a2, 8(sp)
     lw a1, 4(sp)
     lw a0, 0(sp)
-    j .l1978_4
+    j .l1991_4
 
 __extendsftf2.ilp32:
     addi sp, sp, -48
@@ -112723,28 +113479,28 @@ __extendsftf2.ilp32:
     srli a2, a1, 24
     li a0, 255
     srli s2, a3, 9
-    bne a2, a0, .l1979_0
+    bne a2, a0, .l1992_0
     addi a1, s2, -1
     lui a3, 1024
     addi a3, a3, -2
-    bltu a3, a1, .l1979_0
+    bltu a3, a1, .l1992_0
     li a0, 1
     call __lasm_flag
-    j .l1979_1
-.l1979_0:
-    bne a2, a0, .l1979_2
-.l1979_1:
+    j .l1992_1
+.l1992_0:
+    bne a2, a0, .l1992_2
+.l1992_1:
     srli a3, s2, 7
     lui a4, 524272
-    beqz s2, .l1979_3
+    beqz s2, .l1992_3
     lui a4, 524280
-.l1979_3:
+.l1992_3:
     li a0, 0
     li a1, 0
     slli a2, s2, 25
     or a4, a4, s1
     or s1, a4, a3
-.l1979_4:
+.l1992_4:
     sw a0, 0(s0)
     sw a1, 4(s0)
     sw a2, 8(s0)
@@ -112755,9 +113511,9 @@ __extendsftf2.ilp32:
     lw s2, 32(sp)
     addi sp, sp, 48
     ret
-.l1979_2:
+.l1992_2:
     li a0, 0
-    beqz a2, .l1979_5
+    beqz a2, .l1992_5
     li a1, 0
     lui a3, 4
     addi a3, a3, -128
@@ -112767,29 +113523,29 @@ __extendsftf2.ilp32:
     srli a4, s2, 7
     or a4, a4, s1
     or s1, a3, a4
-    j .l1979_4
-.l1979_5:
-    beqz s2, .l1979_6
+    j .l1992_4
+.l1992_5:
+    beqz s2, .l1992_6
     li a5, 0
     li a1, 32
     li a2, 64
     li a3, 32
     mv a4, s2
-.l1979_7:
+.l1992_7:
     neg t0, a3
     sub a6, a1, a3
     srl a7, a4, t0
-    bltz a6, .l1979_8
+    bltz a6, .l1992_8
     mv t0, a7
-    j .l1979_9
-.l1979_8:
+    j .l1992_9
+.l1992_8:
     sub t1, a2, a3
     srl t0, a5, t0
     not t1, t1
     slli t2, a4, 1
     sll t1, t2, t1
     or t0, t0, t1
-.l1979_9:
+.l1992_9:
     srai a6, a6, 31
     and a6, a6, a7
     or a6, t0, a6
@@ -112798,21 +113554,21 @@ __extendsftf2.ilp32:
     and a6, a6, a3
     addi t0, a6, -32
     sll a7, a5, a6
-    bltz t0, .l1979_10
+    bltz t0, .l1992_10
     mv a4, a7
-    j .l1979_11
-.l1979_10:
+    j .l1992_11
+.l1992_10:
     sll a4, a4, a6
     not t1, a6
     srli a5, a5, 1
     srl a5, a5, t1
     or a4, a4, a5
-.l1979_11:
+.l1992_11:
     srai a5, t0, 31
     and a5, a5, a7
     srli a3, a3, 1
     add a0, a6, a0
-    bnez a3, .l1979_7
+    bnez a3, .l1992_7
     or a4, a5, a4
     seqz a1, a4
     add a0, a0, a1
@@ -112820,28 +113576,28 @@ __extendsftf2.ilp32:
     addi a1, a1, -128
     sub a1, a1, a0
     addi a3, a1, 9
-    beqz a0, .l1979_12
+    beqz a0, .l1992_12
     li a1, 64
-    bltu a0, a1, .l1979_13
+    bltu a0, a1, .l1992_13
     sw zero, 20(sp)
     sw zero, 16(sp)
-    j .l1979_14
-.l1979_6:
+    j .l1992_14
+.l1992_6:
     li a1, 0
     li a2, 0
-    j .l1979_4
-.l1979_12:
+    j .l1992_4
+.l1992_12:
     sw zero, 16(sp)
     sw s2, 20(sp)
-    j .l1979_14
-.l1979_13:
+    j .l1992_14
+.l1992_13:
     sll a1, s2, a0
     addi a0, a0, -32
     srai a0, a0, 31
     and a0, a0, a1
     sw zero, 16(sp)
     sw a0, 20(sp)
-.l1979_14:
+.l1992_14:
     sw zero, 28(sp)
     sw zero, 24(sp)
     mv a0, sp
@@ -112853,7 +113609,7 @@ __extendsftf2.ilp32:
     lw a2, 8(sp)
     lw a1, 4(sp)
     lw a0, 0(sp)
-    j .l1979_4
+    j .l1992_4
 
 __extendsftf2.ilp32f:
     addi sp, sp, -48
@@ -112870,28 +113626,28 @@ __extendsftf2.ilp32f:
     srli a2, a0, 24
     li a0, 255
     srli s2, a1, 9
-    bne a2, a0, .l1980_0
+    bne a2, a0, .l1993_0
     addi a1, s2, -1
     lui a3, 1024
     addi a3, a3, -2
-    bltu a3, a1, .l1980_0
+    bltu a3, a1, .l1993_0
     li a0, 1
     call __lasm_flag
-    j .l1980_1
-.l1980_0:
-    bne a2, a0, .l1980_2
-.l1980_1:
+    j .l1993_1
+.l1993_0:
+    bne a2, a0, .l1993_2
+.l1993_1:
     srli a3, s2, 7
     lui a4, 524272
-    beqz s2, .l1980_3
+    beqz s2, .l1993_3
     lui a4, 524280
-.l1980_3:
+.l1993_3:
     li a0, 0
     li a1, 0
     slli a2, s2, 25
     or a4, a4, s1
     or s1, a4, a3
-.l1980_4:
+.l1993_4:
     sw a0, 0(s0)
     sw a1, 4(s0)
     sw a2, 8(s0)
@@ -112902,9 +113658,9 @@ __extendsftf2.ilp32f:
     lw s2, 32(sp)
     addi sp, sp, 48
     ret
-.l1980_2:
+.l1993_2:
     li a0, 0
-    beqz a2, .l1980_5
+    beqz a2, .l1993_5
     li a1, 0
     lui a3, 4
     addi a3, a3, -128
@@ -112914,29 +113670,29 @@ __extendsftf2.ilp32f:
     srli a4, s2, 7
     or a4, a4, s1
     or s1, a3, a4
-    j .l1980_4
-.l1980_5:
-    beqz s2, .l1980_6
+    j .l1993_4
+.l1993_5:
+    beqz s2, .l1993_6
     li a5, 0
     li a1, 32
     li a2, 64
     li a3, 32
     mv a4, s2
-.l1980_7:
+.l1993_7:
     neg t0, a3
     sub a6, a1, a3
     srl a7, a4, t0
-    bltz a6, .l1980_8
+    bltz a6, .l1993_8
     mv t0, a7
-    j .l1980_9
-.l1980_8:
+    j .l1993_9
+.l1993_8:
     sub t1, a2, a3
     srl t0, a5, t0
     not t1, t1
     slli t2, a4, 1
     sll t1, t2, t1
     or t0, t0, t1
-.l1980_9:
+.l1993_9:
     srai a6, a6, 31
     and a6, a6, a7
     or a6, t0, a6
@@ -112945,21 +113701,21 @@ __extendsftf2.ilp32f:
     and a6, a6, a3
     addi t0, a6, -32
     sll a7, a5, a6
-    bltz t0, .l1980_10
+    bltz t0, .l1993_10
     mv a4, a7
-    j .l1980_11
-.l1980_10:
+    j .l1993_11
+.l1993_10:
     sll a4, a4, a6
     not t1, a6
     srli a5, a5, 1
     srl a5, a5, t1
     or a4, a4, a5
-.l1980_11:
+.l1993_11:
     srai a5, t0, 31
     and a5, a5, a7
     srli a3, a3, 1
     add a0, a6, a0
-    bnez a3, .l1980_7
+    bnez a3, .l1993_7
     or a4, a5, a4
     seqz a1, a4
     add a0, a0, a1
@@ -112967,28 +113723,28 @@ __extendsftf2.ilp32f:
     addi a1, a1, -128
     sub a1, a1, a0
     addi a3, a1, 9
-    beqz a0, .l1980_12
+    beqz a0, .l1993_12
     li a1, 64
-    bltu a0, a1, .l1980_13
+    bltu a0, a1, .l1993_13
     sw zero, 20(sp)
     sw zero, 16(sp)
-    j .l1980_14
-.l1980_6:
+    j .l1993_14
+.l1993_6:
     li a1, 0
     li a2, 0
-    j .l1980_4
-.l1980_12:
+    j .l1993_4
+.l1993_12:
     sw zero, 16(sp)
     sw s2, 20(sp)
-    j .l1980_14
-.l1980_13:
+    j .l1993_14
+.l1993_13:
     sll a1, s2, a0
     addi a0, a0, -32
     srai a0, a0, 31
     and a0, a0, a1
     sw zero, 16(sp)
     sw a0, 20(sp)
-.l1980_14:
+.l1993_14:
     sw zero, 28(sp)
     sw zero, 24(sp)
     mv a0, sp
@@ -113000,7 +113756,7 @@ __extendsftf2.ilp32f:
     lw a2, 8(sp)
     lw a1, 4(sp)
     lw a0, 0(sp)
-    j .l1980_4
+    j .l1993_4
 
 __trunctfdf2:
     addi sp, sp, -48
@@ -113021,31 +113777,31 @@ __trunctfdf2:
     addi a0, s2, -1
     and s6, s1, a0
     lui a0, 524272
-    beq s6, a0, .l1981_0
+    beq s6, a0, .l1994_0
     sltu a0, a0, s6
-    j .l1981_1
-.l1981_0:
+    j .l1994_1
+.l1994_0:
     snez a0, s5
-.l1981_1:
+.l1994_1:
     slli s3, s1, 16
     or s7, s4, s0
-    bnez a0, .l1981_2
-    beqz s7, .l1981_3
+    bnez a0, .l1994_2
+    beqz s7, .l1994_3
     lui a0, 524272
     xor a0, s6, a0
     or a0, s5, a0
-    bnez a0, .l1981_3
-.l1981_2:
-    bltz s3, .l1981_4
+    bnez a0, .l1994_3
+.l1994_2:
+    bltz s3, .l1994_4
     li a0, 1
     call __lasm_flag
-.l1981_4:
-    bnez s7, .l1981_5
+.l1994_4:
+    bnez s7, .l1994_5
     lui a0, 524272
-    beq s6, a0, .l1981_6
+    beq s6, a0, .l1994_6
     sltu a0, s6, a0
-    bnez a0, .l1981_3
-.l1981_5:
+    bnez a0, .l1994_3
+.l1994_5:
     srli a0, s5, 16
     or a1, s3, a0
     slli s5, s5, 16
@@ -113057,22 +113813,22 @@ __trunctfdf2:
     srli a1, a1, 12
     lui a0, 524160
     or s4, a1, a0
-    j .l1981_7
-.l1981_6:
+    j .l1994_7
+.l1994_6:
     seqz a0, s5
-    beqz a0, .l1981_5
-.l1981_3:
+    beqz a0, .l1994_5
+.l1994_3:
     not a0, s1
     lui a1, 524272
     and a0, a0, a1
-    bnez a0, .l1981_8
+    bnez a0, .l1994_8
     li s3, 0
     lui s4, 524032
-    j .l1981_7
-.l1981_8:
+    j .l1994_7
+.l1994_8:
     slli a0, s1, 1
     srli s6, a0, 17
-    beqz s6, .l1981_9
+    beqz s6, .l1994_9
     slli a0, s5, 15
     srli a1, s0, 17
     srli a2, s5, 17
@@ -113084,36 +113840,36 @@ __trunctfdf2:
     slli s0, s0, 15
     or s0, s0, a0
     slli s4, s4, 15
-    j .l1981_10
-.l1981_9:
+    j .l1994_10
+.l1994_9:
     srli s3, s3, 16
     or a0, s5, s4
     or a1, s3, s0
     or a0, a0, a1
-    beqz a0, .l1981_11
+    beqz a0, .l1994_11
     or a0, s5, s3
-    beqz a0, .l1981_12
+    beqz a0, .l1994_12
     li a0, 0
     li a1, 32
     li a2, 64
     li a3, 32
     mv a5, s5
     mv a4, s3
-.l1981_13:
+.l1994_13:
     neg t0, a3
     sub a6, a1, a3
     srl a7, a4, t0
-    bltz a6, .l1981_14
+    bltz a6, .l1994_14
     mv t0, a7
-    j .l1981_15
-.l1981_14:
+    j .l1994_15
+.l1994_14:
     sub t1, a2, a3
     srl t0, a5, t0
     not t1, t1
     slli t2, a4, 1
     sll t1, t2, t1
     or t0, t0, t1
-.l1981_15:
+.l1994_15:
     srai a6, a6, 31
     and a6, a6, a7
     or a6, t0, a6
@@ -113122,50 +113878,50 @@ __trunctfdf2:
     and a6, a6, a3
     addi t0, a6, -32
     sll a7, a5, a6
-    bltz t0, .l1981_16
+    bltz t0, .l1994_16
     mv a4, a7
-    j .l1981_17
-.l1981_16:
+    j .l1994_17
+.l1994_16:
     sll a4, a4, a6
     not t1, a6
     srli a5, a5, 1
     srl a5, a5, t1
     or a4, a4, a5
-.l1981_17:
+.l1994_17:
     srai a5, t0, 31
     and a5, a5, a7
     srli a3, a3, 1
     add a0, a6, a0
-    bnez a3, .l1981_13
+    bnez a3, .l1994_13
     or a4, a5, a4
     seqz a1, a4
     add a0, a0, a1
-    bnez a0, .l1981_18
-    j .l1981_19
-.l1981_11:
+    bnez a0, .l1994_18
+    j .l1994_19
+.l1994_11:
     li s6, 0
-    j .l1981_10
-.l1981_12:
+    j .l1994_10
+.l1994_12:
     li a1, 32
     li a2, 64
     li a3, 32
     mv a5, s4
     mv a4, s0
-.l1981_20:
+.l1994_20:
     neg t0, a3
     sub a6, a1, a3
     srl a7, a4, t0
-    bltz a6, .l1981_21
+    bltz a6, .l1994_21
     mv t0, a7
-    j .l1981_22
-.l1981_21:
+    j .l1994_22
+.l1994_21:
     sub t1, a2, a3
     srl t0, a5, t0
     not t1, t1
     slli t2, a4, 1
     sll t1, t2, t1
     or t0, t0, t1
-.l1981_22:
+.l1994_22:
     srai a6, a6, 31
     and a6, a6, a7
     or a6, t0, a6
@@ -113174,67 +113930,67 @@ __trunctfdf2:
     and a6, a6, a3
     addi t0, a6, -32
     sll a7, a5, a6
-    bltz t0, .l1981_23
+    bltz t0, .l1994_23
     mv a4, a7
-    j .l1981_24
-.l1981_23:
+    j .l1994_24
+.l1994_23:
     sll a4, a4, a6
     not t1, a6
     srli a5, a5, 1
     srl a5, a5, t1
     or a4, a4, a5
-.l1981_24:
+.l1994_24:
     srai a5, t0, 31
     and a5, a5, a7
     srli a3, a3, 1
     add a0, a6, a0
-    bnez a3, .l1981_20
+    bnez a3, .l1994_20
     or a4, a5, a4
     seqz a1, a4
     add a0, a0, a1
     addi a0, a0, 64
-.l1981_18:
+.l1994_18:
     li a1, 64
-    blt a0, a1, .l1981_25
+    blt a0, a1, .l1994_25
     addi a2, a0, -96
     sll a1, s4, a0
-    bltz a2, .l1981_26
+    bltz a2, .l1994_26
     mv s3, a1
-    j .l1981_27
-.l1981_25:
+    j .l1994_27
+.l1994_25:
     not a1, a0
     addi a3, a0, -32
     sll a5, s5, a0
-    bltz a3, .l1981_28
+    bltz a3, .l1994_28
     mv a2, a5
-    j .l1981_29
-.l1981_26:
+    j .l1994_29
+.l1994_26:
     not a3, a0
     srli a4, s4, 1
     srl a3, a4, a3
     sll a4, s0, a0
     or s3, a4, a3
-.l1981_27:
+.l1994_27:
     li s4, 0
     li s0, 0
     srai a2, a2, 31
     and s5, a2, a1
-    j .l1981_19
-.l1981_28:
+    j .l1994_19
+.l1994_28:
     srli a2, s5, 1
     srl a2, a2, a1
     sll a4, s3, a0
     or a2, a4, a2
-.l1981_29:
+.l1994_29:
     srai a4, a3, 31
     neg a6, a0
     li a7, 32
     sub a7, a7, a0
     srl t0, s0, a6
-    bltz a7, .l1981_30
+    bltz a7, .l1994_30
     mv a6, t0
-    j .l1981_31
-.l1981_30:
+    j .l1994_31
+.l1994_30:
     li t1, 64
     sub t1, t1, a0
     srl a6, s4, a6
@@ -113242,123 +113998,123 @@ __trunctfdf2:
     slli t2, s0, 1
     sll t1, t2, t1
     or a6, a6, t1
-.l1981_31:
+.l1994_31:
     and a5, a4, a5
     srai a7, a7, 31
     and t0, a7, t0
     sll a7, s4, a0
-    bltz a3, .l1981_32
+    bltz a3, .l1994_32
     mv s0, a7
-    j .l1981_33
-.l1981_32:
+    j .l1994_33
+.l1994_32:
     srli a3, s4, 1
     srl a1, a3, a1
     sll s0, s0, a0
     or s0, s0, a1
-.l1981_33:
+.l1994_33:
     or s3, t0, a2
     or s5, a6, a5
     and s4, a4, a7
-.l1981_19:
+.l1994_19:
     li a1, 16
     sub s6, a1, a0
-.l1981_10:
+.l1994_10:
     or a0, s4, s0
     snez a0, a0
     or s4, s5, a0
     call __lasm_rounding
     mv s0, a0
-    beqz a0, .l1981_34
+    beqz a0, .l1994_34
     li a0, 3
-    bne s0, a0, .l1981_35
+    bne s0, a0, .l1994_35
     li s0, -1
-    j .l1981_34
-.l1981_35:
+    j .l1994_34
+.l1994_35:
     slti a0, s1, 0
     addi s0, s0, -1
     seqz a1, s0
     xor a0, a0, a1
     neg a0, a0
     ori s0, a0, 1
-.l1981_34:
+.l1994_34:
     or a0, s4, s3
-    beqz a0, .l1981_36
+    beqz a0, .l1994_36
     li a0, -15
     slli a0, a0, 10
     add a3, s6, a0
-    beqz a3, .l1981_37
+    beqz a3, .l1994_37
     lui a1, 4
     addi a1, a1, 1023
-    bge s6, a1, .l1981_38
+    bge s6, a1, .l1994_38
     li a1, 15
     slli a1, a1, 10
-    blt a1, s6, .l1981_39
+    blt a1, s6, .l1994_39
     lui a1, 4
     addi a2, a1, -1086
     li a1, 1
-    bge s6, a2, .l1981_40
+    bge s6, a2, .l1994_40
     li a3, 0
     li s3, 0
     li a0, 24
     li s4, 1
-    j .l1981_41
-.l1981_36:
+    j .l1994_41
+.l1994_36:
     li s3, 0
     li s4, 0
-    j .l1981_7
-.l1981_37:
+    j .l1994_7
+.l1994_37:
     sltiu a1, s5, -2048
     sltiu a2, s3, -1
     or a1, a1, a2
-    bnez a1, .l1981_42
+    bnez a1, .l1994_42
     andi a1, s4, 2047
-    beqz s0, .l1981_43
+    beqz s0, .l1994_43
     sgtz a2, s0
     snez a1, a1
     and a1, a1, a2
-    j .l1981_44
-.l1981_42:
+    j .l1994_44
+.l1994_42:
     lui a1, 4
     addi a1, a1, -1023
     slt a1, s6, a1
-    j .l1981_40
-.l1981_39:
+    j .l1994_40
+.l1994_39:
     li a0, 16
-    j .l1981_41
-.l1981_43:
+    j .l1994_41
+.l1994_43:
     sltiu a1, a1, 1024
     xori a1, a1, 1
-.l1981_44:
+.l1994_44:
     xori a1, a1, 1
-.l1981_40:
+.l1994_40:
     lui a2, 4
     addi a4, a2, -1023
     addi a2, a2, -1055
     sub a3, a2, s6
     sub a4, a4, s6
-    bltz a3, .l1981_45
+    bltz a3, .l1994_45
     srl a2, s3, a3
-    j .l1981_46
-.l1981_45:
+    j .l1994_46
+.l1994_45:
     srl a2, s4, a4
     not a5, a4
     slli a6, s3, 1
     sll a5, a6, a5
     or a2, a2, a5
-.l1981_46:
+.l1994_46:
     add s6, s6, a0
     addi a0, s6, 31
     addi a6, s6, 63
-    bltz a0, .l1981_47
+    bltz a0, .l1994_47
     sll a7, s4, a0
-    j .l1981_48
-.l1981_47:
+    j .l1994_48
+.l1994_47:
     neg a5, s6
     srli a7, s4, 1
     srl a5, a7, a5
     sll a7, s3, a6
     or a7, a7, a5
-.l1981_48:
+.l1994_48:
     srl a4, s3, a4
     srai a5, a3, 31
     sll a3, s4, a6
@@ -113367,13 +114123,13 @@ __trunctfdf2:
     or a0, a0, a7
     snez a6, a0
     li a0, 24
-    bnez a1, .l1981_49
+    bnez a1, .l1994_49
     li a0, 16
-.l1981_49:
+.l1994_49:
     li a3, 0
     and s3, a5, a4
     or s4, a2, a6
-.l1981_41:
+.l1994_41:
     srli a1, s4, 11
     slli a2, s3, 21
     or a2, a1, a2
@@ -113386,30 +114142,30 @@ __trunctfdf2:
     addi a5, a5, -1
     and a3, a5, a3
     add a3, a3, a4
-    beqz s0, .l1981_50
+    beqz s0, .l1994_50
     sgtz a4, s0
     snez a5, a1
     and s3, a4, a5
-    j .l1981_51
-.l1981_50:
+    j .l1994_51
+.l1994_50:
     li a4, 1024
     li s3, 1
-    bltu a4, a1, .l1981_51
+    bltu a4, a1, .l1994_51
     slli s4, s4, 20
     srli a4, s4, 20
     li a5, 3
     slli a5, a5, 10
     xor a4, a4, a5
     seqz s3, a4
-.l1981_51:
+.l1994_51:
     add s3, a2, s3
     sltu s4, s3, a2
     add s4, a3, s4
     lui a2, 524032
     xor a2, s4, a2
     or a2, s3, a2
-    bnez a2, .l1981_52
-.l1981_38:
+    bnez a2, .l1994_52
+.l1994_38:
     li a0, 20
     call __lasm_flag
     srli a0, s0, 31
@@ -113417,11 +114173,11 @@ __trunctfdf2:
     lui a1, 524032
     sub s4, a1, a0
     srai s3, s0, 31
-    j .l1981_7
-.l1981_52:
-    beqz a1, .l1981_7
+    j .l1994_7
+.l1994_52:
+    beqz a1, .l1994_7
     call __lasm_flag
-.l1981_7:
+.l1994_7:
     and a0, s1, s2
     or a0, s4, a0
     fmvp.d.x fa0, s3, a0
@@ -113456,31 +114212,31 @@ __trunctfdf2.ilp32:
     addi a0, s3, -1
     and s6, s2, a0
     lui a0, 524272
-    beq s6, a0, .l1982_0
+    beq s6, a0, .l1995_0
     sltu a0, a0, s6
-    j .l1982_1
-.l1982_0:
+    j .l1995_1
+.l1995_0:
     snez a0, s5
-.l1982_1:
+.l1995_1:
     slli s1, s2, 16
     or s7, s4, s0
-    bnez a0, .l1982_2
-    beqz s7, .l1982_3
+    bnez a0, .l1995_2
+    beqz s7, .l1995_3
     lui a0, 524272
     xor a0, s6, a0
     or a0, s5, a0
-    bnez a0, .l1982_3
-.l1982_2:
-    bltz s1, .l1982_4
+    bnez a0, .l1995_3
+.l1995_2:
+    bltz s1, .l1995_4
     li a0, 1
     call __lasm_flag
-.l1982_4:
-    bnez s7, .l1982_5
+.l1995_4:
+    bnez s7, .l1995_5
     lui a0, 524272
-    beq s6, a0, .l1982_6
+    beq s6, a0, .l1995_6
     sltu a0, s6, a0
-    bnez a0, .l1982_3
-.l1982_5:
+    bnez a0, .l1995_3
+.l1995_5:
     srli a0, s5, 16
     or a1, s1, a0
     slli s5, s5, 16
@@ -113492,22 +114248,22 @@ __trunctfdf2.ilp32:
     srli a1, a1, 12
     lui a0, 524160
     or s4, a1, a0
-    j .l1982_7
-.l1982_6:
+    j .l1995_7
+.l1995_6:
     seqz a0, s5
-    beqz a0, .l1982_5
-.l1982_3:
+    beqz a0, .l1995_5
+.l1995_3:
     not a0, s2
     lui a1, 524272
     and a0, a0, a1
-    bnez a0, .l1982_8
+    bnez a0, .l1995_8
     li s1, 0
     lui s4, 524032
-    j .l1982_7
-.l1982_8:
+    j .l1995_7
+.l1995_8:
     slli a0, s2, 1
     srli s6, a0, 17
-    beqz s6, .l1982_9
+    beqz s6, .l1995_9
     slli a0, s5, 15
     srli a1, s0, 17
     srli a2, s5, 17
@@ -113519,36 +114275,36 @@ __trunctfdf2.ilp32:
     slli s0, s0, 15
     or s0, s0, a0
     slli s4, s4, 15
-    j .l1982_10
-.l1982_9:
+    j .l1995_10
+.l1995_9:
     srli s1, s1, 16
     or a0, s5, s4
     or a1, s1, s0
     or a0, a0, a1
-    beqz a0, .l1982_11
+    beqz a0, .l1995_11
     or a0, s5, s1
-    beqz a0, .l1982_12
+    beqz a0, .l1995_12
     li a0, 0
     li a1, 32
     li a2, 64
     li a3, 32
     mv a5, s5
     mv a4, s1
-.l1982_13:
+.l1995_13:
     neg t0, a3
     sub a6, a1, a3
     srl a7, a4, t0
-    bltz a6, .l1982_14
+    bltz a6, .l1995_14
     mv t0, a7
-    j .l1982_15
-.l1982_14:
+    j .l1995_15
+.l1995_14:
     sub t1, a2, a3
     srl t0, a5, t0
     not t1, t1
     slli t2, a4, 1
     sll t1, t2, t1
     or t0, t0, t1
-.l1982_15:
+.l1995_15:
     srai a6, a6, 31
     and a6, a6, a7
     or a6, t0, a6
@@ -113557,50 +114313,50 @@ __trunctfdf2.ilp32:
     and a6, a6, a3
     addi t0, a6, -32
     sll a7, a5, a6
-    bltz t0, .l1982_16
+    bltz t0, .l1995_16
     mv a4, a7
-    j .l1982_17
-.l1982_16:
+    j .l1995_17
+.l1995_16:
     sll a4, a4, a6
     not t1, a6
     srli a5, a5, 1
     srl a5, a5, t1
     or a4, a4, a5
-.l1982_17:
+.l1995_17:
     srai a5, t0, 31
     and a5, a5, a7
     srli a3, a3, 1
     add a0, a6, a0
-    bnez a3, .l1982_13
+    bnez a3, .l1995_13
     or a4, a5, a4
     seqz a1, a4
     add a0, a0, a1
-    bnez a0, .l1982_18
-    j .l1982_19
-.l1982_11:
+    bnez a0, .l1995_18
+    j .l1995_19
+.l1995_11:
     li s6, 0
-    j .l1982_10
-.l1982_12:
+    j .l1995_10
+.l1995_12:
     li a1, 32
     li a2, 64
     li a3, 32
     mv a5, s4
     mv a4, s0
-.l1982_20:
+.l1995_20:
     neg t0, a3
     sub a6, a1, a3
     srl a7, a4, t0
-    bltz a6, .l1982_21
+    bltz a6, .l1995_21
     mv t0, a7
-    j .l1982_22
-.l1982_21:
+    j .l1995_22
+.l1995_21:
     sub t1, a2, a3
     srl t0, a5, t0
     not t1, t1
     slli t2, a4, 1
     sll t1, t2, t1
     or t0, t0, t1
-.l1982_22:
+.l1995_22:
     srai a6, a6, 31
     and a6, a6, a7
     or a6, t0, a6
@@ -113609,67 +114365,67 @@ __trunctfdf2.ilp32:
     and a6, a6, a3
     addi t0, a6, -32
     sll a7, a5, a6
-    bltz t0, .l1982_23
+    bltz t0, .l1995_23
     mv a4, a7
-    j .l1982_24
-.l1982_23:
+    j .l1995_24
+.l1995_23:
     sll a4, a4, a6
     not t1, a6
     srli a5, a5, 1
     srl a5, a5, t1
     or a4, a4, a5
-.l1982_24:
+.l1995_24:
     srai a5, t0, 31
     and a5, a5, a7
     srli a3, a3, 1
     add a0, a6, a0
-    bnez a3, .l1982_20
+    bnez a3, .l1995_20
     or a4, a5, a4
     seqz a1, a4
     add a0, a0, a1
     addi a0, a0, 64
-.l1982_18:
+.l1995_18:
     li a1, 64
-    blt a0, a1, .l1982_25
+    blt a0, a1, .l1995_25
     addi a2, a0, -96
     sll a1, s4, a0
-    bltz a2, .l1982_26
+    bltz a2, .l1995_26
     mv s1, a1
-    j .l1982_27
-.l1982_25:
+    j .l1995_27
+.l1995_25:
     not a1, a0
     addi a3, a0, -32
     sll a5, s5, a0
-    bltz a3, .l1982_28
+    bltz a3, .l1995_28
     mv a2, a5
-    j .l1982_29
-.l1982_26:
+    j .l1995_29
+.l1995_26:
     not a3, a0
     srli a4, s4, 1
     srl a3, a4, a3
     sll s1, s0, a0
     or s1, s1, a3
-.l1982_27:
+.l1995_27:
     li s4, 0
     li s0, 0
     srai a2, a2, 31
     and s5, a2, a1
-    j .l1982_19
-.l1982_28:
+    j .l1995_19
+.l1995_28:
     srli a2, s5, 1
     srl a2, a2, a1
     sll a4, s1, a0
     or a2, a4, a2
-.l1982_29:
+.l1995_29:
     srai a4, a3, 31
     neg a6, a0
     li a7, 32
     sub a7, a7, a0
     srl t0, s0, a6
-    bltz a7, .l1982_30
+    bltz a7, .l1995_30
     mv a6, t0
-    j .l1982_31
-.l1982_30:
+    j .l1995_31
+.l1995_30:
     li t1, 64
     sub t1, t1, a0
     srl a6, s4, a6
@@ -113677,123 +114433,123 @@ __trunctfdf2.ilp32:
     slli t2, s0, 1
     sll t1, t2, t1
     or a6, a6, t1
-.l1982_31:
+.l1995_31:
     and a5, a4, a5
     srai a7, a7, 31
     and s1, a7, t0
     sll a7, s4, a0
-    bltz a3, .l1982_32
+    bltz a3, .l1995_32
     mv s0, a7
-    j .l1982_33
-.l1982_32:
+    j .l1995_33
+.l1995_32:
     srli a3, s4, 1
     srl a1, a3, a1
     sll s0, s0, a0
     or s0, s0, a1
-.l1982_33:
+.l1995_33:
     or s1, s1, a2
     or s5, a6, a5
     and s4, a4, a7
-.l1982_19:
+.l1995_19:
     li a1, 16
     sub s6, a1, a0
-.l1982_10:
+.l1995_10:
     or a0, s4, s0
     snez a0, a0
     or s4, s5, a0
     call __lasm_rounding
     mv s0, a0
-    beqz a0, .l1982_34
+    beqz a0, .l1995_34
     li a0, 3
-    bne s0, a0, .l1982_35
+    bne s0, a0, .l1995_35
     li s0, -1
-    j .l1982_34
-.l1982_35:
+    j .l1995_34
+.l1995_35:
     slti a0, s2, 0
     addi s0, s0, -1
     seqz a1, s0
     xor a0, a0, a1
     neg a0, a0
     ori s0, a0, 1
-.l1982_34:
+.l1995_34:
     or a0, s4, s1
-    beqz a0, .l1982_36
+    beqz a0, .l1995_36
     li a0, -15
     slli a0, a0, 10
     add a3, s6, a0
-    beqz a3, .l1982_37
+    beqz a3, .l1995_37
     lui a1, 4
     addi a1, a1, 1023
-    bge s6, a1, .l1982_38
+    bge s6, a1, .l1995_38
     li a1, 15
     slli a1, a1, 10
-    blt a1, s6, .l1982_39
+    blt a1, s6, .l1995_39
     lui a1, 4
     addi a2, a1, -1086
     li a1, 1
-    bge s6, a2, .l1982_40
+    bge s6, a2, .l1995_40
     li a3, 0
     li s1, 0
     li a0, 24
     li s4, 1
-    j .l1982_41
-.l1982_36:
+    j .l1995_41
+.l1995_36:
     li s1, 0
     li s4, 0
-    j .l1982_7
-.l1982_37:
+    j .l1995_7
+.l1995_37:
     sltiu a1, s5, -2048
     sltiu a2, s1, -1
     or a1, a1, a2
-    bnez a1, .l1982_42
+    bnez a1, .l1995_42
     andi a1, s4, 2047
-    beqz s0, .l1982_43
+    beqz s0, .l1995_43
     sgtz a2, s0
     snez a1, a1
     and a1, a1, a2
-    j .l1982_44
-.l1982_42:
+    j .l1995_44
+.l1995_42:
     lui a1, 4
     addi a1, a1, -1023
     slt a1, s6, a1
-    j .l1982_40
-.l1982_39:
+    j .l1995_40
+.l1995_39:
     li a0, 16
-    j .l1982_41
-.l1982_43:
+    j .l1995_41
+.l1995_43:
     sltiu a1, a1, 1024
     xori a1, a1, 1
-.l1982_44:
+.l1995_44:
     xori a1, a1, 1
-.l1982_40:
+.l1995_40:
     lui a2, 4
     addi a4, a2, -1023
     addi a2, a2, -1055
     sub a3, a2, s6
     sub a4, a4, s6
-    bltz a3, .l1982_45
+    bltz a3, .l1995_45
     srl a2, s1, a3
-    j .l1982_46
-.l1982_45:
+    j .l1995_46
+.l1995_45:
     srl a2, s4, a4
     not a5, a4
     slli a6, s1, 1
     sll a5, a6, a5
     or a2, a2, a5
-.l1982_46:
+.l1995_46:
     add s6, s6, a0
     addi a0, s6, 31
     addi a5, s6, 63
-    bltz a0, .l1982_47
+    bltz a0, .l1995_47
     sll a6, s4, a0
-    j .l1982_48
-.l1982_47:
+    j .l1995_48
+.l1995_47:
     neg a6, s6
     srli a7, s4, 1
     srl a6, a7, a6
     sll a7, s1, a5
     or a6, a7, a6
-.l1982_48:
+.l1995_48:
     srl a4, s1, a4
     srai s1, a3, 31
     sll a3, s4, a5
@@ -113802,13 +114558,13 @@ __trunctfdf2.ilp32:
     or a0, a0, a6
     snez a5, a0
     li a0, 24
-    bnez a1, .l1982_49
+    bnez a1, .l1995_49
     li a0, 16
-.l1982_49:
+.l1995_49:
     li a3, 0
     and s1, s1, a4
     or s4, a2, a5
-.l1982_41:
+.l1995_41:
     srli a1, s4, 11
     slli a2, s1, 21
     or a2, a1, a2
@@ -113821,30 +114577,30 @@ __trunctfdf2.ilp32:
     addi a4, a4, -1
     and a3, a4, a3
     add a3, a3, s1
-    beqz s0, .l1982_50
+    beqz s0, .l1995_50
     sgtz a4, s0
     snez s1, a1
     and s1, a4, s1
-    j .l1982_51
-.l1982_50:
+    j .l1995_51
+.l1995_50:
     li a4, 1024
     li s1, 1
-    bltu a4, a1, .l1982_51
+    bltu a4, a1, .l1995_51
     slli s4, s4, 20
     srli a4, s4, 20
     li a5, 3
     slli a5, a5, 10
     xor a4, a4, a5
     seqz s1, a4
-.l1982_51:
+.l1995_51:
     add s1, a2, s1
     sltu s4, s1, a2
     add s4, a3, s4
     lui a2, 524032
     xor a2, s4, a2
     or a2, s1, a2
-    bnez a2, .l1982_52
-.l1982_38:
+    bnez a2, .l1995_52
+.l1995_38:
     li a0, 20
     call __lasm_flag
     srli a0, s0, 31
@@ -113852,11 +114608,11 @@ __trunctfdf2.ilp32:
     lui a1, 524032
     sub s4, a1, a0
     srai s1, s0, 31
-    j .l1982_7
-.l1982_52:
-    beqz a1, .l1982_7
+    j .l1995_7
+.l1995_52:
+    beqz a1, .l1995_7
     call __lasm_flag
-.l1982_7:
+.l1995_7:
     and a0, s2, s3
     or a1, s4, a0
     mv a0, s1
@@ -113890,31 +114646,31 @@ __trunctfsf2:
     slli s2, s1, 1
     srli s5, s2, 1
     lui a0, 524272
-    beq s5, a0, .l1983_0
+    beq s5, a0, .l1996_0
     sltu a0, a0, s5
-    j .l1983_1
-.l1983_0:
+    j .l1996_1
+.l1996_0:
     snez a0, s4
-.l1983_1:
+.l1996_1:
     slli s6, s1, 16
     or s7, s3, s0
-    bnez a0, .l1983_2
-    beqz s7, .l1983_3
+    bnez a0, .l1996_2
+    beqz s7, .l1996_3
     lui a0, 524272
     xor a0, s5, a0
     or a0, s4, a0
-    bnez a0, .l1983_3
-.l1983_2:
-    bltz s6, .l1983_4
+    bnez a0, .l1996_3
+.l1996_2:
+    bltz s6, .l1996_4
     li a0, 1
     call __lasm_flag
-.l1983_4:
-    bnez s7, .l1983_5
+.l1996_4:
+    bnez s7, .l1996_5
     lui a0, 524272
-    beq s5, a0, .l1983_6
+    beq s5, a0, .l1996_6
     sltu a0, s5, a0
-    bnez a0, .l1983_3
-.l1983_5:
+    bnez a0, .l1996_3
+.l1996_5:
     srli a0, s4, 25
     slli a1, s1, 7
     or a0, a0, a1
@@ -113922,18 +114678,18 @@ __trunctfsf2:
     srli a0, a0, 10
     lui a1, 523264
     or s5, a0, a1
-    j .l1983_7
-.l1983_6:
+    j .l1996_7
+.l1996_6:
     seqz a0, s4
-    beqz a0, .l1983_5
-.l1983_3:
+    beqz a0, .l1996_5
+.l1996_3:
     not a0, s1
     lui a1, 524272
     and a0, a0, a1
     lui s5, 522240
-    beqz a0, .l1983_7
+    beqz a0, .l1996_7
     srli s5, s2, 17
-    beqz s5, .l1983_8
+    beqz s5, .l1996_8
     lui a0, 524288
     li a1, -1
     addi a0, a0, -1
@@ -113952,36 +114708,36 @@ __trunctfsf2:
     slli s0, s0, 15
     or s0, s0, a0
     slli s3, s3, 15
-    j .l1983_9
-.l1983_8:
+    j .l1996_9
+.l1996_8:
     srli s2, s6, 16
     or a0, s4, s3
     or a1, s2, s0
     or a0, a0, a1
-    beqz a0, .l1983_10
+    beqz a0, .l1996_10
     or a0, s4, s2
-    beqz a0, .l1983_11
+    beqz a0, .l1996_11
     li a0, 0
     li a1, 32
     li a2, 64
     li a3, 32
     mv a5, s4
     mv a4, s2
-.l1983_12:
+.l1996_12:
     neg t0, a3
     sub a6, a1, a3
     srl a7, a4, t0
-    bltz a6, .l1983_13
+    bltz a6, .l1996_13
     mv t0, a7
-    j .l1983_14
-.l1983_13:
+    j .l1996_14
+.l1996_13:
     sub t1, a2, a3
     srl t0, a5, t0
     not t1, t1
     slli t2, a4, 1
     sll t1, t2, t1
     or t0, t0, t1
-.l1983_14:
+.l1996_14:
     srai a6, a6, 31
     and a6, a6, a7
     or a6, t0, a6
@@ -113990,50 +114746,50 @@ __trunctfsf2:
     and a6, a6, a3
     addi t0, a6, -32
     sll a7, a5, a6
-    bltz t0, .l1983_15
+    bltz t0, .l1996_15
     mv a4, a7
-    j .l1983_16
-.l1983_15:
+    j .l1996_16
+.l1996_15:
     sll a4, a4, a6
     not t1, a6
     srli a5, a5, 1
     srl a5, a5, t1
     or a4, a4, a5
-.l1983_16:
+.l1996_16:
     srai a5, t0, 31
     and a5, a5, a7
     srli a3, a3, 1
     add a0, a6, a0
-    bnez a3, .l1983_12
+    bnez a3, .l1996_12
     or a4, a5, a4
     seqz a1, a4
     add a0, a0, a1
-    bnez a0, .l1983_17
-    j .l1983_18
-.l1983_10:
+    bnez a0, .l1996_17
+    j .l1996_18
+.l1996_10:
     li s5, 0
-    j .l1983_9
-.l1983_11:
+    j .l1996_9
+.l1996_11:
     li a1, 32
     li a2, 64
     li a3, 32
     mv a5, s3
     mv a4, s0
-.l1983_19:
+.l1996_19:
     neg t0, a3
     sub a6, a1, a3
     srl a7, a4, t0
-    bltz a6, .l1983_20
+    bltz a6, .l1996_20
     mv t0, a7
-    j .l1983_21
-.l1983_20:
+    j .l1996_21
+.l1996_20:
     sub t1, a2, a3
     srl t0, a5, t0
     not t1, t1
     slli t2, a4, 1
     sll t1, t2, t1
     or t0, t0, t1
-.l1983_21:
+.l1996_21:
     srai a6, a6, 31
     and a6, a6, a7
     or a6, t0, a6
@@ -114042,67 +114798,67 @@ __trunctfsf2:
     and a6, a6, a3
     addi t0, a6, -32
     sll a7, a5, a6
-    bltz t0, .l1983_22
+    bltz t0, .l1996_22
     mv a4, a7
-    j .l1983_23
-.l1983_22:
+    j .l1996_23
+.l1996_22:
     sll a4, a4, a6
     not t1, a6
     srli a5, a5, 1
     srl a5, a5, t1
     or a4, a4, a5
-.l1983_23:
+.l1996_23:
     srai a5, t0, 31
     and a5, a5, a7
     srli a3, a3, 1
     add a0, a6, a0
-    bnez a3, .l1983_19
+    bnez a3, .l1996_19
     or a4, a5, a4
     seqz a1, a4
     add a0, a0, a1
     addi a0, a0, 64
-.l1983_17:
+.l1996_17:
     li a1, 64
-    blt a0, a1, .l1983_24
+    blt a0, a1, .l1996_24
     addi a2, a0, -96
     sll a1, s3, a0
-    bltz a2, .l1983_25
+    bltz a2, .l1996_25
     mv s2, a1
-    j .l1983_26
-.l1983_24:
+    j .l1996_26
+.l1996_24:
     not a1, a0
     addi a3, a0, -32
     sll a5, s4, a0
-    bltz a3, .l1983_27
+    bltz a3, .l1996_27
     mv a2, a5
-    j .l1983_28
-.l1983_25:
+    j .l1996_28
+.l1996_25:
     not a3, a0
     srli a4, s3, 1
     srl a3, a4, a3
     sll a4, s0, a0
     or s2, a4, a3
-.l1983_26:
+.l1996_26:
     li s3, 0
     li s0, 0
     srai a2, a2, 31
     and s4, a2, a1
-    j .l1983_18
-.l1983_27:
+    j .l1996_18
+.l1996_27:
     srli a2, s4, 1
     srl a2, a2, a1
     sll a4, s2, a0
     or a2, a4, a2
-.l1983_28:
+.l1996_28:
     srai a4, a3, 31
     neg a6, a0
     li a7, 32
     sub a7, a7, a0
     srl t0, s0, a6
-    bltz a7, .l1983_29
+    bltz a7, .l1996_29
     mv a6, t0
-    j .l1983_30
-.l1983_29:
+    j .l1996_30
+.l1996_29:
     li t1, 64
     sub t1, t1, a0
     srl a6, s3, a6
@@ -114110,120 +114866,120 @@ __trunctfsf2:
     slli t2, s0, 1
     sll t1, t2, t1
     or a6, a6, t1
-.l1983_30:
+.l1996_30:
     and a5, a4, a5
     srai a7, a7, 31
     and t0, a7, t0
     sll a7, s3, a0
-    bltz a3, .l1983_31
+    bltz a3, .l1996_31
     mv s0, a7
-    j .l1983_32
-.l1983_31:
+    j .l1996_32
+.l1996_31:
     srli a3, s3, 1
     srl a1, a3, a1
     sll s0, s0, a0
     or s0, s0, a1
-.l1983_32:
+.l1996_32:
     or s2, t0, a2
     or s4, a6, a5
     and s3, a4, a7
-.l1983_18:
+.l1996_18:
     li a1, 16
     sub s5, a1, a0
-.l1983_9:
+.l1996_9:
     or a0, s3, s0
     snez a0, a0
     or s3, s4, a0
     call __lasm_rounding
     mv s0, a0
-    beqz a0, .l1983_33
+    beqz a0, .l1996_33
     li a0, 3
-    bne s0, a0, .l1983_34
+    bne s0, a0, .l1996_34
     li s0, -1
-    j .l1983_33
-.l1983_34:
+    j .l1996_33
+.l1996_34:
     slti a0, s1, 0
     addi s0, s0, -1
     seqz a1, s0
     xor a0, a0, a1
     neg a0, a0
     ori s0, a0, 1
-.l1983_33:
+.l1996_33:
     or a0, s3, s2
-    beqz a0, .l1983_35
+    beqz a0, .l1996_35
     lui a0, 1048572
     addi a0, a0, 128
     add a1, s5, a0
-    beqz a1, .l1983_36
+    beqz a1, .l1996_36
     lui a2, 4
     addi a3, a2, 127
-    bge s5, a3, .l1983_37
+    bge s5, a3, .l1996_37
     addi a2, a2, -128
-    blt a2, s5, .l1983_38
+    blt a2, s5, .l1996_38
     lui a1, 4
     addi a2, a1, -190
     li a1, 1
-    bge s5, a2, .l1983_39
+    bge s5, a2, .l1996_39
     li a1, 0
     li s2, 0
     li a0, 24
     li s3, 1
-    j .l1983_40
-.l1983_35:
+    j .l1996_40
+.l1996_35:
     li s5, 0
-    j .l1983_7
-.l1983_36:
+    j .l1996_7
+.l1996_36:
     li a1, -256
-    bltu s2, a1, .l1983_41
+    bltu s2, a1, .l1996_41
     andi a1, s2, 255
-    beqz s0, .l1983_42
+    beqz s0, .l1996_42
     sgtz a2, s0
     or a1, s3, a1
     snez a1, a1
     and a1, a1, a2
-    j .l1983_43
-.l1983_41:
+    j .l1996_43
+.l1996_41:
     lui a1, 4
     addi a1, a1, -127
     slt a1, s5, a1
-    j .l1983_39
-.l1983_38:
+    j .l1996_39
+.l1996_38:
     li a0, 16
-    j .l1983_40
-.l1983_42:
+    j .l1996_40
+.l1996_42:
     srli a1, a1, 7
     snez a1, a1
-.l1983_43:
+.l1996_43:
     xori a1, a1, 1
-.l1983_39:
+.l1996_39:
     lui a2, 4
     addi a4, a2, -127
     addi a2, a2, -159
     sub a3, a2, s5
     sub a4, a4, s5
-    bltz a3, .l1983_44
+    bltz a3, .l1996_44
     srl a2, s2, a3
-    j .l1983_45
-.l1983_44:
+    j .l1996_45
+.l1996_44:
     srl a2, s3, a4
     not a5, a4
     slli a6, s2, 1
     sll a5, a6, a5
     or a2, a2, a5
-.l1983_45:
+.l1996_45:
     add s5, s5, a0
     addi a0, s5, 31
     addi a5, s5, 63
-    bltz a0, .l1983_46
+    bltz a0, .l1996_46
     sll a6, s3, a0
-    j .l1983_47
-.l1983_46:
+    j .l1996_47
+.l1996_46:
     neg a6, s5
     srli a7, s3, 1
     srl a6, a7, a6
     sll a7, s2, a5
     or a6, a7, a6
-.l1983_47:
+.l1996_47:
     srl a4, s2, a4
     srai a3, a3, 31
     sll a5, s3, a5
@@ -114232,13 +114988,13 @@ __trunctfsf2:
     or a0, a0, a6
     snez a5, a0
     li a0, 24
-    bnez a1, .l1983_48
+    bnez a1, .l1996_48
     li a0, 16
-.l1983_48:
+.l1996_48:
     li a1, 0
     and s2, a3, a4
     or s3, a2, a5
-.l1983_40:
+.l1996_40:
     srli a2, s2, 8
     andi a4, s2, 255
     seqz a3, a1
@@ -114256,45 +115012,45 @@ __trunctfsf2:
     sltu a3, a2, a3
     add a3, a1, a3
     or a1, s3, a4
-    beqz s0, .l1983_49
+    beqz s0, .l1996_49
     sgtz a4, s0
     snez a5, a1
     and s5, a4, a5
-    j .l1983_50
-.l1983_49:
+    j .l1996_50
+.l1996_49:
     li a5, 128
-    beq a4, a5, .l1983_51
+    beq a4, a5, .l1996_51
     sltiu a4, a4, 129
     xori a4, a4, 1
-    j .l1983_52
-.l1983_51:
+    j .l1996_52
+.l1996_51:
     snez a4, s3
-.l1983_52:
+.l1996_52:
     li s5, 1
-    bnez a4, .l1983_50
+    bnez a4, .l1996_50
     andi a4, s2, 511
     xori a4, a4, 384
     or a4, s3, a4
     seqz s5, a4
-.l1983_50:
+.l1996_50:
     add s5, a2, s5
     sltu a2, s5, a2
     add a2, a3, a2
     lui a3, 522240
     xor a3, s5, a3
     or a2, a3, a2
-    bnez a2, .l1983_53
-.l1983_37:
+    bnez a2, .l1996_53
+.l1996_37:
     li a0, 20
     call __lasm_flag
     srai s0, s0, 31
     lui s5, 522240
     add s5, s0, s5
-    j .l1983_7
-.l1983_53:
-    beqz a1, .l1983_7
+    j .l1996_7
+.l1996_53:
+    beqz a1, .l1996_7
     call __lasm_flag
-.l1983_7:
+.l1996_7:
     lui a0, 524288
     and a0, s1, a0
     or a0, s5, a0
@@ -114329,31 +115085,31 @@ __trunctfsf2.ilp32:
     slli s2, s1, 1
     srli s5, s2, 1
     lui a0, 524272
-    beq s5, a0, .l1984_0
+    beq s5, a0, .l1997_0
     sltu a0, a0, s5
-    j .l1984_1
-.l1984_0:
+    j .l1997_1
+.l1997_0:
     snez a0, s4
-.l1984_1:
+.l1997_1:
     slli s6, s1, 16
     or s7, s3, s0
-    bnez a0, .l1984_2
-    beqz s7, .l1984_3
+    bnez a0, .l1997_2
+    beqz s7, .l1997_3
     lui a0, 524272
     xor a0, s5, a0
     or a0, s4, a0
-    bnez a0, .l1984_3
-.l1984_2:
-    bltz s6, .l1984_4
+    bnez a0, .l1997_3
+.l1997_2:
+    bltz s6, .l1997_4
     li a0, 1
     call __lasm_flag
-.l1984_4:
-    bnez s7, .l1984_5
+.l1997_4:
+    bnez s7, .l1997_5
     lui a0, 524272
-    beq s5, a0, .l1984_6
+    beq s5, a0, .l1997_6
     sltu a0, s5, a0
-    bnez a0, .l1984_3
-.l1984_5:
+    bnez a0, .l1997_3
+.l1997_5:
     srli a0, s4, 25
     slli a1, s1, 7
     or a0, a0, a1
@@ -114361,18 +115117,18 @@ __trunctfsf2.ilp32:
     srli a0, a0, 10
     lui a1, 523264
     or s5, a0, a1
-    j .l1984_7
-.l1984_6:
+    j .l1997_7
+.l1997_6:
     seqz a0, s4
-    beqz a0, .l1984_5
-.l1984_3:
+    beqz a0, .l1997_5
+.l1997_3:
     not a0, s1
     lui a1, 524272
     and a0, a0, a1
     lui s5, 522240
-    beqz a0, .l1984_7
+    beqz a0, .l1997_7
     srli s5, s2, 17
-    beqz s5, .l1984_8
+    beqz s5, .l1997_8
     lui a0, 524288
     li a1, -1
     addi a0, a0, -1
@@ -114391,36 +115147,36 @@ __trunctfsf2.ilp32:
     slli s0, s0, 15
     or s0, s0, a0
     slli s3, s3, 15
-    j .l1984_9
-.l1984_8:
+    j .l1997_9
+.l1997_8:
     srli s2, s6, 16
     or a0, s4, s3
     or a1, s2, s0
     or a0, a0, a1
-    beqz a0, .l1984_10
+    beqz a0, .l1997_10
     or a0, s4, s2
-    beqz a0, .l1984_11
+    beqz a0, .l1997_11
     li a0, 0
     li a1, 32
     li a2, 64
     li a3, 32
     mv a5, s4
     mv a4, s2
-.l1984_12:
+.l1997_12:
     neg t0, a3
     sub a6, a1, a3
     srl a7, a4, t0
-    bltz a6, .l1984_13
+    bltz a6, .l1997_13
     mv t0, a7
-    j .l1984_14
-.l1984_13:
+    j .l1997_14
+.l1997_13:
     sub t1, a2, a3
     srl t0, a5, t0
     not t1, t1
     slli t2, a4, 1
     sll t1, t2, t1
     or t0, t0, t1
-.l1984_14:
+.l1997_14:
     srai a6, a6, 31
     and a6, a6, a7
     or a6, t0, a6
@@ -114429,50 +115185,50 @@ __trunctfsf2.ilp32:
     and a6, a6, a3
     addi t0, a6, -32
     sll a7, a5, a6
-    bltz t0, .l1984_15
+    bltz t0, .l1997_15
     mv a4, a7
-    j .l1984_16
-.l1984_15:
+    j .l1997_16
+.l1997_15:
     sll a4, a4, a6
     not t1, a6
     srli a5, a5, 1
     srl a5, a5, t1
     or a4, a4, a5
-.l1984_16:
+.l1997_16:
     srai a5, t0, 31
     and a5, a5, a7
     srli a3, a3, 1
     add a0, a6, a0
-    bnez a3, .l1984_12
+    bnez a3, .l1997_12
     or a4, a5, a4
     seqz a1, a4
     add a0, a0, a1
-    bnez a0, .l1984_17
-    j .l1984_18
-.l1984_10:
+    bnez a0, .l1997_17
+    j .l1997_18
+.l1997_10:
     li s5, 0
-    j .l1984_9
-.l1984_11:
+    j .l1997_9
+.l1997_11:
     li a1, 32
     li a2, 64
     li a3, 32
     mv a5, s3
     mv a4, s0
-.l1984_19:
+.l1997_19:
     neg t0, a3
     sub a6, a1, a3
     srl a7, a4, t0
-    bltz a6, .l1984_20
+    bltz a6, .l1997_20
     mv t0, a7
-    j .l1984_21
-.l1984_20:
+    j .l1997_21
+.l1997_20:
     sub t1, a2, a3
     srl t0, a5, t0
     not t1, t1
     slli t2, a4, 1
     sll t1, t2, t1
     or t0, t0, t1
-.l1984_21:
+.l1997_21:
     srai a6, a6, 31
     and a6, a6, a7
     or a6, t0, a6
@@ -114481,67 +115237,67 @@ __trunctfsf2.ilp32:
     and a6, a6, a3
     addi t0, a6, -32
     sll a7, a5, a6
-    bltz t0, .l1984_22
+    bltz t0, .l1997_22
     mv a4, a7
-    j .l1984_23
-.l1984_22:
+    j .l1997_23
+.l1997_22:
     sll a4, a4, a6
     not t1, a6
     srli a5, a5, 1
     srl a5, a5, t1
     or a4, a4, a5
-.l1984_23:
+.l1997_23:
     srai a5, t0, 31
     and a5, a5, a7
     srli a3, a3, 1
     add a0, a6, a0
-    bnez a3, .l1984_19
+    bnez a3, .l1997_19
     or a4, a5, a4
     seqz a1, a4
     add a0, a0, a1
     addi a0, a0, 64
-.l1984_17:
+.l1997_17:
     li a1, 64
-    blt a0, a1, .l1984_24
+    blt a0, a1, .l1997_24
     addi a2, a0, -96
     sll a1, s3, a0
-    bltz a2, .l1984_25
+    bltz a2, .l1997_25
     mv s2, a1
-    j .l1984_26
-.l1984_24:
+    j .l1997_26
+.l1997_24:
     not a1, a0
     addi a3, a0, -32
     sll a5, s4, a0
-    bltz a3, .l1984_27
+    bltz a3, .l1997_27
     mv a2, a5
-    j .l1984_28
-.l1984_25:
+    j .l1997_28
+.l1997_25:
     not a3, a0
     srli a4, s3, 1
     srl a3, a4, a3
     sll a4, s0, a0
     or s2, a4, a3
-.l1984_26:
+.l1997_26:
     li s3, 0
     li s0, 0
     srai a2, a2, 31
     and s4, a2, a1
-    j .l1984_18
-.l1984_27:
+    j .l1997_18
+.l1997_27:
     srli a2, s4, 1
     srl a2, a2, a1
     sll a4, s2, a0
     or a2, a4, a2
-.l1984_28:
+.l1997_28:
     srai a4, a3, 31
     neg a6, a0
     li a7, 32
     sub a7, a7, a0
     srl t0, s0, a6
-    bltz a7, .l1984_29
+    bltz a7, .l1997_29
     mv a6, t0
-    j .l1984_30
-.l1984_29:
+    j .l1997_30
+.l1997_29:
     li t1, 64
     sub t1, t1, a0
     srl a6, s3, a6
@@ -114549,120 +115305,120 @@ __trunctfsf2.ilp32:
     slli t2, s0, 1
     sll t1, t2, t1
     or a6, a6, t1
-.l1984_30:
+.l1997_30:
     and a5, a4, a5
     srai a7, a7, 31
     and t0, a7, t0
     sll a7, s3, a0
-    bltz a3, .l1984_31
+    bltz a3, .l1997_31
     mv s0, a7
-    j .l1984_32
-.l1984_31:
+    j .l1997_32
+.l1997_31:
     srli a3, s3, 1
     srl a1, a3, a1
     sll s0, s0, a0
     or s0, s0, a1
-.l1984_32:
+.l1997_32:
     or s2, t0, a2
     or s4, a6, a5
     and s3, a4, a7
-.l1984_18:
+.l1997_18:
     li a1, 16
     sub s5, a1, a0
-.l1984_9:
+.l1997_9:
     or a0, s3, s0
     snez a0, a0
     or s3, s4, a0
     call __lasm_rounding
     mv s0, a0
-    beqz a0, .l1984_33
+    beqz a0, .l1997_33
     li a0, 3
-    bne s0, a0, .l1984_34
+    bne s0, a0, .l1997_34
     li s0, -1
-    j .l1984_33
-.l1984_34:
+    j .l1997_33
+.l1997_34:
     slti a0, s1, 0
     addi s0, s0, -1
     seqz a1, s0
     xor a0, a0, a1
     neg a0, a0
     ori s0, a0, 1
-.l1984_33:
+.l1997_33:
     or a0, s3, s2
-    beqz a0, .l1984_35
+    beqz a0, .l1997_35
     lui a0, 1048572
     addi a0, a0, 128
     add a1, s5, a0
-    beqz a1, .l1984_36
+    beqz a1, .l1997_36
     lui a2, 4
     addi a3, a2, 127
-    bge s5, a3, .l1984_37
+    bge s5, a3, .l1997_37
     addi a2, a2, -128
-    blt a2, s5, .l1984_38
+    blt a2, s5, .l1997_38
     lui a1, 4
     addi a2, a1, -190
     li a1, 1
-    bge s5, a2, .l1984_39
+    bge s5, a2, .l1997_39
     li a1, 0
     li s2, 0
     li a0, 24
     li s3, 1
-    j .l1984_40
-.l1984_35:
+    j .l1997_40
+.l1997_35:
     li s5, 0
-    j .l1984_7
-.l1984_36:
+    j .l1997_7
+.l1997_36:
     li a1, -256
-    bltu s2, a1, .l1984_41
+    bltu s2, a1, .l1997_41
     andi a1, s2, 255
-    beqz s0, .l1984_42
+    beqz s0, .l1997_42
     sgtz a2, s0
     or a1, s3, a1
     snez a1, a1
     and a1, a1, a2
-    j .l1984_43
-.l1984_41:
+    j .l1997_43
+.l1997_41:
     lui a1, 4
     addi a1, a1, -127
     slt a1, s5, a1
-    j .l1984_39
-.l1984_38:
+    j .l1997_39
+.l1997_38:
     li a0, 16
-    j .l1984_40
-.l1984_42:
+    j .l1997_40
+.l1997_42:
     srli a1, a1, 7
     snez a1, a1
-.l1984_43:
+.l1997_43:
     xori a1, a1, 1
-.l1984_39:
+.l1997_39:
     lui a2, 4
     addi a4, a2, -127
     addi a2, a2, -159
     sub a3, a2, s5
     sub a4, a4, s5
-    bltz a3, .l1984_44
+    bltz a3, .l1997_44
     srl a2, s2, a3
-    j .l1984_45
-.l1984_44:
+    j .l1997_45
+.l1997_44:
     srl a2, s3, a4
     not a5, a4
     slli a6, s2, 1
     sll a5, a6, a5
     or a2, a2, a5
-.l1984_45:
+.l1997_45:
     add s5, s5, a0
     addi a0, s5, 31
     addi a5, s5, 63
-    bltz a0, .l1984_46
+    bltz a0, .l1997_46
     sll a6, s3, a0
-    j .l1984_47
-.l1984_46:
+    j .l1997_47
+.l1997_46:
     neg a6, s5
     srli a7, s3, 1
     srl a6, a7, a6
     sll a7, s2, a5
     or a6, a7, a6
-.l1984_47:
+.l1997_47:
     srl a4, s2, a4
     srai a3, a3, 31
     sll a5, s3, a5
@@ -114671,13 +115427,13 @@ __trunctfsf2.ilp32:
     or a0, a0, a6
     snez a5, a0
     li a0, 24
-    bnez a1, .l1984_48
+    bnez a1, .l1997_48
     li a0, 16
-.l1984_48:
+.l1997_48:
     li a1, 0
     and s2, a3, a4
     or s3, a2, a5
-.l1984_40:
+.l1997_40:
     srli a2, s2, 8
     andi a4, s2, 255
     seqz a3, a1
@@ -114695,45 +115451,45 @@ __trunctfsf2.ilp32:
     sltu a3, a2, a3
     add a3, a1, a3
     or a1, s3, a4
-    beqz s0, .l1984_49
+    beqz s0, .l1997_49
     sgtz a4, s0
     snez a5, a1
     and s5, a4, a5
-    j .l1984_50
-.l1984_49:
+    j .l1997_50
+.l1997_49:
     li a5, 128
-    beq a4, a5, .l1984_51
+    beq a4, a5, .l1997_51
     sltiu a4, a4, 129
     xori a4, a4, 1
-    j .l1984_52
-.l1984_51:
+    j .l1997_52
+.l1997_51:
     snez a4, s3
-.l1984_52:
+.l1997_52:
     li s5, 1
-    bnez a4, .l1984_50
+    bnez a4, .l1997_50
     andi a4, s2, 511
     xori a4, a4, 384
     or a4, s3, a4
     seqz s5, a4
-.l1984_50:
+.l1997_50:
     add s5, a2, s5
     sltu a2, s5, a2
     add a2, a3, a2
     lui a3, 522240
     xor a3, s5, a3
     or a2, a3, a2
-    bnez a2, .l1984_53
-.l1984_37:
+    bnez a2, .l1997_53
+.l1997_37:
     li a0, 20
     call __lasm_flag
     srai s0, s0, 31
     lui s5, 522240
     add s5, s0, s5
-    j .l1984_7
-.l1984_53:
-    beqz a1, .l1984_7
+    j .l1997_7
+.l1997_53:
+    beqz a1, .l1997_7
     call __lasm_flag
-.l1984_7:
+.l1997_7:
     lui a0, 524288
     and a0, s1, a0
     or a0, s5, a0
@@ -114767,31 +115523,31 @@ __trunctfsf2.ilp32f:
     slli s2, s1, 1
     srli s5, s2, 1
     lui a0, 524272
-    beq s5, a0, .l1985_0
+    beq s5, a0, .l1998_0
     sltu a0, a0, s5
-    j .l1985_1
-.l1985_0:
+    j .l1998_1
+.l1998_0:
     snez a0, s4
-.l1985_1:
+.l1998_1:
     slli s6, s1, 16
     or s7, s3, s0
-    bnez a0, .l1985_2
-    beqz s7, .l1985_3
+    bnez a0, .l1998_2
+    beqz s7, .l1998_3
     lui a0, 524272
     xor a0, s5, a0
     or a0, s4, a0
-    bnez a0, .l1985_3
-.l1985_2:
-    bltz s6, .l1985_4
+    bnez a0, .l1998_3
+.l1998_2:
+    bltz s6, .l1998_4
     li a0, 1
     call __lasm_flag
-.l1985_4:
-    bnez s7, .l1985_5
+.l1998_4:
+    bnez s7, .l1998_5
     lui a0, 524272
-    beq s5, a0, .l1985_6
+    beq s5, a0, .l1998_6
     sltu a0, s5, a0
-    bnez a0, .l1985_3
-.l1985_5:
+    bnez a0, .l1998_3
+.l1998_5:
     srli a0, s4, 25
     slli a1, s1, 7
     or a0, a0, a1
@@ -114799,18 +115555,18 @@ __trunctfsf2.ilp32f:
     srli a0, a0, 10
     lui a1, 523264
     or s5, a0, a1
-    j .l1985_7
-.l1985_6:
+    j .l1998_7
+.l1998_6:
     seqz a0, s4
-    beqz a0, .l1985_5
-.l1985_3:
+    beqz a0, .l1998_5
+.l1998_3:
     not a0, s1
     lui a1, 524272
     and a0, a0, a1
     lui s5, 522240
-    beqz a0, .l1985_7
+    beqz a0, .l1998_7
     srli s5, s2, 17
-    beqz s5, .l1985_8
+    beqz s5, .l1998_8
     lui a0, 524288
     li a1, -1
     addi a0, a0, -1
@@ -114829,36 +115585,36 @@ __trunctfsf2.ilp32f:
     slli s0, s0, 15
     or s0, s0, a0
     slli s3, s3, 15
-    j .l1985_9
-.l1985_8:
+    j .l1998_9
+.l1998_8:
     srli s2, s6, 16
     or a0, s4, s3
     or a1, s2, s0
     or a0, a0, a1
-    beqz a0, .l1985_10
+    beqz a0, .l1998_10
     or a0, s4, s2
-    beqz a0, .l1985_11
+    beqz a0, .l1998_11
     li a0, 0
     li a1, 32
     li a2, 64
     li a3, 32
     mv a5, s4
     mv a4, s2
-.l1985_12:
+.l1998_12:
     neg t0, a3
     sub a6, a1, a3
     srl a7, a4, t0
-    bltz a6, .l1985_13
+    bltz a6, .l1998_13
     mv t0, a7
-    j .l1985_14
-.l1985_13:
+    j .l1998_14
+.l1998_13:
     sub t1, a2, a3
     srl t0, a5, t0
     not t1, t1
     slli t2, a4, 1
     sll t1, t2, t1
     or t0, t0, t1
-.l1985_14:
+.l1998_14:
     srai a6, a6, 31
     and a6, a6, a7
     or a6, t0, a6
@@ -114867,50 +115623,50 @@ __trunctfsf2.ilp32f:
     and a6, a6, a3
     addi t0, a6, -32
     sll a7, a5, a6
-    bltz t0, .l1985_15
+    bltz t0, .l1998_15
     mv a4, a7
-    j .l1985_16
-.l1985_15:
+    j .l1998_16
+.l1998_15:
     sll a4, a4, a6
     not t1, a6
     srli a5, a5, 1
     srl a5, a5, t1
     or a4, a4, a5
-.l1985_16:
+.l1998_16:
     srai a5, t0, 31
     and a5, a5, a7
     srli a3, a3, 1
     add a0, a6, a0
-    bnez a3, .l1985_12
+    bnez a3, .l1998_12
     or a4, a5, a4
     seqz a1, a4
     add a0, a0, a1
-    bnez a0, .l1985_17
-    j .l1985_18
-.l1985_10:
+    bnez a0, .l1998_17
+    j .l1998_18
+.l1998_10:
     li s5, 0
-    j .l1985_9
-.l1985_11:
+    j .l1998_9
+.l1998_11:
     li a1, 32
     li a2, 64
     li a3, 32
     mv a5, s3
     mv a4, s0
-.l1985_19:
+.l1998_19:
     neg t0, a3
     sub a6, a1, a3
     srl a7, a4, t0
-    bltz a6, .l1985_20
+    bltz a6, .l1998_20
     mv t0, a7
-    j .l1985_21
-.l1985_20:
+    j .l1998_21
+.l1998_20:
     sub t1, a2, a3
     srl t0, a5, t0
     not t1, t1
     slli t2, a4, 1
     sll t1, t2, t1
     or t0, t0, t1
-.l1985_21:
+.l1998_21:
     srai a6, a6, 31
     and a6, a6, a7
     or a6, t0, a6
@@ -114919,67 +115675,67 @@ __trunctfsf2.ilp32f:
     and a6, a6, a3
     addi t0, a6, -32
     sll a7, a5, a6
-    bltz t0, .l1985_22
+    bltz t0, .l1998_22
     mv a4, a7
-    j .l1985_23
-.l1985_22:
+    j .l1998_23
+.l1998_22:
     sll a4, a4, a6
     not t1, a6
     srli a5, a5, 1
     srl a5, a5, t1
     or a4, a4, a5
-.l1985_23:
+.l1998_23:
     srai a5, t0, 31
     and a5, a5, a7
     srli a3, a3, 1
     add a0, a6, a0
-    bnez a3, .l1985_19
+    bnez a3, .l1998_19
     or a4, a5, a4
     seqz a1, a4
     add a0, a0, a1
     addi a0, a0, 64
-.l1985_17:
+.l1998_17:
     li a1, 64
-    blt a0, a1, .l1985_24
+    blt a0, a1, .l1998_24
     addi a2, a0, -96
     sll a1, s3, a0
-    bltz a2, .l1985_25
+    bltz a2, .l1998_25
     mv s2, a1
-    j .l1985_26
-.l1985_24:
+    j .l1998_26
+.l1998_24:
     not a1, a0
     addi a3, a0, -32
     sll a5, s4, a0
-    bltz a3, .l1985_27
+    bltz a3, .l1998_27
     mv a2, a5
-    j .l1985_28
-.l1985_25:
+    j .l1998_28
+.l1998_25:
     not a3, a0
     srli a4, s3, 1
     srl a3, a4, a3
     sll a4, s0, a0
     or s2, a4, a3
-.l1985_26:
+.l1998_26:
     li s3, 0
     li s0, 0
     srai a2, a2, 31
     and s4, a2, a1
-    j .l1985_18
-.l1985_27:
+    j .l1998_18
+.l1998_27:
     srli a2, s4, 1
     srl a2, a2, a1
     sll a4, s2, a0
     or a2, a4, a2
-.l1985_28:
+.l1998_28:
     srai a4, a3, 31
     neg a6, a0
     li a7, 32
     sub a7, a7, a0
     srl t0, s0, a6
-    bltz a7, .l1985_29
+    bltz a7, .l1998_29
     mv a6, t0
-    j .l1985_30
-.l1985_29:
+    j .l1998_30
+.l1998_29:
     li t1, 64
     sub t1, t1, a0
     srl a6, s3, a6
@@ -114987,120 +115743,120 @@ __trunctfsf2.ilp32f:
     slli t2, s0, 1
     sll t1, t2, t1
     or a6, a6, t1
-.l1985_30:
+.l1998_30:
     and a5, a4, a5
     srai a7, a7, 31
     and t0, a7, t0
     sll a7, s3, a0
-    bltz a3, .l1985_31
+    bltz a3, .l1998_31
     mv s0, a7
-    j .l1985_32
-.l1985_31:
+    j .l1998_32
+.l1998_31:
     srli a3, s3, 1
     srl a1, a3, a1
     sll s0, s0, a0
     or s0, s0, a1
-.l1985_32:
+.l1998_32:
     or s2, t0, a2
     or s4, a6, a5
     and s3, a4, a7
-.l1985_18:
+.l1998_18:
     li a1, 16
     sub s5, a1, a0
-.l1985_9:
+.l1998_9:
     or a0, s3, s0
     snez a0, a0
     or s3, s4, a0
     call __lasm_rounding
     mv s0, a0
-    beqz a0, .l1985_33
+    beqz a0, .l1998_33
     li a0, 3
-    bne s0, a0, .l1985_34
+    bne s0, a0, .l1998_34
     li s0, -1
-    j .l1985_33
-.l1985_34:
+    j .l1998_33
+.l1998_34:
     slti a0, s1, 0
     addi s0, s0, -1
     seqz a1, s0
     xor a0, a0, a1
     neg a0, a0
     ori s0, a0, 1
-.l1985_33:
+.l1998_33:
     or a0, s3, s2
-    beqz a0, .l1985_35
+    beqz a0, .l1998_35
     lui a0, 1048572
     addi a0, a0, 128
     add a1, s5, a0
-    beqz a1, .l1985_36
+    beqz a1, .l1998_36
     lui a2, 4
     addi a3, a2, 127
-    bge s5, a3, .l1985_37
+    bge s5, a3, .l1998_37
     addi a2, a2, -128
-    blt a2, s5, .l1985_38
+    blt a2, s5, .l1998_38
     lui a1, 4
     addi a2, a1, -190
     li a1, 1
-    bge s5, a2, .l1985_39
+    bge s5, a2, .l1998_39
     li a1, 0
     li s2, 0
     li a0, 24
     li s3, 1
-    j .l1985_40
-.l1985_35:
+    j .l1998_40
+.l1998_35:
     li s5, 0
-    j .l1985_7
-.l1985_36:
+    j .l1998_7
+.l1998_36:
     li a1, -256
-    bltu s2, a1, .l1985_41
+    bltu s2, a1, .l1998_41
     andi a1, s2, 255
-    beqz s0, .l1985_42
+    beqz s0, .l1998_42
     sgtz a2, s0
     or a1, s3, a1
     snez a1, a1
     and a1, a1, a2
-    j .l1985_43
-.l1985_41:
+    j .l1998_43
+.l1998_41:
     lui a1, 4
     addi a1, a1, -127
     slt a1, s5, a1
-    j .l1985_39
-.l1985_38:
+    j .l1998_39
+.l1998_38:
     li a0, 16
-    j .l1985_40
-.l1985_42:
+    j .l1998_40
+.l1998_42:
     srli a1, a1, 7
     snez a1, a1
-.l1985_43:
+.l1998_43:
     xori a1, a1, 1
-.l1985_39:
+.l1998_39:
     lui a2, 4
     addi a4, a2, -127
     addi a2, a2, -159
     sub a3, a2, s5
     sub a4, a4, s5
-    bltz a3, .l1985_44
+    bltz a3, .l1998_44
     srl a2, s2, a3
-    j .l1985_45
-.l1985_44:
+    j .l1998_45
+.l1998_44:
     srl a2, s3, a4
     not a5, a4
     slli a6, s2, 1
     sll a5, a6, a5
     or a2, a2, a5
-.l1985_45:
+.l1998_45:
     add s5, s5, a0
     addi a0, s5, 31
     addi a5, s5, 63
-    bltz a0, .l1985_46
+    bltz a0, .l1998_46
     sll a6, s3, a0
-    j .l1985_47
-.l1985_46:
+    j .l1998_47
+.l1998_46:
     neg a6, s5
     srli a7, s3, 1
     srl a6, a7, a6
     sll a7, s2, a5
     or a6, a7, a6
-.l1985_47:
+.l1998_47:
     srl a4, s2, a4
     srai a3, a3, 31
     sll a5, s3, a5
@@ -115109,13 +115865,13 @@ __trunctfsf2.ilp32f:
     or a0, a0, a6
     snez a5, a0
     li a0, 24
-    bnez a1, .l1985_48
+    bnez a1, .l1998_48
     li a0, 16
-.l1985_48:
+.l1998_48:
     li a1, 0
     and s2, a3, a4
     or s3, a2, a5
-.l1985_40:
+.l1998_40:
     srli a2, s2, 8
     andi a4, s2, 255
     seqz a3, a1
@@ -115133,45 +115889,45 @@ __trunctfsf2.ilp32f:
     sltu a3, a2, a3
     add a3, a1, a3
     or a1, s3, a4
-    beqz s0, .l1985_49
+    beqz s0, .l1998_49
     sgtz a4, s0
     snez a5, a1
     and s5, a4, a5
-    j .l1985_50
-.l1985_49:
+    j .l1998_50
+.l1998_49:
     li a5, 128
-    beq a4, a5, .l1985_51
+    beq a4, a5, .l1998_51
     sltiu a4, a4, 129
     xori a4, a4, 1
-    j .l1985_52
-.l1985_51:
+    j .l1998_52
+.l1998_51:
     snez a4, s3
-.l1985_52:
+.l1998_52:
     li s5, 1
-    bnez a4, .l1985_50
+    bnez a4, .l1998_50
     andi a4, s2, 511
     xori a4, a4, 384
     or a4, s3, a4
     seqz s5, a4
-.l1985_50:
+.l1998_50:
     add s5, a2, s5
     sltu a2, s5, a2
     add a2, a3, a2
     lui a3, 522240
     xor a3, s5, a3
     or a2, a3, a2
-    bnez a2, .l1985_53
-.l1985_37:
+    bnez a2, .l1998_53
+.l1998_37:
     li a0, 20
     call __lasm_flag
     srai s0, s0, 31
     lui s5, 522240
     add s5, s0, s5
-    j .l1985_7
-.l1985_53:
-    beqz a1, .l1985_7
+    j .l1998_7
+.l1998_53:
+    beqz a1, .l1998_7
     call __lasm_flag
-.l1985_7:
+.l1998_7:
     lui a0, 524288
     and a0, s1, a0
     or a0, s5, a0
@@ -115194,28 +115950,28 @@ __floatunditf:
     sw s0, 40(sp)
     or a3, a1, a2
     mv s0, a0
-    beqz a3, .l1986_0
+    beqz a3, .l1999_0
     li a0, 0
     li a3, 32
     li a4, 64
     li a5, 32
     mv a7, a1
     mv a6, a2
-.l1986_1:
+.l1999_1:
     neg t2, a5
     sub t0, a3, a5
     srl t1, a6, t2
-    bltz t0, .l1986_2
+    bltz t0, .l1999_2
     mv t2, t1
-    j .l1986_3
-.l1986_2:
+    j .l1999_3
+.l1999_2:
     sub t3, a4, a5
     srl t2, a7, t2
     not t3, t3
     slli t4, a6, 1
     sll t3, t4, t3
     or t2, t2, t3
-.l1986_3:
+.l1999_3:
     srai t0, t0, 31
     and t0, t0, t1
     or t0, t2, t0
@@ -115224,21 +115980,21 @@ __floatunditf:
     and t0, t0, a5
     addi t2, t0, -32
     sll t1, a7, t0
-    bltz t2, .l1986_4
+    bltz t2, .l1999_4
     mv a6, t1
-    j .l1986_5
-.l1986_4:
+    j .l1999_5
+.l1999_4:
     sll a6, a6, t0
     not t3, t0
     srli a7, a7, 1
     srl a7, a7, t3
     or a6, a6, a7
-.l1986_5:
+.l1999_5:
     srai a7, t2, 31
     and a7, a7, t1
     srli a5, a5, 1
     add a0, t0, a0
-    bnez a5, .l1986_1
+    bnez a5, .l1999_1
     or a3, a7, a6
     seqz a5, a3
     add a5, a0, a5
@@ -115247,21 +116003,21 @@ __floatunditf:
     sub a3, a3, a5
     addi a4, a5, -32
     sll a0, a1, a5
-    bltz a4, .l1986_6
+    bltz a4, .l1999_6
     mv a1, a0
-    j .l1986_7
-.l1986_0:
+    j .l1999_7
+.l1999_0:
     li a2, 0
     li a1, 0
     li a0, 0
-    j .l1986_8
-.l1986_6:
+    j .l1999_8
+.l1999_6:
     sll a2, a2, a5
     not a5, a5
     srli a1, a1, 1
     srl a1, a1, a5
     or a1, a2, a1
-.l1986_7:
+.l1999_7:
     srai a4, a4, 31
     and a0, a4, a0
     sw a0, 24(sp)
@@ -115277,7 +116033,7 @@ __floatunditf:
     lw a1, 8(sp)
     lw a3, 4(sp)
     lw a2, 0(sp)
-.l1986_8:
+.l1999_8:
     sw a3, 4(s0)
     sw a2, 0(s0)
     sw a1, 8(s0)
@@ -115292,18 +116048,18 @@ __floatditf:
     sw ra, 44(sp)
     sw s0, 40(sp)
     mv s0, a0
-    bltz a2, .l1987_0
+    bltz a2, .l2000_0
     mv a0, a1
     mv a4, a2
-    j .l1987_1
-.l1987_0:
+    j .l2000_1
+.l2000_0:
     neg a0, a1
     snez a3, a1
     neg a4, a2
     sub a4, a4, a3
-.l1987_1:
+.l2000_1:
     or a1, a1, a2
-    beqz a1, .l1987_2
+    beqz a1, .l2000_2
     li a1, 0
     lui a3, 524288
     and a2, a2, a3
@@ -115312,21 +116068,21 @@ __floatditf:
     li a6, 32
     mv t0, a0
     mv a7, a4
-.l1987_3:
+.l2000_3:
     neg t3, a6
     sub t1, a3, a6
     srl t2, a7, t3
-    bltz t1, .l1987_4
+    bltz t1, .l2000_4
     mv t3, t2
-    j .l1987_5
-.l1987_4:
+    j .l2000_5
+.l2000_4:
     sub t4, a5, a6
     srl t3, t0, t3
     not t4, t4
     slli t5, a7, 1
     sll t4, t5, t4
     or t3, t3, t4
-.l1987_5:
+.l2000_5:
     srai t1, t1, 31
     and t1, t1, t2
     or t1, t3, t1
@@ -115335,21 +116091,21 @@ __floatditf:
     and t1, t1, a6
     addi t3, t1, -32
     sll t2, t0, t1
-    bltz t3, .l1987_6
+    bltz t3, .l2000_6
     mv a7, t2
-    j .l1987_7
-.l1987_6:
+    j .l2000_7
+.l2000_6:
     sll a7, a7, t1
     not t4, t1
     srli t0, t0, 1
     srl t0, t0, t4
     or a7, a7, t0
-.l1987_7:
+.l2000_7:
     srai t0, t3, 31
     and t0, t0, t2
     srli a6, a6, 1
     add a1, t1, a1
-    bnez a6, .l1987_3
+    bnez a6, .l2000_3
     or a3, t0, a7
     seqz a6, a3
     add a6, a1, a6
@@ -115358,21 +116114,21 @@ __floatditf:
     sub a3, a1, a6
     addi a5, a6, -32
     sll a1, a0, a6
-    bltz a5, .l1987_8
+    bltz a5, .l2000_8
     mv a0, a1
-    j .l1987_9
-.l1987_2:
+    j .l2000_9
+.l2000_2:
     li a2, 0
     li a3, 0
     li a0, 0
-    j .l1987_10
-.l1987_8:
+    j .l2000_10
+.l2000_8:
     sll a4, a4, a6
     not a6, a6
     srli a0, a0, 1
     srl a0, a0, a6
     or a0, a4, a0
-.l1987_9:
+.l2000_9:
     srai a5, a5, 31
     and a1, a5, a1
     sw a1, 24(sp)
@@ -115387,7 +116143,7 @@ __floatditf:
     lw a1, 8(sp)
     lw a3, 4(sp)
     lw a2, 0(sp)
-.l1987_10:
+.l2000_10:
     sw a3, 4(s0)
     sw a2, 0(s0)
     sw a1, 8(s0)
@@ -115402,28 +116158,28 @@ __floatunsitf:
     sw ra, 44(sp)
     sw s0, 40(sp)
     mv s0, a0
-    beqz a1, .l1988_0
+    beqz a1, .l2001_0
     li a0, 0
     li a5, 0
     li a2, 32
     li a3, 64
     li a4, 32
     mv a6, a1
-.l1988_1:
+.l2001_1:
     neg t1, a4
     sub a7, a2, a4
     srl t0, a5, t1
-    bltz a7, .l1988_2
+    bltz a7, .l2001_2
     mv t1, t0
-    j .l1988_3
-.l1988_2:
+    j .l2001_3
+.l2001_2:
     sub t2, a3, a4
     srl t1, a6, t1
     not t2, t2
     slli t3, a5, 1
     sll t2, t3, t2
     or t1, t1, t2
-.l1988_3:
+.l2001_3:
     srai a7, a7, 31
     and a7, a7, t0
     or a7, t1, a7
@@ -115432,21 +116188,21 @@ __floatunsitf:
     and a7, a7, a4
     addi t1, a7, -32
     sll t0, a6, a7
-    bltz t1, .l1988_4
+    bltz t1, .l2001_4
     mv a5, t0
-    j .l1988_5
-.l1988_4:
+    j .l2001_5
+.l2001_4:
     sll a5, a5, a7
     not t2, a7
     srli a6, a6, 1
     srl a6, a6, t2
     or a5, a5, a6
-.l1988_5:
+.l2001_5:
     srai a6, t1, 31
     and a6, a6, t0
     srli a4, a4, 1
     add a0, a7, a0
-    bnez a4, .l1988_1
+    bnez a4, .l2001_1
     or a2, a6, a5
     seqz a4, a2
     add a4, a0, a4
@@ -115455,19 +116211,19 @@ __floatunsitf:
     sub a3, a3, a4
     addi a2, a4, -32
     sll a0, a1, a4
-    bltz a2, .l1988_6
+    bltz a2, .l2001_6
     mv a1, a0
-    j .l1988_7
-.l1988_0:
+    j .l2001_7
+.l2001_0:
     li a2, 0
     li a3, 0
     li a0, 0
-    j .l1988_8
-.l1988_6:
+    j .l2001_8
+.l2001_6:
     not a4, a4
     srli a1, a1, 1
     srl a1, a1, a4
-.l1988_7:
+.l2001_7:
     srai a2, a2, 31
     and a0, a2, a0
     sw a1, 28(sp)
@@ -115483,7 +116239,7 @@ __floatunsitf:
     lw a1, 8(sp)
     lw a3, 4(sp)
     lw a2, 0(sp)
-.l1988_8:
+.l2001_8:
     sw a3, 4(s0)
     sw a2, 0(s0)
     sw a1, 8(s0)
@@ -115502,38 +116258,38 @@ __floatsitf:
     snez a0, a1
     add a0, a2, a0
     neg a4, a0
-    bltz a1, .l1989_0
+    bltz a1, .l2002_0
     mv a0, a1
-    j .l1989_1
-.l1989_0:
+    j .l2002_1
+.l2002_0:
     neg a0, a1
-.l1989_1:
+.l2002_1:
     and a4, a2, a4
     lui a2, 524288
     or a3, a0, a4
     and a2, a1, a2
     li a1, 0
-    beqz a3, .l1989_2
+    beqz a3, .l2002_2
     li a3, 32
     li a5, 64
     li a6, 32
     mv t0, a0
     mv a7, a4
-.l1989_3:
+.l2002_3:
     neg t3, a6
     sub t1, a3, a6
     srl t2, a7, t3
-    bltz t1, .l1989_4
+    bltz t1, .l2002_4
     mv t3, t2
-    j .l1989_5
-.l1989_4:
+    j .l2002_5
+.l2002_4:
     sub t4, a5, a6
     srl t3, t0, t3
     not t4, t4
     slli t5, a7, 1
     sll t4, t5, t4
     or t3, t3, t4
-.l1989_5:
+.l2002_5:
     srai t1, t1, 31
     and t1, t1, t2
     or t1, t3, t1
@@ -115542,21 +116298,21 @@ __floatsitf:
     and t1, t1, a6
     addi t3, t1, -32
     sll t2, t0, t1
-    bltz t3, .l1989_6
+    bltz t3, .l2002_6
     mv a7, t2
-    j .l1989_7
-.l1989_6:
+    j .l2002_7
+.l2002_6:
     sll a7, a7, t1
     not t4, t1
     srli t0, t0, 1
     srl t0, t0, t4
     or a7, a7, t0
-.l1989_7:
+.l2002_7:
     srai t0, t3, 31
     and t0, t0, t2
     srli a6, a6, 1
     add a1, t1, a1
-    bnez a6, .l1989_3
+    bnez a6, .l2002_3
     or a3, t0, a7
     seqz a6, a3
     add a6, a1, a6
@@ -115565,19 +116321,19 @@ __floatsitf:
     sub a3, a1, a6
     addi a5, a6, -32
     sll a1, a0, a6
-    bltz a5, .l1989_8
+    bltz a5, .l2002_8
     mv a0, a1
-    j .l1989_9
-.l1989_2:
+    j .l2002_9
+.l2002_2:
     li a0, 0
-    j .l1989_10
-.l1989_8:
+    j .l2002_10
+.l2002_8:
     sll a4, a4, a6
     not a6, a6
     srli a0, a0, 1
     srl a0, a0, a6
     or a0, a4, a0
-.l1989_9:
+.l2002_9:
     srai a5, a5, 31
     and a1, a5, a1
     sw a1, 24(sp)
@@ -115592,7 +116348,7 @@ __floatsitf:
     lw a0, 8(sp)
     lw a3, 4(sp)
     lw a1, 0(sp)
-.l1989_10:
+.l2002_10:
     sw a3, 4(s0)
     sw a1, 0(s0)
     sw a0, 8(s0)
@@ -115614,7 +116370,7 @@ __fixtfsi:
     slli a0, a3, 1
     srli a6, a0, 17
     lui a0, 524288
-    beqz a6, .l1990_0
+    beqz a6, .l2003_0
     slli a5, a4, 15
     srli a7, a1, 17
     srli a4, a4, 17
@@ -115627,37 +116383,37 @@ __fixtfsi:
     or a1, a1, a4
     slli a2, a2, 15
     mv a4, a7
-    j .l1990_1
-.l1990_0:
+    j .l2003_1
+.l2003_0:
     slli a5, a3, 16
     srli a5, a5, 16
     or a6, a4, a2
     or a7, a5, a1
     or a6, a6, a7
-    beqz a6, .l1990_2
+    beqz a6, .l2003_2
     or a6, a4, a5
-    beqz a6, .l1990_3
+    beqz a6, .l2003_3
     li a6, 0
     li a7, 32
     li t0, 64
     li t1, 32
     mv t3, a4
     mv t2, a5
-.l1990_4:
+.l2003_4:
     neg t6, t1
     sub t4, a7, t1
     srl t5, t2, t6
-    bltz t4, .l1990_5
+    bltz t4, .l2003_5
     mv t6, t5
-    j .l1990_6
-.l1990_5:
+    j .l2003_6
+.l2003_5:
     sub s0, t0, t1
     srl t6, t3, t6
     not s0, s0
     slli s1, t2, 1
     sll s0, s1, s0
     or t6, t6, s0
-.l1990_6:
+.l2003_6:
     srai t4, t4, 31
     and t4, t4, t5
     or t4, t6, t4
@@ -115666,47 +116422,47 @@ __fixtfsi:
     and t4, t4, t1
     addi t6, t4, -32
     sll t5, t3, t4
-    bltz t6, .l1990_7
+    bltz t6, .l2003_7
     mv t2, t5
-    j .l1990_8
-.l1990_7:
+    j .l2003_8
+.l2003_7:
     sll t2, t2, t4
     not s0, t4
     srli t3, t3, 1
     srl t3, t3, s0
     or t2, t2, t3
-.l1990_8:
+.l2003_8:
     srai t3, t6, 31
     and t3, t3, t5
     srli t1, t1, 1
     add a6, t4, a6
-    bnez t1, .l1990_4
+    bnez t1, .l2003_4
     or a7, t3, t2
     seqz a7, a7
     add a6, a6, a7
-    bnez a6, .l1990_9
-    j .l1990_10
-.l1990_3:
+    bnez a6, .l2003_9
+    j .l2003_10
+.l2003_3:
     li a7, 32
     li t0, 64
     li t1, 32
     mv t3, a2
     mv t2, a1
-.l1990_11:
+.l2003_11:
     neg t6, t1
     sub t4, a7, t1
     srl t5, t2, t6
-    bltz t4, .l1990_12
+    bltz t4, .l2003_12
     mv t6, t5
-    j .l1990_13
-.l1990_12:
+    j .l2003_13
+.l2003_12:
     sub s0, t0, t1
     srl t6, t3, t6
     not s0, s0
     slli s1, t2, 1
     sll s0, s1, s0
     or t6, t6, s0
-.l1990_13:
+.l2003_13:
     srai t4, t4, 31
     and t4, t4, t5
     or t4, t6, t4
@@ -115715,67 +116471,67 @@ __fixtfsi:
     and t4, t4, t1
     addi t6, t4, -32
     sll t5, t3, t4
-    bltz t6, .l1990_14
+    bltz t6, .l2003_14
     mv t2, t5
-    j .l1990_15
-.l1990_14:
+    j .l2003_15
+.l2003_14:
     sll t2, t2, t4
     not s0, t4
     srli t3, t3, 1
     srl t3, t3, s0
     or t2, t2, t3
-.l1990_15:
+.l2003_15:
     srai t3, t6, 31
     and t3, t3, t5
     srli t1, t1, 1
     add a6, t4, a6
-    bnez t1, .l1990_11
+    bnez t1, .l2003_11
     or a7, t3, t2
     seqz a7, a7
     add a6, a6, a7
     addi a6, a6, 64
-.l1990_9:
+.l2003_9:
     li a7, 64
-    blt a6, a7, .l1990_16
+    blt a6, a7, .l2003_16
     addi a7, a6, -96
     sll a4, a2, a6
-    bltz a7, .l1990_17
+    bltz a7, .l2003_17
     mv a5, a4
-    j .l1990_18
-.l1990_16:
+    j .l2003_18
+.l2003_16:
     not a7, a6
     addi t0, a6, -32
     sll t2, a4, a6
-    bltz t0, .l1990_19
+    bltz t0, .l2003_19
     mv a4, t2
-    j .l1990_20
-.l1990_17:
+    j .l2003_20
+.l2003_17:
     not a5, a6
     srli a2, a2, 1
     srl a2, a2, a5
     sll a5, a1, a6
     or a5, a5, a2
-.l1990_18:
+.l2003_18:
     li a2, 0
     li a1, 0
     srai a7, a7, 31
     and a4, a7, a4
-    j .l1990_10
-.l1990_19:
+    j .l2003_10
+.l2003_19:
     srli a4, a4, 1
     srl a4, a4, a7
     sll a5, a5, a6
     or a4, a5, a4
-.l1990_20:
+.l2003_20:
     srai t1, t0, 31
     neg t3, a6
     li a5, 32
     sub a5, a5, a6
     srl t4, a1, t3
-    bltz a5, .l1990_21
+    bltz a5, .l2003_21
     mv t3, t4
-    j .l1990_22
-.l1990_21:
+    j .l2003_22
+.l2003_21:
     li t5, 64
     sub t5, t5, a6
     srl t3, a2, t3
@@ -115783,43 +116539,43 @@ __fixtfsi:
     slli t6, a1, 1
     sll t5, t6, t5
     or t3, t3, t5
-.l1990_22:
+.l2003_22:
     and t2, t1, t2
     srai a5, a5, 31
     and a5, a5, t4
     sll t4, a2, a6
-    bltz t0, .l1990_23
+    bltz t0, .l2003_23
     mv a1, t4
-    j .l1990_24
-.l1990_23:
+    j .l2003_24
+.l2003_23:
     srli a2, a2, 1
     srl a2, a2, a7
     sll a1, a1, a6
     or a1, a1, a2
-.l1990_24:
+.l2003_24:
     or a5, a5, a4
     or a4, t3, t2
     and a2, t1, t4
-.l1990_10:
+.l2003_10:
     li a7, 16
     sub a6, a7, a6
-.l1990_1:
+.l2003_1:
     lui a7, 4
     addi t0, a7, -2
-    blt t0, a6, .l1990_25
-.l1990_2:
+    blt t0, a6, .l2003_25
+.l2003_2:
     or a4, a4, a5
-    beqz a4, .l1990_26
+    beqz a4, .l2003_26
     li a0, 16
     call __lasm_flag
-.l1990_26:
+.l2003_26:
     li s0, 0
-    j .l1990_27
-.l1990_25:
+    j .l2003_27
+.l2003_25:
     and s1, a3, a0
     addi a3, a7, 62
     li a0, 1
-    bltu a3, a6, .l1990_28
+    bltu a3, a6, .l2003_28
     lui a3, 1048572
     addi a3, a3, 1
     add a3, a6, a3
@@ -115829,52 +116585,52 @@ __fixtfsi:
     addi t0, t0, 30
     sub t0, t0, a6
     slli a6, a5, 1
-    bltz t0, .l1990_29
+    bltz t0, .l2003_29
     srl s0, a5, t0
-    j .l1990_30
-.l1990_29:
+    j .l2003_30
+.l2003_29:
     srl t1, a4, a7
     not t2, a7
     sll t2, a6, t2
     or s0, t1, t2
-.l1990_30:
+.l2003_30:
     li t1, 31
-    bgeu a3, t1, .l1990_31
+    bgeu a3, t1, .l2003_31
     slli a7, a4, 1
     addi a5, a3, -32
     sll a0, a7, a3
-    bltz a5, .l1990_32
+    bltz a5, .l2003_32
     mv a3, a0
-    j .l1990_33
-.l1990_31:
-    beqz s1, .l1990_28
+    j .l2003_33
+.l2003_31:
+    beqz s1, .l2003_28
     li a6, 31
-    bne a3, a6, .l1990_28
+    bne a3, a6, .l2003_28
     srl a3, a5, a7
     srai a5, t0, 31
     and a3, a5, a3
     lui a5, 524288
     xor a5, s0, a5
     or a3, a5, a3
-    bnez a3, .l1990_28
+    bnez a3, .l2003_28
     or a1, a4, a1
     or a1, a2, a1
     li a0, 16
-    beqz a1, .l1990_34
-.l1990_28:
+    beqz a1, .l2003_34
+.l2003_28:
     call __lasm_flag
-.l1990_34:
+.l2003_34:
     seqz a0, s1
     lui s0, 524288
     sub s0, s0, a0
-.l1990_27:
+.l2003_27:
     mv a0, s0
     lw ra, 12(sp)
     lw s0, 8(sp)
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.l1990_32:
+.l2003_32:
     srli a4, a4, 31
     or a4, a6, a4
     not a6, a3
@@ -115882,19 +116638,19 @@ __fixtfsi:
     srl a6, a7, a6
     sll a3, a4, a3
     or a3, a3, a6
-.l1990_33:
+.l2003_33:
     srai a5, a5, 31
     and a0, a5, a0
     or a1, a3, a1
     or a1, a2, a1
     or a0, a0, a1
-    beqz a0, .l1990_35
+    beqz a0, .l2003_35
     li a0, 16
     call __lasm_flag
-.l1990_35:
-    beqz s1, .l1990_27
+.l2003_35:
+    beqz s1, .l2003_27
     neg s0, s0
-    j .l1990_27
+    j .l2003_27
 
 __fixtfdi:
     addi sp, sp, -16
@@ -115909,7 +116665,7 @@ __fixtfdi:
     slli a0, a3, 1
     srli a6, a0, 17
     lui a0, 524288
-    beqz a6, .l1991_0
+    beqz a6, .l2004_0
     slli a5, a4, 15
     srli a7, a1, 17
     srli a4, a4, 17
@@ -115922,37 +116678,37 @@ __fixtfdi:
     or a1, a1, a4
     slli a2, a2, 15
     mv a4, a7
-    j .l1991_1
-.l1991_0:
+    j .l2004_1
+.l2004_0:
     slli a5, a3, 16
     srli a5, a5, 16
     or a6, a4, a2
     or a7, a5, a1
     or a6, a6, a7
-    beqz a6, .l1991_2
+    beqz a6, .l2004_2
     or a6, a4, a5
-    beqz a6, .l1991_3
+    beqz a6, .l2004_3
     li a6, 0
     li a7, 32
     li t0, 64
     li t1, 32
     mv t3, a4
     mv t2, a5
-.l1991_4:
+.l2004_4:
     neg t6, t1
     sub t4, a7, t1
     srl t5, t2, t6
-    bltz t4, .l1991_5
+    bltz t4, .l2004_5
     mv t6, t5
-    j .l1991_6
-.l1991_5:
+    j .l2004_6
+.l2004_5:
     sub s0, t0, t1
     srl t6, t3, t6
     not s0, s0
     slli s1, t2, 1
     sll s0, s1, s0
     or t6, t6, s0
-.l1991_6:
+.l2004_6:
     srai t4, t4, 31
     and t4, t4, t5
     or t4, t6, t4
@@ -115961,47 +116717,47 @@ __fixtfdi:
     and t4, t4, t1
     addi t6, t4, -32
     sll t5, t3, t4
-    bltz t6, .l1991_7
+    bltz t6, .l2004_7
     mv t2, t5
-    j .l1991_8
-.l1991_7:
+    j .l2004_8
+.l2004_7:
     sll t2, t2, t4
     not s0, t4
     srli t3, t3, 1
     srl t3, t3, s0
     or t2, t2, t3
-.l1991_8:
+.l2004_8:
     srai t3, t6, 31
     and t3, t3, t5
     srli t1, t1, 1
     add a6, t4, a6
-    bnez t1, .l1991_4
+    bnez t1, .l2004_4
     or a7, t3, t2
     seqz a7, a7
     add a6, a6, a7
-    bnez a6, .l1991_9
-    j .l1991_10
-.l1991_3:
+    bnez a6, .l2004_9
+    j .l2004_10
+.l2004_3:
     li a7, 32
     li t0, 64
     li t1, 32
     mv t3, a2
     mv t2, a1
-.l1991_11:
+.l2004_11:
     neg t6, t1
     sub t4, a7, t1
     srl t5, t2, t6
-    bltz t4, .l1991_12
+    bltz t4, .l2004_12
     mv t6, t5
-    j .l1991_13
-.l1991_12:
+    j .l2004_13
+.l2004_12:
     sub s0, t0, t1
     srl t6, t3, t6
     not s0, s0
     slli s1, t2, 1
     sll s0, s1, s0
     or t6, t6, s0
-.l1991_13:
+.l2004_13:
     srai t4, t4, 31
     and t4, t4, t5
     or t4, t6, t4
@@ -116010,67 +116766,67 @@ __fixtfdi:
     and t4, t4, t1
     addi t6, t4, -32
     sll t5, t3, t4
-    bltz t6, .l1991_14
+    bltz t6, .l2004_14
     mv t2, t5
-    j .l1991_15
-.l1991_14:
+    j .l2004_15
+.l2004_14:
     sll t2, t2, t4
     not s0, t4
     srli t3, t3, 1
     srl t3, t3, s0
     or t2, t2, t3
-.l1991_15:
+.l2004_15:
     srai t3, t6, 31
     and t3, t3, t5
     srli t1, t1, 1
     add a6, t4, a6
-    bnez t1, .l1991_11
+    bnez t1, .l2004_11
     or a7, t3, t2
     seqz a7, a7
     add a6, a6, a7
     addi a6, a6, 64
-.l1991_9:
+.l2004_9:
     li a7, 64
-    blt a6, a7, .l1991_16
+    blt a6, a7, .l2004_16
     addi a7, a6, -96
     sll a4, a2, a6
-    bltz a7, .l1991_17
+    bltz a7, .l2004_17
     mv a5, a4
-    j .l1991_18
-.l1991_16:
+    j .l2004_18
+.l2004_16:
     not a7, a6
     addi t0, a6, -32
     sll t2, a4, a6
-    bltz t0, .l1991_19
+    bltz t0, .l2004_19
     mv a4, t2
-    j .l1991_20
-.l1991_17:
+    j .l2004_20
+.l2004_17:
     not a5, a6
     srli a2, a2, 1
     srl a2, a2, a5
     sll a5, a1, a6
     or a5, a5, a2
-.l1991_18:
+.l2004_18:
     li a2, 0
     li a1, 0
     srai a7, a7, 31
     and a4, a7, a4
-    j .l1991_10
-.l1991_19:
+    j .l2004_10
+.l2004_19:
     srli a4, a4, 1
     srl a4, a4, a7
     sll a5, a5, a6
     or a4, a5, a4
-.l1991_20:
+.l2004_20:
     srai t1, t0, 31
     neg t3, a6
     li a5, 32
     sub a5, a5, a6
     srl t4, a1, t3
-    bltz a5, .l1991_21
+    bltz a5, .l2004_21
     mv t3, t4
-    j .l1991_22
-.l1991_21:
+    j .l2004_22
+.l2004_21:
     li t5, 64
     sub t5, t5, a6
     srl t3, a2, t3
@@ -116078,44 +116834,44 @@ __fixtfdi:
     slli t6, a1, 1
     sll t5, t6, t5
     or t3, t3, t5
-.l1991_22:
+.l2004_22:
     and t2, t1, t2
     srai a5, a5, 31
     and a5, a5, t4
     sll t4, a2, a6
-    bltz t0, .l1991_23
+    bltz t0, .l2004_23
     mv a1, t4
-    j .l1991_24
-.l1991_23:
+    j .l2004_24
+.l2004_23:
     srli a2, a2, 1
     srl a2, a2, a7
     sll a1, a1, a6
     or a1, a1, a2
-.l1991_24:
+.l2004_24:
     or a5, a5, a4
     or a4, t3, t2
     and a2, t1, t4
-.l1991_10:
+.l2004_10:
     li a7, 16
     sub a6, a7, a6
-.l1991_1:
+.l2004_1:
     lui a7, 4
     addi t0, a7, -2
-    blt t0, a6, .l1991_25
-.l1991_2:
+    blt t0, a6, .l2004_25
+.l2004_2:
     or a4, a4, a5
-    beqz a4, .l1991_26
+    beqz a4, .l2004_26
     li a0, 16
     call __lasm_flag
-.l1991_26:
+.l2004_26:
     li s0, 0
     li s1, 0
-    j .l1991_27
-.l1991_25:
+    j .l2004_27
+.l2004_25:
     and s2, a3, a0
     addi a3, a7, 62
     li a0, 1
-    bltu a3, a6, .l1991_28
+    bltu a3, a6, .l2004_28
     lui a3, 1048572
     addi a3, a3, 1
     add a3, a6, a3
@@ -116125,39 +116881,39 @@ __fixtfdi:
     addi t0, t0, 30
     sub t0, t0, a6
     slli a6, a5, 1
-    bltz t0, .l1991_29
+    bltz t0, .l2004_29
     srl s0, a5, t0
-    j .l1991_30
-.l1991_29:
+    j .l2004_30
+.l2004_29:
     srl t1, a4, a7
     not t2, a7
     sll t2, a6, t2
     or s0, t1, t2
-.l1991_30:
+.l2004_30:
     srl a5, a5, a7
     srai s1, t0, 31
     li a7, 63
     and s1, s1, a5
-    bgeu a3, a7, .l1991_31
+    bgeu a3, a7, .l2004_31
     slli a7, a4, 1
     addi a5, a3, -32
     sll a0, a7, a3
-    bltz a5, .l1991_32
+    bltz a5, .l2004_32
     mv a3, a0
-    j .l1991_33
-.l1991_31:
-    beqz s2, .l1991_28
+    j .l2004_33
+.l2004_31:
+    beqz s2, .l2004_28
     lui a5, 524288
     xor a5, s1, a5
     or a5, s0, a5
-    bnez a5, .l1991_28
+    bnez a5, .l2004_28
     slli a7, a4, 1
     addi a5, a3, -32
     sll a0, a7, a3
-    bltz a5, .l1991_34
+    bltz a5, .l2004_34
     mv a3, a0
-    j .l1991_35
-.l1991_32:
+    j .l2004_35
+.l2004_32:
     srli a4, a4, 31
     or a4, a6, a4
     not a6, a3
@@ -116165,23 +116921,23 @@ __fixtfdi:
     srl a6, a7, a6
     sll a3, a4, a3
     or a3, a3, a6
-.l1991_33:
+.l2004_33:
     srai a5, a5, 31
     and a0, a5, a0
     or a1, a3, a1
     or a1, a2, a1
     or a0, a0, a1
-    beqz a0, .l1991_36
+    beqz a0, .l2004_36
     li a0, 16
     call __lasm_flag
-.l1991_36:
-    beqz s2, .l1991_27
+.l2004_36:
+    beqz s2, .l2004_27
     snez a0, s0
     add a0, s1, a0
     neg s1, a0
     neg s0, s0
-    j .l1991_27
-.l1991_34:
+    j .l2004_27
+.l2004_34:
     srli a4, a4, 31
     or a4, a6, a4
     not a6, a3
@@ -116189,22 +116945,22 @@ __fixtfdi:
     srl a6, a7, a6
     sll a3, a4, a3
     or a3, a3, a6
-.l1991_35:
+.l2004_35:
     srai a5, a5, 31
     and a0, a5, a0
     or a1, a3, a1
     or a1, a2, a1
     or a1, a0, a1
     li a0, 16
-    beqz a1, .l1991_37
-.l1991_28:
+    beqz a1, .l2004_37
+.l2004_28:
     call __lasm_flag
-.l1991_37:
+.l2004_37:
     seqz a0, s2
     lui s1, 524288
     sub s1, s1, a0
     neg s0, a0
-.l1991_27:
+.l2004_27:
     mv a0, s0
     mv a1, s1
     lw ra, 12(sp)
@@ -116226,7 +116982,7 @@ __fixunstfsi:
     slli a3, a2, 1
     srli a6, a3, 17
     lui a3, 524288
-    beqz a6, .l1992_0
+    beqz a6, .l2005_0
     slli a5, a4, 15
     srli a7, a1, 17
     srli a4, a4, 17
@@ -116239,37 +116995,37 @@ __fixunstfsi:
     or a1, a1, a4
     slli a0, a0, 15
     mv a4, a7
-    j .l1992_1
-.l1992_0:
+    j .l2005_1
+.l2005_0:
     slli a5, a2, 16
     srli a5, a5, 16
     or a6, a4, a0
     or a7, a5, a1
     or a6, a6, a7
-    beqz a6, .l1992_2
+    beqz a6, .l2005_2
     or a6, a4, a5
-    beqz a6, .l1992_3
+    beqz a6, .l2005_3
     li a6, 0
     li a7, 32
     li t0, 64
     li t1, 32
     mv t3, a4
     mv t2, a5
-.l1992_4:
+.l2005_4:
     neg t6, t1
     sub t4, a7, t1
     srl t5, t2, t6
-    bltz t4, .l1992_5
+    bltz t4, .l2005_5
     mv t6, t5
-    j .l1992_6
-.l1992_5:
+    j .l2005_6
+.l2005_5:
     sub s0, t0, t1
     srl t6, t3, t6
     not s0, s0
     slli s1, t2, 1
     sll s0, s1, s0
     or t6, t6, s0
-.l1992_6:
+.l2005_6:
     srai t4, t4, 31
     and t4, t4, t5
     or t4, t6, t4
@@ -116278,47 +117034,47 @@ __fixunstfsi:
     and t4, t4, t1
     addi t6, t4, -32
     sll t5, t3, t4
-    bltz t6, .l1992_7
+    bltz t6, .l2005_7
     mv t2, t5
-    j .l1992_8
-.l1992_7:
+    j .l2005_8
+.l2005_7:
     sll t2, t2, t4
     not s0, t4
     srli t3, t3, 1
     srl t3, t3, s0
     or t2, t2, t3
-.l1992_8:
+.l2005_8:
     srai t3, t6, 31
     and t3, t3, t5
     srli t1, t1, 1
     add a6, t4, a6
-    bnez t1, .l1992_4
+    bnez t1, .l2005_4
     or a7, t3, t2
     seqz a7, a7
     add a6, a6, a7
-    bnez a6, .l1992_9
-    j .l1992_10
-.l1992_3:
+    bnez a6, .l2005_9
+    j .l2005_10
+.l2005_3:
     li a7, 32
     li t0, 64
     li t1, 32
     mv t3, a0
     mv t2, a1
-.l1992_11:
+.l2005_11:
     neg t6, t1
     sub t4, a7, t1
     srl t5, t2, t6
-    bltz t4, .l1992_12
+    bltz t4, .l2005_12
     mv t6, t5
-    j .l1992_13
-.l1992_12:
+    j .l2005_13
+.l2005_12:
     sub s0, t0, t1
     srl t6, t3, t6
     not s0, s0
     slli s1, t2, 1
     sll s0, s1, s0
     or t6, t6, s0
-.l1992_13:
+.l2005_13:
     srai t4, t4, 31
     and t4, t4, t5
     or t4, t6, t4
@@ -116327,67 +117083,67 @@ __fixunstfsi:
     and t4, t4, t1
     addi t6, t4, -32
     sll t5, t3, t4
-    bltz t6, .l1992_14
+    bltz t6, .l2005_14
     mv t2, t5
-    j .l1992_15
-.l1992_14:
+    j .l2005_15
+.l2005_14:
     sll t2, t2, t4
     not s0, t4
     srli t3, t3, 1
     srl t3, t3, s0
     or t2, t2, t3
-.l1992_15:
+.l2005_15:
     srai t3, t6, 31
     and t3, t3, t5
     srli t1, t1, 1
     add a6, t4, a6
-    bnez t1, .l1992_11
+    bnez t1, .l2005_11
     or a7, t3, t2
     seqz a7, a7
     add a6, a6, a7
     addi a6, a6, 64
-.l1992_9:
+.l2005_9:
     li a7, 64
-    blt a6, a7, .l1992_16
+    blt a6, a7, .l2005_16
     addi a7, a6, -96
     sll a4, a0, a6
-    bltz a7, .l1992_17
+    bltz a7, .l2005_17
     mv a5, a4
-    j .l1992_18
-.l1992_16:
+    j .l2005_18
+.l2005_16:
     not a7, a6
     addi t0, a6, -32
     sll t2, a4, a6
-    bltz t0, .l1992_19
+    bltz t0, .l2005_19
     mv a4, t2
-    j .l1992_20
-.l1992_17:
+    j .l2005_20
+.l2005_17:
     not a5, a6
     srli a0, a0, 1
     srl a0, a0, a5
     sll a5, a1, a6
     or a5, a5, a0
-.l1992_18:
+.l2005_18:
     li a0, 0
     li a1, 0
     srai a7, a7, 31
     and a4, a7, a4
-    j .l1992_10
-.l1992_19:
+    j .l2005_10
+.l2005_19:
     srli a4, a4, 1
     srl a4, a4, a7
     sll a5, a5, a6
     or a4, a5, a4
-.l1992_20:
+.l2005_20:
     srai t1, t0, 31
     neg t3, a6
     li a5, 32
     sub a5, a5, a6
     srl t4, a1, t3
-    bltz a5, .l1992_21
+    bltz a5, .l2005_21
     mv t3, t4
-    j .l1992_22
-.l1992_21:
+    j .l2005_22
+.l2005_21:
     li t5, 64
     sub t5, t5, a6
     srl t3, a0, t3
@@ -116395,84 +117151,84 @@ __fixunstfsi:
     slli t6, a1, 1
     sll t5, t6, t5
     or t3, t3, t5
-.l1992_22:
+.l2005_22:
     and t2, t1, t2
     srai a5, a5, 31
     and a5, a5, t4
     sll t4, a0, a6
-    bltz t0, .l1992_23
+    bltz t0, .l2005_23
     mv a1, t4
-    j .l1992_24
-.l1992_23:
+    j .l2005_24
+.l2005_23:
     srli a0, a0, 1
     srl a0, a0, a7
     sll a1, a1, a6
     or a1, a1, a0
-.l1992_24:
+.l2005_24:
     or a5, a5, a4
     or a4, t3, t2
     and a0, t1, t4
-.l1992_10:
+.l2005_10:
     li a7, 16
     sub a6, a7, a6
-.l1992_1:
+.l2005_1:
     lui a7, 4
     addi t0, a7, -2
-    blt t0, a6, .l1992_25
-.l1992_2:
+    blt t0, a6, .l2005_25
+.l2005_2:
     or a4, a4, a5
-    beqz a4, .l1992_26
+    beqz a4, .l2005_26
     li a0, 16
     call __lasm_flag
-.l1992_26:
+.l2005_26:
     li s0, 0
-    j .l1992_27
-.l1992_25:
+    j .l2005_27
+.l2005_25:
     addi a7, a7, 63
     and a3, a2, a3
-    bgeu a6, a7, .l1992_28
+    bgeu a6, a7, .l2005_28
     lui a7, 4
     addi a2, a7, 30
     sub t0, a2, a6
     slli a2, a5, 1
-    bltz t0, .l1992_29
+    bltz t0, .l2005_29
     srl s0, a5, t0
-    j .l1992_30
-.l1992_28:
+    j .l2005_30
+.l2005_28:
     seqz s1, a3
-.l1992_31:
+.l2005_31:
     li a0, 1
     call __lasm_flag
     neg s0, s1
-.l1992_27:
+.l2005_27:
     mv a0, s0
     lw ra, 12(sp)
     lw s0, 8(sp)
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.l1992_29:
+.l2005_29:
     addi a5, a7, 62
     sub a5, a5, a6
     srl a7, a4, a5
     not a5, a5
     sll a5, a2, a5
     or s0, a7, a5
-.l1992_30:
+.l2005_30:
     seqz s1, a3
-    bnez a3, .l1992_31
+    bnez a3, .l2005_31
     lui a3, 1048572
     addi a3, a3, 1
     add a6, a6, a3
     li a3, 32
-    bgeu a6, a3, .l1992_31
+    bgeu a6, a3, .l2005_31
     slli a7, a4, 1
     addi a5, a6, -32
     sll a3, a7, a6
-    bltz a5, .l1992_32
+    bltz a5, .l2005_32
     mv a2, a3
-    j .l1992_33
-.l1992_32:
+    j .l2005_33
+.l2005_32:
     srli a4, a4, 31
     or a2, a2, a4
     not a4, a6
@@ -116480,16 +117236,16 @@ __fixunstfsi:
     srl a4, a7, a4
     sll a2, a2, a6
     or a2, a2, a4
-.l1992_33:
+.l2005_33:
     srai a5, a5, 31
     and a3, a5, a3
     or a1, a2, a1
     or a0, a0, a1
     or a0, a3, a0
-    beqz a0, .l1992_27
+    beqz a0, .l2005_27
     li a0, 16
     call __lasm_flag
-    j .l1992_27
+    j .l2005_27
 
 __fixunstfdi:
     addi sp, sp, -16
@@ -116503,7 +117259,7 @@ __fixunstfdi:
     slli a3, a2, 1
     srli a6, a3, 17
     lui a3, 524288
-    beqz a6, .l1993_0
+    beqz a6, .l2006_0
     slli a4, a5, 15
     srli a7, a1, 17
     srli a5, a5, 17
@@ -116516,37 +117272,37 @@ __fixunstfdi:
     or a1, a1, a5
     slli a0, a0, 15
     mv a5, a7
-    j .l1993_1
-.l1993_0:
+    j .l2006_1
+.l2006_0:
     slli a4, a2, 16
     srli a4, a4, 16
     or a6, a5, a0
     or a7, a4, a1
     or a6, a6, a7
-    beqz a6, .l1993_2
+    beqz a6, .l2006_2
     or a6, a5, a4
-    beqz a6, .l1993_3
+    beqz a6, .l2006_3
     li a6, 0
     li a7, 32
     li t0, 64
     li t1, 32
     mv t3, a5
     mv t2, a4
-.l1993_4:
+.l2006_4:
     neg t6, t1
     sub t4, a7, t1
     srl t5, t2, t6
-    bltz t4, .l1993_5
+    bltz t4, .l2006_5
     mv t6, t5
-    j .l1993_6
-.l1993_5:
+    j .l2006_6
+.l2006_5:
     sub s0, t0, t1
     srl t6, t3, t6
     not s0, s0
     slli s1, t2, 1
     sll s0, s1, s0
     or t6, t6, s0
-.l1993_6:
+.l2006_6:
     srai t4, t4, 31
     and t4, t4, t5
     or t4, t6, t4
@@ -116555,47 +117311,47 @@ __fixunstfdi:
     and t4, t4, t1
     addi t6, t4, -32
     sll t5, t3, t4
-    bltz t6, .l1993_7
+    bltz t6, .l2006_7
     mv t2, t5
-    j .l1993_8
-.l1993_7:
+    j .l2006_8
+.l2006_7:
     sll t2, t2, t4
     not s0, t4
     srli t3, t3, 1
     srl t3, t3, s0
     or t2, t2, t3
-.l1993_8:
+.l2006_8:
     srai t3, t6, 31
     and t3, t3, t5
     srli t1, t1, 1
     add a6, t4, a6
-    bnez t1, .l1993_4
+    bnez t1, .l2006_4
     or a7, t3, t2
     seqz a7, a7
     add a6, a6, a7
-    bnez a6, .l1993_9
-    j .l1993_10
-.l1993_3:
+    bnez a6, .l2006_9
+    j .l2006_10
+.l2006_3:
     li a7, 32
     li t0, 64
     li t1, 32
     mv t3, a0
     mv t2, a1
-.l1993_11:
+.l2006_11:
     neg t6, t1
     sub t4, a7, t1
     srl t5, t2, t6
-    bltz t4, .l1993_12
+    bltz t4, .l2006_12
     mv t6, t5
-    j .l1993_13
-.l1993_12:
+    j .l2006_13
+.l2006_12:
     sub s0, t0, t1
     srl t6, t3, t6
     not s0, s0
     slli s1, t2, 1
     sll s0, s1, s0
     or t6, t6, s0
-.l1993_13:
+.l2006_13:
     srai t4, t4, 31
     and t4, t4, t5
     or t4, t6, t4
@@ -116604,67 +117360,67 @@ __fixunstfdi:
     and t4, t4, t1
     addi t6, t4, -32
     sll t5, t3, t4
-    bltz t6, .l1993_14
+    bltz t6, .l2006_14
     mv t2, t5
-    j .l1993_15
-.l1993_14:
+    j .l2006_15
+.l2006_14:
     sll t2, t2, t4
     not s0, t4
     srli t3, t3, 1
     srl t3, t3, s0
     or t2, t2, t3
-.l1993_15:
+.l2006_15:
     srai t3, t6, 31
     and t3, t3, t5
     srli t1, t1, 1
     add a6, t4, a6
-    bnez t1, .l1993_11
+    bnez t1, .l2006_11
     or a7, t3, t2
     seqz a7, a7
     add a6, a6, a7
     addi a6, a6, 64
-.l1993_9:
+.l2006_9:
     li a7, 64
-    blt a6, a7, .l1993_16
+    blt a6, a7, .l2006_16
     addi a7, a6, -96
     sll a5, a0, a6
-    bltz a7, .l1993_17
+    bltz a7, .l2006_17
     mv a4, a5
-    j .l1993_18
-.l1993_16:
+    j .l2006_18
+.l2006_16:
     not a7, a6
     addi t0, a6, -32
     sll t2, a5, a6
-    bltz t0, .l1993_19
+    bltz t0, .l2006_19
     mv a4, t2
-    j .l1993_20
-.l1993_17:
+    j .l2006_20
+.l2006_17:
     not a4, a6
     srli a0, a0, 1
     srl a0, a0, a4
     sll a4, a1, a6
     or a4, a4, a0
-.l1993_18:
+.l2006_18:
     li a0, 0
     li a1, 0
     srai a7, a7, 31
     and a5, a7, a5
-    j .l1993_10
-.l1993_19:
+    j .l2006_10
+.l2006_19:
     srli a5, a5, 1
     srl a5, a5, a7
     sll a4, a4, a6
     or a4, a4, a5
-.l1993_20:
+.l2006_20:
     srai t1, t0, 31
     neg a5, a6
     li t3, 32
     sub t3, t3, a6
     srl t4, a1, a5
-    bltz t3, .l1993_21
+    bltz t3, .l2006_21
     mv a5, t4
-    j .l1993_22
-.l1993_21:
+    j .l2006_22
+.l2006_21:
     li t5, 64
     sub t5, t5, a6
     srl a5, a0, a5
@@ -116672,63 +117428,63 @@ __fixunstfdi:
     slli t6, a1, 1
     sll t5, t6, t5
     or a5, a5, t5
-.l1993_22:
+.l2006_22:
     and t2, t1, t2
     srai t3, t3, 31
     and t4, t3, t4
     sll t3, a0, a6
-    bltz t0, .l1993_23
+    bltz t0, .l2006_23
     mv a1, t3
-    j .l1993_24
-.l1993_23:
+    j .l2006_24
+.l2006_23:
     srli a0, a0, 1
     srl a0, a0, a7
     sll a1, a1, a6
     or a1, a1, a0
-.l1993_24:
+.l2006_24:
     or a4, t4, a4
     or a5, a5, t2
     and a0, t1, t3
-.l1993_10:
+.l2006_10:
     li a7, 16
     sub a6, a7, a6
-.l1993_1:
+.l2006_1:
     lui a7, 4
     addi t0, a7, -2
-    blt t0, a6, .l1993_25
-.l1993_2:
+    blt t0, a6, .l2006_25
+.l2006_2:
     or a4, a5, a4
-    beqz a4, .l1993_26
+    beqz a4, .l2006_26
     li a0, 16
     call __lasm_flag
-.l1993_26:
+.l2006_26:
     li s0, 0
     li s1, 0
-    j .l1993_27
-.l1993_25:
+    j .l2006_27
+.l2006_25:
     addi a7, a7, 63
     and a3, a2, a3
-    bgeu a6, a7, .l1993_28
+    bgeu a6, a7, .l2006_28
     lui a2, 4
     addi a7, a2, 62
     sub a7, a7, a6
     addi a2, a2, 30
     sub s1, a2, a6
     slli a2, a4, 1
-    bltz s1, .l1993_29
+    bltz s1, .l2006_29
     srl s0, a4, s1
-    beqz a3, .l1993_30
-.l1993_31:
+    beqz a3, .l2006_30
+.l2006_31:
     li s0, 0
-    j .l1993_32
-.l1993_28:
+    j .l2006_32
+.l2006_28:
     seqz s0, a3
-.l1993_32:
+.l2006_32:
     li a0, 1
     call __lasm_flag
     neg s0, s0
     mv s1, s0
-.l1993_27:
+.l2006_27:
     mv a0, s0
     mv a1, s1
     lw ra, 12(sp)
@@ -116736,13 +117492,13 @@ __fixunstfdi:
     lw s1, 4(sp)
     addi sp, sp, 16
     ret
-.l1993_29:
+.l2006_29:
     srl t0, a5, a7
     not t1, a7
     sll t1, a2, t1
     or s0, t0, t1
-    bnez a3, .l1993_31
-.l1993_30:
+    bnez a3, .l2006_31
+.l2006_30:
     lui a3, 1048572
     addi a3, a3, 1
     add t0, a6, a3
@@ -116751,10 +117507,10 @@ __fixunstfdi:
     slli a7, a5, 1
     addi a6, t0, -32
     sll a4, a7, t0
-    bltz a6, .l1993_33
+    bltz a6, .l2006_33
     mv a2, a4
-    j .l1993_34
-.l1993_33:
+    j .l2006_34
+.l2006_33:
     srli a5, a5, 31
     or a2, a2, a5
     not a5, t0
@@ -116762,17 +117518,17 @@ __fixunstfdi:
     srl a5, a7, a5
     sll a2, a2, t0
     or a2, a2, a5
-.l1993_34:
+.l2006_34:
     srai a5, a6, 31
     and a4, a5, a4
     or a1, a2, a1
     or a0, a0, a1
     or a0, a4, a0
     and s1, s1, a3
-    beqz a0, .l1993_27
+    beqz a0, .l2006_27
     li a0, 16
     call __lasm_flag
-    j .l1993_27
+    j .l2006_27
 
 fabsl:
     lw a2, 12(a1)
@@ -116819,53 +117575,53 @@ truncl:
     lui a5, 524272
     and a6, a4, a5
     slli a4, a0, 1
-    bnez a6, .l1996_0
+    bnez a6, .l2009_0
     srli a4, a4, 1
-    beq a4, a5, .l1996_1
+    beq a4, a5, .l2009_1
     sltu a5, a5, a4
-    beqz a5, .l1996_2
-    j .l1996_3
-.l1996_0:
+    beqz a5, .l2009_2
+    j .l2009_3
+.l2009_0:
     srli a4, a4, 17
     lui a5, 4
     addi a6, a5, 110
-    bltu a6, a4, .l1996_4
+    bltu a6, a4, .l2009_4
     addi a5, a5, -2
-    bltu a5, a4, .l1996_5
+    bltu a5, a4, .l2009_5
     li a1, 0
     li a2, 0
     li a3, 0
     lui a4, 524288
     and a0, a0, a4
-    j .l1996_4
-.l1996_1:
+    j .l2009_4
+.l2009_1:
     snez a5, a3
-    bnez a5, .l1996_3
-.l1996_2:
+    bnez a5, .l2009_3
+.l2009_2:
     or a5, a1, a2
-    beqz a5, .l1996_4
+    beqz a5, .l2009_4
     lui a5, 524272
     xor a4, a4, a5
     or a4, a3, a4
-    bnez a4, .l1996_4
-.l1996_3:
+    bnez a4, .l2009_4
+.l2009_3:
     slli a0, a0, 16
-    bltz a0, .l1996_6
+    bltz a0, .l2009_6
     li a0, 1
     call __lasm_flag
-.l1996_6:
+.l2009_6:
     li a1, 0
     li a2, 0
     li a3, 0
     lui a0, 524280
-    j .l1996_4
-.l1996_5:
+    j .l2009_4
+.l2009_5:
     li a5, 1
     lui a6, 4
     srli t0, a4, 4
     li t1, 1026
     addi a7, a6, 47
-    bltu t1, t0, .l1996_7
+    bltu t1, t0, .l2009_7
     li a6, 0
     li t0, 0
     sub a4, a7, a4
@@ -116876,8 +117632,8 @@ truncl:
     slti a4, a4, 0
     addi a4, a4, -1
     and t2, a4, a5
-    j .l1996_8
-.l1996_7:
+    j .l2009_8
+.l2009_7:
     li t1, 0
     li t2, 0
     sub a4, a7, a4
@@ -116888,7 +117644,7 @@ truncl:
     slti a4, a4, 0
     addi a4, a4, -1
     and t0, a4, a5
-.l1996_8:
+.l2009_8:
     or a4, a6, t0
     seqz a4, a4
     sub a5, t1, a4
@@ -116904,7 +117660,7 @@ truncl:
     neg a4, a6
     and a1, a4, a1
     and a2, a5, a2
-.l1996_4:
+.l2009_4:
     sw a1, 0(s0)
     sw a2, 4(s0)
     sw a3, 8(s0)
@@ -116927,17 +117683,17 @@ ceill:
     lui a4, 524272
     and a6, a5, a4
     slli a5, a0, 1
-    bnez a6, .l1997_0
+    bnez a6, .l2010_0
     srli a5, a5, 1
-    beq a5, a4, .l1997_1
+    beq a5, a4, .l2010_1
     sltu a4, a4, a5
-    beqz a4, .l1997_2
-    j .l1997_3
-.l1997_0:
+    beqz a4, .l2010_2
+    j .l2010_3
+.l2010_0:
     srli a6, a5, 17
     lui a4, 4
     addi a7, a4, 110
-    bltu a7, a6, .l1997_4
+    bltu a7, a6, .l2010_4
     li a7, -1
     addi a7, a7, 1
     seqz a7, a7
@@ -116946,7 +117702,7 @@ ceill:
     add a7, a7, t0
     addi t0, a4, -2
     and a4, a0, a7
-    bltu t0, a6, .l1997_5
+    bltu t0, a6, .l2010_5
     srli a0, a2, 31
     or a0, a5, a0
     slli a2, a2, 1
@@ -116964,35 +117720,35 @@ ceill:
     li a1, 0
     li a3, 0
     li a2, 0
-    j .l1997_4
-.l1997_1:
+    j .l2010_4
+.l2010_1:
     snez a4, a2
-    bnez a4, .l1997_3
-.l1997_2:
+    bnez a4, .l2010_3
+.l2010_2:
     or a4, a1, a3
-    beqz a4, .l1997_4
+    beqz a4, .l2010_4
     lui a4, 524272
     xor a4, a5, a4
     or a4, a2, a4
-    bnez a4, .l1997_4
-.l1997_3:
+    bnez a4, .l2010_4
+.l2010_3:
     slli a0, a0, 16
-    bltz a0, .l1997_6
+    bltz a0, .l2010_6
     li a0, 1
     call __lasm_flag
-.l1997_6:
+.l2010_6:
     li a1, 0
     li a3, 0
     li a2, 0
     lui a0, 524280
-    j .l1997_4
-.l1997_5:
+    j .l2010_4
+.l2010_5:
     li t0, 1
     lui a5, 4
     srli a7, a6, 4
     li t2, 1026
     addi t1, a5, 47
-    bltu t2, a7, .l1997_7
+    bltu t2, a7, .l2010_7
     li a5, 0
     li a7, 0
     sub a6, t1, a6
@@ -117003,8 +117759,8 @@ ceill:
     slti a6, a6, 0
     addi a6, a6, -1
     and t3, a6, t0
-    j .l1997_8
-.l1997_7:
+    j .l2010_8
+.l2010_7:
     li t2, 0
     li t3, 0
     sub a5, t1, a6
@@ -117015,7 +117771,7 @@ ceill:
     slti a7, a7, 0
     addi a7, a7, -1
     and a7, a7, a6
-.l1997_8:
+.l2010_8:
     or a6, a5, a7
     seqz t0, a6
     sub a6, t2, t0
@@ -117034,9 +117790,9 @@ ceill:
     add a3, t2, a3
     add a3, a3, t1
     and t3, t4, a6
-    beq a3, t2, .l1997_9
+    beq a3, t2, .l2010_9
     sltu t1, a3, t2
-.l1997_9:
+.l2010_9:
     add a2, t3, a2
     sltu t2, a2, t3
     add a0, a4, a0
@@ -117054,7 +117810,7 @@ ceill:
     neg a5, a5
     and a1, a1, a5
     and a3, a3, a4
-.l1997_4:
+.l2010_4:
     sw a1, 0(s0)
     sw a3, 4(s0)
     sw a2, 8(s0)
@@ -117077,17 +117833,17 @@ floorl:
     lui a4, 524272
     and a6, a5, a4
     slli a5, a0, 1
-    bnez a6, .l1998_0
+    bnez a6, .l2011_0
     srli a5, a5, 1
-    beq a5, a4, .l1998_1
+    beq a5, a4, .l2011_1
     sltu a4, a4, a5
-    beqz a4, .l1998_2
-    j .l1998_3
-.l1998_0:
+    beqz a4, .l2011_2
+    j .l2011_3
+.l2011_0:
     srli a6, a5, 17
     lui a4, 4
     addi a7, a4, 110
-    bltu a7, a6, .l1998_4
+    bltu a7, a6, .l2011_4
     li a7, -1
     addi a7, a7, 1
     seqz a7, a7
@@ -117096,7 +117852,7 @@ floorl:
     add a7, a7, t0
     addi t0, a4, -2
     and a4, a0, a7
-    bltu t0, a6, .l1998_5
+    bltu t0, a6, .l2011_5
     srli a6, a2, 31
     or a5, a5, a6
     slli a2, a2, 1
@@ -117113,35 +117869,35 @@ floorl:
     li a1, 0
     li a3, 0
     li a2, 0
-    j .l1998_4
-.l1998_1:
+    j .l2011_4
+.l2011_1:
     snez a4, a2
-    bnez a4, .l1998_3
-.l1998_2:
+    bnez a4, .l2011_3
+.l2011_2:
     or a4, a1, a3
-    beqz a4, .l1998_4
+    beqz a4, .l2011_4
     lui a4, 524272
     xor a4, a5, a4
     or a4, a2, a4
-    bnez a4, .l1998_4
-.l1998_3:
+    bnez a4, .l2011_4
+.l2011_3:
     slli a0, a0, 16
-    bltz a0, .l1998_6
+    bltz a0, .l2011_6
     li a0, 1
     call __lasm_flag
-.l1998_6:
+.l2011_6:
     li a1, 0
     li a3, 0
     li a2, 0
     lui a0, 524280
-    j .l1998_4
-.l1998_5:
+    j .l2011_4
+.l2011_5:
     li t0, 1
     lui a5, 4
     srli a7, a6, 4
     li t2, 1026
     addi t1, a5, 47
-    bltu t2, a7, .l1998_7
+    bltu t2, a7, .l2011_7
     li a5, 0
     li a7, 0
     sub a6, t1, a6
@@ -117152,8 +117908,8 @@ floorl:
     slti a6, a6, 0
     addi a6, a6, -1
     and t3, a6, t0
-    j .l1998_8
-.l1998_7:
+    j .l2011_8
+.l2011_7:
     li t2, 0
     li t3, 0
     sub a5, t1, a6
@@ -117164,7 +117920,7 @@ floorl:
     slti a7, a7, 0
     addi a7, a7, -1
     and a7, a7, a6
-.l1998_8:
+.l2011_8:
     or a6, a5, a7
     seqz t0, a6
     sub a6, t2, t0
@@ -117183,9 +117939,9 @@ floorl:
     add a3, t2, a3
     add a3, a3, t1
     and t3, t4, a6
-    beq a3, t2, .l1998_9
+    beq a3, t2, .l2011_9
     sltu t1, a3, t2
-.l1998_9:
+.l2011_9:
     add a2, t3, a2
     sltu t2, a2, t3
     add a0, a4, a0
@@ -117203,7 +117959,7 @@ floorl:
     neg a5, a5
     and a1, a1, a5
     and a3, a3, a4
-.l1998_4:
+.l2011_4:
     sw a1, 0(s0)
     sw a3, 4(s0)
     sw a2, 8(s0)
@@ -117226,19 +117982,19 @@ roundl:
     lui a5, 524272
     and a6, a4, a5
     slli a4, a0, 1
-    bnez a6, .l1999_0
+    bnez a6, .l2012_0
     srli a4, a4, 1
-    beq a4, a5, .l1999_1
+    beq a4, a5, .l2012_1
     sltu a5, a5, a4
-    beqz a5, .l1999_2
-    j .l1999_3
-.l1999_0:
+    beqz a5, .l2012_2
+    j .l2012_3
+.l2012_0:
     srli t2, a4, 17
     lui a5, 4
     addi a6, a5, 110
-    bltu a6, t2, .l1999_4
+    bltu a6, t2, .l2012_4
     addi a5, a5, -2
-    bltu a5, t2, .l1999_5
+    bltu a5, t2, .l2012_5
     li a5, -1
     srli a6, a2, 31
     slli a2, a2, 1
@@ -117266,44 +118022,44 @@ roundl:
     mv a2, a5
     li a1, 0
     li a3, 0
-    j .l1999_4
-.l1999_1:
+    j .l2012_4
+.l2012_1:
     snez a5, a2
-    bnez a5, .l1999_3
-.l1999_2:
+    bnez a5, .l2012_3
+.l2012_2:
     or a5, a1, a3
-    beqz a5, .l1999_4
+    beqz a5, .l2012_4
     lui a5, 524272
     xor a4, a4, a5
     or a4, a2, a4
-    bnez a4, .l1999_4
-.l1999_3:
+    bnez a4, .l2012_4
+.l2012_3:
     slli a0, a0, 16
-    bltz a0, .l1999_6
+    bltz a0, .l2012_6
     li a0, 1
     call __lasm_flag
-.l1999_6:
+.l2012_6:
     li a1, 0
     li a3, 0
     li a2, 0
     lui a0, 524280
-    j .l1999_4
-.l1999_5:
+    j .l2012_4
+.l2012_5:
     li a4, 1
     lui a5, 4
     addi a6, a5, 46
     srli a7, t2, 4
     li t0, 1027
     sub t1, a6, t2
-    bgeu a7, t0, .l1999_7
+    bgeu a7, t0, .l2012_7
     addi a5, t1, 1
     li a7, -1
     addi a6, t1, -31
     sll a5, a7, a5
-    bltz a6, .l1999_8
+    bltz a6, .l2012_8
     sll a7, a7, a6
-    j .l1999_9
-.l1999_7:
+    j .l2012_9
+.l2012_7:
     addi a6, t1, 65
     sll a6, a4, a6
     addi a7, t1, 33
@@ -117315,31 +118071,31 @@ roundl:
     and t0, a7, t0
     addi a7, a5, 110
     li a5, -1
-    bne t2, a7, .l1999_10
+    bne t2, a7, .l2012_10
     li t2, 0
     li t3, 0
     li t4, 0
     li a7, -1
-    j .l1999_11
-.l1999_8:
+    j .l2012_11
+.l2012_8:
     li a7, 30
     sub a7, a7, t1
     lui t0, 524288
     addi t0, t0, -1
     srl a7, t0, a7
     or a7, a5, a7
-.l1999_9:
+.l2012_9:
     srai a6, a6, 31
     lui t0, 4
     addi t0, t0, 47
     and a5, a6, a5
     li a6, 0
-    bne t2, t0, .l1999_12
+    bne t2, t0, .l2012_12
     li t0, 0
-    j .l1999_13
-.l1999_10:
+    j .l2012_13
+.l2012_10:
     li a7, -1
-.l1999_13:
+.l2012_13:
     li t2, 0
     li t3, 0
     sll t4, a4, t1
@@ -117349,8 +118105,8 @@ roundl:
     slti t1, t1, 0
     addi t1, t1, -1
     and t4, t1, t4
-    j .l1999_11
-.l1999_12:
+    j .l2012_11
+.l2012_12:
     li t0, 0
     li t4, 0
     sll a4, a4, t1
@@ -117361,14 +118117,14 @@ roundl:
     addi t1, t1, -1
     and t3, t1, a4
     li a4, 0
-.l1999_11:
+.l2012_11:
     add a1, a4, a1
     sltu a4, a1, a4
     add a3, t4, a3
     add a3, a3, a4
-    beq a3, t4, .l1999_14
+    beq a3, t4, .l2012_14
     sltu a4, a3, t4
-.l1999_14:
+.l2012_14:
     add a2, t2, a2
     sltu t1, a2, t2
     add a0, t3, a0
@@ -117384,7 +118140,7 @@ roundl:
     neg a4, a6
     and a1, a1, a4
     and a3, a3, a5
-.l1999_4:
+.l2012_4:
     sw a1, 0(s0)
     sw a3, 4(s0)
     sw a2, 8(s0)
@@ -117411,34 +118167,34 @@ sqrtl:
     srli a5, a4, 1
     lui a6, 524272
     mv s0, a0
-    beq a5, a6, .l2000_0
+    beq a5, a6, .l2013_0
     sltu a0, a6, a5
-    beqz a0, .l2000_1
-    j .l2000_2
-.l2000_0:
+    beqz a0, .l2013_1
+    j .l2013_2
+.l2013_0:
     snez a0, a2
-    bnez a0, .l2000_2
-.l2000_1:
+    bnez a0, .l2013_2
+.l2013_1:
     lw a0, 4(a1)
     lw a1, 0(a1)
     or a6, a1, a0
-    beqz a6, .l2000_3
+    beqz a6, .l2013_3
     lui a6, 524272
     xor a5, a5, a6
     or a5, a2, a5
-    bnez a5, .l2000_3
-.l2000_2:
+    bnez a5, .l2013_3
+.l2013_2:
     slli a3, a3, 16
-    bltz a3, .l2000_4
-.l2000_5:
+    bltz a3, .l2013_4
+.l2013_5:
     li a0, 1
     call __lasm_flag
-.l2000_4:
+.l2013_4:
     li a1, 0
     li a0, 0
     li a2, 0
     lui a3, 524280
-.l2000_6:
+.l2013_6:
     sw a1, 0(s0)
     sw a0, 4(s0)
     sw a2, 8(s0)
@@ -117454,21 +118210,21 @@ sqrtl:
     lw s7, 44(sp)
     addi sp, sp, 80
     ret
-.l2000_3:
+.l2013_3:
     lui a5, 524272
     xor a5, a3, a5
     or a5, a2, a5
-    beqz a5, .l2000_6
+    beqz a5, .l2013_6
     srli a5, a2, 31
     or a4, a4, a5
     slli a5, a2, 1
     or a5, a5, a1
     or a4, a4, a0
     or a4, a5, a4
-    beqz a4, .l2000_6
-    bltz a3, .l2000_5
+    beqz a4, .l2013_6
+    bltz a3, .l2013_5
     srli a4, a3, 16
-    beqz a4, .l2000_7
+    beqz a4, .l2013_7
     lui a5, 524288
     li a6, -1
     addi a5, a5, -1
@@ -117487,37 +118243,37 @@ sqrtl:
     slli a0, a0, 15
     or a0, a0, a5
     slli a1, a1, 15
-    j .l2000_8
-.l2000_7:
+    j .l2013_8
+.l2013_7:
     slli a3, a3, 16
     srli a3, a3, 16
     or a4, a2, a1
     or a5, a3, a0
     or a4, a4, a5
-    beqz a4, .l2000_9
+    beqz a4, .l2013_9
     or a4, a2, a3
-    beqz a4, .l2000_10
+    beqz a4, .l2013_10
     li a4, 0
     li a5, 32
     li a6, 64
     li a7, 32
     mv t1, a2
     mv t0, a3
-.l2000_11:
+.l2013_11:
     neg t4, a7
     sub t2, a5, a7
     srl t3, t0, t4
-    bltz t2, .l2000_12
+    bltz t2, .l2013_12
     mv t4, t3
-    j .l2000_13
-.l2000_12:
+    j .l2013_13
+.l2013_12:
     sub t5, a6, a7
     srl t4, t1, t4
     not t5, t5
     slli t6, t0, 1
     sll t5, t6, t5
     or t4, t4, t5
-.l2000_13:
+.l2013_13:
     srai t2, t2, 31
     and t2, t2, t3
     or t2, t4, t2
@@ -117526,51 +118282,51 @@ sqrtl:
     and t2, t2, a7
     addi t4, t2, -32
     sll t3, t1, t2
-    bltz t4, .l2000_14
+    bltz t4, .l2013_14
     mv t0, t3
-    j .l2000_15
-.l2000_14:
+    j .l2013_15
+.l2013_14:
     sll t0, t0, t2
     not t5, t2
     srli t1, t1, 1
     srl t1, t1, t5
     or t0, t0, t1
-.l2000_15:
+.l2013_15:
     srai t1, t4, 31
     and t1, t1, t3
     srli a7, a7, 1
     add a4, t2, a4
-    bnez a7, .l2000_11
+    bnez a7, .l2013_11
     or a5, t1, t0
     seqz a5, a5
     add a4, a4, a5
-    bnez a4, .l2000_16
-    j .l2000_17
-.l2000_9:
+    bnez a4, .l2013_16
+    j .l2013_17
+.l2013_9:
     lui a4, 1048572
     addi a4, a4, 1
-    j .l2000_18
-.l2000_10:
+    j .l2013_18
+.l2013_10:
     li a5, 32
     li a6, 64
     li a7, 32
     mv t1, a1
     mv t0, a0
-.l2000_19:
+.l2013_19:
     neg t4, a7
     sub t2, a5, a7
     srl t3, t0, t4
-    bltz t2, .l2000_20
+    bltz t2, .l2013_20
     mv t4, t3
-    j .l2000_21
-.l2000_20:
+    j .l2013_21
+.l2013_20:
     sub t5, a6, a7
     srl t4, t1, t4
     not t5, t5
     slli t6, t0, 1
     sll t5, t6, t5
     or t4, t4, t5
-.l2000_21:
+.l2013_21:
     srai t2, t2, 31
     and t2, t2, t3
     or t2, t4, t2
@@ -117579,67 +118335,67 @@ sqrtl:
     and t2, t2, a7
     addi t4, t2, -32
     sll t3, t1, t2
-    bltz t4, .l2000_22
+    bltz t4, .l2013_22
     mv t0, t3
-    j .l2000_23
-.l2000_22:
+    j .l2013_23
+.l2013_22:
     sll t0, t0, t2
     not t5, t2
     srli t1, t1, 1
     srl t1, t1, t5
     or t0, t0, t1
-.l2000_23:
+.l2013_23:
     srai t1, t4, 31
     and t1, t1, t3
     srli a7, a7, 1
     add a4, t2, a4
-    bnez a7, .l2000_19
+    bnez a7, .l2013_19
     or a5, t1, t0
     seqz a5, a5
     add a4, a4, a5
     addi a4, a4, 64
-.l2000_16:
+.l2013_16:
     li a5, 64
-    blt a4, a5, .l2000_24
+    blt a4, a5, .l2013_24
     addi a5, a4, -96
     sll a2, a1, a4
-    bltz a5, .l2000_25
+    bltz a5, .l2013_25
     mv a3, a2
-    j .l2000_26
-.l2000_24:
+    j .l2013_26
+.l2013_24:
     not a5, a4
     addi a6, a4, -32
     sll t0, a2, a4
-    bltz a6, .l2000_27
+    bltz a6, .l2013_27
     mv a2, t0
-    j .l2000_28
-.l2000_25:
+    j .l2013_28
+.l2013_25:
     not a3, a4
     srli a1, a1, 1
     srl a1, a1, a3
     sll a3, a0, a4
     or a3, a3, a1
-.l2000_26:
+.l2013_26:
     li a1, 0
     li a0, 0
     srai a5, a5, 31
     and a2, a5, a2
-    j .l2000_17
-.l2000_27:
+    j .l2013_17
+.l2013_27:
     srli a2, a2, 1
     srl a2, a2, a5
     sll a3, a3, a4
     or a2, a3, a2
-.l2000_28:
+.l2013_28:
     srai a7, a6, 31
     neg t1, a4
     li a3, 32
     sub a3, a3, a4
     srl t2, a0, t1
-    bltz a3, .l2000_29
+    bltz a3, .l2013_29
     mv t1, t2
-    j .l2000_30
-.l2000_29:
+    j .l2013_30
+.l2013_29:
     li t3, 64
     sub t3, t3, a4
     srl t1, a1, t1
@@ -117647,32 +118403,32 @@ sqrtl:
     slli t4, a0, 1
     sll t3, t4, t3
     or t1, t1, t3
-.l2000_30:
+.l2013_30:
     and t0, a7, t0
     srai a3, a3, 31
     and a3, a3, t2
     sll t2, a1, a4
-    bltz a6, .l2000_31
+    bltz a6, .l2013_31
     mv a0, t2
-    j .l2000_32
-.l2000_31:
+    j .l2013_32
+.l2013_31:
     srli a1, a1, 1
     srl a1, a1, a5
     sll a0, a0, a4
     or a0, a0, a1
-.l2000_32:
+.l2013_32:
     or a3, a3, a2
     or a2, t1, t0
     and a1, a7, t2
-.l2000_17:
+.l2013_17:
     li a5, 16
     sub a4, a5, a4
-.l2000_8:
+.l2013_8:
     lui a5, 1048572
     addi a5, a5, 1
     add a4, a4, a5
     andi a5, a4, 1
-    bnez a5, .l2000_18
+    bnez a5, .l2013_18
     not a5, a4
     andi a5, a5, 1
     xori t0, a5, 31
@@ -117683,15 +118439,15 @@ sqrtl:
     li t1, 32
     sub t3, t1, a5
     not t1, a6
-    bltz t3, .l2000_33
+    bltz t3, .l2013_33
     sll a6, a2, a7
-    j .l2000_34
-.l2000_33:
+    j .l2013_34
+.l2013_33:
     sll a6, a3, a7
     srli t4, a2, 1
     srl t4, t4, t1
     or a6, a6, t4
-.l2000_34:
+.l2013_34:
     srl a2, a2, a5
     sll t2, t2, t0
     srl t4, a1, a5
@@ -117699,21 +118455,21 @@ sqrtl:
     sll t0, t5, t0
     or t0, t4, t0
     srl t4, a0, a5
-    bltz t3, .l2000_35
+    bltz t3, .l2013_35
     sll a1, a1, a7
-    j .l2000_36
-.l2000_35:
+    j .l2013_36
+.l2013_35:
     sll a0, a0, a7
     srli a1, a1, 1
     srl a1, a1, t1
     or a1, a0, a1
-.l2000_36:
+.l2013_36:
     or a2, a2, t2
     srl a3, a3, a5
     or a0, a6, t4
     snez a1, a1
     or a1, t0, a1
-.l2000_18:
+.l2013_18:
     li t5, 0
     li a5, 0
     li t1, 0
@@ -117723,7 +118479,7 @@ sqrtl:
     li t2, 0
     li t0, 0
     li t3, 115
-.l2000_37:
+.l2013_37:
     slli t6, t1, 2
     srli s1, a5, 30
     srli s2, t1, 30
@@ -117736,12 +118492,12 @@ sqrtl:
     slli s3, t0, 2
     or s2, s3, s2
     or s1, t6, s1
-    beq a6, s2, .l2000_38
+    beq a6, s2, .l2013_38
     sltu t6, a6, s2
-    j .l2000_39
-.l2000_38:
+    j .l2013_39
+.l2013_38:
     sltu t6, t1, s1
-.l2000_39:
+.l2013_39:
     slli s3, t5, 2
     srli s4, a3, 30
     or s3, s3, s4
@@ -117752,29 +118508,29 @@ sqrtl:
     slli s4, a7, 2
     or s4, s4, t5
     slli t5, t4, 2
-    beq a5, s4, .l2000_40
+    beq a5, s4, .l2013_40
     sltu s5, s4, a5
-    j .l2000_41
-.l2000_40:
+    j .l2013_41
+.l2013_40:
     sltu s5, t5, s3
-.l2000_41:
+.l2013_41:
     xor s6, a6, s2
     xor s7, t1, s1
     or s6, s7, s6
-    beqz s6, .l2000_42
+    beqz s6, .l2013_42
     xori s5, t6, 1
-.l2000_42:
+.l2013_42:
     slli t6, t4, 1
-    beqz s5, .l2000_43
-    beq a5, s4, .l2000_44
+    beqz s5, .l2013_43
+    beq a5, s4, .l2013_44
     sltu s5, s4, a5
-    j .l2000_45
-.l2000_43:
+    j .l2013_45
+.l2013_43:
     mv t5, s3
-    j .l2000_46
-.l2000_44:
+    j .l2013_46
+.l2013_44:
     sltu s5, t5, s3
-.l2000_45:
+.l2013_45:
     not s4, s4
     not t5, t5
     sltu s6, t1, s1
@@ -117790,7 +118546,7 @@ sqrtl:
     add a5, a5, s4
     add a5, a5, s1
     ori t6, t6, 1
-.l2000_46:
+.l2013_46:
     srli s1, a2, 30
     slli a3, a3, 2
     or a3, a3, s1
@@ -117812,7 +118568,7 @@ sqrtl:
     addi t3, t3, -1
     or a7, a7, t4
     mv t4, t6
-    bnez t3, .l2000_37
+    bnez t3, .l2013_37
     slli a0, t2, 13
     srli a1, a7, 19
     or a0, a0, a1
@@ -117845,7 +118601,7 @@ sqrtl:
     lw a2, 8(sp)
     lw a0, 4(sp)
     lw a1, 0(sp)
-    j .l2000_6
+    j .l2013_6
 
 __lasm_finish:
     addi sp, sp, -16
@@ -117856,14 +118612,14 @@ __lasm_finish:
     addi s0, a0, %lo(__fini_array_start)
     lui a0, %hi(__fini_array_end)
     addi a0, a0, %lo(__fini_array_end)
-    beq a0, s0, .l2001_0
-.l2001_1:
+    beq a0, s0, .l2014_0
+.l2014_1:
     lw a1, -4(a0)
     addi s1, a0, -4
     jalr a1
     mv a0, s1
-    bne s1, s0, .l2001_1
-.l2001_0:
+    bne s1, s0, .l2014_1
+.l2014_0:
     lw ra, 12(sp)
     lw s0, 8(sp)
     lw s1, 4(sp)
@@ -117888,30 +118644,30 @@ __lasm_start:
     addi s3, a0, %lo(__preinit_array_end)
     lui a0, %hi(__preinit_array_start)
     addi s4, a0, %lo(__preinit_array_start)
-    beq s4, s3, .l2002_0
-.l2002_1:
+    beq s4, s3, .l2015_0
+.l2015_1:
     lw a3, 0(s4)
     mv a0, s2
     mv a1, s1
     mv a2, s0
     jalr a3
     addi s4, s4, 4
-    bne s4, s3, .l2002_1
-.l2002_0:
+    bne s4, s3, .l2015_1
+.l2015_0:
     lui a0, %hi(__init_array_end)
     addi s3, a0, %lo(__init_array_end)
     lui a0, %hi(__init_array_start)
     addi s4, a0, %lo(__init_array_start)
-    beq s4, s3, .l2002_2
-.l2002_3:
+    beq s4, s3, .l2015_2
+.l2015_3:
     lw a3, 0(s4)
     mv a0, s2
     mv a1, s1
     mv a2, s0
     jalr a3
     addi s4, s4, 4
-    bne s4, s3, .l2002_3
-.l2002_2:
+    bne s4, s3, .l2015_3
+.l2015_2:
     mv a0, s2
     mv a1, s1
     mv a2, s0
@@ -117938,20 +118694,20 @@ __lasm_hook:
     lw s3, 0(a0)
     mv s0, a2
     mv s1, a1
-    beqz s3, .l2004_0
+    beqz s3, .l2017_0
     lw a1, 4(s3)
     li a0, 32
-    bne a1, a0, .l2004_1
-.l2004_0:
+    bne a1, a0, .l2017_1
+.l2017_0:
     li a0, 264
     call malloc
-    beqz a0, .l2004_2
+    beqz a0, .l2017_2
     li a1, 0
     sw s3, 0(a0)
     sw zero, 4(a0)
     sw a0, 0(s2)
     mv s3, a0
-.l2004_1:
+.l2017_1:
     li a0, 0
     slli a2, a1, 3
     add a2, s3, a2
@@ -117959,10 +118715,10 @@ __lasm_hook:
     addi a1, a1, 1
     sw a1, 4(s3)
     sw s0, 12(a2)
-    j .l2004_3
-.l2004_2:
+    j .l2017_3
+.l2017_2:
     li a0, -1
-.l2004_3:
+.l2017_3:
     lw ra, 28(sp)
     lw s0, 24(sp)
     lw s1, 20(sp)
@@ -117990,11 +118746,11 @@ __lasm_end_thread:
     lui a0, %tprel_hi(__lasm_last_own_hooks)
     add a1, a0, tp, %tprel_add(__lasm_last_own_hooks)
     lw a0, %tprel_lo(__lasm_last_own_hooks)(a1)
-    beqz a0, .l2006_0
+    beqz a0, .l2019_0
     addi s0, a1, %tprel_lo(__lasm_last_own_hooks)
-.l2006_1:
+.l2019_1:
     lw a1, 4(a0)
-    beqz a1, .l2006_2
+    beqz a1, .l2019_2
     addi a2, a1, -1
     slli a1, a2, 3
     add a1, a0, a1
@@ -118003,15 +118759,15 @@ __lasm_end_thread:
     sw a2, 4(a0)
     mv a0, a1
     jalr a3
-    j .l2006_3
-.l2006_2:
+    j .l2019_3
+.l2019_2:
     lw a1, 0(a0)
     sw a1, 0(s0)
     call free
-.l2006_3:
+.l2019_3:
     lw a0, 0(s0)
-    bnez a0, .l2006_1
-.l2006_0:
+    bnez a0, .l2019_1
+.l2019_0:
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
@@ -118039,28 +118795,28 @@ __cxa_guard_acquire:
     fence rw, rw
     li s2, 35
     li s1, 1
-.l2008_0:
+.l2021_0:
     lw a0, 0(s0)
     andi a1, a0, 256
-    beqz a1, .l2008_1
+    beqz a1, .l2021_1
     ori a1, a0, 512
     sw a1, 0(s0)
     li a2, 1
     mv a0, s0
     li a3, 0
     call __lasm_futex
-    bne a0, s2, .l2008_0
-    j .l2008_2
-.l2008_1:
+    bne a0, s2, .l2021_0
+    j .l2021_2
+.l2021_1:
     andi a0, a0, 1
-    bnez a0, .l2008_3
+    bnez a0, .l2021_3
     li a0, 256
     sw a0, 0(s0)
     li s1, 1
-    j .l2008_2
-.l2008_3:
+    j .l2021_2
+.l2021_3:
     li s1, 0
-.l2008_2:
+.l2021_2:
     mv a0, s1
     lw ra, 12(sp)
     lw s0, 8(sp)
@@ -118075,9 +118831,9 @@ __cxa_guard_release:
     andi a1, a1, 512
     li a2, 1
     sw a2, 0(a0)
-    bnez a1, .l2009_0
+    bnez a1, .l2022_0
     ret
-.l2009_0:
+.l2022_0:
     tail __lasm_wake_all
 
 __cxa_guard_abort:
@@ -118085,9 +118841,9 @@ __cxa_guard_abort:
     lw a1, 0(a0)
     andi a1, a1, 512
     sw zero, 0(a0)
-    bnez a1, .l2010_0
+    bnez a1, .l2023_0
     ret
-.l2010_0:
+.l2023_0:
     tail __lasm_wake_all
 
 __lasm_last_own_hooks:
@@ -118104,9 +118860,9 @@ __addvsi3:
     add a0, a0, a1
     slt a2, a0, a2
     slti a1, a1, 0
-    bne a1, a2, .l2013_0
+    bne a1, a2, .l2026_0
     ret
-.l2013_0:
+.l2026_0:
     addi sp, sp, -16
     sw ra, 12(sp)
     call abort
@@ -118116,9 +118872,9 @@ __subvsi3:
     sgtz a3, a1
     sub a0, a0, a1
     slt a1, a0, a2
-    bne a3, a1, .l2014_0
+    bne a3, a1, .l2027_0
     ret
-.l2014_0:
+.l2027_0:
     addi sp, sp, -16
     sw ra, 12(sp)
     call abort
@@ -118127,9 +118883,9 @@ __mulvsi3:
     mulh a2, a0, a1
     mul a0, a0, a1
     srai a1, a0, 31
-    bne a2, a1, .l2015_0
+    bne a2, a1, .l2028_0
     ret
-.l2015_0:
+.l2028_0:
     addi sp, sp, -16
     sw ra, 12(sp)
     call abort
@@ -118138,22 +118894,22 @@ __negvsi2:
     sgtz a1, a0
     neg a0, a0
     slti a2, a0, 0
-    bne a1, a2, .l2016_0
+    bne a1, a2, .l2029_0
     ret
-.l2016_0:
+.l2029_0:
     addi sp, sp, -16
     sw ra, 12(sp)
     call abort
 
 __absvsi2:
-    bgez a0, .l2017_0
+    bgez a0, .l2030_0
     sgtz a1, a0
     neg a0, a0
     slti a2, a0, 0
-    bne a1, a2, .l2017_1
-.l2017_0:
+    bne a1, a2, .l2030_1
+.l2030_0:
     ret
-.l2017_1:
+.l2030_1:
     addi sp, sp, -16
     sw ra, 12(sp)
     call abort
@@ -118169,9 +118925,9 @@ __addvdi3:
     xor a3, a4, a3
     not a3, a3
     and a2, a3, a2
-    bltz a2, .l2018_0
+    bltz a2, .l2031_0
     ret
-.l2018_0:
+.l2031_0:
     addi sp, sp, -16
     sw ra, 12(sp)
     call abort
@@ -118184,10 +118940,10 @@ __subvdi3:
     xor a5, a4, a1
     xor a3, a4, a3
     and a3, a3, a5
-    bltz a3, .l2019_0
+    bltz a3, .l2032_0
     sub a0, a0, a2
     ret
-.l2019_0:
+.l2032_0:
     addi sp, sp, -16
     sw ra, 12(sp)
     call abort
@@ -118240,13 +118996,13 @@ __mulvdi3:
     xor a3, a3, a4
     xor a4, t6, a4
     or a3, a4, a3
-    bnez a3, .l2020_0
+    bnez a3, .l2033_0
     mul a0, a0, a2
     lw ra, 12(sp)
     lw s0, 8(sp)
     addi sp, sp, 16
     ret
-.l2020_0:
+.l2033_0:
     call abort
 
 __negvdi2:
@@ -118255,28 +119011,28 @@ __negvdi2:
     neg a3, a2
     sub a1, a3, a1
     and a2, a2, a1
-    bltz a2, .l2021_0
+    bltz a2, .l2034_0
     neg a0, a0
     ret
-.l2021_0:
+.l2034_0:
     addi sp, sp, -16
     sw ra, 12(sp)
     call abort
 
 __absvdi2:
     mv a2, a1
-    bltz a1, .l2022_0
+    bltz a1, .l2035_0
     mv a1, a2
     ret
-.l2022_0:
+.l2035_0:
     snez a1, a0
     neg a3, a2
     sub a1, a3, a1
     and a2, a2, a1
-    bltz a2, .l2022_1
+    bltz a2, .l2035_1
     neg a0, a0
     ret
-.l2022_1:
+.l2035_1:
     addi sp, sp, -16
     sw ra, 12(sp)
     call abort
@@ -118356,7 +119112,7 @@ __negdi2:
 
 __clrsbsi2:
     srai a1, a0, 31
-    beq a1, a0, .l2026_0
+    beq a1, a0, .l2039_0
     xor a0, a1, a0
     srli a1, a0, 1
     or a0, a0, a1
@@ -118389,10 +119145,10 @@ __clrsbsi2:
     addi a1, a1, 257
     mul a0, a0, a1
     srli a0, a0, 24
-    j .l2026_1
-.l2026_0:
+    j .l2039_1
+.l2039_0:
     li a0, 32
-.l2026_1:
+.l2039_1:
     addi a0, a0, -1
     ret
 
@@ -118406,7 +119162,7 @@ __clrsbdi2:
     addi a2, a2, -241
     lui a3, 4112
     addi a3, a3, 257
-    bne a6, a1, .l2027_0
+    bne a6, a1, .l2040_0
     xor a0, a6, a0
     srli a1, a0, 1
     or a0, a0, a1
@@ -118432,8 +119188,8 @@ __clrsbdi2:
     mul a0, a0, a3
     srli a0, a0, 24
     addi a0, a0, 32
-    j .l2027_1
-.l2027_0:
+    j .l2040_1
+.l2040_0:
     xor a0, a6, a1
     srli a1, a0, 1
     or a0, a0, a1
@@ -118458,6 +119214,6 @@ __clrsbdi2:
     and a0, a0, a2
     mul a0, a0, a3
     srli a0, a0, 24
-.l2027_1:
+.l2040_1:
     addi a0, a0, -1
     ret

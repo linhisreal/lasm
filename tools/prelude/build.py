@@ -10,6 +10,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 CRATES = HERE.parent.parent / "crates"
 FILES = ["string", "stdlib", "callbacks", "env", "stdio", "files", "folders", "stamps", "process", "scan", "wide", "checked", "locale", "uselocale", "time", "date", "fenv", "math", "long", "helpers", "signals", "cxx", "throw", "names", "system", "threads", "texts", "options", "random", "complex", "regex", "coverage"]
+LINE = subprocess.run(["clang", "--version"], check=True, stdout=subprocess.PIPE, text=True).stdout
+VERSION = int(re.search(r"version (\d+)", LINE)[1])
 FLAGS = (
     "-S -Os -ffreestanding -fno-builtin -fno-math-errno -ffp-contract=off -fno-pic -fno-vectorize"
     " -fno-slp-vectorize -fno-unroll-loops -fomit-frame-pointer -fno-stack-protector"
@@ -22,7 +24,7 @@ PLUS_FLAGS = (
     "-S -Os -fexceptions -fno-builtin -ffp-contract=off -fno-pic -fno-vectorize -fno-slp-vectorize"
     " -fno-unroll-loops -fomit-frame-pointer -fno-stack-protector -fno-asynchronous-unwind-tables"
     " -fno-jump-tables -ftls-model=local-exec -fno-threadsafe-statics -fno-access-control -fno-strict-aliasing"
-    " -Xclang -fno-c++-static-destructors -w"
+    + (" -fno-c++-static-destructors -w" if VERSION > 18 else " -Xclang -fno-c++-static-destructors -w")
 ).split()
 # Nothing packages these headers for rv32, and Arm's have the same sizes.
 STUBS = tempfile.TemporaryDirectory()
@@ -278,12 +280,12 @@ def both(crate, comment, options, more=(), others=(), written=()):
 
 
 ARM = "--target=armv8a-linux-gnueabihf -marm -mfpu=fp-armv8 -mexecute-only -mtp=cp15"
-RISCV = "--target=riscv32-unknown-elf -march=rv32imafd_zfa -menable-experimental-extensions"
+RISCV = "--target=riscv32-unknown-elf -mno-global-merge -march=rv32imafd_zfa -menable-experimental-extensions"
 JOBS = [
     ("lasm-x86/src", "#", "--target=x86_64-linux-gnu -msse4.1", ["quad", "start", "integers"]),
     (
         "lasm-arm/src/a64", "//", "--target=aarch64-linux-gnu", ["quad", "start", "integers", "streaming"],
-        [(".soft", "--target=aarch64-linux-gnu -mgeneral-regs-only")], outline_atomics(),
+        [(".soft", "--target=aarch64-linux-gnu -mgeneral-regs-only" + (" -mabi=aapcs-soft" if VERSION > 18 else ""))], outline_atomics(),
     ),
     ("lasm-arm/src/a32", "@", ARM, ["start", "integers"], [(".soft", ARM + " -mfloat-abi=softfp")]),
     (

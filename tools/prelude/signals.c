@@ -56,15 +56,26 @@ enum { TELLS = 4, ONCE = 0x80000000, NESTS = 0x40000000, RESTARTS = 0x10000000, 
 // SIGILL, SIGTRAP, SIGBUS, SIGFPE and SIGSEGV.
 enum { FAULTS = 1 << 3 | 1 << 4 | 1 << 6 | 1 << 7 | 1 << 10 };
 enum { SYS_FAULT = 0xFFB };
-enum { ABORT = 6, KILL = 9, BROKEN = 13, STOP = 19, LAST = 64, EINVAL = 22, ESRCH = 3 };
+enum { ABORT = 6, KILL = 9, BROKEN = 13, STOP = 19, LAST = 64, EINVAL = 22, EINTR = 4 };
 enum { SENT_TO_THREAD = -6 };
-enum { SYS_PROCESS = 0xFF8, KILL_OTHER = 1 };
+enum { SYS_PROCESS = 0xFF8, KILL_OTHER = 1, WATCH = 3, RETURNED = 4, LEAVE = 5, AWAIT = 6, TELL_THREAD = 7 };
+// What came of a signal from outside, as the runtime numbers it.
+enum { NOTHING, KEPT, STARTS_AGAIN, ENDS };
 // This process, and the one that made it. A child writes its own.
 int __lasm_process = 1, __lasm_parent = 0;
 
 action __lasm_actions[LAST + 1];
 __thread u64 __lasm_mask;
+// Those kept out for the process and for one thread, and where each came from.
 u64 __lasm_pending;
+__thread u64 __lasm_held;
+typedef struct {
+    int code, who, how;
+} origin;
+origin __lasm_origins[LAST + 1];
+// How many handlers of signals from outside the thread is in.
+__thread int __lasm_depth;
+int __lasm_watched;
 fault __lasm_last_fault;
 unsigned long __lasm_fault_stack;
 typedef struct {
@@ -161,11 +172,12 @@ NOINLINE void __lasm_describe_fault(char *to, const fault *from)
 #endif
 }
 
-__attribute__((noinline)) void __lasm_deliver(int signal, int code, const fault *from)
+__attribute__((noinline)) int __lasm_deliver(int signal, const origin *of, const fault *from)
 {
+    // Returns whether a handler ran.
     action *a = &__lasm_actions[signal], now = *a;
     if (now.run == IGNORE || (now.run == DEFAULT && signal < 32 && QUIET >> signal & 1))
-        return;
+        return 0;
     if (now.run == DEFAULT)
         _exit(ended_by(signal));
     u64 before = __lasm_mask;
@@ -175,7 +187,7 @@ __attribute__((noinline)) void __lasm_deliver(int signal, int code, const fault 
     if (now.flags & ONCE)
         a->run = DEFAULT;
     if (now.flags & TELLS) {
-        info i = { signal, 0, code };
+        info i = { signal, 0, of->code };
         long context[CONTEXT / sizeof(long)] __attribute__((aligned(16)));
         memset(context, 0, sizeof context);
         write_set((set *)((char *)context + SAVED_MASK), before);
@@ -183,13 +195,15 @@ __attribute__((noinline)) void __lasm_deliver(int signal, int code, const fault 
             i.place = from->place;
             __lasm_describe_fault((char *)context, from);
         } else {
-            i.rest[0] = i.rest[1] = __lasm_process;
+            i.rest[0] = of->who;
+            i.rest[2] = of->how;
         }
         now.tell(signal, &i, context);
     } else {
         now.run(signal);
     }
     __lasm_mask = before;
+    return 1;
 }
 
 _Noreturn void __lasm_faulted(void)
@@ -198,7 +212,7 @@ _Noreturn void __lasm_faulted(void)
     __lasm_last_fault.signal = 0;
     handler *run = __lasm_actions[f.signal].run;
     if (run != DEFAULT && run != IGNORE && !(__lasm_mask & bit(f.signal)))
-        __lasm_deliver(f.signal, f.code, &f);
+        __lasm_deliver(f.signal, &(origin){ f.code }, &f);
     // What faulted can't be tried again, so the program stops as it does without a handler.
     for (;;)
         call(SYS_FAULT, 0, 0, 0);
@@ -221,13 +235,84 @@ __attribute__((naked, noreturn)) void __lasm_fault(void)
 #endif
 }
 
-__attribute__((noinline)) void __lasm_deliver_waiting(void)
+INLINE int lowest(u64 ready)
 {
-    for (u64 ready; ready = __lasm_pending & ~__lasm_mask, ready;) {
-        int signal = (u32)ready ? __builtin_ctz((u32)ready) + 1 : __builtin_ctz(ready >> 32) + 33;
-        __lasm_pending &= ~bit(signal);
-        __lasm_deliver(signal, SENT_TO_THREAD, 0);
+    return (u32)ready ? __builtin_ctz((u32)ready) + 1 : __builtin_ctz(ready >> 32) + 33;
+}
+INLINE void forget(int signal)
+{
+    __lasm_pending &= ~bit(signal);
+    __lasm_held &= ~bit(signal);
+}
+__attribute__((noinline)) int __lasm_deliver_waiting(void)
+{
+    int ran = 0;
+    for (u64 ready; ready = (__lasm_pending | __lasm_held) & ~__lasm_mask, ready;) {
+        int signal = lowest(ready);
+        forget(signal);
+        ran |= __lasm_deliver(signal, &__lasm_origins[signal], 0);
     }
+    return ran;
+}
+
+INLINE void __lasm_keep(int signal, const origin *of, int own)
+{
+    if (__lasm_actions[signal].run == IGNORE)
+        return;
+    __lasm_origins[signal] = *of;
+    if (own)
+        __lasm_held |= bit(signal);
+    else
+        __lasm_pending |= bit(signal);
+}
+
+// Another thread kept it out before, it is for this thread alone, a child's end sent it.
+enum { AGAIN = 0x100, ALONE = 0x200, ENDED_CHILD = 0x400 };
+_Noreturn void __lasm_arrived(int flags, int who, int how)
+{
+    // The runtime calls this with registers and a stack of its own.
+    int signal = flags & 0xFF, answer = NOTHING, own = flags & ALONE;
+    origin of = { own ? SENT_TO_THREAD : 0, own ? __lasm_process : who };
+    if (flags & ENDED_CHILD) {
+        // CLD_KILLED or CLD_EXITED.
+        of.code = how & 0x7F ? 2 : 1;
+        of.how = how & 0x7F ? how & 0x7F : how >> 8 & 0xFF;
+    }
+    if (!(flags & AGAIN) || __lasm_pending & bit(signal)) {
+        if (__lasm_mask & bit(signal)) {
+            if (!(flags & AGAIN))
+                __lasm_keep(signal, &of, own);
+            answer = KEPT;
+        } else {
+            int restarts = __lasm_actions[signal].flags & RESTARTS;
+            __lasm_pending &= ~bit(signal);
+            __lasm_depth++;
+            if (__lasm_deliver(signal, &of, 0) | __lasm_deliver_waiting())
+                answer = restarts ? STARTS_AGAIN : ENDS;
+            __lasm_depth--;
+        }
+    }
+    for (;;)
+        call(SYS_PROCESS, RETURNED, answer, 0);
+}
+INLINE int await(int least, long seconds, long nanoseconds)
+{
+    // Until a signal arrives that does as much, or the clock that `nanosleep` uses is there.
+    return call5(SYS_PROCESS, AWAIT, least, seconds, nanoseconds, 0);
+}
+NOINLINE void __lasm_watch(void)
+{
+    if (!__lasm_watched)
+        call(SYS_PROCESS, WATCH, (long)__lasm_arrived, 0);
+    __lasm_watched = 1;
+    // What was sent before now meets the handlers and the mask there were.
+    await(NOTHING, 0, 0);
+}
+int __lasm_tell(long thread, int signal)
+{
+    // The runtime knows the first thread as 0.
+    __lasm_watch();
+    return call(SYS_PROCESS, TELL_THREAD, thread, signal);
 }
 
 __attribute__((noinline)) int __lasm_send(int signal, int code)
@@ -236,12 +321,12 @@ __attribute__((noinline)) int __lasm_send(int signal, int code)
         return failed(EINVAL);
     if (!signal)
         return 0;
+    origin of = { code, __lasm_process };
     if (__lasm_mask & bit(signal)) {
-        if (__lasm_actions[signal].run != IGNORE)
-            __lasm_pending |= bit(signal);
+        __lasm_keep(signal, &of, code);
         return 0;
     }
-    __lasm_deliver(signal, code, 0);
+    __lasm_deliver(signal, &of, 0);
     __lasm_deliver_waiting();
     return 0;
 }
@@ -252,9 +337,12 @@ int getpid(void) { return __lasm_process; }
 int getppid(void) { return __lasm_parent; }
 int kill(int who, int signal)
 {
-    if (who == __lasm_process || who == 0 || who == -1)
+    if (who == __lasm_process)
         return __lasm_send(signal, 0);
-    int answer = call(SYS_PROCESS, KILL_OTHER, who, signal);
+    // There is one group. Only a signal for it reaches its sender as well.
+    int answer = call(SYS_PROCESS, KILL_OTHER, who < 0 ? who == -1 ? 0 : -who : who, signal);
+    if (who == 0)
+        return __lasm_send(signal, 0);
     return answer < 0 ? failed(-answer) : 0;
 }
 
@@ -294,10 +382,11 @@ int sigaction(int signal, const action *new, action *old)
         return failed(EINVAL);
     action *a = &__lasm_actions[signal], before = *a;
     if (new) {
+        __lasm_watch();
         *a = *new;
         write_set(&a->mask, read_set(&new->mask) & ~(bit(KILL) | bit(STOP)));
         if (a->run == IGNORE)
-            __lasm_pending &= ~bit(signal);
+            forget(signal);
         __lasm_on_abort = __lasm_raise_abort;
         if (signal == BROKEN)
             __lasm_on_broken = __lasm_send_broken;
@@ -355,8 +444,9 @@ int sigismember(const set *s, int signal)
 }
 int sigpending(set *s)
 {
+    __lasm_watch();
     sigemptyset(s);
-    write_set(s, __lasm_pending);
+    write_set(s, __lasm_pending | __lasm_held);
     return 0;
 }
 
@@ -364,6 +454,7 @@ int sigprocmask(int how, const set *new, set *old)
 {
     u64 before = __lasm_mask;
     if (new) {
+        __lasm_watch();
         u64 mask = read_set(new);
         if (how < 0 || how > 2)
             return failed(EINVAL);
@@ -382,8 +473,86 @@ int pthread_sigmask(int how, const set *new, set *old)
     return sigprocmask(how, new, old) ? EINVAL : 0;
 }
 
+int pause(void)
+{
+    __lasm_watch();
+    return failed(-await(STARTS_AGAIN, -1, 0));
+}
+int sigsuspend(const set *with)
+{
+    __lasm_watch();
+    u64 before = __lasm_mask;
+    __lasm_mask = read_set(with) & ~(bit(KILL) | bit(STOP));
+    int answer = __lasm_deliver_waiting() ? -EINTR : await(STARTS_AGAIN, -1, 0);
+    __lasm_mask = before;
+    __lasm_deliver_waiting();
+    return failed(-answer);
+}
+
+#if __SIZEOF_POINTER__ == 8 || defined(__arm__)
+typedef long seconds;
+#else
+typedef i64 seconds;
+#endif
+typedef struct {
+    seconds sec;
+    long nsec;
+} timespec;
+int clock_gettime(int which, timespec *t);
+int sigtimedwait(const set *s, info *to, const timespec *time)
+{
+    u64 before = __lasm_mask, wanted = read_set(s);
+    long sec = -1, nsec = 0;
+    if (time) {
+        timespec now;
+        if (time->nsec < 0 || time->nsec >= 1000000000)
+            return failed(EINVAL);
+        clock_gettime(1, &now);
+        nsec = now.nsec + time->nsec;
+        sec = now.sec + time->sec + nsec / 1000000000;
+        nsec %= 1000000000;
+    }
+    __lasm_watch();
+    __lasm_mask |= wanted;
+    int answer;
+    for (u64 ready; ready = (__lasm_pending | __lasm_held) & wanted, !ready;)
+        if (answer = await(KEPT, sec, nsec), answer < 0) {
+            __lasm_mask = before;
+            __lasm_deliver_waiting();
+            return failed(-answer);
+        }
+    answer = lowest((__lasm_pending | __lasm_held) & wanted);
+    forget(answer);
+    if (to) {
+        const origin *of = &__lasm_origins[answer];
+        *to = (info){ answer, 0, of->code };
+        to->rest[0] = of->who;
+        to->rest[2] = of->how;
+    }
+    __lasm_mask = before;
+    __lasm_deliver_waiting();
+    return answer;
+}
+#if defined(__arm__)
+int __sigtimedwait64(const set *s, info *to, const struct { i64 sec; int nsec; } *time)
+{
+    return sigtimedwait(s, to, time ? &(timespec){ time->sec, time->nsec } : 0);
+}
+#endif
+int sigwaitinfo(const set *s, info *to) { return sigtimedwait(s, to, 0); }
+int sigwait(const set *s, int *to)
+{
+    int answer;
+    while (answer = sigtimedwait(s, 0, 0), answer < 0)
+        if (__lasm_errno != EINTR)
+            return __lasm_errno;
+    *to = answer;
+    return 0;
+}
+
 // What follows the registers in a `jmp_buf`.
 typedef struct {
+    // 0 without a mask, or one more than the handlers the thread was in.
     int saved;
     unsigned long mask[8 / sizeof(long)];
 } kept;
@@ -399,7 +568,7 @@ enum { REGISTERS = 152 };
 
 int __lasm_keep_mask(kept *k, int save)
 {
-    k->saved = save != 0;
+    k->saved = save ? __lasm_depth + 1 : 0;
     if (save) {
         k->mask[0] = __lasm_mask;
         if (sizeof(long) == 4)
@@ -408,11 +577,20 @@ int __lasm_keep_mask(kept *k, int save)
     return 0;
 }
 
+NOINLINE void __lasm_jumped_out(void *at, int value)
+{
+    __lasm_deliver_waiting();
+    longjmp(at, value);
+}
 _Noreturn void siglongjmp(char *at, int value)
 {
     kept *k = (kept *)(at + REGISTERS);
     if (k->saved) {
         __lasm_mask = sizeof(long) == 8 ? k->mask[0] : k->mask[0] | (u64)k->mask[1] << 32;
+        if (__lasm_depth >= k->saved) {
+            __lasm_depth = k->saved - 1;
+            call6(SYS_PROCESS, LEAVE, __lasm_depth, (long)__lasm_jumped_out, (long)at, value, 0);
+        }
         __lasm_deliver_waiting();
     }
     longjmp(at, value);

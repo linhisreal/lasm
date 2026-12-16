@@ -1,6 +1,7 @@
 --!strict
 type Set = { [string]: boolean }
 type Test = (char: string) -> boolean
+type Captures = { [number]: number? }
 type Node = {
 	kind: string,
 	text: string?,
@@ -34,8 +35,9 @@ export type Regex = {
 	groups: number,
 }
 
-const BYTE, TEST, SPLIT, GO, SAVE, CHECK, BACK, DONE = 1, 2, 3, 4, 5, 6, 7, 8
+const BYTE, TEST, SPLIT, GO, OPEN, CLOSE, CHECK, BACK, DONE = 1, 2, 3, 4, 5, 6, 7, 8, 9
 const LONGEST = 100000
+const NONE: Captures = table.freeze({} :: Captures)
 const MOST = 32767
 const WIDE = "^[\xC2-\xF4][\x80-\xBF]+"
 const CLASSES: { [string]: string } = {
@@ -127,7 +129,7 @@ const function parse(pattern: string, options: Options, groups: number): (Node, 
 		-- Whether an operator is next, which has a backslash in a basic expression.
 		return string.sub(pattern, at, at + #mark - 1) == mark
 	end
-	const OPEN, CLOSE = if extended then "(" else "\\(", if extended then ")" else "\\)"
+	const BEGIN, END = if extended then "(" else "\\(", if extended then ")" else "\\)"
 	const OR = if extended then "|" else "\\|"
 	const PLUS, MAYBE = if extended then "+" else "\\+", if extended then "?" else "\\?"
 	const BRACE = if extended then "{" else "\\{"
@@ -270,23 +272,23 @@ const function parse(pattern: string, options: Options, groups: number): (Node, 
 		-- The next piece, or nothing where a sequence ends.
 		if at > #pattern or peek(OR) then
 			return nil
-		elseif peek(CLOSE) then
+		elseif peek(END) then
 			if depth > 0 then
 				return nil
 			elseif not options.loose then
 				wrong("Unmatched ) or \\)")
 			end
-		elseif peek(OPEN) then
-			at += #OPEN
+		elseif peek(BEGIN) then
+			at += #BEGIN
 			groups += 1
 			const own = groups
 			depth += 1
 			const inner = choice()
 			depth -= 1
-			if not peek(CLOSE) then
+			if not peek(END) then
 				wrong("Unmatched ( or \\(")
 			end
-			at += #CLOSE
+			at += #END
 			closed[own] = true
 			return { kind = "group", number = own, node = inner }
 		end
@@ -423,27 +425,13 @@ const function parse(pattern: string, options: Options, groups: number): (Node, 
 	return node, groups, referred
 end
 
-const function better(a: { number? }, b: { number? }, size: number): boolean
-	-- Of two ways to the same place, whether the first one's groups come first or are longer.
-	for k = 3, size, 2 do
-		const x, y, p, q = a[k], b[k], a[k + 1], b[k + 1]
-		if not x or not y or not p or not q then
-			if x ~= y then
-				return false
-			end
-		elseif x ~= y then
-			return x < y
-		elseif p ~= q then
-			return p > q
-		end
-	end
-	return false
-end
-
 const function build(patterns: { string }, options: Options): Regex
 	const act: { number } = {}
 	const arg: { any } = {}
 	const other: { number } = {}
+	-- Where among the captures a loop keeps the place its turn began.
+	const loop: { [number]: number } = {}
+	local loops = 0
 	const wide = options.wide or false
 	local groups, referred = 0, false
 	const all: { Node } = {}
@@ -463,7 +451,8 @@ const function build(patterns: { string }, options: Options): Regex
 		return #act
 	end
 
-	const function add(node: Node)
+	local add: (node: Node, optional: boolean?) -> ()
+	add = function(node, optional)
 		const kind = node.kind
 		if kind == "text" then
 			for _, byte in { string.byte(node.text :: string, 1, -1) } do
@@ -486,9 +475,9 @@ const function build(patterns: { string }, options: Options): Regex
 			emit(BACK, node.number)
 		elseif kind == "group" then
 			const n = node.number :: number
-			emit(SAVE, 2 * n + 1)
+			emit(OPEN, n)
 			add(node.node :: Node)
-			emit(SAVE, 2 * n + 2)
+			emit(CLOSE, n, if optional then 1 else 0)
 		elseif kind == "sequence" then
 			for _, one in node.list :: { Node } do
 				add(one)
@@ -515,19 +504,22 @@ const function build(patterns: { string }, options: Options): Regex
 				add(inner)
 			end
 			if most == math.huge then
+				loops += 1
 				const split = emit(SPLIT, #act + 2)
-				add(inner)
+				loop[split] = 2 * groups + 2 + loops
+				add(inner, true)
 				emit(GO, split)
 				other[split] = #act + 1
 				return
 			end
+			-- `a{0,2}` is `((a)?a)?`, as glibc has it, which settles what the groups hold.
 			const splits = {}
 			for _ = least + 1, most do
 				table.insert(splits, emit(SPLIT, #act + 2))
-				add(inner)
 			end
-			for _, split in splits do
-				other[split] = #act + 1
+			for k = #splits, 1, -1 do
+				add(inner, k == #splits)
+				other[splits[k]] = #act + 1
 			end
 		end
 	end
@@ -568,9 +560,10 @@ const function build(patterns: { string }, options: Options): Regex
 		const long = #text
 		const careful = referred or wanted and groups > 0
 		-- A place in the program at a place in the text that led nowhere before does so again.
-		const seen: { [any]: any } = {}
+		const seen: { [any]: boolean } = {}
 		const steps = #act + 1
-		const places: { number }, spots: { number? } = {}, {}
+		const places: { number }, spots: { number } = {}, {}
+		const kept: { Captures }, pasts: { Captures } = {}, {}
 		local start = from - 1
 		while start <= long do
 			start += 1
@@ -583,18 +576,18 @@ const function build(patterns: { string }, options: Options): Regex
 			elseif anchored and start > 1 then
 				return nil
 			end
-			const caps: { number? } = {}
-			local best: { number? }? = nil
+			local best: Captures? = nil
 			local furthest = 0
 			local top = 1
-			places[1], spots[1] = 1, start
-			while top > 0 do
-				local pc, at = places[top], spots[top] :: number
-				top -= 1
-				if pc < 0 then
-					caps[-pc] = if at == 0 then nil else at
-					continue
+			places[1], spots[1], kept[1], pasts[1] = 1, start, NONE, NONE
+			while top > 0 and furthest <= long do
+				local pc, at = places[top], spots[top]
+				-- `past` is what the groups held when one last took something.
+				local caps, past = NONE, NONE
+				if careful then
+					caps, past = kept[top], pasts[top]
 				end
+				top -= 1
 				while true do
 					const kind = act[pc]
 					if kind == BYTE then
@@ -617,6 +610,12 @@ const function build(patterns: { string }, options: Options): Regex
 						at += #char
 						pc += 1
 					elseif kind == SPLIT then
+						const own = if careful then loop[pc] else nil
+						if own and caps[own] == at then
+							-- A turn that took nothing is the last.
+							pc = other[pc]
+							continue
+						end
 						local key: any = at * steps + pc
 						if referred then
 							const parts: { any } = { key }
@@ -625,31 +624,44 @@ const function build(patterns: { string }, options: Options): Regex
 							end
 							key = table.concat(parts, ":")
 						end
-						const before = seen[key]
-						if not careful or referred then
-							if before then
-								break
-							end
-							seen[key] = true
-						else
-							if
-								before
-								and (before.start ~= start or not better(caps, before.caps, size))
-							then
-								break
-							end
-							seen[key] = { start = start, caps = table.clone(caps) }
+						if seen[key] then
+							break
 						end
+						seen[key] = true
 						top += 1
 						places[top], spots[top] = other[pc], at
+						if careful then
+							kept[top], pasts[top] = caps, past
+						end
+						if own then
+							caps = table.clone(caps)
+							caps[own] = at
+						end
 						pc = arg[pc]
 					elseif kind == GO then
 						pc = arg[pc]
-					elseif kind == SAVE then
+					elseif kind == OPEN then
 						if careful then
-							top += 1
-							places[top], spots[top] = -arg[pc], caps[arg[pc]] or 0
-							caps[arg[pc]] = at
+							caps = table.clone(caps)
+							caps[2 * arg[pc] + 1], caps[2 * arg[pc] + 2] = at, nil
+						end
+						pc += 1
+					elseif kind == CLOSE then
+						if careful then
+							const own = 2 * arg[pc] + 1
+							const empty = caps[own] == at
+							if empty and other[pc] == 1 and past[own] then
+								-- As in glibc, `(a?)*` keeps what its last full turn took.
+								const now = caps
+								caps = table.clone(past)
+								for k = size + 1, size + loops do
+									caps[k] = now[k]
+								end
+							else
+								caps = table.clone(caps)
+								caps[own + 1] = at
+								past = if empty then past else caps
+							end
 						end
 						pc += 1
 					elseif kind == CHECK then
@@ -674,24 +686,15 @@ const function build(patterns: { string }, options: Options): Regex
 						at += b - a
 						pc += 1
 					else
-						if
-							not best
-							or at > furthest
-							or careful
-							and at == furthest
-							and better(caps, best, size)
-						then
-							best, furthest = table.clone(caps), at
+						if at > furthest then
+							best, furthest = caps, at
 						end
 						break
 					end
 				end
-				if furthest == long + 1 and not careful then
-					break
-				end
 			end
 			if best then
-				const found = best :: { number? }
+				const found = table.clone(best :: Captures)
 				found[1], found[2] = start, furthest
 				return found
 			end

@@ -15,6 +15,8 @@ export type Place = {
 	caught: { [number]: boolean },
 	arrived: { [number]: boolean },
 	turn: () -> (),
+	-- Runs what may suspend the caller, such as `require`, where the engine allows that.
+	outside: (act: () -> ...any) -> ...any,
 	-- Seconds since 1970.
 	time: () -> number,
 	sleep: (seconds: number) -> (),

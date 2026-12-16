@@ -365,7 +365,8 @@ impl<'a> Emitter<'a> {
             vector: wide.then_some(64),
             resizes: false,
             za: None,
-            threads: threads::of(items, &layout.pcs, |i| i.mnemonic == END_OF_TEXT),
+            threads: threads::starts(items),
+            library: threads::library(items, &layout.pcs, |i| i.mnemonic == END_OF_TEXT),
         })
     }
 }

@@ -130,7 +130,8 @@ fn looped_lines_stay_within_100_columns() {
             vector: None,
             resizes: false,
             za: None,
-            threads: None,
+            threads: false,
+            library: None,
             blocks: vec![Block {
                 addr: 0x8000_0000,
                 ops: vec![Op::Wide {
@@ -430,11 +431,11 @@ fn a_thread_can_stop_before_a_block_that_syncs() {
     let out = emit(&p, "t.s", &PLAIN);
     let table = out.split("threads = {").nth(1).expect(&out);
     let table = &table[..table.find("\n\t},").unwrap()];
-    assert!(table.contains("library = 0x80000028"), "{table}");
+    assert!(out.contains("\n\tlibrary = 0x80000028,"), "{out}");
     assert!(table.contains("0x80000014, "), "{table}");
     assert!(!table.contains("0x80000018,"), "{table}");
     assert!(out.contains("return 0x80000014, turn"), "{out}");
-    p.threads = None;
+    p.threads = false;
     let out = emit(&p, "t.s", &PLAIN);
     assert!(!out.contains("return 0x80000014, turn"), "{out}");
 }

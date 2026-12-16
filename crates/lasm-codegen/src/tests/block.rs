@@ -69,7 +69,8 @@ fn long_wide_lines_wrap_as_instar_does() {
         vector: None,
         resizes: false,
         za: None,
-        threads: None,
+        threads: false,
+        library: None,
         blocks: vec![Block {
             addr: 0x8000_0000,
             ops: vec![Op::Wide {
@@ -112,7 +113,8 @@ fn trap_raises_error() {
         vector: None,
         resizes: false,
         za: None,
-        threads: None,
+        threads: false,
+        library: None,
         blocks: vec![Block {
             addr: 0x8000_0000,
             ops: vec![Op::Trap("illegal instruction".into())],
@@ -148,7 +150,8 @@ fn trap_message_is_escaped() {
         vector: None,
         resizes: false,
         za: None,
-        threads: None,
+        threads: false,
+        library: None,
         blocks: vec![Block {
             addr: 0x8000_0000,
             ops: vec![Op::Trap("bad \"x\" \\ y".into())],

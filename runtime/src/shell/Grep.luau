@@ -29,6 +29,7 @@ const LONGS = {
 	["no-messages"] = "s",
 	["null-data"] = "z",
 	["only-matching"] = "o",
+	["perl-regexp"] = "P",
 	quiet = "q",
 	recursive = "r",
 	regexp = "e",
@@ -54,11 +55,19 @@ export function run(at: Place): number
 	end
 	const given, names, order = Options.options(
 		at,
-		"A:B:C:EFGHLRabce:f:hilm:noqrsvwxyz",
+		"A:B:C:EFGHLPRabce:f:hilm:noqrsvwxyz",
 		LONGS,
 		USAGE
 	)
 	if not given then
+		return 2
+	end
+	const kinds = (if given.E then 1 else 0)
+		+ (if given.F then 1 else 0)
+		+ (if given.G then 1 else 0)
+		+ (if given.P then 1 else 0)
+	if kinds > 1 then
+		Options.complain(at, "conflicting matchers specified")
 		return 2
 	end
 	const files = at.files
@@ -114,20 +123,61 @@ export function run(at: Place): number
 		return 2
 	end
 	for _, pattern in patterns do
-		if not given.F and string.find(pattern, "^%[:.*:%]$") then
+		if not given.F and not given.P and string.find(pattern, "^%[:.*:%]$") then
 			complain("character class syntax is [[:space:]], not [:space:]")
 			return 2
 		end
 	end
-	const regex, why = Regex.compile(patterns, {
-		extended = given.E,
-		fixed = given.F,
-		fold = given.i or given.y,
-		wide = Regex.named(at.variables),
-		words = given.w,
-		whole = given.x,
-		loose = given.E,
-	})
+	const wide = Regex.named(at.variables)
+	local input = ""
+	const function perl(): (Regex.Regex?, string?)
+		if #patterns > 1 then
+			return nil, "the -P option only supports a single pattern"
+		end
+		local pattern = patterns[1] or ""
+		if given.x then
+			pattern = `^(?:{pattern})$`
+		elseif given.w then
+			pattern = `(?<!\\w)(?:{pattern})(?!\\w)`
+		end
+		const function load()
+			-- Few need it, and loading takes a while.
+			return require("./Perl")
+		end
+		const Perl: typeof(load()) = at.outside(load)
+		const made, why = Perl.compile(pattern, {
+			fold = given.i or given.y,
+			wide = wide,
+		})
+		if not made then
+			return nil, why
+		end
+		return {
+			groups = made.groups,
+			find = function(text, from)
+				const match, bad = Perl.find(made, text, from)
+				if bad then
+					complain(`{input}: {bad}`)
+					error({ status = 2 * 256 }, 0)
+				end
+				return match
+			end,
+		}, nil
+	end
+	local regex: Regex.Regex?, why: string? = nil, nil
+	if given.P then
+		regex, why = perl()
+	else
+		regex, why = Regex.compile(patterns, {
+			extended = given.E,
+			fixed = given.F,
+			fold = given.i or given.y,
+			wide = wide,
+			words = given.w,
+			whole = given.x,
+			loose = given.E,
+		})
+	end
 	if not regex and #patterns > 0 then
 		complain(why or "")
 		return 2
@@ -140,6 +190,9 @@ export function run(at: Place): number
 			end
 	const stop = if given.z then "\0" else "\n"
 	const listed = given.l or given.L
+	if (limit == 0 or #patterns == 0 and not given.v) and not given.L then
+		return 1
+	end
 
 	const out: { string } = {}
 	local held = 0
@@ -163,9 +216,10 @@ export function run(at: Place): number
 	local separate = false
 
 	const function search(fd: number, name: string)
+		input = name
 		const lines = Lines.new(at, fd, flush, stop)
 		const kept: { { text: string, place: number } } = {}
-		local number, place, hits, owed = 0, 0, 0, 0
+		local number, reached, hits, owed = 0, 0, 0, 0
 		local last = 0
 		local binary = false
 
@@ -196,8 +250,8 @@ export function run(at: Place): number
 				break
 			end
 			number += 1
-			const start = place
-			place += #line + 1
+			const start = reached
+			reached += #line + 1
 			binary = binary
 				or not given.a and not given.z and string.find(line, "\0", 1, true) ~= nil
 			const over = hits >= limit

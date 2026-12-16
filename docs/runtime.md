@@ -74,7 +74,7 @@ The new program keeps the process, its open files, the signals it ignored and it
 - There is no job control, no prompt and no command history.
 - The lowest number divided by -1 wraps around, where dash on x86-64 crashes.
 
-`grep`, `sed` and `tr` follow the GNU ones, their extensions and messages included. `.` and sets match UTF-8 characters when `LC_ALL`, `LC_CTYPE` or `LANG` asks for UTF-8, and `tr` works on bytes, as GNU's does. `grep -P` isn't there, and `grep -r` goes through a folder in order of name.
+`grep`, `sed` and `tr` follow the GNU ones, their extensions and messages included. `.` and sets match UTF-8 characters when `LC_ALL`, `LC_CTYPE` or `LANG` asks for UTF-8, and `tr` works on bytes, as GNU's does. `grep -P` takes Perl's expressions as GNU grep 3.11 does, with lookaround, recursion, conditions, backtracking verbs and `\p{...}`. `grep -r` goes through a folder in order of name.
 
 ## Files
 
@@ -98,7 +98,8 @@ Files live in memory. `/dev/null`, `/dev/zero` and `/dev/full` are there too. Th
 | `faults` | the program may look at its registers after a fault, so they are stored at each instruction that can fail |
 | `odd` | with `faults`, the pieces that are Thumb code |
 | `inherits` | where the C library keeps the environment, the process, the signal mask and the handlers, for `exec` to fill in |
-| `threads` | for programs that start threads: where the C library starts, and the blocks a worker stops at |
+| `threads` | for programs that start threads: the blocks a worker stops at |
+| `library` | where the C library starts, for programs that start threads or handle signals: neither switches threads nor runs a handler inside it |
 | `rewrites` | the bytes behind every block, for programs that may write code |
 
 A `--debug` build skips the optimizer, keeps registers in a table instead of locals, and adds to `debug` what a dump needs to name the exact line, the cause and the calls.
@@ -168,7 +169,7 @@ A `--debug` build skips the optimizer, keeps registers in a table instead of loc
 | 124 | 24 | 158 | `sched_yield` | |
 | | | 0xF0002 | `cacheflush` | does nothing and returns 0 |
 | | 158 | | `arch_prctl` | moves or reads the bases of `%fs` and `%gs`, and grants AMX's tiles (0x1023 with 18), unless the number is a constant that is not 158 |
-| 0xFF8 | 0xFF8 | 0xFF8 | process | 0 starts a copy at a function, given with what to pass it and its stack; 1 sends a signal to a process; 2 is `execve` with the signal mask after it. For the C library, as the next one |
+| 0xFF8 | 0xFF8 | 0xFF8 | process | 0 starts a copy at a function, given with what to pass it and its stack; 1 sends a signal to a process; 2 is `execve` with the signal mask after it; 3 to 6 give the function that signals run, end it, leave it by `siglongjmp` and wait for a signal; 7 sends one to a thread. For the C library, as the next one |
 | 0xFF9 | 0xFF9 | 0xFF9 | thread control | 0 ends the thread, 1 interrupts the wait of another, 2 returns how many threads can run at once. For the C library, as the next one |
 | 0xFFA | 0xFFA | 0xFFA | thread start | first address, the thread's number, its stack, its thread-local variables, the word that holds the exclusive access |
 | 0xFFB | 0xFFB | 0xFFB | `sigaction` | where a fault goes on, or 0 when no handler took the last one; where to write its signal, `si_code`, address and place. For the C library, as the next two |

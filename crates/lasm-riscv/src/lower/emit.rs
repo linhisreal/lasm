@@ -267,7 +267,8 @@ impl<'a> Emitter<'a> {
             vector: (items.iter().any(crate::vector::uses_vectors)).then_some(16),
             resizes: false,
             za: None,
-            threads: threads::of(items, &self.layout.pcs, |i| i.mnemonic == END_OF_TEXT),
+            threads: threads::starts(items),
+            library: threads::library(items, &self.layout.pcs, |i| i.mnemonic == END_OF_TEXT),
         })
     }
 }

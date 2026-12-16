@@ -32,7 +32,7 @@ pub(crate) fn regions(program: &Program) -> Vec<Vec<usize>> {
     let blocks = &program.blocks;
     let index: HashMap<Addr, usize> = blocks.iter().zip(0..).map(|(b, i)| (b.addr, i)).collect();
     // A thread that runs elsewhere has to stop before such a block, so no function holds more.
-    let alone = |b: &Block| program.threads.is_some() && syncs(program, b);
+    let alone = |b: &Block| program.threads && syncs(program, b);
     let edges: Vec<Vec<usize>> = (blocks.iter())
         .map(|b| match alone(b) {
             true => Vec::new(),

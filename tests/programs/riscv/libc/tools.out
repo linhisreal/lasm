@@ -895,3 +895,423 @@ t
 Terminated
 143
 exit 0, signal 15
+16:
+a
+0
+a
+a
+0
+abcd
+0
+aabbc
+0
+<a>
+<b>
+0
+aaab
+0
+1
+1
+12
+34
+0
+bar
+0
+bar
+0
+foo
+0
+foo
+0
+x
+x
+0
+grep: lookbehind assertion is not fixed length
+2
+foo
+foo
+0
+o
+o
+0
+ll
+oo
+0
+aa
+bb
+0
+aaa
+bbb
+0
+aa
+0
+aaaa
+0
+hello
+HELLO
+0
+aBc
+abc
+0
+aBc
+0
+Ac
+Bc
+0
+(a(b)c)
+0
+1
+(a(b)(c))
+0
+1
+racecar
+abba
+0
+aba
+0
+12-345
+0
+ab
+c
+0
+"abc"
+def
+gh
+0
+ab
+cd
+0
+ab
+cd
+0
+bar
+0
+b
+c
+0
+a
+0
+a
+0
+a
+0
+a
+a
+0
+a.bbb
+0
+[x]
+0
+a]
+0
+ABCD
+0
+	
+
+0
+ab1
+0
+1-x2
+0
+a]b
+0
+]a
+0
+b
+0
+me@x.org
+you@y-z.net
+0
+  b c
+0
+abc
+0
+
+0
+exit 0, signal 0
+17:
+a
+0
+b
+c
+0
+a
+d
+0
+1
+ac
+0
+a
+a
+0
+ab
+0
+a b 
+0
+aa
+bb
+0
+a
+0
+abac
+0
+aaab
+0
+1
+aa
+0
+a
+0
+abc
+0
+xx
+0
+0
+0
+abc:
+0
+1
+a
+0
+abc
+def
+0
+a{,3}
+0
+grep: quantifier does not follow a repeatable item
+2
+a{x}
+0
+a{2
+0
+Hello
+World
+0
+abc
+0
+12
+0
+12
+0
+1
+0
+αβγ
+0
+漢字
+0
+ж
+0
+éé
+0
+é
+漢
+a
+0
+na
+ve
+caf
+0
+é
+0
+ПРИВЕТ
+0
+éü
+0
+a
+0
+é
+a
+0
+.,!—
+0
+$
+0
+ 
+0
+1
+12
+0
+A
+0
+grep: unknown property after \P or \p
+2
+grep: malformed \P or \p sequence
+2
+grep: missing closing parenthesis
+2
+grep: unmatched closing parenthesis
+2
+grep: missing terminating ] for character class
+2
+grep: quantifier does not follow a repeatable item
+2
+grep: quantifier does not follow a repeatable item
+2
+grep: two named subpatterns have the same name (PCRE2_DUPNAMES not set)
+2
+exit 0, signal 0
+18:
+grep: reference to non-existent subpattern
+2
+grep: unrecognized character after (? or (?-
+2
+grep: \ at end of pattern
+2
+grep: subpattern name must start with a non-digit
+2
+grep: numbers out of order in {} quantifier
+2
+grep: range out of order in character class
+2
+grep: reference to non-existent subpattern
+2
+grep: reference to non-existent subpattern
+2
+grep: reference to non-existent subpattern
+2
+grep: unrecognized character follows \
+2
+grep: unknown POSIX class name
+2
+grep: lookbehind assertion is not fixed length
+2
+grep: (*VERB) not recognized or malformed
+2
+grep: syntax error in subpattern name (missing terminator?)
+2
+grep: number too big in {} quantifier
+2
+grep: character code point value in \x{} or \o{} is too large
+2
+grep: \g is not followed by a braced, angle-bracketed, or quoted name/number or by a plain number
+2
+grep: \c at end of pattern
+2
+foobar
+foo
+0
+1
+o
+0
+a
+b
+0
+1
+1
+1
+1
+foo
+foo
+0
+FOO
+0
+oo
+o
+0
+a
+b
+0
+1
+FOO
+0
+1
+1
+1
+0
+0
+1
+1
+0
+1
+0
+1:foo
+1:foo
+0
+1
+1:oo
+1:o
+0
+1:a
+1:b
+0
+0:foo
+7:foo
+0
+1
+1:oo
+4:o
+0
+0:a
+2:b
+0
+foo foo 0
+1
+oo o 0
+a 0
+foobar
+foo
+0
+FOO
+0
+o
+0
+a
+b
+0
+exit 0, signal 0
+19:
+0
+1
+1
+0
+f:2:two
+g:1:two2
+grep: the -P option only supports a single pattern
+2
+one
+two!grep: conflicting matchers specified
+2
+grep: conflicting matchers specified
+2
+1
+1
+f
+1
+2
+tr: warning: the ambiguous octal escape \400 is being
+	interpreted as the 2-byte sequence \040, 0
+aabb
+tr: warning: the ambiguous octal escape \777 is being
+	interpreted as the 2-byte sequence \077, 7
+yybb
+exit 0, signal 0
+20:
+<b>
+<>
+<aaaabab,,b,b,b>
+<,,,b,b>aaaab
+<c>a
+c<c,c>a
+<c>a
+<c,c>a
+<c>a
+<c,c>a
+<c>a
+<c,c>a
+<>a
+<,>a
+<>a
+<c,c>a
+<>a
+<,>a
+<c>a
+<c,c>a
+<c,>ba
+<b,b>
+<b,a>
+<ab,a,b>
+<y,y>
+<>b
+<>b
+<ab,>
+exit 0, signal 0

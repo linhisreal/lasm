@@ -470,7 +470,8 @@ impl<'a> Emitter<'a> {
             flags: None,
             vector: self.traits.wide().then_some(vector),
             resizes: self.traits.interprets,
-            threads: threads::of(items, &layout.addresses, |i| i.mnemonic == END_OF_TEXT),
+            threads: threads::starts(items),
+            library: threads::library(items, &layout.addresses, |i| i.mnemonic == END_OF_TEXT),
         })
     }
 }

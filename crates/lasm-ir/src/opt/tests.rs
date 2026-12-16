@@ -70,7 +70,8 @@ fn bare(blocks: Vec<Block>) -> Program {
         vector: None,
         resizes: false,
         za: None,
-        threads: None,
+        threads: false,
+        library: None,
     }
 }
 

@@ -44,9 +44,9 @@ export type Program = {
 	copies: { Copy }?,
 	-- For a program that may run code it writes, or change its own.
 	rewrites: Unseen.Rewrites?,
+	-- Where the C library's code begins, if the program starts threads or may catch signals.
+	library: number?,
 	threads: {
-		-- Where the C library's code begins.
-		library: number,
 		-- The blocks that other threads may have to know about at once.
 		syncs: { number },
 	}?,

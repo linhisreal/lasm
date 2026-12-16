@@ -24,6 +24,9 @@ const function world()
 		end,
 		stop = function()
 		end,
+		expects = function()
+			return false
+		end,
 	})
 	return threads, mem, function()
 		return yields

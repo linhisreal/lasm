@@ -12,7 +12,7 @@ type Process = {
 	leave: (() -> ())?,
 }
 -- Whether the process deals with a signal itself.
-type Take = (signal: number) -> boolean
+type Take = (signal: number, who: number, how: number?) -> boolean
 
 export type Processes = {
 	-- `prepare` is called at once, and what it returns runs in turns and gives the status.
@@ -21,9 +21,12 @@ export type Processes = {
 	leaving: (id: number, leave: () -> ()) -> (),
 	-- A child of `parent` that ended and how, 0 if none has yet, or an error.
 	ended: (parent: number, which: number) -> (number, number),
+	-- 0 for all the others.
 	kill: (id: number, signal: number) -> number,
-	-- What a signal for a process goes to before it does what it does to any other.
-	catches: (id: number, take: Take?) -> (),
+	-- `take` is asked first about a signal, and `die` ends the first process in its own turn.
+	catches: (id: number, take: Take?, die: ((signal: number) -> ())?) -> (),
+	-- Gives the others two turns, and says whether any of them did something.
+	stirs: () -> boolean,
 	pause: () -> (),
 	-- Runs something that may suspend the caller where the engine allows that.
 	outside: (act: () -> ...any) -> ...any,
@@ -52,12 +55,14 @@ export function new(yield: () -> ()): Processes
 	local progress = false
 	local rounds = false
 	const takes: { [number]: Take? } = {}
+	local doomed: number? = nil
+	local finish: ((signal: number) -> ())? = nil
 
 	const function gone(process: Process)
 		takes[process.id] = nil
 		const take = takes[process.parent]
 		if take then
-			take(CHILD)
+			take(CHILD, process.id, process.status)
 		end
 	end
 
@@ -93,6 +98,11 @@ export function new(yield: () -> ()): Processes
 			end
 		end
 		rounds = false
+		const signal = doomed
+		if signal and finish then
+			doomed = nil
+			finish(signal)
+		end
 		return progress
 	end
 
@@ -111,6 +121,38 @@ export function new(yield: () -> ()): Processes
 			end
 		end
 		return nil
+	end
+
+	const function kill(id: number, signal: number): number
+		const process = find(id)
+		if signal > 64 then
+			return Errno.EINVAL
+		elseif not process and (id ~= FIRST or not finish) then
+			return Errno.ESRCH
+		elseif signal == 0 then
+			return 0
+		elseif STOPS[signal] then
+			return Errno.EPERM
+		elseif process and process.status then
+			return 0
+		end
+		const take = takes[id]
+		if take and take(signal, current) then
+			progress = true
+		elseif not IGNORED[signal] then
+			progress = true
+			if not process then
+				doomed = signal
+				return 0
+			end
+			process.status = signal
+			gone(process)
+			coroutine.close(process.co)
+			if process.leave then
+				process.leave()
+			end
+		end
+		return 0
 	end
 
 	return {
@@ -146,32 +188,35 @@ export function new(yield: () -> ()): Processes
 			return if any then 0 else Errno.ECHILD, 0
 		end,
 		kill = function(id, signal)
-			const process = find(id)
-			if signal == 0 and (id == FIRST or process) then
-				return 0
-			elseif id == FIRST and takes[id] and (takes[id] :: Take)(signal) then
-				progress = true
-				return 0
-			elseif id == FIRST or STOPS[signal] then
-				return Errno.EPERM
-			elseif not process then
-				return Errno.ESRCH
-			elseif signal > 64 then
-				return Errno.EINVAL
-			elseif takes[id] and (takes[id] :: Take)(signal) then
-				progress = true
-			elseif not IGNORED[signal] and not process.status then
-				process.status = signal
-				gone(process)
-				coroutine.close(process.co)
-				if process.leave then
-					process.leave()
+			if id > 0 then
+				return kill(id, signal)
+			end
+			const from = current
+			local worst = if #others == 0 then Errno.ESRCH else 0
+			for _, process in table.clone(others) do
+				if process.id ~= from then
+					worst = math.min(worst, kill(process.id, signal))
 				end
 			end
-			return 0
+			if from ~= FIRST then
+				kill(FIRST, signal)
+			end
+			return worst
 		end,
-		catches = function(id, take)
+		catches = function(id, take, die)
 			takes[id] = take
+			if id == FIRST then
+				finish = die
+			end
+		end,
+		stirs = function()
+			-- One may wait for another that comes later.
+			for _ = 1, 2 do
+				if rest() then
+					return true
+				end
+			end
+			return false
 		end,
 		pause = function()
 			if current ~= FIRST then
@@ -218,6 +263,8 @@ export function new(yield: () -> ()): Processes
 			progress = true
 		end,
 		finish = function()
+			-- The first process has ended, so no signal reaches it.
+			takes[FIRST], finish = nil, nil
 			local more = true
 			while more do
 				more = round()

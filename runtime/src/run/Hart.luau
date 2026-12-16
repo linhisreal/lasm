@@ -1,5 +1,6 @@
 --!strict
 const Access = require("./Access")
+const Arrivals = require("./Arrivals")
 const CallRing = require("./CallRing")
 const Loop = require("./Loop")
 const Types = require("./Types")
@@ -50,6 +51,8 @@ export type Machine = {
 			monitor: number
 		) -> number
 	)?,
+	-- Runs the handlers of the signals that have arrived for the thread, and says what they did.
+	arrive: ((hart: Hart) -> number)?,
 	-- `ArmState`'s, where the C library starting a thread puts its word.
 	monitor: { at: number? }?,
 	loop: Loop.Options,
@@ -78,6 +81,11 @@ export type Hart = {
 	guards: Guards.Guards?,
 	lengths: ScalableState.Lengths?,
 	position: () -> number?,
+	-- Whether it runs the program's first thread, whose end is the program's.
+	main: boolean,
+	-- For one that runs a signal's handler: what that did, once it is done.
+	inner: boolean,
+	returned: number?,
 }
 
 const function random(): (number, number)
@@ -130,7 +138,14 @@ const function leaveStreaming(
 	end
 end
 
-export function new(machine: Machine, regs: Registers, entry: number, guards: Guards.Guards?): Hart
+export function new(
+	machine: Machine,
+	regs: Registers,
+	entry: number,
+	guards: Guards.Guards?,
+	main: boolean,
+	inner: boolean
+): Hart
 	const program, mem, access = machine.program, machine.mem, machine.access
 	const tags = machine.tags
 	const lengths = if program.arch == "aarch64" then
@@ -167,6 +182,16 @@ export function new(machine: Machine, regs: Registers, entry: number, guards: Gu
 				end
 				return start(hart, at, id, stack, own, monitor)
 			end
+		end
+		calls.arrive = function()
+			return if machine.arrive then machine.arrive(hart) else Arrivals.NOTHING
+		end
+		calls.returned = function(did)
+			if not inner then
+				error("lasm: a process that a signal handler made can't return from the handler", 0)
+			end
+			const self: Hart = hart
+			self.returned = did
 		end
 		const log = machine.log
 		if log then
@@ -234,15 +259,15 @@ export function new(machine: Machine, regs: Registers, entry: number, guards: Gu
 		unseen = Unseen.new(arm, program.data, program.dataBase, program.rewrites, blocks, cpu, rt)
 		access.watch(unseen :: Unseen.Unseen)
 	end
-	local options = machine.loop
-	const elsewhere = machine.elsewhere
-	if elsewhere then
-		const yield = options.yield
-		options = table.clone(options)
-		options.yield = function()
-			if not elsewhere(hart) then
-				yield()
-			end
+	const elsewhere = if inner then nil else machine.elsewhere
+	const yield = machine.loop.yield
+	const options = table.clone(machine.loop)
+	options.yield = function()
+		if not elsewhere or not elsewhere(hart) then
+			yield()
+		end
+		if machine.arrive then
+			machine.arrive(hart)
 		end
 	end
 	loop = Loop.new(program, blocks, mem, entry, options, machine.raise, unseen, access.copied)
@@ -256,6 +281,8 @@ export function new(machine: Machine, regs: Registers, entry: number, guards: Gu
 		guards = guards,
 		lengths = lengths,
 		position = position,
+		main = main,
+		inner = inner,
 	}
 	return hart
 end

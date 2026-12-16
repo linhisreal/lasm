@@ -1,0 +1,19 @@
+spin 1 1 1, end 0
+pause -1 Interrupted system call, count 1, end 0
+sleep -1 Interrupted system call, left 1, end 0
+rest 1, end 0
+read -1 Interrupted system call, end 0
+restarted read 1 x, count 1, end 3
+child 1 1, known 1, exited 1, status 4, end 4
+child killed 1, status 15, end 1015
+end 0, count 0, pending 1, suspended -1 Interrupted system call, count 1
+waited 1 1, user 1, count 1, end 0
+nothing -1 Resource temporarily unavailable
+sigwait 0 1, end 0
+jumps 60, children 60
+nested 2, last 1, status 6, end 0
+child caught it 41
+nobody catches 9
+in main 1, in the other 1, guard 1, count 2, end 0
+system 7
+ignored end 0

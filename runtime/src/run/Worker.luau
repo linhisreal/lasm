@@ -49,7 +49,7 @@ export function new(program: Types.Program): (job: Jobs.Job) -> Jobs.Done?
 				end,
 			},
 			raise = raise,
-		}, regs, job.pc)
+		}, regs, job.pc, nil, false, false)
 		const function leave(): nil
 			-- What other threads have to see at once is done where they are.
 			return nil

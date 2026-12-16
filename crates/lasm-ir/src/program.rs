@@ -90,14 +90,10 @@ pub struct Program {
     pub resizes: bool,
     /// Where SME's `za` is, if the program uses it.
     pub za: Option<Addr>,
-    /// Set if the program starts threads.
-    pub threads: Option<Threads>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Threads {
-    /// Where the C library's code starts, inside which no other thread gets a turn.
-    pub library: Addr,
+    /// Whether the program starts threads.
+    pub threads: bool,
+    /// Where the C library starts, inside which threads don't switch and no signal arrives.
+    pub library: Option<Addr>,
 }
 
 impl Program {

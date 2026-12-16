@@ -10,13 +10,16 @@ int fchdir(int fd);
 int fcntl(int fd, int command, ...);
 void *fdopen(int fd, const char *mode);
 int sigaction(int signal, const void *new, void *old);
+int sigprocmask(int how, const void *new, void *old);
 void *realloc(void *p, size_t n);
 void free(void *p);
 char *strdup(const char *s);
 void *memset(void *d, int c, size_t n);
 _Noreturn void _exit(int code);
 extern char **environ;
-extern __thread u64 __lasm_mask;
+extern __thread u64 __lasm_mask, __lasm_held;
+extern u64 __lasm_pending;
+extern __thread int __lasm_depth;
 char *getenv(const char *name);
 size_t strlen(const char *s);
 int _setjmp(void *at) __attribute__((returns_twice));
@@ -88,6 +91,8 @@ NOINLINE int __lasm_fork(int hooks)
     }
     __lasm_parent = __lasm_process;
     __lasm_process = id;
+    // What was kept out was for the parent, and the child is in no handler.
+    __lasm_pending = __lasm_held = __lasm_depth = 0;
     if (__lasm_on_child)
         __lasm_on_child();
     for (forking *h = hooks ? __lasm_first_forking : 0; h; h = h->before)
@@ -338,6 +343,15 @@ INLINE int changed(const acts *a, int *report)
     return 0;
 }
 
+INLINE int ended(int id, int *status)
+{
+    // Whatever signals arrive meanwhile.
+    int answer;
+    while (answer = waitpid(id, status, 0), answer < 0 && __lasm_errno == EINTR)
+        ;
+    return answer;
+}
+
 NOINLINE int __lasm_spawn(int *id, const char *name, const acts *a, const settings *s, char *const *arguments,
                           char *const *variables, int search)
 {
@@ -377,7 +391,7 @@ NOINLINE int __lasm_spawn(int *id, const char *name, const acts *a, const settin
     call(SYS_READ, ends[0], (long)&code, sizeof code);
     close(ends[0]);
     if (code)
-        waitpid(child, 0, 0);
+        ended(child, 0);
     else if (id)
         *id = child;
     __lasm_errno = before;
@@ -400,10 +414,16 @@ int system(const char *command)
         return access("/bin/sh", 1) == 0;
     char *list[] = { "sh", "-c", "--", (char *)command, 0 };
     int id, status = 127 << 8;
-    int code = posix_spawn(&id, "/bin/sh", 0, 0, list, environ);
+    // SIGCHLD waits until the command has ended, but the command starts without that.
+    u64 before = __lasm_mask;
+    settings s = { SET_MASK, .mask = { before, before >> 32 } };
+    __lasm_mask |= 1 << 16;
+    int code = posix_spawn(&id, "/bin/sh", 0, &s, list, environ);
+    int answer = code ? 0 : ended(id, &status);
+    sigprocmask(2, (u32[32]){ before, before >> 32 }, 0);
     if (code)
         return failed(code), status;
-    return waitpid(id, &status, 0) < 0 ? -1 : status;
+    return answer < 0 ? -1 : status;
 }
 
 // The child at the other end of each stream `popen` made.
@@ -455,5 +475,5 @@ int pclose(void *file)
         return close(fd);
     __lasm_popened[fd] = 0;
     close(fd);
-    return waitpid(id, &status, 0) < 0 ? -1 : status;
+    return ended(id, &status) < 0 ? -1 : status;
 }

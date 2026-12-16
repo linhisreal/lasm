@@ -1,5 +1,7 @@
 --!strict
 const CallContext = require("./CallContext")
+const Arrivals = require("@lasm/run/Arrivals")
+const Threads = require("@lasm/run/Threads")
 const Errno = require("@lasm/system/Errno")
 
 const TWO_32 = 4294967296
@@ -14,6 +16,19 @@ export function new(context: CallContext.Context): CallContext.Calls
 	const options, huge = context.options, context.huge
 	const threads = options.threads
 	const calls: CallContext.Calls = {}
+
+	const function wait(at: number, value: number, past: number?): number
+		-- One that came before ends the wait as well.
+		local result = Threads.SIGNALLED
+		while result == Threads.SIGNALLED do
+			result = if options.arrive() == Arrivals.ENDS then
+					Errno.EINTR
+				else
+					threads.wait(at, value, past)
+		end
+		return result
+	end
+
 	for number, size in context.abi.futexes do
 		calls[number] = function(args, mem)
 			const at, what, value, time = args[1], args[2], args[3], args[4]
@@ -25,7 +40,7 @@ export function new(context: CallContext.Context): CallContext.Calls
 			elseif operation ~= WAIT and operation ~= WAIT_UNTIL then
 				return Errno.ENOSYS
 			elseif time == 0 then
-				return threads.wait(at, value, nil)
+				return wait(at, value, nil)
 			elseif huge(4) or time + size > buffer.len(mem) then
 				return Errno.EFAULT
 			end
@@ -37,7 +52,7 @@ export function new(context: CallContext.Context): CallContext.Calls
 			elseif bit32.btest(what, REAL) then
 				past -= options.began
 			end
-			return threads.wait(at, value, past)
+			return wait(at, value, past)
 		end
 	end
 	calls[context.abi.switch] = function()

@@ -1173,6 +1173,17 @@ impl Lowerer<'_> {
         let mut words = vec![Value::Imm(0); 8];
         for i in 0..n {
             let flag = self.bin(BinOp::And, m[i * w + w - 1], Value::Imm(0x8000_0000));
+            if self.check_addresses {
+                let lo = idx[i * ix];
+                let hi = if ix == 2 {
+                    idx[i * ix + 1]
+                } else {
+                    self.bin(BinOp::Sra, lo, Value::Imm(31))
+                };
+                let base = mem.base.map(|b| b.slot);
+                let active = self.bin(BinOp::Sra, flag, Value::Imm(31));
+                self.check_sum(base, Some([lo, hi]), shift, disp as i32, Some(active));
+            }
             let scaled = self.bin(BinOp::Sll, idx[i * ix], Value::Imm(shift));
             let addr = match mem.base {
                 Some(base) => self.bin(BinOp::Add, scaled, Value::Reg(Reg(base.slot))),

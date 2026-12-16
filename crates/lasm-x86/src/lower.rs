@@ -1562,6 +1562,11 @@ impl Lowerer<'_> {
                 let bit = self.value(expr)? as u32 & (8 * size as u32 - 1);
                 let mut words = self.read(&ops[0], size)?;
                 let (word, mask) = ((bit / 32) as usize, 1u32 << (bit % 32));
+                if self.save {
+                    let old = self.bin(BinOp::Srl, words[word], Value::Imm(bit % 32));
+                    let old = self.bin(BinOp::And, old, Value::Imm(1));
+                    self.save_word(old, 0b11110);
+                }
                 words[word] = match mnemonic {
                     "bts" => self.bin(BinOp::Or, words[word], Value::Imm(mask)),
                     "btr" => self.bin(BinOp::And, words[word], Value::Imm(!mask)),
@@ -2149,9 +2154,13 @@ impl Lowerer<'_> {
             }
         };
         let result = self.stash(result);
-        if self.save && !inline {
+        if self.save {
             let r = self.narrow(result.clone(), size);
-            self.save_rotate(mnemonic == "rol", &r, size, count);
+            if inline {
+                self.save_shift(op, &a, &r, size, count);
+            } else {
+                self.save_rotate(mnemonic == "rol", &r, size, count);
+            }
         }
         if self.snapshot && inline {
             let mut r = self.narrow(result.clone(), size);
@@ -2314,7 +2323,7 @@ impl Lowerer<'_> {
         Value::Reg(dst)
     }
 
-    fn shift64(&mut self, op: WideOp, a: &[Value], n: u32) -> Vec<Value> {
+    pub(crate) fn shift64(&mut self, op: WideOp, a: &[Value], n: u32) -> Vec<Value> {
         let (lo, hi) = (a[0], a[1]);
         let imm = Value::Imm;
         match (op, n) {

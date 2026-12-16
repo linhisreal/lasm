@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
-use lasm_ir::{BinOp, Cond, Diagnostic, Op, Reg, Value};
+use lasm_ir::{BinOp, Cond, Diagnostic, Op, Reg, Value, WideOp};
 
 use crate::lower::Lowerer;
 use crate::parser::{Expr, Item, ItemKind, Operand};
@@ -131,6 +131,7 @@ pub fn analyze(items: &[Item]) -> Result<Plan, Diagnostic> {
     let mut current: Option<(usize, bool)> = None;
     let mut leaving = HashSet::new();
     let mut before = HashMap::new();
+    let mut wanted = HashSet::new();
     for (index, item) in items.iter().enumerate() {
         let mnemonic = match &item.kind {
             ItemKind::Label(_) => {
@@ -150,25 +151,24 @@ pub fn analyze(items: &[Item]) -> Result<Plan, Diagnostic> {
         if reads_flags(mnemonic)
             && let Some((producer, clean)) = current
         {
-            let fusable = clean && matches!(producer_mnemonic(items, producer), "cmp" | "test");
-            plan.readers.insert(index, (producer, fusable));
-            plan.live.insert(producer);
-            if !fusable {
-                plan.snapshot.insert(producer);
-            }
-            let mut shift = producer;
-            while let Some(&previous) = plan.previous.get(&shift) {
-                let Some(previous) = previous else {
-                    return Err(Diagnostic::new(
-                        item.line,
-                        item.col,
-                        "flags read here may come from before a label, because the shift count \
-                         in `%cl` can be 0",
-                    ));
-                };
-                plan.live.insert(previous);
-                plan.snapshot.insert(previous);
-                shift = previous;
+            let read = condition(mnemonic).map_or(Some("b"), |c| base(c).map(|(b, _)| b));
+            let kind = kind_of(producer_mnemonic(items, producer));
+            if read.is_some_and(|b| !direct(kind, b)) || broken(&plan.previous, items, producer) {
+                plan.saved.insert(index);
+                wanted.insert(producer);
+            } else {
+                let fusable = clean && matches!(producer_mnemonic(items, producer), "cmp" | "test");
+                plan.readers.insert(index, (producer, fusable));
+                plan.live.insert(producer);
+                if !fusable {
+                    plan.snapshot.insert(producer);
+                }
+                let mut shift = producer;
+                while let Some(&Some(previous)) = plan.previous.get(&shift) {
+                    plan.live.insert(previous);
+                    plan.snapshot.insert(previous);
+                    shift = previous;
+                }
             }
         }
         if let Some((_, clean)) = &mut current
@@ -177,7 +177,9 @@ pub fn analyze(items: &[Item]) -> Result<Plan, Diagnostic> {
             *clean = false;
         }
         if producer(mnemonic).is_some() {
-            if keeps(mnemonic) && !matches!(shift_count(item), Count::Zero) {
+            let count = shift_count(item);
+            if keeps(mnemonic) && !matches!(count, Count::Zero) || matches!(count, Count::Register)
+            {
                 before.insert(index, current.map(|(p, _)| p));
             }
             match shift_count(item) {
@@ -193,7 +195,14 @@ pub fn analyze(items: &[Item]) -> Result<Plan, Diagnostic> {
             current = None;
         }
     }
+    let broken: Vec<usize> = (plan.previous.keys().copied())
+        .filter(|&p| broken(&plan.previous, items, p))
+        .collect();
+    for p in broken {
+        plan.previous.remove(&p);
+    }
     if !plan.saved.is_empty() {
+        leaving.extend(wanted);
         let mut keepers: Vec<usize> = leaving.iter().copied().collect();
         while let Some(p) = keepers.pop() {
             if let Some(&Some(q)) = before.get(&p)
@@ -207,9 +216,37 @@ pub fn analyze(items: &[Item]) -> Result<Plan, Diagnostic> {
     Ok(plan)
 }
 
+// Whether `test` can evaluate condition `base` from this producer's inputs and result.
+fn direct(kind: Kind, base: &str) -> bool {
+    match kind {
+        Kind::Opaque => false,
+        Kind::Shift => matches!(base, "e" | "s" | "p"),
+        Kind::Add { carry: false } | Kind::Sub { carry: false } => !matches!(base, "b" | "be"),
+        _ => true,
+    }
+}
+
+// A shift by `%cl` keeps the flags before it when the count is 0, which a reader can only
+// re-read when every such producer back to a known one can be re-read.
+fn broken(previous: &HashMap<usize, Option<usize>>, items: &[Item], mut shift: usize) -> bool {
+    while let Some(&before) = previous.get(&shift) {
+        let Some(before) = before else {
+            return true;
+        };
+        if kind_of(producer_mnemonic(items, before)) == Kind::Opaque {
+            return true;
+        }
+        shift = before;
+    }
+    false
+}
+
 // These keep some flags from before them, so the producer before them saves too.
 fn keeps(mnemonic: &str) -> bool {
-    matches!(mnemonic, "inc" | "dec" | "rol" | "ror")
+    matches!(
+        mnemonic,
+        "inc" | "dec" | "rol" | "ror" | "bts" | "btr" | "btc"
+    )
 }
 
 fn producer_mnemonic(items: &[Item], index: usize) -> &str {
@@ -649,6 +686,9 @@ impl Lowerer<'_> {
         let Ok((kind, mnemonic, size)) = self.producer_shape(self.item) else {
             return;
         };
+        if kind == Kind::Shift {
+            return;
+        }
         let keep = match kind {
             Kind::Add { carry: false } | Kind::Sub { carry: false } => 1,
             _ => 0,
@@ -742,7 +782,7 @@ impl Lowerer<'_> {
         } else {
             (self.extend64(a[0], 4, true), self.extend64(b[0], 4, true))
         };
-        let p = self.wide(lasm_ir::WideOp::MulS, vec![x[0], x[1], y[0], y[1]], 4);
+        let p = self.wide(WideOp::MulS, vec![x[0], x[1], y[0], y[1]], 4);
         let half = if size == 8 { 2 } else { 1 };
         self.save_mul(true, &p[..half], &p[half..2 * half]);
     }
@@ -779,6 +819,83 @@ impl Lowerer<'_> {
         let mask = if size == 8 { 63 } else { 31 };
         let moved = self.bin(BinOp::And, cl, Value::Imm(mask));
         let word = self.select(moved, rotated, saved);
+        self.save_word(word, 0);
+    }
+
+    /// Saves every flag of `shl`, `shr` or `sar` of `a` with result `r`; a `%cl` count of 0
+    /// keeps them all.
+    pub fn save_shift(
+        &mut self,
+        op: WideOp,
+        a: &[Value],
+        r: &[Value],
+        size: u8,
+        count: Result<u32, Value>,
+    ) {
+        let bits = 8 * size as u32;
+        let mask = if size == 8 { 63 } else { 31 };
+        // The last bit shifted out is the top or bottom bit of `a` shifted one place less.
+        let last = match count {
+            Ok(1) => a.to_vec(),
+            Ok(n) if size == 8 => self.shift64(op, a, n - 1),
+            Ok(n) => {
+                let (binop, value) = match op {
+                    WideOp::Shl => (BinOp::Sll, a[0]),
+                    WideOp::Shr => (BinOp::Srl, a[0]),
+                    _ => (BinOp::Sra, self.sign_extend(a[0], size, 4)[0]),
+                };
+                vec![self.bin(binop, value, Value::Imm(n - 1))]
+            }
+            Err(cl) => {
+                let less = self.bin(BinOp::Sub, cl, Value::Imm(1));
+                let less = self.bin(BinOp::And, less, Value::Imm(mask));
+                let hi = a.get(1).copied().unwrap_or(Value::Imm(0));
+                let out = self.wide(op, vec![a[0], hi, less, Value::Imm(bits)], 2);
+                out[..a.len()].to_vec()
+            }
+        };
+        let sign = if size >= 4 { 31 } else { bits - 1 };
+        let top = |this: &mut Self, words: &[Value]| {
+            let bit = this.bin(BinOp::Srl, Self::top_word(words), Value::Imm(sign));
+            this.bin(BinOp::And, bit, Value::Imm(1))
+        };
+        let carry = match op {
+            WideOp::Shl => top(self, &last),
+            _ => self.bin(BinOp::And, last[0], Value::Imm(1)),
+        };
+        let over = match op {
+            WideOp::Shl => {
+                let msb = top(self, r);
+                self.bin(BinOp::Xor, msb, carry)
+            }
+            WideOp::Shr => top(self, a),
+            _ => Value::Imm(0),
+        };
+        let f = Flags {
+            kind: Kind::Shift,
+            mnemonic: String::new(),
+            size,
+            a: a.to_vec(),
+            b: a.to_vec(),
+            r: r.to_vec(),
+        };
+        let mut word = carry;
+        for (bit, name) in [(1, "e"), (2, "s"), (4, "p")] {
+            let Ok(test) = self.test(name, &f) else {
+                continue;
+            };
+            let set = self.set(test);
+            let set = self.bin(BinOp::Sll, set, Value::Imm(bit));
+            word = self.bin(BinOp::Or, word, set);
+        }
+        let over = self.bin(BinOp::Sll, over, Value::Imm(3));
+        let word = self.bin(BinOp::Or, word, over);
+        let Err(cl) = count else {
+            return self.save_word(word, 0);
+        };
+        let moved = self.bin(BinOp::And, cl, Value::Imm(mask));
+        let saved = Value::Reg(Reg(crate::lower::SAVED_FLAGS));
+        let word = self.select(moved, word, saved);
         self.save_word(word, 0);
     }
 

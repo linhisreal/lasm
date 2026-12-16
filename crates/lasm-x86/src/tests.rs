@@ -360,13 +360,70 @@ fn loop_counts_down() {
 }
 
 #[test]
-fn flags_across_label_error() {
-    assert!(error("main:\ncmpq %rsi, %rdi\nx: jl x").contains("set before a label"));
+fn flags_cross_a_label() {
+    let src = |a: i32| {
+        format!(
+            "main:\nmovl ${a}, %eax\ncmpl $3, %eax\njmp 1f\n1:\njg 2f\n\
+             movl $0, %eax\nret\n2:\nmovl $1, %eax\nret\n"
+        )
+    };
+    assert_eq!(run(&src(5)).unwrap().exit, Some(1));
+    assert_eq!(run(&src(-5)).unwrap().exit, Some(0));
 }
 
 #[test]
-fn flags_after_call_error() {
-    assert!(error("main:\ncmpq %rsi, %rdi\ncall f\njl f\nf: ret").contains("set before a label"));
+fn flags_cross_a_call_and_return() {
+    let src = |a: i32| {
+        format!(
+            "main:\nmovl ${a}, %edi\ncall f\njb 1f\nmovl $7, %eax\nret\n1:\nmovl $9, %eax\nret\n\
+             f:\ncmpl $3, %edi\nret\n"
+        )
+    };
+    assert_eq!(run(&src(2)).unwrap().exit, Some(9));
+    assert_eq!(run(&src(4)).unwrap().exit, Some(7));
+}
+
+#[test]
+fn every_flag_survives_a_label_from_each_kind_of_producer() {
+    let producers = [
+        "movl $5, %eax\ncmpl $9, %eax",
+        "movl $-1, %eax\naddl $1, %eax",
+        "movl $0x7f, %eax\naddb $1, %al",
+        "movq $-2, %rax\nsubq $3, %rax",
+        "movl $6, %eax\ntestl $3, %eax",
+        "movl $3, %eax\nincl %eax",
+        "movl $0, %eax\ndecl %eax",
+        "movl $1, %eax\nnegl %eax",
+        "movl $-1, %eax\naddl $1, %eax\nadcl $-1, %eax",
+        "movl $1, %eax\nsubl $2, %eax\nsbbl $2, %eax",
+        "movl $0x80000000, %eax\nshll $1, %eax",
+    ];
+    let conditions = [
+        "e", "ne", "b", "ae", "be", "a", "s", "ns", "l", "ge", "le", "g", "o", "no", "p", "np",
+    ];
+    for producer in producers {
+        for cond in conditions {
+            let direct = format!("main:\n{producer}\nset{cond} %dl\nmovzbl %dl, %eax\nret\n");
+            let crossed =
+                format!("main:\n{producer}\njmp 1f\n1:\nset{cond} %dl\nmovzbl %dl, %eax\nret\n");
+            let Ok(want) = run(&direct).map(|m| m.exit) else {
+                continue;
+            };
+            assert_eq!(
+                run(&crossed).unwrap().exit,
+                want,
+                "{producer} then set{cond}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_loop_head_reads_flags_from_either_way_in() {
+    let src = "main:\nxorl %ecx, %ecx\nxorl %eax, %eax\ntestl %ecx, %ecx\n\
+               again:\njne done\naddl $1, %eax\naddl $1, %ecx\ncmpl $4, %ecx\njmp again\n\
+               done:\nret\n";
+    assert_eq!(run(src).unwrap().exit, Some(1));
 }
 
 #[test]
@@ -2323,7 +2380,10 @@ fn slots_are_named() {
     assert_eq!(p.slots[33].name, "xmm0_1");
     assert_eq!(p.slots[104].name, "ymm0_4");
     assert_eq!(p.slots[0].kind, SlotKind::Register);
-    assert_eq!(p.slots[168].kind, SlotKind::Temp);
+    assert_eq!(p.slots[167].name, "ymm15_7");
+    assert_eq!(p.slots[168].name, "flags");
+    assert_eq!(p.slots[168].kind, SlotKind::Register);
+    assert_eq!(p.slots[169].kind, SlotKind::Temp);
     assert_eq!(p.slots.len(), 256);
     assert_eq!(p.exit, Reg(0));
 }

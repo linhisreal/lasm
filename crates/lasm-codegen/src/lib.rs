@@ -2415,6 +2415,7 @@ impl Emitter {
                 fallthrough,
             } => {
                 let test = self.cond(cond, a, other);
+                let tail = self.tail();
                 let join = join(members, target, fallthrough).filter(|j| !seen.contains(j));
                 let outer = (self.declared, self.double_names.clone());
                 self.limit -= 4;
@@ -2427,7 +2428,6 @@ impl Emitter {
                 (self.declared, self.double_names) = outer;
                 self.limit += 4;
                 let (then, otherwise) = (indent(&then), indent(&otherwise));
-                let tail = self.tail();
                 if then.is_empty() {
                     let _ = writeln!(out, "\t\t\t\tif {} then{tail}", negate(&test));
                     out.push_str(&otherwise);
@@ -4468,6 +4468,20 @@ done:
             "{out}"
         );
         assert!(!out.contains("-- 0x80000008 c.s:5"), "{out}");
+    }
+
+    #[test]
+    fn a_folded_compare_comments_its_own_branch_in_a_loop() {
+        let src = "main:\n    movl $3, %ecx\n.Lloop:\n    testl %ecx, %ecx\n    jne .Lbody\n    ret\n.Lbody:\n    subl $1, %ecx\n    cmpl $9, %ecx\n    jle .Lloop\n    ret\n";
+        let mut program = lasm_x86::compile(src).unwrap();
+        lasm_x86::optimize(&mut program);
+        let out = emit(&program, "c.s", &COMMENTED);
+        let line = |text: &str| out.lines().find(|l| l.contains(text)).unwrap_or_default();
+        assert!(
+            line("c.s:4  testl").trim_start().starts_with("if "),
+            "{out}"
+        );
+        assert!(line("c.s:9  cmpl").trim_start().starts_with("if "), "{out}");
     }
 
     #[test]

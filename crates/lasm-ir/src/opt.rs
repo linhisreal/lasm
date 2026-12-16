@@ -1037,7 +1037,7 @@ mod tests {
         let b = optimized(
             vec![
                 Op::Wide {
-                    op: WideOp::MulU,
+                    op: WideOp::Shl,
                     dst: vec![T, U],
                     args: vec![imm(1); 4],
                 },

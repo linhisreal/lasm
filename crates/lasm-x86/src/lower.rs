@@ -1982,6 +1982,47 @@ impl Lowerer<'_> {
         vec![lo, self.bin(BinOp::Add, hi, cross)]
     }
 
+    /// The 128-bit product of two 64-bit values, low word first.
+    pub(crate) fn mul128(&mut self, signed: bool, a: [Value; 2], b: [Value; 2]) -> Vec<Value> {
+        let mut part = |x: Value, y: Value| {
+            let lo = self.bin(BinOp::Mul, x, y);
+            [lo, self.bin(BinOp::Mulhu, x, y)]
+        };
+        let [l0, h0] = part(a[0], b[0]);
+        let [l1, h1] = part(a[0], b[1]);
+        let [l2, h2] = part(a[1], b[0]);
+        let [l3, h3] = part(a[1], b[1]);
+        let (w1, c1) = self.sum(&[h0, l1, l2], Value::Imm(0));
+        let (w2, c2) = self.sum(&[h1, h2, l3], c1);
+        let w3 = self.bin(BinOp::Add, h3, c2);
+        if !signed {
+            return vec![l0, w1, w2, w3];
+        }
+        let mut high = vec![w2, w3];
+        for (x, y) in [(a, b), (b, a)] {
+            let negative = self.bin(BinOp::Sra, x[1], Value::Imm(31));
+            let y = [
+                self.bin(BinOp::And, y[0], negative),
+                self.bin(BinOp::And, y[1], negative),
+            ];
+            high = self.sub(&high, &y);
+        }
+        vec![l0, w1, high[0], high[1]]
+    }
+
+    // Adds words and a carry in, giving the low word and the carry out.
+    fn sum(&mut self, words: &[Value], carry: Value) -> (Value, Value) {
+        let mut total = carry;
+        let mut out = Value::Imm(0);
+        for &word in words {
+            let next = self.bin(BinOp::Add, total, word);
+            let wrapped = self.bin(BinOp::Sltu, next, word);
+            out = self.bin(BinOp::Add, out, wrapped);
+            total = next;
+        }
+        (total, out)
+    }
+
     pub(crate) fn wide(&mut self, op: WideOp, args: Vec<Value>, results: usize) -> Vec<Value> {
         let dst: Vec<Reg> = (0..results).map(|_| self.temp()).collect();
         let values = dst.iter().map(|&r| Value::Reg(r)).collect();
@@ -2024,16 +2065,12 @@ impl Lowerer<'_> {
             }
             return Ok(());
         }
-        let op = if signed { WideOp::MulS } else { WideOp::MulU };
-        let (a, b) = if size == 8 {
-            ([a[0], a[1]], [b[0], b[1]])
+        let p = if size == 8 {
+            self.mul128(signed, [a[0], a[1]], [b[0], b[1]])
         } else {
-            (
-                self.extend64(a[0], 4, signed),
-                self.extend64(b[0], 4, signed),
-            )
+            let high = if signed { BinOp::Mulh } else { BinOp::Mulhu };
+            vec![self.bin(BinOp::Mul, a[0], b[0]), self.bin(high, a[0], b[0])]
         };
-        let p = self.wide(op, vec![a[0], a[1], b[0], b[1]], 4);
         if self.save {
             let half = if size == 8 { 2 } else { 1 };
             self.save_mul(signed, &p[..half], &p[half..2 * half]);

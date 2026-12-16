@@ -2,7 +2,7 @@ use std::collections::{HashMap, HashSet};
 
 use lasm_ir::{BinOp, Cond, Diagnostic, Op, Reg, Value, WideOp};
 
-use crate::lower::Lowerer;
+use crate::lower::{Lowerer, Repeat};
 use crate::parser::{Expr, Item, ItemKind, Operand};
 
 const SLOTS: u8 = 96;
@@ -175,7 +175,12 @@ pub fn analyze(items: &[Item]) -> Result<Plan, Diagnostic> {
                     plan.previous.insert(index, current.map(|(p, _)| p));
                     current = Some((index, true));
                 }
-                Count::Other => current = Some((index, true)),
+                Count::Other => {
+                    if repeated(mnemonic) {
+                        plan.previous.insert(index, current.map(|(p, _)| p));
+                    }
+                    current = Some((index, true));
+                }
             }
         }
         if matches!(mnemonic, "call" | "ret" | "jmp") {
@@ -206,17 +211,34 @@ fn direct(kind: Kind, base: &str) -> bool {
 
 // A shift by `%cl` keeps the flags before it when the count is 0, which a reader can only
 // re-read when every such producer back to a known one can be re-read.
-fn broken(previous: &HashMap<usize, Option<usize>>, items: &[Item], mut shift: usize) -> bool {
-    while let Some(&before) = previous.get(&shift) {
+fn broken(previous: &HashMap<usize, Option<usize>>, items: &[Item], mut node: usize) -> bool {
+    while let Some(&before) = previous.get(&node) {
         let Some(before) = before else {
             return true;
         };
-        if kind_of(producer_mnemonic(items, before)) == Kind::Opaque {
+        let kind = kind_of(producer_mnemonic(items, before));
+        let repeat = repeated(producer_mnemonic(items, node));
+        // Only these can leave ZF set with CF or SF != OF, which no subtraction can rebuild.
+        if repeat && matches!(kind, Kind::Compare | Kind::Test | Kind::Bits) {
             return true;
         }
-        shift = before;
+        let needs: &[&str] = if repeat {
+            &["b", "e", "l", "s", "p"]
+        } else {
+            &["e", "s", "p"]
+        };
+        if needs.iter().any(|&base| !direct(kind, base)) {
+            return true;
+        }
+        node = before;
     }
     false
+}
+
+// A repeated compare that runs no times keeps the flags before it.
+fn repeated(mnemonic: &str) -> bool {
+    crate::lower::string_op(mnemonic)
+        .is_some_and(|op| op.repeat != Repeat::Once && matches!(op.name, "cmps" | "scas"))
 }
 
 // A producer saves its flags when a read of the saved flags can see them: walking back from those
@@ -274,7 +296,9 @@ fn saving(items: &[Item], readers: &HashSet<usize>) -> HashSet<usize> {
     }
     let passes = |index: usize| match items.get(index).map(|item| &item.kind) {
         Some(ItemKind::Instr { mnemonic, .. }) if producer(mnemonic).is_some() => {
-            keeps(mnemonic) || !matches!(shift_count(&items[index]), Count::Other)
+            keeps(mnemonic)
+                || repeated(mnemonic)
+                || !matches!(shift_count(&items[index]), Count::Other)
         }
         _ => true,
     };
@@ -959,6 +983,53 @@ impl Lowerer<'_> {
         let saved = Value::Reg(Reg(crate::lower::SAVED_FLAGS));
         let word = self.select(moved, word, saved);
         self.save_word(word, 0);
+    }
+
+    /// Fills the flag slots with a subtraction whose flags are those `previous` left, for a
+    /// repeated compare that may run no times and then overwrites them.
+    pub fn keep_flags_if_empty(&mut self, previous: usize, size: u8) -> Result<(), Diagnostic> {
+        let old = self.producer_flags(previous, false)?;
+        let flag = |this: &mut Self, name: &str| -> Result<Value, Diagnostic> {
+            let test = this.test(name, &old)?;
+            Ok(this.set(test))
+        };
+        let [zero, carry, less, sign, even] = [
+            flag(self, "e")?,
+            flag(self, "b")?,
+            flag(self, "l")?,
+            flag(self, "s")?,
+            flag(self, "p")?,
+        ];
+        let not = |this: &mut Self, v: Value| this.bin(BinOp::Xor, v, Value::Imm(1));
+        let both = |this: &mut Self, x: Value, y: Value| this.bin(BinOp::And, x, y);
+        let (nonzero, nocarry, more) = (not(self, zero), not(self, carry), not(self, less));
+        let above = both(self, nonzero, nocarry);
+        let below = both(self, nonzero, carry);
+        let a = (both(self, above, more), both(self, above, less));
+        let b = (both(self, below, less), both(self, below, more));
+        let odd = not(self, even);
+        let low = if size == 1 {
+            self.bin(BinOp::Xor, odd, sign)
+        } else {
+            odd
+        };
+        let r = (low, sign);
+        let top = if size >= 4 { 31 } else { 8 * size as u32 - 1 };
+        for (offset, (one, negative)) in [(0u8, a), (2, b), (4, r)] {
+            let negative = self.bin(BinOp::Sll, negative, Value::Imm(top));
+            let words = if size == 8 {
+                vec![one, negative]
+            } else {
+                vec![self.bin(BinOp::Or, one, negative)]
+            };
+            for (i, word) in words.into_iter().enumerate() {
+                self.push(Op::Mov {
+                    dst: Reg(SLOTS + offset + i as u8),
+                    src: word,
+                });
+            }
+        }
+        Ok(())
     }
 
     /// The flags as the flag slots hold them.

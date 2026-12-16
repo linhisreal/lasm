@@ -237,15 +237,7 @@ impl Lowerer<'_> {
             b: a.to_vec(),
             r: r.to_vec(),
         };
-        let mut word = carry;
-        for (bit, name) in [(1, "e"), (2, "s"), (4, "p")] {
-            let Ok(test) = self.test(name, &f) else {
-                continue;
-            };
-            let set = self.set(test);
-            let set = self.bin(BinOp::Sll, set, Value::Imm(bit));
-            word = self.bin(BinOp::Or, word, set);
-        }
+        let word = self.zero_sign_parity(&f, carry);
         let over = self.bin(BinOp::Sll, over, Value::Imm(3));
         let word = self.bin(BinOp::Or, word, over);
         let Err(cl) = count else {

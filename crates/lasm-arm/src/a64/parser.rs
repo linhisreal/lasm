@@ -7,7 +7,7 @@ use super::lower::data::DIALECT;
 use crate::common::Isa;
 use crate::common::cond::Cond;
 use lasm_asm::cursor::Cursor;
-use lasm_asm::lex::{Tok, Token, lex};
+use lasm_asm::lex::{Tok, Token};
 
 pub use lasm_asm::{Arg, Expr};
 pub use scalable::{Counter, CounterUse, Preg, Slice, Table, Tile, Use};
@@ -259,11 +259,7 @@ pub(crate) fn parse_sized(src: &str, isa: Isa) -> Result<(Vec<Item>, bool), Diag
 
 fn parse_source(src: &str, isa: Isa, dialect: &Dialect) -> Result<(Vec<Item>, bool), Diagnostic> {
     let source = expand(src, dialect)?;
-    let mut tokens = lex(&source.text, dialect).map_err(|d| source.locate(d))?;
-    for token in &mut tokens {
-        token.line = source.line(token.line);
-    }
-    let (tokens, sized) = super::constants::resolve(tokens, isa);
+    let (tokens, sized) = super::constants::resolve(source.tokens(dialect)?, isa);
     let sized = sized || isa == Isa::A32 && source.measured;
     Ok((parse_tokens(&tokens, isa)?, sized))
 }

@@ -418,9 +418,13 @@ impl Lowerer<'_> {
             b: r.to_vec(),
             r: r.to_vec(),
         };
-        let mut word = carry;
+        self.zero_sign_parity(&f, carry)
+    }
+
+    /// `word` with ZF, SF and PF of `f` in the bits they are saved in.
+    pub(crate) fn zero_sign_parity(&mut self, f: &Flags, mut word: Value) -> Value {
         for (bit, name) in [(1, "e"), (2, "s"), (4, "p")] {
-            let Ok(test) = self.test(name, &f) else {
+            let Ok(test) = self.test(name, f) else {
                 continue;
             };
             let set = self.set(test);

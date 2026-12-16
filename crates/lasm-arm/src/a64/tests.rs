@@ -17,7 +17,7 @@ fn run(src: &str) -> Result<Run, String> {
         super::compile(src).map_err(|d| format!("{}:{}: {}", d.line, d.col, d.message))?;
     lasm_ir::check::check(&program)?;
     let mut optimized = program.clone();
-    super::optimize(&mut optimized);
+    lasm_ir::opt::run(&mut optimized);
     lasm_ir::check::check(&optimized)?;
     let plain = execute(&program)?;
     let fast = execute(&optimized)?;
@@ -49,7 +49,7 @@ fn returns(body: &str) -> u64 {
             let mut probe = program.clone();
             probe.exit = lasm_ir::Reg(w as u16);
             if optimize {
-                super::optimize(&mut probe);
+                lasm_ir::opt::run(&mut probe);
             }
             *word = execute(&probe).unwrap().exit as u32 as u64;
         }

@@ -278,8 +278,7 @@ mod tests {
     use super::*;
     use crate::dump::listing::tests::{FIB, dump};
 
-    #[test]
-    fn passes_fib() {
+    fn with_fib<T>(look: impl Fn(&Dump) -> T) -> T {
         let lowered = lasm_x86::compile(FIB).unwrap();
         let mut program = lowered.clone();
         let mut steps = Vec::new();
@@ -289,37 +288,24 @@ mod tests {
         let mut d = dump(&program);
         d.lowered = &lowered;
         d.passes = &steps;
-        insta::assert_snapshot!(passes(&d));
+        look(&d)
+    }
+
+    #[test]
+    fn passes_fib() {
+        with_fib(|d| insta::assert_snapshot!(passes(d)));
     }
 
     #[test]
     fn json_carries_each_pass_changes() {
-        let lowered = lasm_x86::compile(FIB).unwrap();
-        let mut program = lowered.clone();
-        let mut steps = Vec::new();
-        lasm_ir::opt::run_observed(&mut program, &mut |name, p| {
-            steps.push((name.to_string(), p.clone()))
-        });
-        let mut d = dump(&program);
-        d.lowered = &lowered;
-        d.passes = &steps;
-        let out = json(&d);
+        let out = with_fib(json);
         assert!(out.contains("\"changes\":[{\"block\":\"0x"), "{out}");
         assert!(out.contains("{\"mark\":\"+\",\"op\":"), "{out}");
     }
 
     #[test]
     fn the_table_draws_ops_as_a_bar() {
-        let lowered = lasm_x86::compile(FIB).unwrap();
-        let mut program = lowered.clone();
-        let mut steps = Vec::new();
-        lasm_ir::opt::run_observed(&mut program, &mut |name, p| {
-            steps.push((name.to_string(), p.clone()))
-        });
-        let mut d = dump(&program);
-        d.lowered = &lowered;
-        d.passes = &steps;
-        let text = passes(&d);
+        let text = with_fib(passes);
         let bars: Vec<usize> = (text.lines().skip(1))
             .take_while(|l| l.starts_with("  "))
             .map(|l| l.matches('█').count())

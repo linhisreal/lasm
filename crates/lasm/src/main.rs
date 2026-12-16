@@ -6,6 +6,7 @@ use std::time::Instant;
 
 use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand, ValueEnum};
+use lasm_ir::Diagnostic;
 
 mod dump;
 mod include;
@@ -102,8 +103,9 @@ enum FloatAbi {
     Double,
 }
 
-#[derive(Clone, Copy, ValueEnum)]
+#[derive(Clone, Copy, Default, ValueEnum)]
 enum VectorBits {
+    #[default]
     #[value(name = "128")]
     Short = 128,
     #[value(name = "256")]
@@ -127,6 +129,51 @@ enum Arch {
     Arm,
 }
 
+/// What the program is built for, past its architecture.
+#[derive(Default)]
+struct Machine {
+    vector_bits: VectorBits,
+    float_abi: Option<lasm_riscv::FloatAbi>,
+    code_in_memory: bool,
+    check_addresses: bool,
+    /// Keep what a crash dump shows.
+    debug: bool,
+}
+
+impl Arch {
+    fn name(self) -> &'static str {
+        match self {
+            Arch::Riscv => "riscv32",
+            Arch::X86_64 => "x86-64",
+            Arch::Aarch64 => "aarch64",
+            Arch::Arm => "armv7",
+        }
+    }
+
+    fn compile(
+        self,
+        text: &str,
+        on: &Machine,
+    ) -> std::result::Result<lasm_ir::Program, Vec<Diagnostic>> {
+        let bits = on.vector_bits as u32;
+        match self {
+            Arch::Riscv => lasm_riscv::compile_report(text, on.float_abi, bits),
+            Arch::X86_64 => lasm_x86::compile_report(text, on.check_addresses, on.debug),
+            Arch::Aarch64 => lasm_arm::a64::compile_report(text, bits, on.code_in_memory),
+            Arch::Arm => lasm_arm::a32::compile_report(text, on.code_in_memory),
+        }
+    }
+
+    fn ignored(self, text: &str) -> usize {
+        match self {
+            Arch::Riscv => lasm_riscv::ignored_directives(text),
+            Arch::X86_64 => lasm_x86::ignored_directives(text),
+            Arch::Aarch64 => lasm_arm::a64::ignored_directives(text),
+            Arch::Arm => lasm_arm::a32::ignored_directives(text),
+        }
+    }
+}
+
 fn main() -> ExitCode {
     match run(Cli::parse()) {
         Ok(()) => ExitCode::SUCCESS,
@@ -140,91 +187,91 @@ fn main() -> ExitCode {
 }
 
 fn run(cli: Cli) -> Result<()> {
-    if let Command::Dump {
-        input,
-        arch,
-        show,
-        only,
-        json,
-        no_opt,
-        vector_bits,
-        code_in_memory,
-    } = cli.command
-    {
-        let source = include::load(&input)?;
-        let program = match arch {
-            Arch::Riscv => lasm_riscv::compile_report(source.text(), None, vector_bits as u32),
-            Arch::X86_64 => lasm_x86::compile_report(source.text(), false, false),
-            Arch::Aarch64 => {
-                lasm_arm::a64::compile_report(source.text(), vector_bits as u32, code_in_memory)
+    match cli.command {
+        Command::Dump {
+            input,
+            arch,
+            show,
+            only,
+            json,
+            no_opt,
+            vector_bits,
+            code_in_memory,
+        } => {
+            let source = include::load(&input)?;
+            let machine = Machine {
+                vector_bits,
+                code_in_memory,
+                ..Machine::default()
+            };
+            let program = arch.compile(source.text(), &machine);
+            match program {
+                Ok(mut lowered) => {
+                    source.settle(&mut lowered);
+                    dump(
+                        &input,
+                        &source.main,
+                        lowered,
+                        &show,
+                        only.as_deref(),
+                        json,
+                        !no_opt,
+                    )
+                }
+                Err(problems) => Err(failed(&input, arch, &source, &problems, json)),
             }
-            Arch::Arm => lasm_arm::a32::compile_report(source.text(), code_in_memory),
-        };
-        return match program {
-            Ok(mut lowered) => {
-                source.settle(&mut lowered);
-                dump(
-                    &input,
-                    &source.main,
-                    lowered,
-                    &show,
-                    only.as_deref(),
-                    json,
-                    !no_opt,
-                )
+        }
+        Command::Build {
+            inputs,
+            arch,
+            output,
+            out_dir,
+            quiet,
+            no_opt,
+            no_comments,
+            check_addresses,
+            debug,
+            float_abi,
+            vector_bits,
+            code_in_memory,
+            json,
+        } => {
+            let switches = Switches {
+                quiet,
+                json,
+                optimize: !no_opt,
+                comments: !no_comments,
+                machine: Machine {
+                    vector_bits,
+                    float_abi: float_abi.map(|abi| match abi {
+                        FloatAbi::Soft => lasm_riscv::FloatAbi::Soft,
+                        FloatAbi::Double => lasm_riscv::FloatAbi::Double,
+                    }),
+                    code_in_memory,
+                    check_addresses,
+                    debug,
+                },
+            };
+            if output.is_some() && inputs.len() > 1 {
+                bail!("error: -o takes a single input; use --out-dir for several");
             }
-            Err(problems) => Err(failed(&input, arch, &source, &problems, json)),
-        };
-    }
-    let Command::Build {
-        inputs,
-        arch,
-        output,
-        out_dir,
-        quiet,
-        no_opt,
-        no_comments,
-        check_addresses,
-        debug,
-        float_abi,
-        vector_bits,
-        code_in_memory,
-        json,
-    } = cli.command
-    else {
-        unreachable!("dump returned above");
-    };
-    let switches = Switches {
-        quiet,
-        json,
-        optimize: !no_opt,
-        comments: !no_comments,
-        check_addresses,
-        debug,
-        vector_bits,
-        code_in_memory,
-        float_abi: float_abi.map(|abi| match abi {
-            FloatAbi::Soft => lasm_riscv::FloatAbi::Soft,
-            FloatAbi::Double => lasm_riscv::FloatAbi::Double,
-        }),
-    };
-    if output.is_some() && inputs.len() > 1 {
-        bail!("error: -o takes a single input; use --out-dir for several");
-    }
-    if let Some(dir) = &out_dir {
-        fs::create_dir_all(dir).with_context(|| format!("error: creating {}", dir.display()))?;
-    }
-    for input in &inputs {
-        let destination = match (&output, &out_dir) {
-            (Some(file), _) => file.clone(),
-            (None, Some(dir)) => {
-                dir.join(input.with_extension("luau").file_name().unwrap_or_default())
+            if let Some(dir) = &out_dir {
+                fs::create_dir_all(dir)
+                    .with_context(|| format!("error: creating {}", dir.display()))?;
             }
-            (None, None) => unreachable!("clap requires -o or --out-dir"),
-        };
-        build(input, &destination, arch, &switches)?;
+            for input in &inputs {
+                let destination = match (&output, &out_dir) {
+                    (Some(file), _) => file.clone(),
+                    (None, Some(dir)) => {
+                        dir.join(input.with_extension("luau").file_name().unwrap_or_default())
+                    }
+                    (None, None) => unreachable!("clap requires -o or --out-dir"),
+                };
+                build(input, &destination, arch, &switches)?;
+            }
+            Ok(())
+        }
     }
-    Ok(())
 }
 
 // The problems were already printed, so main only sets the exit code.
@@ -244,33 +291,13 @@ struct Switches {
     json: bool,
     optimize: bool,
     comments: bool,
-    check_addresses: bool,
-    debug: bool,
-    vector_bits: VectorBits,
-    code_in_memory: bool,
-    float_abi: Option<lasm_riscv::FloatAbi>,
+    machine: Machine,
 }
 
 fn build(input: &Path, output: &Path, arch: Arch, switches: &Switches) -> Result<()> {
     let start = Instant::now();
     let source = include::load(input)?;
-    let program = match arch {
-        Arch::Riscv => lasm_riscv::compile_report(
-            source.text(),
-            switches.float_abi,
-            switches.vector_bits as u32,
-        ),
-        Arch::X86_64 => {
-            lasm_x86::compile_report(source.text(), switches.check_addresses, switches.debug)
-        }
-        Arch::Aarch64 => lasm_arm::a64::compile_report(
-            source.text(),
-            switches.vector_bits as u32,
-            switches.code_in_memory,
-        ),
-        Arch::Arm => lasm_arm::a32::compile_report(source.text(), switches.code_in_memory),
-    };
-    let program = match program {
+    let program = match arch.compile(source.text(), &switches.machine) {
         Ok(mut program) => {
             source.settle(&mut program);
             program
@@ -281,20 +308,15 @@ fn build(input: &Path, output: &Path, arch: Arch, switches: &Switches) -> Result
     let mut options = lasm_codegen::Options {
         comments: switches.comments,
         ops_before: None,
-        debug: switches.debug,
+        debug: switches.machine.debug,
     };
     let mut before = None;
     let mut optimized = program.clone();
     // The optimizer copies called blocks into their callers, which would hide calls from a debug build's ring.
-    if switches.optimize && !switches.debug {
+    if switches.optimize && !switches.machine.debug {
         before = Some(lasm_codegen::emit(&program, &name, &options).len());
         options.ops_before = Some(lasm_codegen::op_count(&program));
-        match arch {
-            Arch::Riscv => lasm_riscv::optimize(&mut optimized),
-            Arch::X86_64 => lasm_x86::optimize(&mut optimized),
-            Arch::Aarch64 => lasm_arm::a64::optimize(&mut optimized),
-            Arch::Arm => lasm_arm::a32::optimize(&mut optimized),
-        }
+        lasm_ir::opt::run(&mut optimized);
     }
     let text = lasm_codegen::emit(&optimized, &name, &options);
     fs::write(output, &text).with_context(|| format!("error: writing {}", output.display()))?;
@@ -316,40 +338,26 @@ fn build(input: &Path, output: &Path, arch: Arch, switches: &Switches) -> Result
     Ok(())
 }
 
-fn arch_name(arch: Arch) -> &'static str {
-    match arch {
-        Arch::Riscv => "riscv32",
-        Arch::X86_64 => "x86-64",
-        Arch::Aarch64 => "aarch64",
-        Arch::Arm => "armv7",
-    }
-}
-
 // Prints a failed build's problems as `lasm build` does and returns the error that sets the exit code.
 fn failed(
     input: &Path,
     arch: Arch,
     source: &include::Source,
-    problems: &[lasm_ir::Diagnostic],
+    problems: &[Diagnostic],
     json: bool,
 ) -> anyhow::Error {
     let file = input.display().to_string();
     if json {
         print!(
             "{}",
-            report::problems_json(&file, arch_name(arch), source, problems)
+            report::problems_json(&file, arch.name(), source, problems)
         );
     } else {
         let color = std::io::stderr().is_terminal() && std::env::var_os("NO_COLOR").is_none();
-        let ignored = match arch {
-            Arch::Riscv => lasm_riscv::ignored_directives(source.text()),
-            Arch::X86_64 => lasm_x86::ignored_directives(source.text()),
-            Arch::Aarch64 => lasm_arm::a64::ignored_directives(source.text()),
-            Arch::Arm => lasm_arm::a32::ignored_directives(source.text()),
-        };
+        let ignored = arch.ignored(source.text());
         eprint!(
             "{}",
-            report::problems(&file, arch_name(arch), source, problems, ignored, color)
+            report::problems(&file, arch.name(), source, problems, ignored, color)
         );
     }
     Reported.into()

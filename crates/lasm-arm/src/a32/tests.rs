@@ -9,7 +9,7 @@ fn run(src: &str) -> Result<Run, String> {
         super::compile(src).map_err(|d| format!("{}:{}: {}", d.line, d.col, d.message))?;
     lasm_ir::check::check(&program)?;
     let mut optimized = program.clone();
-    super::optimize(&mut optimized);
+    lasm_ir::opt::run(&mut optimized);
     lasm_ir::check::check(&optimized)?;
     let plain = execute(&program, &A32)?;
     let fast = execute(&optimized, &A32)?;

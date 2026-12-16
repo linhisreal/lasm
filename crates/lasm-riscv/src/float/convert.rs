@@ -105,15 +105,8 @@ pub(super) fn to_int(
         dst,
         args,
     });
-    let order = e.temp();
-    let zero = vec![Value::Imm(0); x.len()];
-    e.ops.push(Op::Float {
-        op: FloatOp::Compare,
-        bits,
-        dst: vec![order],
-        args: [x, zero].concat(),
-    });
-    let (lo, hi, order) = (Value::Reg(lo), Value::Reg(hi), Value::Reg(order));
+    let order = e.order_with_zero(x, bits);
+    let (lo, hi) = (Value::Reg(lo), Value::Reg(hi));
     let (fits, low, high) = if signed {
         (e.bin(BinOp::Sra, lo, Value::Imm(31)), SIGN, SIGN - 1)
     } else {
@@ -221,15 +214,8 @@ pub(crate) fn convert_long(
             let mut args = x.clone();
             args.push(Value::Imm(64));
             e.float(ctx, op, bits, vec![lo, hi], args, word);
-            let order = e.temp();
-            let zero = vec![Value::Imm(0); x.len()];
-            e.ops.push(Op::Float {
-                op: FloatOp::Compare,
-                bits,
-                dst: vec![order],
-                args: [x, zero].concat(),
-            });
-            let (lo, hi, order) = (Value::Reg(lo), Value::Reg(hi), Value::Reg(order));
+            let order = e.order_with_zero(x, bits);
+            let (lo, hi) = (Value::Reg(lo), Value::Reg(hi));
             let flipped = e.bin(BinOp::Xor, hi, Value::Imm(SIGN));
             let indefinite = e.bin(BinOp::Or, flipped, lo);
             let sat_lo = e.select(
@@ -254,4 +240,18 @@ pub(crate) fn convert_long(
         _ => return Ok(false),
     }
     Ok(true)
+}
+
+impl Emit {
+    fn order_with_zero(&mut self, x: Vec<Value>, bits: u8) -> Value {
+        let order = self.temp();
+        let zero = vec![Value::Imm(0); x.len()];
+        self.ops.push(Op::Float {
+            op: FloatOp::Compare,
+            bits,
+            dst: vec![order],
+            args: [x, zero].concat(),
+        });
+        Value::Reg(order)
+    }
 }

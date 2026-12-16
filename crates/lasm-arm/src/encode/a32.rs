@@ -226,13 +226,7 @@ pub(super) fn halves(base: &str) -> (bool, bool) {
 }
 
 fn multiply(d: &Decoded, ops: &[Operand]) -> Option<u32> {
-    let regs: Option<Vec<u32>> = (ops.iter())
-        .map(|o| match o {
-            Reg(g) => Some(r(g)),
-            _ => None,
-        })
-        .collect();
-    let regs = match (d.base, regs?.as_slice()) {
+    let regs = match (d.base, numbers(ops)?.as_slice()) {
         ("mul", &[a, b]) => [a, b, a, 0],
         ("sdiv" | "udiv", &[a, b]) => [a, a, b, 0],
         (_, &[a, b, c]) => [a, b, c, 0],
@@ -416,6 +410,67 @@ fn hint(name: &str, ops: &[Operand]) -> Option<u32> {
     })
 }
 
+/// What `lsl` and its kind shift: the result's register, the operand's, and by what.
+pub(super) fn shift<'a>(
+    d: &Decoded,
+    i: &Instruction,
+    ops: &'a [Operand],
+) -> Option<(&'a Gpr, &'a Gpr, Modifier)> {
+    let (rd, rm, by) = match ops {
+        [Reg(d), Reg(m)] if i.mnemonic.starts_with("rrx") => (d, m, None),
+        [Reg(d), by] => (d, d, Some(by)),
+        [Reg(d), Reg(m), by] => (d, m, Some(by)),
+        _ => return None,
+    };
+    let kind = match d.base {
+        "lsl" => Shift::Lsl,
+        "lsr" => Shift::Lsr,
+        "asr" => Shift::Asr,
+        _ => Shift::Ror,
+    };
+    let by = match by {
+        None => Modifier::Rrx,
+        Some(Imm(n)) => Modifier::Shift(kind, *n as u8),
+        Some(Reg(s)) => Modifier::ShiftReg(kind, *s),
+        Some(_) => return None,
+    };
+    Some((rd, rm, by))
+}
+
+/// The 16 bits `movw` or `movt` takes.
+pub(super) fn half_of(value: &Operand, at: &At) -> Option<u32> {
+    Some(match value {
+        Imm(v) => *v as u32,
+        Operand::Reloc(which, name, offset) => {
+            let v = (at.symbol)(name)?.wrapping_add(*offset as u32);
+            if *which == Reloc::Upper16 {
+                v >> 16
+            } else {
+                v & 0xFFFF
+            }
+        }
+        _ => return None,
+    })
+}
+
+/// The registers, first bit and width that `ubfx` and its kind name.
+pub(super) fn bit_range(ops: &[Operand]) -> Option<(&Gpr, u32, u32, u32)> {
+    Some(match ops {
+        [Reg(d), Imm(lsb), Imm(width)] => (d, 15, *lsb as u32, *width as u32),
+        [Reg(d), Reg(n), Imm(lsb), Imm(width)] => (d, r(n), *lsb as u32, *width as u32),
+        _ => return None,
+    })
+}
+
+pub(super) fn numbers(ops: &[Operand]) -> Option<Vec<u32>> {
+    (ops.iter())
+        .map(|o| match o {
+            Reg(g) => Some(r(g)),
+            _ => None,
+        })
+        .collect()
+}
+
 pub(super) fn encode(i: &Instruction, at: &At) -> Option<u32> {
     let ops = i.operands.as_slice();
     if at.old_nop && i.mnemonic == "nop" {
@@ -434,24 +489,7 @@ pub(super) fn encode(i: &Instruction, at: &At) -> Option<u32> {
     let away = |o: &Operand| Some(at.address(o)? - (at.pc as i64 + 8));
     let code = match d.base {
         "lsl" | "lsr" | "asr" | "ror" | "rrx" => {
-            let (rd, rm, by) = match ops {
-                [Reg(d), Reg(m)] if i.mnemonic.starts_with("rrx") => (d, m, None),
-                [Reg(d), by] => (d, d, Some(by)),
-                [Reg(d), Reg(m), by] => (d, m, Some(by)),
-                _ => return None,
-            };
-            let kind = match d.base {
-                "lsl" => Shift::Lsl,
-                "lsr" => Shift::Lsr,
-                "asr" => Shift::Asr,
-                _ => Shift::Ror,
-            };
-            let by = match by {
-                None => Modifier::Rrx,
-                Some(Imm(n)) => Modifier::Shift(kind, *n as u8),
-                Some(Reg(s)) => Modifier::ShiftReg(kind, *s),
-                Some(_) => return None,
-            };
+            let (rd, rm, by) = shift(&d, i, ops)?;
             0x01A0_0000 | u32::from(d.s) << 20 | r(rd) << 12 | shifted(rm, Some(&by))?
         }
         "neg" => {
@@ -466,18 +504,7 @@ pub(super) fn encode(i: &Instruction, at: &At) -> Option<u32> {
         }
         "movw" | "movt" => {
             let [Reg(rd), value] = ops else { return None };
-            let v = match value {
-                Imm(v) => *v as u32,
-                Operand::Reloc(which, name, offset) => {
-                    let v = (at.symbol)(name)?.wrapping_add(*offset as u32);
-                    if *which == Reloc::Upper16 {
-                        v >> 16
-                    } else {
-                        v & 0xFFFF
-                    }
-                }
-                _ => return None,
-            };
+            let v = half_of(value, at)?;
             let base = if d.base == "movw" {
                 0x0300_0000
             } else {
@@ -536,11 +563,7 @@ pub(super) fn encode(i: &Instruction, at: &At) -> Option<u32> {
             base | r(rd) << 12 | r(m)
         }
         "ubfx" | "sbfx" | "bfi" | "bfc" => {
-            let (rd, rn, lsb, width) = match ops {
-                [Reg(d), Imm(lsb), Imm(width)] => (d, 15, *lsb as u32, *width as u32),
-                [Reg(d), Reg(n), Imm(lsb), Imm(width)] => (d, r(n), *lsb as u32, *width as u32),
-                _ => return None,
-            };
+            let (rd, rn, lsb, width) = bit_range(ops)?;
             let (base, top) = match d.base {
                 "ubfx" => (0x07E0_0050, width - 1),
                 "sbfx" => (0x07A0_0050, width - 1),

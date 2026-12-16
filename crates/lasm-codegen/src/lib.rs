@@ -2004,7 +2004,7 @@ impl Emitter {
                 format!("c = 134217729 * {b}"),
                 format!("local bh = c - (c - {b})"),
                 format!("local al, bl = {a} - ah, {b} - bh"),
-                format!("local err = ah * bh - fx + ah * bl + al * bh + al * bl"),
+                "local err = ah * bh - fx + ah * bl + al * bh + al * bl".to_string(),
             ];
             if neg & 1 != 0 {
                 exact.push("fx, err = -fx, -err".to_string());

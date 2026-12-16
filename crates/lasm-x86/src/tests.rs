@@ -2884,6 +2884,18 @@ fn masked_moves_skip_cleared_elements() {
 }
 
 #[test]
+fn gathers_reject_a_repeated_register() {
+    for regs in [
+        "%xmm1, (%rax,%xmm2,4), %xmm1",
+        "%xmm1, (%rax,%xmm1,4), %xmm3",
+        "%xmm5, (%rax,%xmm2,4), %xmm2",
+    ] {
+        let e = error(&format!("main:\nvpgatherdd {regs}\nret"));
+        assert!(e.contains("must all differ"), "{regs}: {e}");
+    }
+}
+
+#[test]
 fn gathers_match_the_cpu() {
     let m = ok_with(
         MASKED_DATA,

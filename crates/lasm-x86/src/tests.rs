@@ -987,6 +987,23 @@ fn prelude_copies_and_fills_words_at_a_time() {
 }
 
 #[test]
+fn a_huge_block_builds_in_linear_time() {
+    let body = "addq %rcx, %rax\nadcq %rdx, %rbx\nshrq $3, %rax\ncmpq %rax, %rbx\n";
+    let time = |n: usize| {
+        let src = format!("main:\n{}ret\n", body.repeat(n));
+        let start = std::time::Instant::now();
+        let mut program = compile(&src).unwrap();
+        crate::optimize(&mut program);
+        start.elapsed().as_secs_f64()
+    };
+    let (small, large) = (time(500), time(4000));
+    assert!(
+        large < small * 24.0,
+        "{small:.3}s for 2000 instructions, {large:.3}s for 16000"
+    );
+}
+
+#[test]
 fn sse_copies() {
     let m = run(".data\ns: .quad 1, 2\nd: .zero 16\n.text\nmain:\n\
         movdqu s(%rip), %xmm0\nmovaps %xmm0, %xmm1\nmovups %xmm1, d(%rip)\n\

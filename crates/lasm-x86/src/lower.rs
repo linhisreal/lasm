@@ -57,6 +57,52 @@ fn section_of(name: &str) -> Option<Section> {
     }
 }
 
+/// The current section, with what `.previous` and `.popsection` go back to.
+struct Sections {
+    current: Section,
+    previous: Section,
+    stack: Vec<(Section, Section)>,
+}
+
+impl Sections {
+    fn new() -> Self {
+        Sections {
+            current: Section::Text,
+            previous: Section::Text,
+            stack: Vec::new(),
+        }
+    }
+
+    /// Applies a section directive and reports whether `item` was one.
+    fn apply(&mut self, item: &Item) -> Result<bool, Diagnostic> {
+        if let ItemKind::Directive { name, .. } = &item.kind {
+            match name.as_str() {
+                ".previous" => {
+                    std::mem::swap(&mut self.current, &mut self.previous);
+                    return Ok(true);
+                }
+                ".popsection" => {
+                    let (current, previous) = self
+                        .stack
+                        .pop()
+                        .ok_or_else(|| err(item, "`.popsection` without `.pushsection`"))?;
+                    self.current = current;
+                    self.previous = previous;
+                    return Ok(true);
+                }
+                ".pushsection" => self.stack.push((self.current, self.previous)),
+                _ => {}
+            }
+        }
+        let Some(next) = section_switch(item)? else {
+            return Ok(false);
+        };
+        self.previous = self.current;
+        self.current = next;
+        Ok(true)
+    }
+}
+
 fn section_switch(item: &Item) -> Result<Option<Section>, Diagnostic> {
     let ItemKind::Directive { name, args } = &item.kind else {
         return Ok(None);
@@ -85,6 +131,7 @@ const PRELUDE: &str = include_str!("prelude.s");
 // they reach in turn.
 fn link_prelude(mut items: Vec<Item>) -> Vec<Item> {
     let mut chunks: Option<HashMap<String, Vec<Item>>> = None;
+    let mut marked = false;
     loop {
         let defined: HashSet<&str> = items
             .iter()
@@ -93,17 +140,9 @@ fn link_prelude(mut items: Vec<Item>) -> Vec<Item> {
                 _ => None,
             })
             .collect();
-        let wanted: HashSet<String> = items
+        let mut wanted: Vec<String> = items
             .iter()
-            .filter_map(|item| match &item.kind {
-                ItemKind::Instr {
-                    mnemonic, operands, ..
-                } if mnemonic == "call" || mnemonic.starts_with('j') => match operands.first() {
-                    Some(Operand::Target(Expr { sym: Some(sym), .. })) => Some(sym),
-                    _ => None,
-                },
-                _ => None,
-            })
+            .flat_map(referenced_symbols)
             .filter(|sym| !defined.contains(sym.as_str()))
             .cloned()
             .collect();
@@ -111,27 +150,74 @@ fn link_prelude(mut items: Vec<Item>) -> Vec<Item> {
             return items;
         }
         let chunks = chunks.get_or_insert_with(prelude_chunks);
-        let mut linked = false;
-        let mut wanted: Vec<String> = wanted.into_iter().collect();
-        wanted.sort();
-        for name in wanted {
-            if let Some(chunk) = chunks.remove(&name) {
-                items.push(Item {
-                    line: 0,
-                    col: 0,
-                    kind: ItemKind::Directive {
-                        name: ".text".into(),
-                        args: Vec::new(),
-                    },
-                    operand_cols: Vec::new(),
-                });
-                items.extend(chunk);
-                linked = true;
-            }
-        }
-        if !linked {
+        wanted.retain(|name| chunks.contains_key(name));
+        if wanted.is_empty() {
             return items;
         }
+        wanted.sort();
+        wanted.dedup();
+        if !marked {
+            marked = true;
+            items.push(text_directive_item());
+            items.push(Item {
+                line: 0,
+                col: 0,
+                kind: ItemKind::Instr {
+                    mnemonic: END_OF_TEXT.into(),
+                    size: None,
+                    src_size: None,
+                    operands: Vec::new(),
+                },
+                operand_cols: Vec::new(),
+            });
+        }
+        for name in wanted {
+            if let Some(chunk) = chunks.remove(&name) {
+                items.push(text_directive_item());
+                items.extend(chunk);
+            }
+        }
+    }
+}
+
+fn referenced_symbols(item: &Item) -> Vec<&String> {
+    fn of_operand(operand: &Operand) -> Option<&Expr> {
+        match operand {
+            Operand::Imm(e) | Operand::Target(e) => Some(e),
+            Operand::Mem(m) => Some(&m.disp),
+            Operand::Indirect(inner) => of_operand(inner),
+            Operand::Reg(_) => None,
+        }
+    }
+    let exprs: Vec<&Expr> = match &item.kind {
+        ItemKind::Instr { operands, .. } => operands.iter().filter_map(of_operand).collect(),
+        ItemKind::Directive { args, .. } => args
+            .iter()
+            .filter_map(|arg| match arg {
+                Arg::Expr(e) => Some(e),
+                _ => None,
+            })
+            .collect(),
+        ItemKind::Label(_) => Vec::new(),
+    };
+    exprs
+        .into_iter()
+        .flat_map(|e| e.sym.iter().chain(e.minus.iter()))
+        .collect()
+}
+
+// The parser reads a name starting with `.` as a directive, so no source can write this.
+const END_OF_TEXT: &str = ".end_of_text";
+
+fn text_directive_item() -> Item {
+    Item {
+        line: 0,
+        col: 0,
+        kind: ItemKind::Directive {
+            name: ".text".into(),
+            args: Vec::new(),
+        },
+        operand_cols: Vec::new(),
     }
 }
 
@@ -157,12 +243,10 @@ fn err(item: &Item, message: impl Into<String>) -> Diagnostic {
 }
 
 fn drop_ignored_sections(items: Vec<Item>) -> Result<Vec<Item>, Diagnostic> {
-    let mut section = Section::Text;
+    let mut sections = Sections::new();
     let mut out = Vec::with_capacity(items.len());
     for item in items {
-        if let Some(next) = section_switch(&item)? {
-            section = next;
-        } else if section == Section::Drop {
+        if !sections.apply(&item)? && sections.current == Section::Drop {
             continue;
         }
         out.push(item);
@@ -246,7 +330,8 @@ fn is_xmm(operand: &Operand) -> bool {
 }
 
 fn ends_block(mnemonic: &str) -> bool {
-    mnemonic == "call"
+    mnemonic == END_OF_TEXT
+        || mnemonic == "call"
         || mnemonic == "ret"
         || mnemonic.starts_with('j')
         || string_op(mnemonic).is_some_and(|s| s.repeat != Repeat::Once)
@@ -318,7 +403,8 @@ fn section_size(item: &Item, size: u64) -> Result<u64, Diagnostic> {
 }
 
 fn layout(items: &[Item]) -> Result<Layout, Diagnostic> {
-    let mut section = Section::Text;
+    let mut sections = Sections::new();
+    let mut aliases: Vec<(&Item, String, Expr)> = Vec::new();
     let mut pc = TEXT_BASE;
     let mut sizes: HashMap<&str, u64> = HashMap::new();
     let mut scratch = Vec::new();
@@ -328,8 +414,26 @@ fn layout(items: &[Item]) -> Result<Layout, Diagnostic> {
     let zero = |_: &Expr| Ok(0);
 
     for item in items {
-        if let Some(next) = section_switch(item)? {
-            section = next;
+        if sections.apply(item)? {
+            continue;
+        }
+        let section = sections.current;
+        if let ItemKind::Directive { name, args } = &item.kind
+            && matches!(name.as_str(), ".set" | ".equ" | ".equiv")
+        {
+            let (
+                Some(Arg::Expr(Expr {
+                    sym: Some(alias),
+                    minus: None,
+                    offset: 0,
+                })),
+                Some(Arg::Expr(value)),
+                None,
+            ) = (args.first(), args.get(1), args.get(2))
+            else {
+                return Err(err(item, format!("`{name}` takes a symbol and a value")));
+            };
+            aliases.push((item, alias.clone(), value.clone()));
             continue;
         }
         let offset = match section {
@@ -394,7 +498,7 @@ fn layout(items: &[Item]) -> Result<Layout, Diagnostic> {
     let bss_offset = align_up(image_len, 16);
     let tls_offset = align_up(bss_offset + bss_len, 16);
     let base = DATA_BASE as u64;
-    let symbols = placed
+    let mut symbols: HashMap<String, Addr> = placed
         .into_iter()
         .filter_map(|(name, section, offset)| {
             let addr = match section {
@@ -407,6 +511,23 @@ fn layout(items: &[Item]) -> Result<Layout, Diagnostic> {
             Some((name, addr as Addr))
         })
         .collect();
+    while !aliases.is_empty() {
+        let before = aliases.len();
+        let mut failure = None;
+        aliases.retain(|(item, alias, value)| match resolve(&symbols, value, 0) {
+            Ok(v) => {
+                symbols.insert(alias.clone(), v as Addr);
+                false
+            }
+            Err(message) => {
+                failure = Some(err(item, message));
+                true
+            }
+        });
+        if aliases.len() == before {
+            return Err(failure.expect("an alias failed"));
+        }
+    }
     Ok(Layout {
         symbols,
         block_starts,
@@ -451,8 +572,9 @@ const IGNORED: &[&str] = &[
     ".loc",
     ".addrsig",
     ".addrsig_sym",
-    ".popsection",
-    ".previous",
+    ".set",
+    ".equ",
+    ".equiv",
 ];
 
 fn ignored(name: &str) -> bool {
@@ -564,19 +686,30 @@ fn data_directive(
 }
 
 fn emit(items: &[Item], layout: &Layout) -> Result<Program, Diagnostic> {
-    let mut section = Section::Text;
+    let mut sections = Sections::new();
     let mut pc = TEXT_BASE;
     let mut data = Vec::new();
     let mut rodata = Vec::new();
     let mut builder = BlockBuilder::default();
     let symbols = &layout.symbols;
     let plan = flags::analyze(items)?;
+    let mut next_pc = TEXT_BASE;
+    let pcs: Vec<Addr> = items
+        .iter()
+        .map(|item| {
+            let pc = next_pc;
+            if matches!(item.kind, ItemKind::Instr { .. }) {
+                next_pc += 4;
+            }
+            pc
+        })
+        .collect();
 
     for (index, item) in items.iter().enumerate() {
-        if let Some(next) = section_switch(item)? {
-            section = next;
+        if sections.apply(item)? {
             continue;
         }
+        let section = sections.current;
         match &item.kind {
             ItemKind::Label(_) => {}
             ItemKind::Directive { name, args } => {
@@ -613,6 +746,7 @@ fn emit(items: &[Item], layout: &Layout) -> Result<Program, Diagnostic> {
                     snapshot: plan.snapshot.contains(&index),
                     previous: plan.previous.get(&index).copied().flatten(),
                     extra: None,
+                    pcs: &pcs,
                 };
                 let instr = Instr {
                     mnemonic,
@@ -633,10 +767,26 @@ fn emit(items: &[Item], layout: &Layout) -> Result<Program, Diagnostic> {
     image.resize(image.len().next_multiple_of(16), 0);
     image.extend(rodata);
     debug_assert_eq!(image.len(), layout.image_len);
-    let entry = ["_start", "main"]
-        .iter()
-        .find_map(|name| symbols.get(*name).copied())
-        .unwrap_or(TEXT_BASE);
+    // The runtime leaves rsp where `main` expects it; Linux starts `_start` 8 bytes lower,
+    // 16-byte aligned, at a zero argc.
+    let entry = match (symbols.get("_start"), symbols.get("main")) {
+        (Some(&start), _) => {
+            let stub = pc + 2;
+            builder.blocks.push(Block {
+                addr: stub,
+                ops: vec![Op::Bin {
+                    op: BinOp::Sub,
+                    dst: Reg(RSP),
+                    a: Value::Reg(Reg(RSP)),
+                    b: Value::Imm(8),
+                }],
+                term: Terminator::Jump(start),
+            });
+            stub
+        }
+        (None, Some(&main)) => main,
+        (None, None) => TEXT_BASE,
+    };
     Ok(Program {
         arch: Arch::X86_64,
         entry,
@@ -685,6 +835,7 @@ pub struct Lowerer<'a> {
     pub snapshot: bool,
     previous: Option<usize>,
     extra: Option<Block>,
+    pcs: &'a [Addr],
 }
 
 fn gpr(slot: u8, size: u8) -> RegRef {
@@ -1086,6 +1237,7 @@ impl Lowerer<'_> {
         let mnemonic = instr.mnemonic;
         match mnemonic {
             "nop" | "endbr64" => {}
+            END_OF_TEXT => return Ok(Some(Terminator::EndOfText)),
             "syscall" => self.push(Op::Syscall),
             "ud2" | "hlt" => self.push(Op::Trap(format!("illegal instruction `{mnemonic}`"))),
             "mov" | "movabs" => {
@@ -1368,8 +1520,11 @@ impl Lowerer<'_> {
         if !fused {
             return Ok(self.recorded(kind, mnemonic, size));
         }
-        let a = self.read(&operands[0], size)?;
-        let b = self.read(&operands[1], size)?;
+        let pc = std::mem::replace(&mut self.pc, self.pcs[producer]);
+        let a = self.read(&operands[0], size);
+        let b = self.read(&operands[1], size);
+        self.pc = pc;
+        let (a, b) = (a?, b?);
         let r = if mnemonic == "test" {
             self.logic(BinOp::And, &a, &b)
         } else {

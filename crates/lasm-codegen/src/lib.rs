@@ -1880,8 +1880,10 @@ impl Emitter {
         }
         let ok = self.local_once("ok");
         lines.push(format!("{ok} = mode"));
+        let mut checked: Vec<&str> = Vec::new();
         for v in names.iter().map(String::as_str).chain(["fx"]) {
-            if v.parse::<f64>().is_err() {
+            if v.parse::<f64>().is_err() && !checked.contains(&v) {
+                checked.push(v);
                 lines.push(format!(
                     "ok = ok and math.abs({v}) >= 1e-290 and math.abs({v}) <= 1e299"
                 ));
@@ -1995,9 +1997,14 @@ impl Emitter {
             lines.push("\tfx = s".to_string());
             lines.push("end".to_string());
         } else {
-            let checks: Vec<String> = [a.as_str(), b, c]
+            let mut operands: Vec<&str> = Vec::new();
+            for v in [a.as_str(), b, c] {
+                if v.parse::<f64>().is_err() && !operands.contains(&v) {
+                    operands.push(v);
+                }
+            }
+            let checks: Vec<String> = operands
                 .into_iter()
-                .filter(|v| v.parse::<f64>().is_err())
                 .map(|v| format!("math.abs({v}) <= 1e299"))
                 .chain([
                     "math.abs(fx) >= 1e-250".to_string(),
@@ -2279,7 +2286,16 @@ impl Emitter {
         self.forget(dst, &mut lines);
         let signed = |v: &str| format!("if {v} >= 0x80000000 then {v} - 4294967296 else {v}");
         let lo = self.value(args[0]);
-        if intbits == 32 {
+        let constant = match (args[0], args[1]) {
+            (Value::Imm(lo), _) if intbits == 32 => Some(f64::from(lo as i32)),
+            (Value::Imm(lo), Value::Imm(hi)) => {
+                Some((u64::from(hi) << 32 | u64::from(lo)) as i64 as f64)
+            }
+            _ => None,
+        };
+        if let Some(x) = constant {
+            lines.push(format!("{fx} = {x:?}"));
+        } else if intbits == 32 {
             lines.push(format!("{fx} = {}", signed(&lo)));
         } else {
             let hi = self.value(args[1]);
@@ -4535,6 +4551,32 @@ done:
             assert!(out.contains("if not ok or fx ~= fx then"), "{out}");
             assert!(out.contains(&format!("fp.fma{bits}(")), "{out}");
         }
+    }
+
+    #[test]
+    fn fma_checks_a_repeated_operand_once() {
+        let r = |n| Value::Reg(Reg(n));
+        let op = Op::Float {
+            op: FloatOp::Fma,
+            bits: 64,
+            dst: vec![Reg(0), Reg(1)],
+            args: vec![r(2), r(3), r(2), r(3), r(4), r(5), Value::Imm(0)],
+        };
+        let out = emit(&named(8, 8..8, vec![op]), "t.s", &PLAIN);
+        assert_eq!(out.matches("<= 1e299").count(), 3, "{out}");
+    }
+
+    #[test]
+    fn from_int_of_a_constant_folds() {
+        let op = Op::Float {
+            op: FloatOp::FromInt,
+            bits: 64,
+            dst: vec![Reg(0), Reg(1)],
+            args: vec![Value::Imm(0xFFFF_FFF9), Value::Imm(0), Value::Imm(32)],
+        };
+        let out = emit(&named(8, 8..8, vec![op]), "t.s", &PLAIN);
+        assert!(out.contains("fx = -7.0"), "{out}");
+        assert!(!out.contains(">= 0x80000000"), "{out}");
     }
 
     #[test]

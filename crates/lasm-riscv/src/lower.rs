@@ -148,6 +148,9 @@ pub fn lower(
         builder.extend(crate::ext::count(pending));
     }
     builder.finish(pc);
+    for block in &mut builder.blocks {
+        narrow_syscalls(block);
+    }
 
     let entry = ["_start", "main"]
         .iter()
@@ -194,6 +197,37 @@ fn slots() -> Vec<Slot> {
         kind: SlotKind::Temp,
     }));
     slots
+}
+
+// With the number in a7 known, a syscall reads only its own arguments, and the ones that
+// return nothing leave a0 alone; the runtime's handlers ignore the other argument slots.
+fn narrow_syscalls(block: &mut Block) {
+    let mut number = None;
+    for op in &mut block.ops {
+        if let Op::Syscall { reads, writes } = op
+            && let Some(n) = number
+        {
+            let (args, result) = match n {
+                64 => (3, true),
+                93 | 0x1000 => (1, false),
+                0x1001 => (2, true),
+                0x1002..=0x1004 => (4, false),
+                _ => continue,
+            };
+            *reads = (10..10 + args).chain([17]).map(Reg).collect();
+            if !result {
+                writes.clear();
+            }
+        }
+        if op.writes().contains(&Reg(17)) {
+            number = match op {
+                Op::Mov {
+                    src: Value::Imm(n), ..
+                } => Some(*n),
+                _ => None,
+            };
+        }
+    }
 }
 
 const PRELUDE: &str = include_str!("prelude.s");
@@ -1636,7 +1670,7 @@ mod tests {
 
     #[test]
     fn syscall_lists_abi_registers() {
-        let p = compile("main: li a7, 64\necall\nret").unwrap();
+        let p = compile("main: mv a7, a0\necall\nret").unwrap();
         let call = p.blocks[0].ops.iter().find_map(|o| match o {
             Op::Syscall { reads, writes } => Some((reads.clone(), writes.clone())),
             _ => None,
@@ -1900,6 +1934,34 @@ mod tests {
         assert_eq!(adds(&sizes.blocks[0]), [1 + 1 + 2 + 1 + 2 + 2 + 2]);
         let quiet = code("main: rdtime a0\nloop: addi a1, a1, 1\nbnez a1, loop").unwrap();
         assert!(quiet.blocks.iter().all(|b| adds(b).is_empty()));
+    }
+
+    #[test]
+    fn syscalls_read_only_their_arguments() {
+        let syscall = |src| {
+            code(src).unwrap().blocks[0]
+                .ops
+                .iter()
+                .find_map(|o| match o {
+                    Op::Syscall { reads, writes } => Some((reads.clone(), writes.clone())),
+                    _ => None,
+                })
+                .unwrap()
+        };
+        let regs = |r: &[u8]| r.iter().map(|&n| Reg(n)).collect::<Vec<_>>();
+        assert_eq!(
+            syscall("li a7, 64\necall"),
+            (regs(&[10, 11, 12, 17]), regs(&[10]))
+        );
+        assert_eq!(syscall("li a7, 93\necall"), (regs(&[10, 17]), vec![]));
+        assert_eq!(
+            syscall("li a7, 0x1003\necall"),
+            (regs(&[10, 11, 12, 13, 17]), vec![])
+        );
+        let all = (regs(&[10, 11, 12, 13, 14, 15, 17]), regs(&[10]));
+        assert_eq!(syscall("ecall"), all);
+        assert_eq!(syscall("li a7, 64\nmv a7, a0\necall"), all);
+        assert_eq!(syscall("li a7, 500\necall"), all);
     }
 
     #[test]

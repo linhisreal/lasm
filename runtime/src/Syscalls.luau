@@ -1,7 +1,8 @@
 --!strict
 local Int32 = require("./Int32")
 
---- A syscall implementation. `args` holds the six argument registers as 32-bit values.
+--- A syscall implementation. `args` holds the six argument registers as 32-bit values; only
+--- the ones the syscall takes are current, since RISC-V programs sync just those.
 --- `store(addr, size)` checks that the program may write there and returns `addr`. Returns
 --- whether the program keeps running, and the result to write back (nil leaves it).
 export type Handler = (

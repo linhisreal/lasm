@@ -1,6 +1,6 @@
 ---
 source: crates/lasm-codegen/src/lib.rs
-assertion_line: 462
+assertion_line: 664
 expression: "emit(&program, \"wide.s\")"
 ---
 --!strict
@@ -17,9 +17,18 @@ return {
 		return {
 			[0x80000000] = function(): number?
 				r[96] = if r[0] > 5 then 1 else 0
-				r[2] = if i32.signed(r[0]) <= i32.signed(r[4]) then r[6] else 0
-				r[0], r[1], r[4], r[5] = i64.divs(r[0], r[1], r[4], r[5], r[2], r[3])
-				r[0], r[1] = i64.shl(r[0], r[1], r[2], 64)
+				r[2] = if (i32.signed(r[0]) :: number) <= i32.signed(r[4]) :: number
+					then r[6]
+					else 0
+				do
+					local v1: number, v2: number, v3: number, v4: number =
+						i64.divs(r[0], r[1], r[4], r[5], r[2], r[3])
+					r[0], r[1], r[4], r[5] = v1, v2, v3, v4
+				end
+				do
+					local v1: number, v2: number = i64.shl(r[0], r[1], r[2], 64)
+					r[0], r[1] = v1, v2
+				end
 				return 0x80000004
 			end,
 		}

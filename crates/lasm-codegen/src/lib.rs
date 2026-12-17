@@ -71,6 +71,58 @@ pub fn emit(program: &Program, source_name: &str) -> String {
     out
 }
 
+/// A left comparison operand: `x :: number < y` would parse as a generic type.
+fn left(operand: String) -> String {
+    if operand.contains("::") {
+        format!("({operand})")
+    } else {
+        operand
+    }
+}
+
+/// An assignment of an if-expression at block depth, split over lines as StyLua does past 100
+/// columns.
+fn wrap_if(line: String) -> String {
+    if 16 + line.len() <= 100 {
+        return line;
+    }
+    match line.split_once(" then ") {
+        Some((test, rest)) if test.contains(" = if ") => {
+            let (then, otherwise) = rest.split_once(" else ").expect("if has an else");
+            format!("{test}\n\t\t\t\t\tthen {then}\n\t\t\t\t\telse {otherwise}")
+        }
+        _ => line,
+    }
+}
+
+/// `head call(args)tail` at `depth` tabs, wrapped the way StyLua wraps it at 100 columns: after
+/// `=` when that fits, else one argument per line.
+fn assign(depth: usize, head: &str, function: &str, args: &[String], tail: &str) -> String {
+    let call = format!("{function}({})", args.join(", "));
+    let tabs = |n: usize| "\t".repeat(n);
+    if 4 * depth + head.len() + 1 + call.len() + tail.len() <= 100 {
+        format!("{head} {call}{tail}")
+    } else if 4 * (depth + 1) + call.len() + tail.len() <= 100 {
+        format!("{head}\n{}{call}{tail}", tabs(depth + 1))
+    } else {
+        let inline = 4 * depth + head.len() + 1 + function.len() < 100;
+        let (start, at) = if inline {
+            (format!("{head} "), depth)
+        } else {
+            (format!("{head}\n{}", tabs(depth + 1)), depth + 1)
+        };
+        let lines: Vec<String> = args
+            .iter()
+            .map(|a| format!("{}{a}", tabs(at + 1)))
+            .collect();
+        format!(
+            "{start}{function}(\n{}\n{}){tail}",
+            lines.join(",\n"),
+            tabs(at)
+        )
+    }
+}
+
 fn addr(a: u32) -> String {
     format!("0x{a:08X}")
 }
@@ -130,7 +182,7 @@ impl Emitter {
         match v {
             Value::Reg(r) => {
                 self.uses.int32 = true;
-                format!("i32.signed({})", self.reg(r))
+                format!("i32.signed({}) :: number", self.reg(r))
             }
             Value::Imm(i) => (i as i32).to_string(),
         }
@@ -143,7 +195,7 @@ impl Emitter {
 
     fn int32(&mut self, name: &str, a: Value, b: Value) -> String {
         self.uses.int32 = true;
-        format!("i32.{name}({}, {})", self.value(a), self.value(b))
+        format!("i32.{name}({}, {}) :: number", self.value(a), self.value(b))
     }
 
     // Every load and store goes through the runtime's `at`, which traps with the faulting address.
@@ -166,7 +218,7 @@ impl Emitter {
             o if o < 0 => format!("{base} - {}", o.unsigned_abs()),
             o => format!("{base} + {o}"),
         };
-        format!("bit32.band({sum}, 4294967294)")
+        format!("bit32.band({sum}, 4294967294) :: number")
     }
 
     fn shift_amount(&mut self, v: Value) -> String {
@@ -198,7 +250,11 @@ impl Emitter {
                     BinOp::Or => "bor",
                     _ => "bxor",
                 };
-                format!("bit32.{name}({}, {})", self.value(a), self.value(b))
+                format!(
+                    "bit32.{name}({}, {}) :: number",
+                    self.value(a),
+                    self.value(b)
+                )
             }
             BinOp::Sll | BinOp::Srl | BinOp::Sra => {
                 let name = match op {
@@ -206,9 +262,16 @@ impl Emitter {
                     BinOp::Srl => "rshift",
                     _ => "arshift",
                 };
-                format!("bit32.{name}({}, {})", self.value(a), self.shift_amount(b))
+                format!(
+                    "bit32.{name}({}, {}) :: number",
+                    self.value(a),
+                    self.shift_amount(b)
+                )
             }
-            BinOp::Slt => format!("if {} < {} then 1 else 0", self.signed(a), self.signed(b)),
+            BinOp::Slt => {
+                let (a, b) = (self.signed(a), self.signed(b));
+                format!("if {} < {b} then 1 else 0", left(a))
+            }
             BinOp::Sltu => format!("if {} < {} then 1 else 0", self.value(a), self.value(b)),
             BinOp::Mul => self.int32("mul", a, b),
             BinOp::Mulh => self.int32("mulh", a, b),
@@ -224,7 +287,10 @@ impl Emitter {
     fn op(&mut self, o: &Op) -> String {
         match *o {
             Op::Mov { dst, src } => format!("{} = {}", self.reg(dst), self.value(src)),
-            Op::Bin { op, dst, a, b } => format!("{} = {}", self.reg(dst), self.bin(op, a, b)),
+            Op::Bin { op, dst, a, b } => {
+                let dst = self.reg(dst);
+                wrap_if(format!("{dst} = {}", self.bin(op, a, b)))
+            }
             Op::Load {
                 dst,
                 base,
@@ -240,7 +306,10 @@ impl Emitter {
                     (2, true) => "readi16",
                     _ => "readu32",
                 };
-                let load = format!("buffer.{read}(m, {})", self.address(base, offset, size));
+                let load = format!(
+                    "buffer.{read}(m, {}) :: number",
+                    self.address(base, offset, size)
+                );
                 let dst = self.reg(dst);
                 if signed {
                     self.uses.modulo = true;
@@ -279,7 +348,7 @@ impl Emitter {
             }
             Op::Set { dst, cond, a, b } => {
                 let test = self.cond(cond, a, b);
-                format!("{} = if {test} then 1 else 0", self.reg(dst))
+                wrap_if(format!("{} = if {test} then 1 else 0", self.reg(dst)))
             }
             Op::Select {
                 dst,
@@ -291,7 +360,10 @@ impl Emitter {
             } => {
                 let test = self.cond(cond, a, b);
                 let (then, otherwise) = (self.value(then), self.value(otherwise));
-                format!("{} = if {test} then {then} else {otherwise}", self.reg(dst))
+                wrap_if(format!(
+                    "{} = if {test} then {then} else {otherwise}",
+                    self.reg(dst)
+                ))
             }
             Op::Wide {
                 op,
@@ -411,28 +483,54 @@ impl Emitter {
         }
     }
 
+    // Results are typed through `::` or typed locals: Luau's type solver otherwise spends one of
+    // its limited per-module constraints on each call whose result lands in `r`.
     fn call(&mut self, dst: &[Reg], function: &str, args: &[Value]) -> String {
         let dst: Vec<String> = dst.iter().map(|&r| self.reg(r)).collect();
         let args: Vec<String> = args.iter().map(|&v| self.value(v)).collect();
-        let dst = dst.join(", ");
-        let call = format!("{function}({})", args.join(", "));
-        if 16 + dst.len() + 3 + call.len() > 100 {
-            format!("{dst} =\n\t\t\t\t\t{call}")
-        } else {
-            format!("{dst} = {call}")
+        if let [dst] = &dst[..] {
+            return assign(4, &format!("{dst} ="), function, &args, " :: number");
         }
+        let names: Vec<String> = (1..=dst.len()).map(|i| format!("v{i}")).collect();
+        let locals: Vec<String> = names.iter().map(|n| format!("{n}: number")).collect();
+        let bind = assign(
+            5,
+            &format!("local {} =", locals.join(", ")),
+            function,
+            &args,
+            "",
+        );
+        let (dst, names) = (dst.join(", "), names.join(", "));
+        let set = if 20 + dst.len() + 3 + names.len() <= 100 {
+            format!("{dst} = {names}")
+        } else {
+            format!("{dst} =\n\t\t\t\t\t\t{names}")
+        };
+        format!("do\n\t\t\t\t\t{bind}\n\t\t\t\t\t{set}\n\t\t\t\tend")
     }
 
     fn cond(&mut self, c: Cond, a: Value, b: Value) -> String {
         match c {
             Cond::Eq => format!("{} == {}", self.value(a), self.value(b)),
             Cond::Ne => format!("{} ~= {}", self.value(a), self.value(b)),
-            Cond::Lt => format!("{} < {}", self.signed(a), self.signed(b)),
-            Cond::Ge => format!("{} >= {}", self.signed(a), self.signed(b)),
+            Cond::Lt => {
+                let (a, b) = (self.signed(a), self.signed(b));
+                format!("{} < {b}", left(a))
+            }
+            Cond::Ge => {
+                let (a, b) = (self.signed(a), self.signed(b));
+                format!("{} >= {b}", left(a))
+            }
             Cond::Ltu => format!("{} < {}", self.value(a), self.value(b)),
             Cond::Geu => format!("{} >= {}", self.value(a), self.value(b)),
-            Cond::Gt => format!("{} > {}", self.signed(a), self.signed(b)),
-            Cond::Le => format!("{} <= {}", self.signed(a), self.signed(b)),
+            Cond::Gt => {
+                let (a, b) = (self.signed(a), self.signed(b));
+                format!("{} > {b}", left(a))
+            }
+            Cond::Le => {
+                let (a, b) = (self.signed(a), self.signed(b));
+                format!("{} <= {b}", left(a))
+            }
             Cond::Gtu => format!("{} > {}", self.value(a), self.value(b)),
             Cond::Leu => format!("{} <= {}", self.value(a), self.value(b)),
         }
@@ -689,10 +787,50 @@ done:
         };
         let out = emit(&program, "w.s");
         assert!(
-            out.contains("r[109] =\n\t\t\t\t\ti64.divs(r[0], r[4]"),
+            out.contains("v4: number =\n\t\t\t\t\t\ti64.divs(r[0], r[4]"),
             "{out}"
         );
         assert!(out.lines().all(|l| l.replace('\t', "    ").len() <= 100));
+    }
+
+    #[test]
+    fn call_results_are_typed_for_the_luau_solver() {
+        let r = |n| Value::Reg(Reg(n));
+        let program = Program {
+            arch: Arch::X86_64,
+            entry: 0x8000_0000,
+            data: Vec::new(),
+            bss_size: 0,
+            blocks: vec![Block {
+                addr: 0x8000_0000,
+                ops: vec![
+                    Op::Load {
+                        dst: Reg(5),
+                        base: Reg(4),
+                        offset: 0,
+                        size: 4,
+                        signed: false,
+                    },
+                    Op::Float {
+                        op: FloatOp::Add,
+                        bits: 64,
+                        dst: vec![Reg(32), Reg(33)],
+                        args: vec![r(32), r(33), r(36), r(37)],
+                    },
+                ],
+                term: Terminator::EndOfText,
+            }],
+        };
+        let out = emit(&program, "t.s");
+        assert!(
+            out.contains("r[5] = buffer.readu32(m, at(r[4], 4)) :: number"),
+            "{out}"
+        );
+        assert!(
+            out.contains("local v1: number, v2: number = fp.add64("),
+            "{out}"
+        );
+        assert!(out.contains("r[32], r[33] = v1, v2"), "{out}");
     }
 
     #[test]

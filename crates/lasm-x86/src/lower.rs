@@ -19,6 +19,8 @@ enum Section {
 
 const RAX: u8 = 0;
 const RCX: u8 = 2;
+const RSI: u8 = 12;
+const RDI: u8 = 14;
 const RDX: u8 = 4;
 pub const RSP: u8 = 8;
 const RBP: u8 = 10;
@@ -244,7 +246,52 @@ fn is_xmm(operand: &Operand) -> bool {
 }
 
 fn ends_block(mnemonic: &str) -> bool {
-    mnemonic == "call" || mnemonic == "ret" || mnemonic.starts_with('j')
+    mnemonic == "call"
+        || mnemonic == "ret"
+        || mnemonic.starts_with('j')
+        || string_op(mnemonic).is_some_and(|s| s.repeat != Repeat::Once)
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Repeat {
+    Once,
+    Count,
+    WhileEqual,
+    WhileNotEqual,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct StringOp<'a> {
+    pub repeat: Repeat,
+    pub name: &'a str,
+    pub size: u8,
+}
+
+/// Splits `rep movsq`, `repne scasb`, `lodsl` and the like into prefix, operation and size.
+pub fn string_op(mnemonic: &str) -> Option<StringOp<'_>> {
+    let (repeat, rest) = match mnemonic.split_once(' ') {
+        Some(("rep", rest)) => (Repeat::Count, rest),
+        Some(("repe" | "repz", rest)) => (Repeat::WhileEqual, rest),
+        Some(("repne" | "repnz", rest)) => (Repeat::WhileNotEqual, rest),
+        Some(_) => return None,
+        None => (Repeat::Once, mnemonic),
+    };
+    let name = ["movs", "stos", "lods", "cmps", "scas"]
+        .into_iter()
+        .find(|name| rest.starts_with(name))?;
+    let size = match &rest[name.len()..] {
+        "b" => 1,
+        "w" => 2,
+        "l" | "d" => 4,
+        "q" => 8,
+        _ => return None,
+    };
+    let repeat = match (repeat, name) {
+        (Repeat::Count, "cmps" | "scas") => Repeat::WhileEqual,
+        (Repeat::WhileEqual | Repeat::WhileNotEqual, "movs" | "stos" | "lods") => Repeat::Count,
+        _ => repeat,
+    };
+    Some(StringOp { repeat, name, size })
 }
 
 struct Layout {
@@ -305,6 +352,9 @@ fn layout(items: &[Item]) -> Result<Layout, Diagnostic> {
             ItemKind::Instr { mnemonic, .. } => {
                 if section != Section::Text {
                     return Err(err(item, "instructions belong in .text"));
+                }
+                if ends_block(mnemonic) && string_op(mnemonic).is_some() {
+                    block_starts.insert(pc);
                 }
                 pc += 4;
                 if ends_block(mnemonic) {
@@ -562,6 +612,7 @@ fn emit(items: &[Item], layout: &Layout) -> Result<Program, Diagnostic> {
                     reads: plan.readers.get(&index).copied(),
                     snapshot: plan.snapshot.contains(&index),
                     previous: plan.previous.get(&index).copied().flatten(),
+                    extra: None,
                 };
                 let instr = Instr {
                     mnemonic,
@@ -571,6 +622,7 @@ fn emit(items: &[Item], layout: &Layout) -> Result<Program, Diagnostic> {
                 };
                 let term = lowerer.instr(&instr)?;
                 builder.push(pc, lowerer.ops, term);
+                builder.blocks.extend(lowerer.extra);
                 pc += 4;
             }
         }
@@ -632,6 +684,7 @@ pub struct Lowerer<'a> {
     reads: Option<(usize, bool)>,
     pub snapshot: bool,
     previous: Option<usize>,
+    extra: Option<Block>,
 }
 
 fn gpr(slot: u8, size: u8) -> RegRef {
@@ -1268,6 +1321,10 @@ impl Lowerer<'_> {
                     link: None,
                 }));
             }
+            _ if ops.is_empty() && string_op(mnemonic).is_some() => {
+                let op = string_op(mnemonic).expect("checked above");
+                return self.string(op);
+            }
             _ if mnemonic.starts_with("rep") => {
                 return Err(self.error(format!("string instruction `{mnemonic}` is not supported")));
             }
@@ -1303,7 +1360,10 @@ impl Lowerer<'_> {
             src_size: *src_size,
             operands,
         };
-        let size = self.size(&instr)?;
+        let size = match string_op(mnemonic) {
+            Some(op) => op.size,
+            None => self.size(&instr)?,
+        };
         let kind = flags::kind_of(mnemonic);
         if !fused {
             return Ok(self.recorded(kind, mnemonic, size));
@@ -1563,6 +1623,100 @@ impl Lowerer<'_> {
             self.record(&a, &a, &r);
         }
         self.write(&ops[0], size, &result)
+    }
+
+    // A repeated string instruction checks `rcx` at its own address and runs one step in a
+    // block at address + 2, which no instruction can have, then loops back.
+    fn string(&mut self, op: StringOp) -> Result<Option<Terminator>, Diagnostic> {
+        let size = op.size;
+        let at = |slot| {
+            Operand::Mem(Mem {
+                fs: false,
+                base: Some(gpr(slot, 8)),
+                index: None,
+                scale: 1,
+                disp: Expr::default(),
+                rip: false,
+                size: Some(size),
+            })
+        };
+        let acc = Operand::Reg(gpr(RAX, size));
+        let mut equal = None;
+        match op.name {
+            "movs" => {
+                let words = self.read(&at(RSI), size)?;
+                self.write(&at(RDI), size, &words)?;
+            }
+            "stos" => {
+                let words = self.read(&acc, size)?;
+                self.write(&at(RDI), size, &words)?;
+            }
+            "lods" => {
+                let words = self.read(&at(RSI), size)?;
+                self.write(&acc, size, &words)?;
+            }
+            _ => {
+                let a = if op.name == "cmps" { at(RSI) } else { acc };
+                let a = self.read(&a, size)?;
+                let b = self.read(&at(RDI), size)?;
+                let r = self.sub(&a, &b);
+                let r = self.narrow(r, size);
+                self.record(&a, &b, &r);
+                let test = self.zero(&r);
+                equal = Some(self.set(test));
+            }
+        }
+        if matches!(op.name, "movs" | "lods" | "cmps") {
+            self.advance(RSI, size as u32);
+        }
+        if op.name != "lods" {
+            self.advance(RDI, size as u32);
+        }
+        if op.repeat == Repeat::Once {
+            return Ok(None);
+        }
+        self.advance(RCX, u32::MAX);
+        let (pc, next) = (self.pc, self.pc + 4);
+        let term = match (op.repeat, equal) {
+            (Repeat::WhileEqual, Some(eq)) | (Repeat::WhileNotEqual, Some(eq)) => {
+                let cond = if op.repeat == Repeat::WhileEqual {
+                    Cond::Ne
+                } else {
+                    Cond::Eq
+                };
+                Terminator::Branch {
+                    cond,
+                    a: eq,
+                    b: Value::Imm(0),
+                    target: pc,
+                    fallthrough: next,
+                }
+            }
+            _ => Terminator::Jump(pc),
+        };
+        let body = std::mem::take(&mut self.ops);
+        self.extra = Some(Block {
+            addr: pc + 2,
+            ops: body,
+            term,
+        });
+        let count = self.bin(BinOp::Or, reg(RCX), reg(RCX + 1));
+        Ok(Some(Terminator::Branch {
+            cond: Cond::Eq,
+            a: count,
+            b: Value::Imm(0),
+            target: next,
+            fallthrough: pc + 2,
+        }))
+    }
+
+    fn advance(&mut self, slot: u8, by: u32) {
+        let high = if by == u32::MAX { u32::MAX } else { 0 };
+        let words = self.add(
+            &[reg(slot), reg(slot + 1)],
+            &[Value::Imm(by), Value::Imm(high)],
+        );
+        self.write_reg(gpr(slot, 8), 8, &words);
     }
 
     // A shift by a zero `%cl` leaves the flags alone. Shift readers see ZF, SF and PF of the

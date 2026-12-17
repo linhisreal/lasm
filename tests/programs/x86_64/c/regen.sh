@@ -1,0 +1,18 @@
+#!/bin/sh
+# Regenerates the gcc output next to each .c file. Needs gcc on x86-64.
+set -e
+cd "$(dirname "$0")"
+for src in *.c; do
+    name=${src%.c}
+    exit_line=$(head -n 1 "$src" | sed -n 's|^// exit: |# exit: |p')
+    for opt in O0 O2; do
+        for syntax in att intel; do
+            suffix=""
+            [ "$syntax" = intel ] && suffix="-intel"
+            out="$name-$opt$suffix.s"
+            gcc -S "-$opt" "-masm=$syntax" -o "$out.tmp" "$src"
+            { [ -n "$exit_line" ] && echo "$exit_line"; cat "$out.tmp"; } > "$out"
+            rm "$out.tmp"
+        done
+    done
+done

@@ -198,6 +198,30 @@ fn known(name: &str) -> bool {
         || crate::simd::entry(name).is_some_and(|e| !e.vex_only)
 }
 
+/// An FMA mnemonic without its `v`: which operand order, the `neg` bits of the even and odd
+/// elements, the element width and whether it is packed.
+fn fused(name: &str) -> Option<(&str, [u32; 2], u8, bool)> {
+    let (neg, rest) = [
+        ("fmaddsub", [2, 0]),
+        ("fmsubadd", [0, 2]),
+        ("fmadd", [0, 0]),
+        ("fmsub", [2, 2]),
+        ("fnmadd", [1, 1]),
+        ("fnmsub", [3, 3]),
+    ]
+    .into_iter()
+    .find_map(|(prefix, neg)| name.strip_prefix(prefix).map(|rest| (neg, rest)))?;
+    let (order, suffix) = rest.split_at_checked(3)?;
+    let (bits, packed) = match suffix {
+        "pd" => (64, true),
+        "ps" => (32, true),
+        "sd" if neg[0] == neg[1] => (64, false),
+        "ss" if neg[0] == neg[1] => (32, false),
+        _ => return None,
+    };
+    matches!(order, "132" | "213" | "231").then_some((order, neg, bits, packed))
+}
+
 /// The legacy name of an SSE or AVX mnemonic, whether it is VEX encoded, and the source size
 /// that an AT&T `x`/`y` suffix gives a narrowing conversion.
 fn base(mnemonic: &str) -> Option<(&str, bool, Option<u8>)> {
@@ -215,8 +239,11 @@ fn base(mnemonic: &str) -> Option<(&str, bool, Option<u8>)> {
         return Some((name, false, src));
     }
     let rest = name.strip_prefix('v')?;
-    (known(rest) || VEX_ONLY.contains(&rest) || crate::simd::entry(rest).is_some())
-        .then_some((rest, true, src))
+    (known(rest)
+        || VEX_ONLY.contains(&rest)
+        || crate::simd::entry(rest).is_some()
+        || fused(rest).is_some())
+    .then_some((rest, true, src))
 }
 
 /// Whether `mnemonic` is an SSE or AVX instruction that `Lowerer::sse` lowers.
@@ -416,6 +443,36 @@ impl Lowerer<'_> {
             && !immediate_permute
         {
             return self.simd(instr, e, vex);
+        }
+
+        if let Some((order, neg, bits, packed)) = fused(name) {
+            self.expect_operands(ops, &[3])?;
+            let dst = self.vector_dst(&ops[0], mnemonic)?;
+            let size = if packed { width(ops) } else { 16 };
+            let one = self.read(&ops[0], size)?;
+            let two = self.read(&ops[1], size)?;
+            let three = self.read(&ops[2], if packed { size } else { bits / 8 })?;
+            let (x, y, z) = match order {
+                "132" => (&one, &three, &two),
+                "213" => (&two, &one, &three),
+                _ => (&two, &three, &one),
+            };
+            let w = bits as usize / 32;
+            let lanes = if packed { size as usize / 4 / w } else { 1 };
+            let mut words = Vec::new();
+            for lane in 0..lanes {
+                let at = lane * w..(lane + 1) * w;
+                let mut args = [&x[at.clone()], &y[at.clone()], &z[at]].concat();
+                args.push(Value::Imm(neg[lane % 2]));
+                args.extend(self.mode());
+                words.extend(self.float(FloatOp::Fma, bits, w, args));
+            }
+            if packed {
+                self.finish(dst, &words, true);
+            } else {
+                self.scalar(dst, &words, &one, true);
+            }
+            return Ok(());
         }
 
         if let Some((op, bits, packed)) = arithmetic(name) {

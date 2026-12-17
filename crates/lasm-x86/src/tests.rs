@@ -1870,3 +1870,101 @@ fn intel_symbol_named_like_a_register() {
     assert_eq!(m.reg64(RAX), 0x1000);
     assert_eq!(m.reg64(RCX), 16);
 }
+
+#[test]
+fn fma_rounds_once() {
+    let m = ok(&format!(
+        "{}{}{}vfmadd231sd %xmm1, %xmm2, %xmm0",
+        set_sd(0, -1.0),
+        set_sd(1, 0.1),
+        set_sd(2, 10.0)
+    ));
+    assert_eq!(f64::from_bits(sd(&m, 0)), 0.1f64.mul_add(10.0, -1.0));
+    assert_ne!(f64::from_bits(sd(&m, 0)), 0.0);
+    let m = ok(&format!(
+        "{}{}{}vfmsub132ss %xmm1, %xmm2, %xmm0\nvfnmadd213sd %xmm1, %xmm1, %xmm3",
+        set_ss(0, 3.0),
+        set_ss(1, 0.5),
+        set_ss(2, 0.25)
+    ));
+    assert_eq!(f32::from_bits(xmm(&m, 0)[0]), 3.0f32.mul_add(0.5, -0.25));
+}
+
+#[test]
+fn fma_nan_priority_follows_the_formula() {
+    let nan = |k: u64| f64::from_bits(0x7ff8_0000_0000_0000 | k);
+    let cases = [
+        ("vfmadd132sd", [nan(1), nan(2), nan(3)], 1),
+        ("vfmadd213sd", [nan(1), nan(2), nan(3)], 2),
+        ("vfmadd231sd", [nan(1), nan(2), nan(3)], 2),
+        ("vfmadd231sd", [nan(1), 1.0, nan(3)], 3),
+        ("vfmadd132sd", [1.0, nan(2), nan(3)], 3),
+        ("vfnmsub231sd", [1.0, nan(2), 1.0], 2),
+    ];
+    for (op, [a, b, c], want) in cases {
+        let m = ok(&format!(
+            "{}{}{}{op} %xmm2, %xmm1, %xmm0",
+            set_sd(0, a),
+            set_sd(1, b),
+            set_sd(2, c)
+        ));
+        assert_eq!(sd(&m, 0), 0x7ff8_0000_0000_0000 | want, "{op}");
+    }
+}
+
+#[test]
+fn fma_packed_and_directed() {
+    let m = run(".data\n.p2align 5\nx: .quad 0x3ff0000000000000, 0x4000000000000000, 0x4008000000000000, 0x4010000000000000\n.text\nmain:\n\
+        vmovupd x(%rip), %ymm0\nvmovupd x(%rip), %ymm1\nvmovupd x(%rip), %ymm2\n\
+        vfmaddsub231pd %ymm1, %ymm2, %ymm0\nret")
+    .unwrap();
+    let y = ymm(&m, 0);
+    let d: Vec<f64> = (0..4)
+        .map(|i| f64::from_bits(y[2 * i] as u64 | (y[2 * i + 1] as u64) << 32))
+        .collect();
+    assert_eq!(d, [0.0, 6.0, 6.0, 20.0]);
+    let tiny = 2f64.powi(-60);
+    let m = with_mxcsr(
+        2,
+        &format!(
+            "{}{}{}vfmadd231sd %xmm1, %xmm2, %xmm0\n",
+            set_sd(0, tiny),
+            set_sd(1, 1.0),
+            set_sd(2, 1.0)
+        ),
+    );
+    assert_eq!(sd(&m, 0), 1f64.to_bits() + 1);
+}
+
+#[test]
+fn fma_of_subnormals_rounds_up_to_the_smallest() {
+    let tiny = f64::from_bits(1);
+    let m = with_mxcsr(
+        2,
+        &format!(
+            "{}{}{}vfmadd231sd %xmm1, %xmm2, %xmm0\n",
+            set_sd(0, 0.0),
+            set_sd(1, tiny),
+            set_sd(2, tiny)
+        ),
+    );
+    assert_eq!(sd(&m, 0), 1);
+}
+
+#[test]
+fn fma_prelude() {
+    let m = ok(&format!(
+        "{}{}{}call fma",
+        set_sd(0, 0.1),
+        set_sd(1, 10.0),
+        set_sd(2, -1.0)
+    ));
+    assert_eq!(f64::from_bits(sd(&m, 0)), 0.1f64.mul_add(10.0, -1.0));
+    let m = ok(&format!(
+        "{}{}{}call fmaf",
+        set_ss(0, 0.1),
+        set_ss(1, 10.0),
+        set_ss(2, -1.0)
+    ));
+    assert_eq!(f32::from_bits(xmm(&m, 0)[0]), 0.1f32.mul_add(10.0, -1.0));
+}

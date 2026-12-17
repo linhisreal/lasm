@@ -476,4 +476,260 @@ function Float.narrow64(lo: number, hi: number, mode: number?): number
 	return encode32(decode64(lo, hi), mode)
 end
 
+-- Exact fused multiply-add on 144-bit integers held in six 24-bit limbs, low limb first.
+local LIMB = 16777216
+local LIMBS = 6
+
+type Format = { p: number, emin: number, emax: number }
+local F64: Format = { p = 53, emin = -1074, emax = 971 }
+local F32: Format = { p = 24, emin = -149, emax = 104 }
+
+local function limbs(m: number): { number }
+	local a = table.create(LIMBS, 0)
+	a[1] = m % LIMB
+	a[2] = math.floor(m / LIMB) % LIMB
+	a[3] = math.floor(m / LIMB ^ 2)
+	return a
+end
+
+local function multiply(a: { number }, b: { number }): { number }
+	local c = table.create(LIMBS, 0)
+	for i = 1, 3 do
+		for j = 1, 3 do
+			c[i + j - 1] += a[i] * b[j]
+		end
+	end
+	local carry = 0
+	for i = 1, LIMBS do
+		local v = c[i] + carry
+		c[i] = v % LIMB
+		carry = math.floor(v / LIMB)
+	end
+	return c
+end
+
+local function bitLength(a: { number }): number
+	for i = LIMBS, 1, -1 do
+		if a[i] ~= 0 then
+			return (i - 1) * 24 + 32 - bit32.countlz(a[i])
+		end
+	end
+	return 0
+end
+
+-- `a` shifted left by `d` bits, or right by `-d` and whether any bit fell off.
+local function shifted(a: { number }, d: number): ({ number }, boolean)
+	local out = table.create(LIMBS, 0)
+	if d >= 0 then
+		local k, r = d // 24, d % 24
+		for i = LIMBS, k + 1, -1 do
+			local hi = (a[i - k] * 2 ^ r) % LIMB
+			local lo = if i - k > 1 then math.floor(a[i - k - 1] / 2 ^ (24 - r)) else 0
+			out[i] = hi + lo
+		end
+		return out, false
+	end
+	local k, r = -d // 24, -d % 24
+	local sticky = false
+	for i = 1, math.min(k, LIMBS) do
+		sticky = sticky or a[i] ~= 0
+	end
+	if k < LIMBS then
+		sticky = sticky or a[k + 1] % 2 ^ r ~= 0
+		for i = 1, LIMBS - k do
+			local above = if i + k < LIMBS then (a[i + k + 1] % 2 ^ r) * 2 ^ (24 - r) else 0
+			out[i] = math.floor(a[i + k] / 2 ^ r) + above
+		end
+	end
+	return out, sticky
+end
+
+local function aligned(a: { number }, d: number): { number }
+	local out, sticky = shifted(a, d)
+	if sticky then
+		out[1] = bit32.bor(out[1], 1)
+	end
+	return out
+end
+
+local function compareLimbs(a: { number }, b: { number }): number
+	for i = LIMBS, 1, -1 do
+		if a[i] ~= b[i] then
+			return if a[i] > b[i] then 1 else -1
+		end
+	end
+	return 0
+end
+
+local function combine(a: { number }, b: { number }, sign: number): { number }
+	local out = table.create(LIMBS, 0)
+	local carry = 0
+	for i = 1, LIMBS do
+		local v = a[i] + sign * b[i] + carry
+		out[i] = v % LIMB
+		carry = math.floor(v / LIMB)
+	end
+	return out
+end
+
+local function bitAt(a: { number }, i: number): boolean
+	return i >= 0 and i < LIMBS * 24 and bit32.extract(a[i // 24 + 1], i % 24) == 1
+end
+
+local function anyBelow(a: { number }, i: number): boolean
+	local _, sticky = shifted(a, -math.max(i, 0))
+	return sticky
+end
+
+local function toNumber(a: { number }): number
+	return a[1] + a[2] * LIMB + a[3] * LIMB ^ 2
+end
+
+-- Rounds `x * y + z` once. Operands and the result are `(sign, e, m)` worth `m * 2^(e + emin)`,
+-- so `e * 2^(p - 1) + m` is the encoding; `e` of -1 is the default NaN.
+local function fused(
+	f: Format,
+	sx: boolean,
+	ex: number,
+	mx: number,
+	sy: boolean,
+	ey: number,
+	my: number,
+	sz: boolean,
+	ez: number,
+	mz: number,
+	neg: number,
+	mode: number
+): (boolean, number, number)
+	local p, emin, emax = f.p, f.emin, f.emax
+	local inf = emax - emin + 2
+	local sp = (sx ~= sy) ~= (bit32.band(neg, 1) ~= 0)
+	sz = sz ~= (bit32.band(neg, 2) ~= 0)
+	local ix, iy, iz = ex == inf, ey == inf, ez == inf
+	if ix or iy then
+		if (not ix and mx == 0) or (not iy and my == 0) or (iz and sz ~= sp) then
+			return true, -1, 0
+		end
+		return sp, inf, 0
+	elseif iz then
+		return sz, inf, 0
+	elseif mx == 0 or my == 0 then
+		if mz ~= 0 then
+			return sz, ez, mz
+		end
+		return if sp == sz then sp else mode == 1, 0, 0
+	end
+	local product = multiply(limbs(mx), limbs(my))
+	local ep, z = ex + ey + 2 * emin, limbs(mz)
+	local top = bitLength(product) + ep
+	if mz ~= 0 then
+		top = math.max(top, bitLength(z) + ez + emin)
+	end
+	local base = top - 116
+	local a, b = aligned(product, ep - base), aligned(z, ez + emin - base)
+	local sum, minus
+	if sp == sz then
+		sum, minus = combine(a, b, 1), sp
+	elseif compareLimbs(a, b) >= 0 then
+		sum, minus = combine(a, b, -1), sp
+	else
+		sum, minus = combine(b, a, -1), sz
+	end
+	local length = bitLength(sum)
+	if length == 0 then
+		return mode == 1, 0, 0
+	end
+	local qe = math.max(base + length - p, emin)
+	local shift = qe - base
+	local q, half, low = 0, false, false
+	if shift <= 0 then
+		q = toNumber((shifted(sum, -shift)))
+	else
+		q = toNumber((shifted(sum, -math.min(shift, LIMBS * 24))))
+		half, low = bitAt(sum, shift - 1), anyBelow(sum, shift - 1)
+	end
+	local inexact = half or low
+	local up = if mode == 1
+		then inexact and minus
+		elseif mode == 2 then inexact and not minus
+		elseif mode == 3 then false
+		else half and (low or q % 2 == 1)
+	if up then
+		q += 1
+		if q == 2 ^ p then
+			q /= 2
+			qe += 1
+		end
+	end
+	if qe > emax then
+		if mode == 0 or (mode == 1 and minus) or (mode == 2 and not minus) then
+			return minus, inf, 0
+		end
+		return minus, emax - emin, 2 ^ p - 1
+	end
+	return minus, qe - emin, q
+end
+
+local function parts(field: number, m: number, p: number): (number, number)
+	if field == 0 then
+		return 0, m
+	end
+	return field - 1, m + 2 ^ (p - 1)
+end
+
+--- Rounds `a * b + c` once; bit 0 of `neg` negates the product and bit 1 negates `c`.
+function Float.fma64(
+	alo: number,
+	ahi: number,
+	blo: number,
+	bhi: number,
+	clo: number,
+	chi: number,
+	neg: number,
+	mode: number?
+): (number, number)
+	for _, w in { { alo, ahi }, { blo, bhi }, { clo, chi } } do
+		if isNan64(w[1], w[2]) then
+			return quiet64(w[1], w[2])
+		end
+	end
+	local function operand(lo: number, hi: number): (boolean, number, number)
+		local field = bit32.extract(hi, 20, 11)
+		local e, m = parts(field, bit32.band(hi, 0xFFFFF) * TWO_32 + lo, 53)
+		return hi >= SIGN, if field == 0x7FF then field else e, m
+	end
+	local sx, ex, mx = operand(alo, ahi)
+	local sy, ey, my = operand(blo, bhi)
+	local sz, ez, mz = operand(clo, chi)
+	local s, e, q = fused(F64, sx, ex, mx, sy, ey, my, sz, ez, mz, neg, mode or 0)
+	if e < 0 then
+		return 0, 0xFFF80000
+	end
+	local hi = e * 0x100000 + math.floor(q / TWO_32)
+	return q % TWO_32, if s then hi + SIGN else hi
+end
+
+--- Rounds `a * b + c` once; bit 0 of `neg` negates the product and bit 1 negates `c`.
+function Float.fma32(a: number, b: number, c: number, neg: number, mode: number?): number
+	for _, w in { a, b, c } do
+		if isNan32(w) then
+			return quiet32(w)
+		end
+	end
+	local function operand(w: number): (boolean, number, number)
+		local field = bit32.extract(w, 23, 8)
+		local e, m = parts(field, bit32.band(w, 0x7FFFFF), 24)
+		return w >= SIGN, if field == 0xFF then field else e, m
+	end
+	local sx, ex, mx = operand(a)
+	local sy, ey, my = operand(b)
+	local sz, ez, mz = operand(c)
+	local s, e, q = fused(F32, sx, ex, mx, sy, ey, my, sz, ez, mz, neg, mode or 0)
+	if e < 0 then
+		return 0xFFC00000
+	end
+	local w = e * 0x800000 + q
+	return if s then w + SIGN else w
+end
+
 return Float

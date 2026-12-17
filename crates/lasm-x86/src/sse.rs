@@ -148,6 +148,9 @@ impl Lowerer<'_> {
         match mnemonic {
             "movsd" | "movss" => {
                 self.expect_operands(ops, &[2])?;
+                if !ops.iter().any(is_xmm) {
+                    return Err(self.error(format!("`{mnemonic}` needs an xmm register")));
+                }
                 let size = if mnemonic == "movsd" { 8 } else { 4 };
                 let words = self.read(&ops[1], size)?;
                 match (&ops[0], is_xmm(&ops[1])) {

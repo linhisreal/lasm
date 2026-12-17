@@ -1,3 +1,5 @@
+pub mod check;
+
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error("{line}:{col}: {message}")]
 pub struct Diagnostic {
@@ -27,7 +29,7 @@ pub enum Arch {
     X86_64,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Reg(pub u8);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -328,6 +330,63 @@ pub struct Block {
     pub addr: Addr,
     pub ops: Vec<Op>,
     pub term: Terminator,
+}
+
+fn regs(values: &[Value]) -> Vec<Reg> {
+    values
+        .iter()
+        .filter_map(|v| match v {
+            Value::Reg(r) => Some(*r),
+            Value::Imm(_) => None,
+        })
+        .collect()
+}
+
+impl Op {
+    /// The slots this op reads.
+    pub fn reads(&self) -> Vec<Reg> {
+        match self {
+            Op::Mov { src, .. } => regs(&[*src]),
+            Op::Bin { a, b, .. } | Op::Set { a, b, .. } => regs(&[*a, *b]),
+            Op::Load { base, .. } => vec![*base],
+            Op::Store { src, base, .. } => [regs(&[*src]), vec![*base]].concat(),
+            Op::Syscall { reads, .. } => reads.clone(),
+            Op::Select {
+                a,
+                b,
+                then,
+                otherwise,
+                ..
+            } => regs(&[*a, *b, *then, *otherwise]),
+            Op::Wide { args, .. } | Op::Float { args, .. } | Op::Simd { args, .. } => regs(args),
+            Op::Trap(_) | Op::Source(_) => Vec::new(),
+        }
+    }
+
+    /// The slots this op writes.
+    pub fn writes(&self) -> Vec<Reg> {
+        match self {
+            Op::Mov { dst, .. }
+            | Op::Bin { dst, .. }
+            | Op::Load { dst, .. }
+            | Op::Set { dst, .. }
+            | Op::Select { dst, .. } => vec![*dst],
+            Op::Syscall { writes, .. } => writes.clone(),
+            Op::Wide { dst, .. } | Op::Float { dst, .. } | Op::Simd { dst, .. } => dst.clone(),
+            Op::Store { .. } | Op::Trap(_) | Op::Source(_) => Vec::new(),
+        }
+    }
+}
+
+impl Terminator {
+    /// The slots this terminator reads; a link register it writes comes after.
+    pub fn reads(&self) -> Vec<Reg> {
+        match self {
+            Terminator::Branch { a, b, .. } => regs(&[*a, *b]),
+            Terminator::JumpIndirect { base, .. } => vec![*base],
+            Terminator::Jump(_) | Terminator::Next(_) | Terminator::EndOfText => Vec::new(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

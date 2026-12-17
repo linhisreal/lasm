@@ -68,7 +68,7 @@ pub fn lower(items: &[Item]) -> Result<Program, Diagnostic> {
             }
         }
     }
-    builder.finish();
+    builder.finish(pc);
 
     let entry = ["_start", "main"]
         .iter()
@@ -232,9 +232,14 @@ fn data_directive(
                 "half" | "short" => 2,
                 _ => 4,
             };
+            let bits = 8 * size as u32;
+            let (min, max) = (-(1i64 << (bits - 1)), (1i64 << bits) - 1);
             for (index, arg) in args.iter().enumerate() {
                 let value = ctx.data_value(index, arg)?;
-                data.extend_from_slice(&value.to_le_bytes()[..size]);
+                if !(min..=max).contains(&value) {
+                    return Err(ctx.error_at(index, format!("{value} does not fit in .{name}")));
+                }
+                data.extend_from_slice(&(value as u32).to_le_bytes()[..size]);
             }
         }
         "ascii" | "asciz" | "string" => {
@@ -333,10 +338,10 @@ impl Ctx<'_> {
         }
     }
 
-    fn data_value(&self, index: usize, arg: &Operand) -> Result<u32, Diagnostic> {
+    fn data_value(&self, index: usize, arg: &Operand) -> Result<i64, Diagnostic> {
         match arg {
-            Operand::Imm(v) => Ok(*v as u32),
-            Operand::Sym(name) => self.symbol(index, name),
+            Operand::Imm(v) => Ok(*v),
+            Operand::Sym(name) => Ok(self.symbol(index, name)? as i64),
             _ => Err(self.error_at(index, "expected a number or symbol")),
         }
     }
@@ -755,14 +760,39 @@ impl BlockBuilder {
         }
     }
 
-    fn finish(&mut self) {
-        if let Some((start, ops)) = self.current.take() {
-            self.blocks.push(Block {
-                addr: start,
-                ops,
-                term: Terminator::EndOfText,
-            });
-        }
+    // A branch or call at the very end can still fall through to `end`, so that address gets a
+    // block too; otherwise it would report "not an instruction" instead of running off .text.
+    fn finish(&mut self, end: Addr) {
+        let (addr, ops) = match self.current.take() {
+            Some(open) => open,
+            None if self.reaches(end) => (end, Vec::new()),
+            None => return,
+        };
+        self.blocks.push(Block {
+            addr,
+            ops,
+            term: Terminator::EndOfText,
+        });
+    }
+
+    fn reaches(&self, end: Addr) -> bool {
+        self.blocks.iter().any(|block| {
+            let links_to_end = block
+                .ops
+                .iter()
+                .any(|op| matches!(op, Op::Mov { src: Value::Imm(a), .. } if *a == end));
+            links_to_end
+                || match block.term {
+                    Terminator::Next(a) | Terminator::Jump(a) => a == end,
+                    Terminator::Branch {
+                        target,
+                        fallthrough,
+                        ..
+                    } => target == end || fallthrough == end,
+                    Terminator::JumpIndirect { link, .. } => link.is_some_and(|(_, a)| a == end),
+                    Terminator::EndOfText => false,
+                }
+        })
     }
 }
 
@@ -886,6 +916,26 @@ mod tests {
     fn wrong_operand_count_errors() {
         let err = compile("add a0, a1").unwrap_err();
         assert_eq!((err.line, err.col), (1, 1));
+    }
+
+    #[test]
+    fn final_branch_falls_into_end_of_text() {
+        let p = compile("main: bnez zero, main").unwrap();
+        let last = p.blocks.last().unwrap();
+        assert_eq!(
+            (last.addr, &last.term),
+            (0x8000_0004, &Terminator::EndOfText)
+        );
+    }
+
+    #[test]
+    fn data_values_must_fit() {
+        let err = compile(".data\n.byte 1, 300").unwrap_err();
+        assert_eq!((err.line, err.col), (2, 10));
+        assert!(compile(".data\n.half 70000").is_err());
+        assert!(compile(".data\n.word 0x100000000").is_err());
+        let p = compile(".data\n.byte -1, 255\n.half -32768, 65535").unwrap();
+        assert_eq!(p.data, [0xFF, 0xFF, 0x00, 0x80, 0xFF, 0xFF]);
     }
 
     #[test]

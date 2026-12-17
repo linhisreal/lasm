@@ -73,7 +73,7 @@ Paths are dot-separated and start from `game`, for example `Workspace.LasmPart`.
 
 All of RV32I and RV32M, plus the common pseudo-instructions (`li`, `la`, `lla`, `mv`, `call`, `tail`, `ret`, `j`, `jump`, `beqz` and friends, `sltz`, `sgtz`, and `lw`/`sw` with a symbol).
 - `fence`, `fence.i`, `fence.tso`, `pause` and `wfi` do nothing; `ebreak` and `unimp` stop the program with an error.
-- A: `lr.w`, `sc.w` (always succeeds) and every `amo*.w`, with or without `.aq`/`.rl`.
+- A: `lr.w`, `sc.w` (succeeds at the address the last `lr.w` reserved, once) and every `amo*.w`, with or without `.aq`/`.rl`.
 - Zba, Zbb and Zbs: `sh1add sh2add sh3add`, `andn orn xnor clz ctz cpop min max minu maxu sext.b sext.h zext.b zext.h rol ror rori orc.b rev8`, `bset bclr binv bext` and their `i` forms.
 - Zicsr and Zicntr: the `csr*` instructions and `rdcycle`/`rdtime`/`rdinstret` (and their `h` forms). All three counters read microseconds since the program started.
 - C: the `c.` mnemonics, each expanded to the instruction it stands for.

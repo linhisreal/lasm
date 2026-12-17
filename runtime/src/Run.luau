@@ -44,7 +44,7 @@ type Setup = { slots: number, sp: number, ra: number?, exit: number }
 
 -- x86-64 has no link register: main's return address 0 is the qword at the top of the stack.
 local SETUPS: { [string]: Setup } = {
-	riscv32 = { slots = 99, sp = 2, ra = 1, exit = 10 },
+	riscv32 = { slots = 100, sp = 2, ra = 1, exit = 10 },
 	x86_64 = { slots = 170, sp = 8, exit = 0 },
 }
 

@@ -79,56 +79,75 @@ fn section_switch(item: &Item) -> Result<Option<Section>, Diagnostic> {
 
 const PRELUDE: &str = include_str!("prelude.s");
 
-// Appends the prelude functions that are called or jumped to but not defined.
+// Appends the prelude functions that are called or jumped to but not defined, and the ones
+// they reach in turn.
 fn link_prelude(mut items: Vec<Item>) -> Vec<Item> {
-    let defined: HashSet<&str> = items
-        .iter()
-        .filter_map(|item| match &item.kind {
-            ItemKind::Label(name) => Some(name.as_str()),
-            _ => None,
-        })
-        .collect();
-    let wanted: HashSet<String> = items
-        .iter()
-        .filter_map(|item| match &item.kind {
-            ItemKind::Instr {
-                mnemonic, operands, ..
-            } if mnemonic == "call" || mnemonic == "jmp" => match operands.first() {
-                Some(Operand::Target(Expr { sym: Some(sym), .. })) => Some(sym),
+    let mut chunks: Option<HashMap<String, Vec<Item>>> = None;
+    loop {
+        let defined: HashSet<&str> = items
+            .iter()
+            .filter_map(|item| match &item.kind {
+                ItemKind::Label(name) => Some(name.as_str()),
                 _ => None,
-            },
-            _ => None,
-        })
-        .filter(|sym| !defined.contains(sym.as_str()))
-        .cloned()
-        .collect();
-    if wanted.is_empty() {
-        return items;
+            })
+            .collect();
+        let wanted: HashSet<String> = items
+            .iter()
+            .filter_map(|item| match &item.kind {
+                ItemKind::Instr {
+                    mnemonic, operands, ..
+                } if mnemonic == "call" || mnemonic.starts_with('j') => match operands.first() {
+                    Some(Operand::Target(Expr { sym: Some(sym), .. })) => Some(sym),
+                    _ => None,
+                },
+                _ => None,
+            })
+            .filter(|sym| !defined.contains(sym.as_str()))
+            .cloned()
+            .collect();
+        if wanted.is_empty() {
+            return items;
+        }
+        let chunks = chunks.get_or_insert_with(prelude_chunks);
+        let mut linked = false;
+        let mut wanted: Vec<String> = wanted.into_iter().collect();
+        wanted.sort();
+        for name in wanted {
+            if let Some(chunk) = chunks.remove(&name) {
+                items.push(Item {
+                    line: 0,
+                    col: 0,
+                    kind: ItemKind::Directive {
+                        name: ".text".into(),
+                        args: Vec::new(),
+                    },
+                    operand_cols: Vec::new(),
+                });
+                items.extend(chunk);
+                linked = true;
+            }
+        }
+        if !linked {
+            return items;
+        }
     }
-    let prelude = crate::parser::parse(PRELUDE).expect("the prelude parses");
-    let text = Item {
-        line: 0,
-        col: 0,
-        kind: ItemKind::Directive {
-            name: ".text".into(),
-            args: Vec::new(),
-        },
-        operand_cols: Vec::new(),
-    };
-    items.push(text);
-    let mut keep = false;
-    for item in prelude {
+}
+
+fn prelude_chunks() -> HashMap<String, Vec<Item>> {
+    let mut chunks: HashMap<String, Vec<Item>> = HashMap::new();
+    let mut current = None;
+    for item in crate::parser::parse(PRELUDE).expect("the prelude parses") {
         if let ItemKind::Label(name) = &item.kind
             && !name.starts_with('.')
             && !name.starts_with(|c: char| c.is_ascii_digit())
         {
-            keep = wanted.contains(name);
+            current = Some(name.clone());
         }
-        if keep {
-            items.push(item);
+        if let Some(name) = &current {
+            chunks.entry(name.clone()).or_default().push(item);
         }
     }
-    items
+    chunks
 }
 
 fn err(item: &Item, message: impl Into<String>) -> Diagnostic {

@@ -22,7 +22,44 @@ impl Machine {
 pub fn run(src: &str) -> Result<Machine, String> {
     let program = crate::compile(src).map_err(|d| d.to_string())?;
     lasm_ir::check::check(&program)?;
-    execute(&program)
+    let mut optimized = program.clone();
+    crate::optimize(&mut optimized);
+    lasm_ir::check::check(&optimized)?;
+    let plain = execute(&program);
+    same(&plain, &execute(&optimized))?;
+    plain
+}
+
+// Registers are compared only after a return to 0, where every one of them is live.
+fn same(a: &Result<Machine, String>, b: &Result<Machine, String>) -> Result<(), String> {
+    let agree = match (a, b) {
+        (Ok(a), Ok(b)) => {
+            a.out == b.out
+                && a.exit == b.exit
+                && a.mem == b.mem
+                && (a.exit.is_some() || a.r[..168] == b.r[..168])
+        }
+        (Err(a), Err(b)) => a == b,
+        _ => false,
+    };
+    if agree {
+        Ok(())
+    } else {
+        let show = |m: &Result<Machine, String>| match m {
+            Ok(m) => format!(
+                "exit {:?}, out {:?}, r {:x?}",
+                m.exit,
+                String::from_utf8_lossy(&m.out),
+                &m.r[..32]
+            ),
+            Err(e) => e.clone(),
+        };
+        Err(format!(
+            "optimized run differs:\n  plain {}\n  opt   {}",
+            show(a),
+            show(b)
+        ))
+    }
 }
 
 pub fn execute(program: &Program) -> Result<Machine, String> {

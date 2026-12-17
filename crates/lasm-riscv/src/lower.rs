@@ -1168,4 +1168,29 @@ mod tests {
             assert_eq!(note(instr).as_deref(), Some(want), "{instr}");
         }
     }
+
+    #[test]
+    fn optimize_folds_upper_and_lower_halves() {
+        let mut p =
+            compile("main:\nlui a0, 0x12345\naddi a0, a0, 0x678\naddi t0, a0, 1\nret").unwrap();
+        crate::optimize(&mut p);
+        let ops: Vec<&Op> = p.blocks[0]
+            .ops
+            .iter()
+            .filter(|o| !matches!(o, Op::Source(_)))
+            .collect();
+        assert_eq!(
+            ops,
+            [
+                &Op::Mov {
+                    dst: Reg(10),
+                    src: Value::Imm(0x1234_5678)
+                },
+                &Op::Mov {
+                    dst: Reg(5),
+                    src: Value::Imm(0x1234_5679)
+                }
+            ]
+        );
+    }
 }

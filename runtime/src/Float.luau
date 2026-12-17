@@ -879,6 +879,48 @@ function Float.sqrt32(w: number, word: number?): (number, number)
 	return encode32(math.sqrt(decode32(w))), 0
 end
 
+local function approximate(w: number, root: boolean): number
+	local sign, e, m = bit32.band(w, 0x80000000), bit32.extract(w, 23, 8), bit32.band(w, 0x7FFFFF)
+	if e == 0xFF then
+		if m ~= 0 then
+			return bit32.bor(w, 0x400000)
+		end
+		return if root and sign ~= 0 then 0xFFC00000 else sign
+	elseif e == 0 then
+		return sign + 0x7F800000
+	end
+	local q, biased
+	if root then
+		if sign ~= 0 then
+			return 0xFFC00000
+		end
+		local p = e - 127
+		local scale = if p % 2 == 1 then 2 else 1
+		local t = 1 / math.sqrt(scale * (1 + (bit32.rshift(m, 13) + 0.5) / 1024))
+		q, biased = math.floor(t * 8192 + 0.5), 126 - p // 2
+	else
+		local d = 4097 + 2 * bit32.rshift(m, 12)
+		q, biased = (2 ^ 26 + d) // (2 * d), 253 - e
+	end
+	if q == 8192 then
+		q, biased = 4096, biased + 1
+	end
+	if biased <= 0 then
+		return sign
+	end
+	return sign + biased * 0x800000 + (q - 4096) * 0x800
+end
+
+--- `rcpss`: ignores the control word and raises nothing.
+function Float.rcp32(w: number, _word: number?): (number, number)
+	return approximate(w, false), 0
+end
+
+--- `rsqrtss`: ignores the control word and raises nothing.
+function Float.rsqrt32(w: number, _word: number?): (number, number)
+	return approximate(w, true), 0
+end
+
 --- 0 when a > b, 1 when a < b, 2 when equal, 3 when unordered. Bit 4 of the control word makes
 --- a quiet NaN raise invalid too.
 function Float.compare64(

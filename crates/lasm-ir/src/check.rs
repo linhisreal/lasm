@@ -67,6 +67,7 @@ mod tests {
                 slot("t1", SlotKind::Temp),
             ],
             sources: Vec::new(),
+            labels: Vec::new(),
             exit: Reg(0),
         }
     }

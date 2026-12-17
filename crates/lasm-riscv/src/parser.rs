@@ -26,6 +26,7 @@ pub enum ItemKind {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Operand {
     Reg(u8),
+    FReg(u8),
     Imm(i64),
     Sym(String, i64),
     Hi(String, i64),
@@ -53,6 +54,20 @@ pub const ABI: [&str; 32] = [
     "a5", "a6", "a7", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s10", "s11", "t3", "t4",
     "t5", "t6",
 ];
+
+pub const FABI: [&str; 32] = [
+    "ft0", "ft1", "ft2", "ft3", "ft4", "ft5", "ft6", "ft7", "fs0", "fs1", "fa0", "fa1", "fa2",
+    "fa3", "fa4", "fa5", "fa6", "fa7", "fs2", "fs3", "fs4", "fs5", "fs6", "fs7", "fs8", "fs9",
+    "fs10", "fs11", "ft8", "ft9", "ft10", "ft11",
+];
+
+fn float_register(name: &str) -> Option<u8> {
+    if let Some(index) = FABI.iter().position(|abi| *abi == name) {
+        return Some(index as u8);
+    }
+    let number: u8 = name.strip_prefix('f')?.parse().ok()?;
+    (number < 32).then_some(number)
+}
 
 fn register(name: &str) -> Option<u8> {
     if name == "fp" {
@@ -184,6 +199,9 @@ impl Parser<'_> {
             Tok::Ident(name) => {
                 if let Some(reg) = register(&name) {
                     return Ok(Operand::Reg(reg));
+                }
+                if let Some(reg) = float_register(&name) {
+                    return Ok(Operand::FReg(reg));
                 }
                 if looks_like_register(&name) {
                     return Err(Diagnostic::new(

@@ -332,6 +332,10 @@ pub enum Op {
         args: Vec<Value>,
     },
     Trap(String),
+    /// Microseconds since the program started, as `[lo, hi]`, from `rt.clock()`.
+    Clock {
+        dst: Vec<Reg>,
+    },
     /// Leaves the block for `target` when `cond(a, b)` holds; the optimizer joins a fallthrough
     /// block into its predecessor this way.
     Exit {
@@ -398,7 +402,7 @@ impl Op {
                 ..
             } => regs(&[*a, *b, *then, *otherwise]),
             Op::Wide { args, .. } | Op::Float { args, .. } | Op::Simd { args, .. } => regs(args),
-            Op::Trap(_) | Op::Source(_) => Vec::new(),
+            Op::Trap(_) | Op::Clock { .. } | Op::Source(_) => Vec::new(),
         }
     }
 
@@ -411,7 +415,10 @@ impl Op {
             | Op::Set { dst, .. }
             | Op::Select { dst, .. } => vec![*dst],
             Op::Syscall { writes, .. } => writes.clone(),
-            Op::Wide { dst, .. } | Op::Float { dst, .. } | Op::Simd { dst, .. } => dst.clone(),
+            Op::Wide { dst, .. }
+            | Op::Float { dst, .. }
+            | Op::Simd { dst, .. }
+            | Op::Clock { dst } => dst.clone(),
             Op::Store { .. } | Op::Trap(_) | Op::Exit { .. } | Op::Source(_) => Vec::new(),
         }
     }

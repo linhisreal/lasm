@@ -342,7 +342,7 @@ impl Emitter {
                     self.address(base, offset, size)
                 )
             }
-            Op::Syscall => {
+            Op::Syscall { .. } => {
                 self.uses.sys = true;
                 "if not sys() then\n\t\t\t\t\treturn nil\n\t\t\t\tend".to_string()
             }
@@ -480,6 +480,7 @@ impl Emitter {
                 let message = escape(format!("lasm: {message}").as_bytes());
                 format!("error(\"{message}\", 0)")
             }
+            Op::Source(_) => String::new(),
         }
     }
 
@@ -578,7 +579,7 @@ impl Emitter {
     fn block(&mut self, b: &Block) -> String {
         let mut out = String::new();
         let _ = writeln!(out, "\t\t\t[{}] = function(): number?", addr(b.addr));
-        for o in &b.ops {
+        for o in b.ops.iter().filter(|o| !matches!(o, Op::Source(_))) {
             let _ = writeln!(out, "\t\t\t\t{}", self.op(o));
         }
         for line in self.terminator(&b.term) {
@@ -643,6 +644,9 @@ done:
             entry: 0x8000_0000,
             data: Vec::new(),
             bss_size: 0,
+            slots: Vec::new(),
+            sources: Vec::new(),
+            exit: Reg(10),
             blocks: vec![Block {
                 addr: 0x8000_0000,
                 ops: vec![
@@ -685,6 +689,9 @@ done:
             entry: 0x8000_0000,
             data: Vec::new(),
             bss_size: 0,
+            slots: Vec::new(),
+            sources: Vec::new(),
+            exit: Reg(10),
             blocks: vec![Block {
                 addr: 0x8000_0000,
                 ops: vec![
@@ -739,6 +746,9 @@ done:
             entry: 0x8000_0000,
             data: Vec::new(),
             bss_size: 0,
+            slots: Vec::new(),
+            sources: Vec::new(),
+            exit: Reg(10),
             blocks: vec![Block {
                 addr: 0x8000_0000,
                 ops: vec![
@@ -775,6 +785,9 @@ done:
             entry: 0x8000_0000,
             data: Vec::new(),
             bss_size: 0,
+            slots: Vec::new(),
+            sources: Vec::new(),
+            exit: Reg(10),
             blocks: vec![Block {
                 addr: 0x8000_0000,
                 ops: vec![Op::Wide {
@@ -801,6 +814,9 @@ done:
             entry: 0x8000_0000,
             data: Vec::new(),
             bss_size: 0,
+            slots: Vec::new(),
+            sources: Vec::new(),
+            exit: Reg(10),
             blocks: vec![Block {
                 addr: 0x8000_0000,
                 ops: vec![
@@ -840,6 +856,9 @@ done:
             entry: 0x8000_0000,
             data: Vec::new(),
             bss_size: 0,
+            slots: Vec::new(),
+            sources: Vec::new(),
+            exit: Reg(10),
             blocks: vec![Block {
                 addr: 0x8000_0000,
                 ops: vec![Op::Trap("illegal instruction".into())],
@@ -856,6 +875,9 @@ done:
             entry: 0x8000_0000,
             data: Vec::new(),
             bss_size: 0,
+            slots: Vec::new(),
+            sources: Vec::new(),
+            exit: Reg(10),
             blocks: vec![Block {
                 addr: 0x8000_0000,
                 ops: vec![Op::Trap("bad \"x\" \\ y".into())],

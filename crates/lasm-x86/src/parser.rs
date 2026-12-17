@@ -217,7 +217,7 @@ fn att_mnemonic(name: &str) -> (String, Option<u8>, Option<u8>) {
         && let Some(size) = suffix_size(last)
     {
         let base = &name[..name.len() - 1];
-        if is_mnemonic(base) {
+        if is_mnemonic(base) || crate::sse::handles(base) {
             return (base.to_string(), Some(size), None);
         }
     }

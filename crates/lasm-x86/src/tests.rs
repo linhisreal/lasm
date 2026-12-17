@@ -22,6 +22,31 @@ fn mov_32_zeroes_high() {
 }
 
 #[test]
+fn popcnt_counts_bits() {
+    let m = ok(
+        "movq $-1, %rbx\nmovq $0x8000000300000001, %rax\npopcntq %rax, %rcx\n\
+                popcntl %eax, %edx\npopcntw %bx, %bx\nmovq $-1, %rsi\npopcnt %rax, %rsi",
+    );
+    assert_eq!(
+        (m.reg64(RCX), m.reg64(4), m.reg64(RBX), m.reg64(12)),
+        (4, 1, 0xFFFF_FFFF_FFFF_0010, 4)
+    );
+}
+
+#[test]
+fn popcnt_sets_zero_and_clears_the_rest() {
+    for (value, flags) in [(0, 0b0010), (7, 0)] {
+        let m = ok(&format!(
+            "movl $-1, %eax\naddl $1, %eax\nmovl ${value}, %edx\npopcntl %edx, %ecx\n\
+             setc %r8b\nsetz %r9b\nsets %r10b\nsetp %r11b\nmovzbl %r8b, %ebx\n\
+             movzbl %r9b, %r9d\nmovzbl %r10b, %r10d\nmovzbl %r11b, %r11d\n\
+             leal (%rbx,%r9,2), %ebx\nleal (%rbx,%r10,4), %ebx\nleal (%rbx,%r11,8), %ebx"
+        ));
+        assert_eq!(m.reg64(RBX), flags, "{value}");
+    }
+}
+
+#[test]
 fn mov_8_merges() {
     let m = ok("movq $-1, %rax\nmovb $1, %al");
     assert_eq!(m.reg64(RAX), 0xFFFF_FFFF_FFFF_FF01);

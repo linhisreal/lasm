@@ -303,6 +303,7 @@ main:
 	movl	$22, %esi
 	movabsq	$-3689348814741910323, %r10
 	movd	%xmm0, %ecx
+	popcntw	%cx, %cx
 	movzwl	%cx, %ecx
 	.p2align 4,,10
 	.p2align 3

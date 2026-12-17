@@ -153,6 +153,7 @@ main:
 	movaps	.LC0(%rip), %xmm0
 	pcmpestrm	$4, .LC1(%rip), %xmm0
 	movd	%xmm0, %edi
+	popcntw	%di, %di
 	movzwl	%di, %edi
 	call	print_num
 	movl	%ebx, %eax

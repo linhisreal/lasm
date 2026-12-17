@@ -163,7 +163,7 @@ const MNEMONICS: &[&str] = &[
     "dec", "cmp", "test", "push", "pop", "call", "jmp", "ret", "leave", "nop", "syscall", "xchg",
     "ud2", "hlt", "imul", "mul", "div", "idiv", "shl", "sal", "shr", "sar", "rol", "ror", "cbw",
     "cwde", "cdqe", "cwd", "cdq", "cqo", "movzx", "movsx", "movsxd", "endbr64", "movdqu", "movdqa",
-    "movups", "movaps", "movd", "pxor", "xorps", "bts", "btr", "btc",
+    "movups", "movaps", "movd", "pxor", "xorps", "bts", "btr", "btc", "popcnt",
 ];
 
 fn is_mnemonic(name: &str) -> bool {

@@ -87,7 +87,15 @@ local function run(program: Program, options: RunOptions?): RunResult
 		end,
 		bridge = opts.bridge,
 	})
-	local blocks = program.blocks(regs, mem, sys, { Int32 = Int32 })
+	-- Everything below the data base traps, so a null pointer fails instead of reading zeros.
+	local lowest = program.dataBase
+	local function at(addr: number, size: number): number
+		if addr < lowest or addr + size > memorySize then
+			error(string.format("lasm: memory access at 0x%08x is out of bounds", addr), 0)
+		end
+		return addr
+	end
+	local blocks = program.blocks(regs, mem, sys, { Int32 = Int32, at = at })
 
 	local pc = program.entry
 	local ok, err = pcall(function()

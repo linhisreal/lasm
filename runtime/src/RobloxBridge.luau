@@ -24,47 +24,44 @@ function RobloxBridge.new(env: BridgeEnv): { [number]: Handler }
 		return inst
 	end
 
-	local function property(regs: { [number]: number }, mem: buffer): (any, string)
-		return instance(regs[10]), buffer.readstring(mem, regs[11], regs[12])
+	local function property(args: { number }, mem: buffer): (any, string)
+		return instance(args[1]), buffer.readstring(mem, args[2], args[3])
 	end
 
 	return {
-		[0x1000] = function(regs)
-			env.wait(regs[10] / 1000)
+		[0x1000] = function(args)
+			env.wait(args[1] / 1000)
 			return true
 		end,
-		[0x1001] = function(regs, mem)
+		[0x1001] = function(args, mem)
 			local node = env.root
-			for name in string.gmatch(buffer.readstring(mem, regs[10], regs[11]), "[^%.]+") do
+			for name in string.gmatch(buffer.readstring(mem, args[1], args[2]), "[^%.]+") do
 				node = node:FindFirstChild(name)
 				if node == nil then
 					break
 				end
 			end
 			if node == nil then
-				regs[10] = 0
-			elseif handleOf[node] then
-				regs[10] = handleOf[node]
-			else
+				return true, 0
+			elseif not handleOf[node] then
 				table.insert(handles, node)
 				handleOf[node] = #handles
-				regs[10] = #handles
 			end
+			return true, handleOf[node]
+		end,
+		[0x1002] = function(args, mem)
+			local inst, name = property(args, mem)
+			buffer.writef64(mem, args[4], inst[name])
 			return true
 		end,
-		[0x1002] = function(regs, mem)
-			local inst, name = property(regs, mem)
-			buffer.writef64(mem, regs[13], inst[name])
+		[0x1003] = function(args, mem)
+			local inst, name = property(args, mem)
+			inst[name] = buffer.readf64(mem, args[4])
 			return true
 		end,
-		[0x1003] = function(regs, mem)
-			local inst, name = property(regs, mem)
-			inst[name] = buffer.readf64(mem, regs[13])
-			return true
-		end,
-		[0x1004] = function(regs, mem)
-			local inst, name = property(regs, mem)
-			local at = regs[13]
+		[0x1004] = function(args, mem)
+			local inst, name = property(args, mem)
+			local at = args[4]
 			inst[name] = env.vector3(
 				buffer.readf64(mem, at),
 				buffer.readf64(mem, at + 8),

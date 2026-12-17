@@ -67,4 +67,28 @@ return {
 			Simd.minpos16(0x00050009, 0x00020001, 0x00070001, 0x00080006)
 		)
 	end,
+
+	strings = function()
+		local text = { 0x6C6C6568, 0x77202C6F, 0x646C726F, 0 }
+		local set = { 0x6F2C, 0, 0, 0 }
+		local function cmpstr(bits: number, a: { number }, b: { number }, ...: number): ...number
+			return Simd["cmpstr" .. bits](a[1], a[2], a[3], a[4], b[1], b[2], b[3], b[4], ...)
+		end
+		words("first of a set", { 0x130, 0, 0, 0, 4, 7 }, cmpstr(8, set, text, 0, 0, 0x100))
+		words(
+			"substring",
+			{ 0x08, 0, 0, 0, 3, 7 },
+			cmpstr(8, { 0x6F6C, 0, 0, 0 }, text, 0, 0, 0x10C)
+		)
+		words(
+			"lowercase range, explicit lengths, byte mask",
+			{ 0xFFFFFFFF, 0xFF, 0, 0, 4, 15 },
+			cmpstr(8, { 0x7A61, 0, 0, 0 }, text, 2, 0xFFFFFFFB, 0x44)
+		)
+		words(
+			"words, masked negative, last index",
+			{ 0xFFFF0000, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 7, 7 },
+			cmpstr(16, { 0x00620061, 0, 0, 0 }, { 0x00630061, 0, 0, 0 }, 0, 0, 0x179)
+		)
+	end,
 }

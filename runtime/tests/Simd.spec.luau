@@ -66,6 +66,13 @@ return {
 			{ 0x00020001 },
 			Simd.minpos16(0x00050009, 0x00020001, 0x00070001, 0x00080006)
 		)
+		local a = { 0x094D03C8, 0x1200FF8C, 0x04FA3D63, 0xBE078021 }
+		local b = { 0x8C21FA0A, 0x11C96300, 0xDEB40740, 0x0331800F }
+		words(
+			"mpsadbw",
+			{ 0x026B01F2, 0x018700E3, 0x01A900C7, 0x00990270 },
+			Simd.mpsad8(a[1], a[2], a[3], a[4], b[1], b[2], b[3], b[4], 5)
+		)
 	end,
 
 	strings = function()

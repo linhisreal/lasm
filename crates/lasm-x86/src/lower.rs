@@ -646,7 +646,7 @@ impl Lowerer<'_> {
                 _ => {}
             }
         }
-        Err(self.error("operand size is ambiguous; add a size suffix"))
+        Err(self.error("operand size is ambiguous; add a size suffix or `PTR`"))
     }
 
     /// Low 32 bits of the effective address, as a base register and offset for a load or store.

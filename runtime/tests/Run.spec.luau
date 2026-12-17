@@ -51,6 +51,23 @@ return {
 		expect.eq(result.exitCode, 7)
 	end,
 
+	exit_block_runs_before_the_exit_code_is_read = function()
+		local result = Runtime.run(program(function(r)
+			local a0 = 0
+			return {
+				[0] = function(): number?
+					r[10] = a0
+					return nil
+				end,
+				[ENTRY] = function(): number?
+					a0 = 7
+					return 0
+				end,
+			}
+		end))
+		expect.eq(result.exitCode, 7)
+	end,
+
 	x86_ret_to_zero_exits_with_rax = function()
 		local result = Runtime.run(x86(function(r, m)
 			return {

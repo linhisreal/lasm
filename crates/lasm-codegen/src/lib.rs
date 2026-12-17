@@ -323,6 +323,7 @@ impl Emitter {
                     FloatOp::FromInt => "fromInt",
                     FloatOp::Truncate => "truncate",
                     FloatOp::Round => "round",
+                    FloatOp::Integral => "integral",
                     FloatOp::Widen => "widen",
                     FloatOp::Narrow => "narrow",
                 };

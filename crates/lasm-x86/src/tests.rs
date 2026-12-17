@@ -1396,3 +1396,24 @@ fn intel_movsd_string_form_is_rejected() {
     let src = "main:\n.intel_syntax noprefix\nmovsd DWORD PTR [rdi], DWORD PTR [rsi]\nret";
     assert!(error(src).contains("xmm"), "{}", error(src));
 }
+
+#[test]
+fn nan_operands_keep_their_payload() {
+    let nan = f64::from_bits(0x7FF0_0000_0000_0001);
+    let m = ok(&format!(
+        "{}{}addsd %xmm1, %xmm0\ncvtsd2ss %xmm1, %xmm2",
+        set_sd(0, 1.0),
+        set_sd(1, nan)
+    ));
+    assert_eq!(sd(&m, 0), 0x7FF8_0000_0000_0001);
+    let m = ok(&format!(
+        "{}{}subsd %xmm1, %xmm0",
+        set_sd(0, f64::INFINITY),
+        set_sd(1, f64::INFINITY)
+    ));
+    assert_eq!(
+        sd(&m, 0),
+        0xFFF8_0000_0000_0000,
+        "invalid gives the default NaN"
+    );
+}

@@ -15,9 +15,11 @@ pub fn run(program: &mut Program) {
             data: &program.data,
             range: program.rodata.clone(),
         };
+        let entry = constants(program);
         for block in &mut program.blocks {
             changed |= coalesce(block, &program.slots);
-            changed |= forward(block, &rom);
+            let held = entry.get(&block.addr).cloned().unwrap_or_default();
+            changed |= forward(block, &rom, held);
         }
         changed |= sweep(program);
         if !changed {
@@ -303,7 +305,86 @@ impl Rom<'_> {
     }
 }
 
-fn forward(block: &mut Block, rom: &Rom) -> bool {
+/// The registers that hold the same constant on every path into a block. A landing can be
+/// entered from anywhere, so it starts with none, and so does every block of a program that
+/// computes text addresses.
+fn constants(program: &Program) -> HashMap<Addr, HashMap<Reg, Value>> {
+    let mut entry: HashMap<Addr, HashMap<Reg, Value>> = HashMap::new();
+    if !program.taken.is_empty() {
+        return entry;
+    }
+    for addr in landings(program) {
+        entry.insert(addr, HashMap::new());
+    }
+    let kept = |r: &Reg| {
+        program
+            .slots
+            .get(r.0 as usize)
+            .is_some_and(|s| s.kind == SlotKind::Register)
+    };
+    let index: HashMap<Addr, usize> = program
+        .blocks
+        .iter()
+        .enumerate()
+        .map(|(i, b)| (b.addr, i))
+        .collect();
+    let mut work: Vec<Addr> = entry.keys().copied().collect();
+    while let Some(addr) = work.pop() {
+        let Some(&i) = index.get(&addr) else {
+            continue;
+        };
+        let b = &program.blocks[i];
+        let mut state = entry[&addr].clone();
+        let mut edges = Vec::new();
+        for op in &b.ops {
+            if let Op::Exit { target, .. } = *op {
+                edges.push((target, state.clone()));
+            }
+            for w in op.writes() {
+                state.remove(&w);
+            }
+            if let Op::Mov {
+                dst,
+                src: src @ Value::Imm(_),
+            } = *op
+                && kept(&dst)
+            {
+                state.insert(dst, src);
+            }
+        }
+        match b.term {
+            Terminator::Jump(t) | Terminator::Next(t) => edges.push((t, state)),
+            Terminator::Branch {
+                target,
+                fallthrough,
+                ..
+            } => {
+                edges.push((target, state.clone()));
+                edges.push((fallthrough, state));
+            }
+            _ => {}
+        }
+        for (t, state) in edges {
+            let next = match entry.get(&t) {
+                None => state,
+                Some(old) => old
+                    .iter()
+                    .filter(|&(r, v)| state.get(r) == Some(v))
+                    .map(|(&r, &v)| (r, v))
+                    .collect(),
+            };
+            if entry.get(&t) != Some(&next) {
+                entry.insert(t, next);
+                work.push(t);
+            }
+        }
+    }
+    entry
+}
+
+// Constants held on entry are used only where they fold an op away or turn a multiply into one
+// by a constant: Luau compares a local faster than a constant.
+fn forward(block: &mut Block, rom: &Rom, mut held: HashMap<Reg, Value>) -> bool {
     let before = (block.ops.clone(), block.term.clone());
     let mut known: HashMap<Reg, Value> = HashMap::new();
     // A repeated load can't trap, since its address already passed, so it becomes a copy.
@@ -314,6 +395,20 @@ fn forward(block: &mut Block, rom: &Rom) -> bool {
     for op in &mut block.ops {
         substitute(op, &known);
         fold(op);
+        if !held.is_empty() {
+            let mut with = op.clone();
+            substitute(&mut with, &held);
+            fold(&mut with);
+            let pays = match (&*op, &with) {
+                (Op::Bin { .. }, Op::Mov { .. }) => true,
+                (Op::Bin { op: BinOp::Mul, .. }, Op::Bin { .. }) => true,
+                (Op::Exit { .. }, Op::Exit { cond, a, b, .. }) => test(*cond, *a, *b).is_some(),
+                _ => false,
+            };
+            if pays {
+                *op = with;
+            }
+        }
         if let Op::Load {
             dst,
             base,
@@ -321,7 +416,7 @@ fn forward(block: &mut Block, rom: &Rom) -> bool {
             size,
             signed,
         } = *op
-            && let Some(&Value::Imm(a)) = known.get(&base)
+            && let Some(&Value::Imm(a)) = known.get(&base).or_else(|| held.get(&base))
             && let Some(v) = rom.read(a.wrapping_add(offset as u32), size, signed)
         {
             *op = Op::Mov {
@@ -423,6 +518,7 @@ fn forward(block: &mut Block, rom: &Rom) -> bool {
             }
             known.remove(&w);
             known.retain(|_, v| *v != Value::Reg(w));
+            held.remove(&w);
             loaded.retain(|l| l.0 != w && l.4 != w);
         }
         loaded.extend(fresh);
@@ -450,9 +546,13 @@ fn forward(block: &mut Block, rom: &Rom) -> bool {
         block.term = Terminator::Jump(target);
     }
     match &mut block.term {
-        Terminator::Branch { a, b, .. } => {
+        Terminator::Branch { cond, a, b, .. } => {
             *a = value(*a, &known);
             *b = value(*b, &known);
+            let (x, y) = (value(*a, &held), value(*b, &held));
+            if test(*cond, x, y).is_some() {
+                (*a, *b) = (x, y);
+            }
         }
         Terminator::JumpIndirect { base, .. } => *base = slot(*base, &known),
         _ => {}
@@ -873,6 +973,69 @@ mod tests {
                 mov(C, imm(0xC000_0000))
             ]
         );
+    }
+
+    #[test]
+    fn a_constant_set_before_a_loop_reaches_its_body() {
+        let mut p = program(vec![
+            block(0x10, vec![mov(A, imm(3))], Terminator::Jump(0x14)),
+            block(
+                0x14,
+                vec![bin(BinOp::Mul, B, r(B), r(A))],
+                Terminator::Branch {
+                    cond: Cond::Ltu,
+                    a: r(B),
+                    b: r(A),
+                    target: 0x14,
+                    fallthrough: 0x18,
+                },
+            ),
+            block(0x18, Vec::new(), ret()),
+        ]);
+        run(&mut p);
+        let body = p.blocks.iter().find(|b| b.addr == 0x14).unwrap();
+        assert_eq!(body.ops[0], bin(BinOp::Mul, B, r(B), imm(3)));
+        assert!(
+            matches!(
+                body.ops[1],
+                Op::Exit {
+                    a: Value::Reg(A),
+                    ..
+                } | Op::Exit {
+                    b: Value::Reg(A),
+                    ..
+                }
+            ),
+            "{:?}",
+            body.ops
+        );
+    }
+
+    #[test]
+    fn a_register_set_differently_on_two_paths_stays_a_register() {
+        let mut p = program(vec![
+            block(
+                0x10,
+                vec![mov(A, imm(3))],
+                Terminator::Branch {
+                    cond: Cond::Ne,
+                    a: r(C),
+                    b: imm(0),
+                    target: 0x18,
+                    fallthrough: 0x14,
+                },
+            ),
+            block(0x14, vec![mov(A, imm(4))], Terminator::Jump(0x18)),
+            block(
+                0x18,
+                vec![bin(BinOp::Mul, B, r(B), r(A))],
+                Terminator::Jump(0x1C),
+            ),
+            block(0x1C, Vec::new(), ret()),
+        ]);
+        run(&mut p);
+        let join = p.blocks.iter().find(|b| b.addr == 0x18).unwrap();
+        assert_eq!(join.ops, vec![bin(BinOp::Mul, B, r(B), r(A))]);
     }
 
     #[test]

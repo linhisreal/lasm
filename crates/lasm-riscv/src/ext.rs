@@ -208,6 +208,26 @@ fn csr_parts(
         ctx.expect_count(ops, &[1])?;
         return Ok(Some((ctx.reg(ops, 0)?, csr, CsrOp::Set, Value::Imm(0))));
     }
+    let float = match mnemonic {
+        "frflags" | "fsflags" | "fsflagsi" => Some(1),
+        "frrm" | "fsrm" | "fsrmi" => Some(2),
+        "frcsr" | "fscsr" => Some(3),
+        _ => None,
+    };
+    if let Some(csr) = float {
+        if mnemonic.starts_with("fr") {
+            ctx.expect_count(ops, &[1])?;
+            return Ok(Some((ctx.reg(ops, 0)?, csr, CsrOp::Set, Value::Imm(0))));
+        }
+        ctx.expect_count(ops, &[1, 2])?;
+        let (rd, at) = if ops.len() == 2 {
+            (ctx.reg(ops, 0)?, 1)
+        } else {
+            (Reg(0), 0)
+        };
+        let src = source(ctx, ops, at, mnemonic.ends_with('i'))?;
+        return Ok(Some((rd, csr, CsrOp::Write, src)));
+    }
     let Some(rest) = mnemonic.strip_prefix("csr") else {
         return Ok(None);
     };
@@ -254,6 +274,21 @@ fn csr(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Option<Lowered>, Di
                 let word = if number >= 0xC80 { hi } else { lo };
                 e.set(rd, Value::Reg(word));
             }
+        }
+        1..=3 => {
+            let old = crate::float::read_csr(&mut e, number);
+            if writes {
+                let new = match op {
+                    CsrOp::Write => src,
+                    CsrOp::Set => e.bin(BinOp::Or, old, src),
+                    CsrOp::Clear => {
+                        let keep = e.bin(BinOp::Xor, src, Value::Imm(u32::MAX));
+                        e.bin(BinOp::And, old, keep)
+                    }
+                };
+                crate::float::write_csr(&mut e, number, new);
+            }
+            e.set(rd, old);
         }
         _ => return Err(ctx.error_at_item(format!("CSR {number:#x} is not supported"))),
     }
@@ -518,6 +553,9 @@ pub fn lower(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Option<Lowere
         return Ok(Some(lowered));
     }
     if let Some(lowered) = atomic(ctx, mnemonic, ops)? {
+        return Ok(Some(lowered));
+    }
+    if let Some(lowered) = crate::float::lower(ctx, mnemonic, ops)? {
         return Ok(Some(lowered));
     }
     csr(ctx, mnemonic, ops)

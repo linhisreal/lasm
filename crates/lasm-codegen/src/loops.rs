@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write;
 
-use lasm_ir::{Addr, Block, FloatOp, Op, Program, Reg, Source, Terminator, Value};
+use lasm_ir::{Addr, Block, FloatOp, Op, Program, Reg, Source, Terminator, Value, forks};
 
 use crate::addr;
 use crate::emitter::Emitter;
@@ -28,11 +28,18 @@ pub(crate) fn syncs(program: &Program, b: &Block) -> bool {
     })
 }
 
+fn calls(op: &Op) -> bool {
+    matches!(op, Op::Syscall { .. })
+}
+
 pub(crate) fn regions(program: &Program) -> Vec<Vec<usize>> {
     let blocks = &program.blocks;
     let index: HashMap<Addr, usize> = blocks.iter().zip(0..).map(|(b, i)| (b.addr, i)).collect();
-    // A thread that runs elsewhere has to stop before such a block, so no function holds more.
-    let alone = |b: &Block| program.threads && syncs(program, b);
+    // A thread that runs elsewhere has to stop before such a block, and a process made while one
+    // waits goes on at a system call's, so no function holds more.
+    let handles = program.library.is_some() && forks(program);
+    let alone =
+        |b: &Block| program.threads && syncs(program, b) || handles && b.ops.iter().any(calls);
     let edges: Vec<Vec<usize>> = (blocks.iter())
         .map(|b| match alone(b) {
             true => Vec::new(),
@@ -262,6 +269,10 @@ impl Emitter {
     }
 
     fn carry(&self, members: &[&Block]) -> Vec<(Vec<Reg>, bool)> {
+        // A process that goes on at the call has only what the registers hold.
+        if members.iter().any(|b| b.ops.iter().any(calls)) {
+            return Vec::new();
+        }
         let inside: Vec<Addr> = members.iter().map(|b| b.addr).collect();
         let turns: Vec<usize> = members.iter().map(|b| stays(b, &inside)).collect();
         let mut pairs: Vec<Vec<Reg>> = Vec::new();

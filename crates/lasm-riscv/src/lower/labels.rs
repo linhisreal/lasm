@@ -1,3 +1,4 @@
+use lasm_asm::threads;
 use lasm_ir::Addr;
 
 use super::layout::{Layout, ends_block};
@@ -36,6 +37,10 @@ pub(crate) fn named(operand: &Operand) -> Option<(&String, i64)> {
     }
 }
 
+pub(crate) fn is_system_call(i: &Instruction) -> bool {
+    i.mnemonic == "ecall"
+}
+
 pub(crate) fn taken(items: &[Item], layout: &Layout) -> Vec<Addr> {
     // A label named other than as a jump or branch target may be reached through a register.
     let mut taken: Vec<Addr> = Vec::new();
@@ -61,6 +66,7 @@ pub(crate) fn taken(items: &[Item], layout: &Layout) -> Vec<Addr> {
             ItemKind::Label(_) => {}
         }
     }
+    taken.extend(threads::calls(items, &layout.pcs, is_system_call));
     taken.sort_unstable();
     taken.dedup();
     taken

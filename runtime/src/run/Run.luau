@@ -4,6 +4,7 @@ const Arrivals = require("./Arrivals")
 const Faults = require("./Faults")
 const Hart = require("./Hart")
 const Images = require("./Images")
+const Interrupted = require("./Interrupted")
 const Natives = require("./Natives")
 const Printer = require("./Printer")
 const Processes = require("./Processes")
@@ -20,6 +21,7 @@ const Files = require("@lasm/system/Files")
 const Memory = require("@lasm/system/Memory")
 const Pages = require("@lasm/system/Pages")
 const Rights = require("@lasm/system/Rights")
+const CallContext = require("@lasm/system/calls/CallContext")
 const MemoryCalls = require("@lasm/system/calls/MemoryCalls")
 
 type Program = Types.Program
@@ -40,7 +42,14 @@ type Origin = {
 }
 
 -- The rest for a new process, which goes on with a copy of the memory.
-type Inner = { hart: Hart.Hart, stack: number }
+type Inner = { hart: Hart.Hart?, stack: number }
+-- What a handler interrupted: `hart`, or what a process made in the handler has of it.
+type Under = {
+	hart: Hart.Hart?,
+	kept: Interrupted.Kept?,
+	after: CallContext.After?,
+	did: number,
+}
 type Birth = {
 	mem: buffer,
 	monitor: { at: number? },
@@ -51,6 +60,9 @@ type Birth = {
 	hart: Hart.Hart,
 	thread: number,
 	top: number?,
+	-- The handlers it is in.
+	under: { Under },
+	inners: { Inner },
 	guards: Guards.Guards?,
 	tags: Tags.Tags?,
 	free: number,
@@ -82,6 +94,8 @@ const WAIT = 0x1000
 const ENDED = {}
 -- What a jump out of a signal's handler throws.
 const LEFT = {}
+-- What the return from a handler throws in a process made in it.
+const BACK = {}
 const HANDLER_STACK = 0x10000
 -- What the C library is told about a signal next to its number.
 const AGAIN, DIRECT, ENDED_CHILD = 0x100, 0x200, 0x400
@@ -465,15 +479,29 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 	-- For each thread how many handlers it is in, and what each of them runs on.
 	const levels: { [number]: number } = {}
 	const inners: { [number]: { Inner } } = {}
-	local deliver: (Hart.Hart, Arrivals.Signal) -> number
+	const unders: { [number]: { Under } } = {}
+	local ended = Arrivals.NOTHING
+	if birth then
+		levels[birth.thread], inners[birth.thread] = #birth.under, birth.inners
+		unders[birth.thread] = birth.under
+	end
+	local deliver: (Hart.Hart, Arrivals.Signal, CallContext.After?, number) -> number
 	local start: (Hart.Hart, number, number, number, number, number) -> number
 	local fork: (Hart.Hart, number, number, number) -> number
 	const pages: { made: Pages.Pages? } = {}
 	const function top(): number
-		return if birth and birth.top then birth.top else regs[setup.sp]
+		if birth and birth.top then
+			return birth.top
+		end
+		const under = unders[0]
+		const kept = if under and (levels[0] or 0) > 0 then under[1].kept else nil
+		return if kept then kept.regs[setup.sp] else regs[setup.sp]
 	end
 	if birth and birth.pages then
 		pages.made = birth.pages.fork(mem, top, access.rights)
+	end
+	const function store(addr: number, size: number): number
+		return access.atStore(addr, 0, size)
 	end
 	const machine: Hart.Machine = {
 		program = program,
@@ -510,9 +538,7 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 					bridged(opts.bridge, threads, outside, processes.alone, elapsed)
 				else
 					nil,
-			store = function(addr: number, size: number): number
-				return access.atStore(addr, 0, size)
-			end,
+			store = store,
 			fault = function(entry: number, place: number)
 				if entry == 0 then
 					refused = true
@@ -547,6 +573,9 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 				return Arrivals.NOTHING
 			end,
 			returned = function()
+			end,
+			ready = function()
+				return nil
 			end,
 			leave = function(level, entry, with, value)
 				leaving = { level = level, entry = entry, with = with, value = value }
@@ -594,10 +623,14 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 		start = function(hart, entry, id, stack, own, monitor)
 			return start(hart, entry, id, stack, own, monitor)
 		end,
-		arrive = function(hart)
-			return arrivals.arrive(function(signal)
-				return deliver(hart, signal)
+		arrive = function(hart, after)
+			return arrivals.arrive(function(signal, most)
+				return deliver(hart, signal, after, most)
 			end)
+		end,
+		back = function(did)
+			ended = did
+			error(BACK, 0)
 		end,
 		loop = {
 			yieldEvery = yieldEvery,
@@ -645,6 +678,7 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 		const load, unseen = hart.rt.load :: (() -> ())?, hart.unseen
 		if load and unseen and unseen.at() then
 			load()
+			unseen.halt()
 		elseif program.faults then
 			hart.rt.save()
 		end
@@ -672,7 +706,8 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 
 	const function sync(hart: Hart.Hart, way: string)
 		const act = hart.rt[way] :: (() -> ())?
-		if act then
+		-- Until it returns, the interpreter's registers are the ones that count.
+		if act and not (way == "save" and hart.unseen and hart.unseen.at()) then
 			act()
 		end
 	end
@@ -696,7 +731,35 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 			end
 		end
 		sync(hart, "load")
+		if hart.unseen then
+			hart.unseen.halt()
+		end
 		hart.loop.move(entry, 0)
+	end
+
+	const function lose()
+		if monitor.at then
+			buffer.writeu32(mem, monitor.at, 0)
+		end
+	end
+
+	const function back(hart: Hart.Hart)
+		-- Goes on with what the handler interrupted in the process that made this one.
+		const id = threads.id()
+		const level = levels[id]
+		const under = unders[id][level]
+		const kept, after = under.kept, under.after
+		levels[id] = level - 1
+		lose()
+		if kept then
+			Interrupted.take(hart, kept)
+			if kept.copy then
+				access.copied(kept.copy.base, kept.copy.past)
+			end
+		end
+		if after then
+			hart.answer = after(math.max(ended, under.did), mem, store)
+		end
 	end
 
 	const function live(hart: Hart.Hart, level: number)
@@ -711,10 +774,17 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 				end
 				leaving = nil
 				const id = threads.id()
-				levels[id] = level
-				const stack = inners[id][level + 1].stack
+				levels[id] = target.level
+				const stack = inners[id][target.level + 1].stack
 				enter(hart, stack, target.entry, { target.with, target.value })
 				ok, err = pcall(play, hart)
+				continue
+			end
+			if err == BACK then
+				ok, err = pcall(function()
+					back(hart)
+					play(hart)
+				end)
 				continue
 			end
 			const why = describe(hart, err)
@@ -751,27 +821,44 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 		end
 	end
 
-	const function another(hart: Hart.Hart): Inner
-		const base = map(HANDLER_STACK)
-		if base < 0 then
-			error("lasm: no memory left for a signal handler's stack", 0)
+	const function another(hart: Hart.Hart, own: { Inner }, level: number): (Hart.Hart, number)
+		const inner = own[level]
+		local stack = if inner then inner.stack else 0
+		if not inner then
+			const base = map(HANDLER_STACK)
+			if base < 0 then
+				error("lasm: no memory left for a signal handler's stack", 0)
+			end
+			stack = base + HANDLER_STACK
 		end
-		const regs = table.clone(hart.regs)
-		return {
-			hart = Hart.new(machine, regs, 0, hart.guards, hart.main, true),
-			stack = base + HANDLER_STACK,
-		}
+		const its = if inner then inner.hart else nil
+		const now = its
+			or Hart.new(machine, table.clone(hart.regs), 0, hart.guards, hart.main, true)
+		own[level] = { hart = now, stack = stack }
+		return now, stack
 	end
 
-	deliver = function(hart: Hart.Hart, signal: Arrivals.Signal): number
+	deliver = function(
+		hart: Hart.Hart,
+		signal: Arrivals.Signal,
+		after: CallContext.After?,
+		most: number
+	): number
 		-- The handler gets registers of its own, so the interrupted code can be anywhere.
 		const id = threads.id()
 		const own: { Inner } = inners[id] or {}
 		const level = (levels[id] or 0) + 1
 		inners[id], levels[id] = own, level
-		const inner = own[level] or another(hart)
-		own[level] = inner
-		const now: Hart.Hart = inner.hart
+		const under = unders[id] or {}
+		unders[id], under[level] =
+			under,
+			{
+				hart = hart :: Hart.Hart?,
+				kept = nil :: Interrupted.Kept?,
+				after = after,
+				did = most,
+			}
+		const now, stack = another(hart, own, level)
 		sync(hart, "save")
 		for slot, value in hart.regs do
 			now.regs[slot] = value
@@ -786,16 +873,11 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 		const flags = (if next(signal.seen) then AGAIN else 0)
 			+ (if signal.thread then DIRECT else 0)
 			+ (if signal.how then ENDED_CHILD else 0)
-		enter(now, inner.stack, arrivals.watching(), {
+		enter(now, stack, arrivals.watching(), {
 			signal.number + flags,
 			signal.who,
 			signal.how or 0,
 		})
-		const function lose()
-			if monitor.at then
-				buffer.writeu32(mem, monitor.at, 0)
-			end
-		end
 		lose()
 		now.returned = nil
 		live(now, level)
@@ -830,13 +912,13 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 				access.forget(hart.unseen)
 			end
 			for _, inner in inners[id] or {} do
-				if inner.hart.unseen then
+				if inner.hart and inner.hart.unseen then
 					access.forget(inner.hart.unseen)
 				end
 				const stack = inner.stack - HANDLER_STACK
 				MemoryCalls.record(machine.syscalls :: any, mem).unmap(stack, HANDLER_STACK)
 			end
-			inners[id], levels[id] = nil, nil
+			inners[id], levels[id], unders[id] = nil, nil, nil
 			if shadow > 0 and rodata and kept then
 				kept.release(shadow, rodata.size)
 				MemoryCalls.record(machine.syscalls :: any, mem).unmap(shadow, rodata.size)
@@ -847,6 +929,19 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 
 	fork = function(hart: Hart.Hart, entry, with, stack)
 		sync(hart, "save")
+		const id = threads.id()
+		const under: { Under }, places: { Inner } = {}, {}
+		for level = 1, levels[id] or 0 do
+			const from = unders[id][level]
+			const other = from.hart
+			under[level] = {
+				hart = nil :: Hart.Hart?,
+				kept = if other then Interrupted.keep(other) else from.kept,
+				after = from.after,
+				did = from.did,
+			}
+			places[level] = { hart = nil :: Hart.Hart?, stack = inners[id][level].stack }
+		end
 		const copy = buffer.create(memorySize)
 		buffer.copy(copy, 0, mem)
 		return processes.start(process, function(child)
@@ -858,8 +953,10 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 				with = with,
 				stack = stack,
 				hart = hart,
-				thread = threads.id(),
-				top = if hart == first then nil else top(),
+				thread = id,
+				top = if id == 0 then nil else top(),
+				under = under,
+				inners = places,
 				guards = hart.guards,
 				tags = tags,
 				free = free,

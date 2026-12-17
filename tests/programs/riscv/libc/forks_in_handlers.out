@@ -1,0 +1,30 @@
+spin 1 1 1, in the child
+spin 1 1 1, child 31, end 0
+pause -1 Interrupted system call, in the child
+pause -1 Interrupted system call, child 31, end 0
+sleep -1 Interrupted system call, left 1, in the child
+sleep -1 Interrupted system call, left 1, child 31, end 0
+read -1 Interrupted system call, in the child
+read -1 Interrupted system call, child 31, end 0
+write 65536, in the child
+write 65536, child 31, end 0
+restarted read 1 x, count 1, in the child
+restarted read 1 y, count 1, child 31, end 0
+restarted wait -1 No child processes, in the child
+restarted wait 1, child 31
+middle 1 0, waited 1, depth 1
+nested 0, in the child
+middle 1 0, waited 0, depth 1
+nested 0, child 31, end 0
+leaped 5, masked 0, in the child
+leaped 0, masked 0, child 31, end 0
+between 6 77
+out again, in the child
+between 0 77
+out again, child 31, end 0
+again -1 Interrupted system call, copies 2, in the child
+again -1 Interrupted system call, copies 1, grandchild 32, end 0
+first, child 9, end 0
+thread 8 1, in the child
+thread 8 1, child 31, end 0
+joined 1

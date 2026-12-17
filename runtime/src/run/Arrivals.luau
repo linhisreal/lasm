@@ -20,7 +20,8 @@ export type Arrivals = {
 	watch: (entry: number) -> (),
 	watching: () -> number,
 	-- Runs the handlers of what has arrived for the running thread, and says what that did.
-	arrive: (handle: (signal: Signal) -> number) -> number,
+	-- `handle` is told what those before did.
+	arrive: (handle: (signal: Signal, most: number) -> number) -> number,
 }
 
 -- What came of a signal. The last two mean that a handler ran, and what a wait does then.
@@ -83,7 +84,7 @@ export function new(
 					continue
 				end
 				table.remove(queue, i)
-				const did = handle(signal)
+				const did = handle(signal, most)
 				if did == KEPT and not signal.thread then
 					signal.seen[me] = true
 					table.insert(queue, 1, signal)

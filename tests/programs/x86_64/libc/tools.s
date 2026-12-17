@@ -461,8 +461,15 @@ main:
 	.ascii	"1>/'\necho ccba | sed -E 's/((c?)){0,3}b/<\\1,\\2>/'\necho c"
 	.ascii	"ba | sed -E 's/(c?){2,}b/<\\1>/'\necho ccba | sed -E 's/((c?"
 	.ascii	")){2,}b/<\\1,\\2>/'\necho cba | sed -E 's/((a)b|c?)*/<\\1,\\"
-	.ascii	"2>/'\necho aab | sed -E '"
-	.string	"s/(a|(b))*/<\\1,\\2>/'\necho aab | sed -E 's/((a)|b)*/<\\1,\\2>/'\necho abab | sed -E 's/((a)(b)?)*/<\\1,\\2,\\3>/'\necho xyz | sed -E 's/(x|(y))*z/<\\1,\\2>/'\necho b | sed -E 's/(a*)*/<\\1>/'\necho b | sed -E 's/(a*)+/<\\1>/'\necho ab | sed -E 's/(a|ab)(c|bcd)?/<\\1,\\2>/'"
+	.ascii	"2>/'\necho aab | sed -E 's/(a|(b))*/<\\1,\\2>/'\necho aab | "
+	.ascii	"sed -E 's/((a)|b)*/<\\1,\\2>/'\necho abab | sed -E 's/((a)(b"
+	.ascii	")?)*/<\\1,\\2,\\3>/'\necho xyz | sed -E 's/(x|(y))*z/<\\1,\\"
+	.ascii	"2>/'\necho b | sed -E 's/(a*)*/<\\1>/'\necho b | sed -E 's/("
+	.ascii	"a*)+/<\\1>/'\necho bba | sed -E 's/((b*b*|b)[ab]|^(a*c)?){1,"
+	.ascii	"2}|c/<\\1,\\2,\\3>/'\necho abba | sed -E 's/((\\b[ab])|(a*a+"
+	.ascii	"a{0,2}|[ab]{2,}(c{2}a?b{2,}|aa{0,2}a)){2,}){2,}/<\\1,\\2,\\3"
+	.ascii	",\\4>/'\necho abbb | se"
+	.string	"d -E 's/a(\\bb{2}){0,2}/<\\1>/'\necho aabba | sed -E 's/(($b?){0,2}a|a?a{2}){2}/<\\1,\\2>/'\necho bb | sed -E 's/(\\bb|a?|a((ba{2})|a))+/<\\1,\\2,\\3>/'\necho aabcaa | sed -E 's/((a)|b(a?)){0,3}(c|(a)*)+/<\\1,\\2,\\3,\\4,\\5>/'\necho ab | sed -E 's/(a|ab)(c|bcd)?/<\\1,\\2>/'"
 	.section	.data.rel.ro.local,"aw"
 	.align 32
 	.type	scripts, @object

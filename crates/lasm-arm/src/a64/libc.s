@@ -12386,23 +12386,19 @@ __lasm_fork:
     add x0, sp, #1024
     bl _setjmp
     cbz w0, .l392_3
-    adrp x10, __lasm_process
-    mov w8, wzr
-    mov x9, xzr
-    ldr w11, [x10, :lo12:__lasm_process]
-    str w0, [x10, :lo12:__lasm_process]
+    adrp x8, __lasm_process
+    mrs x11, TPIDR_EL0
+    adrp x13, __lasm_on_child
+    ldr w12, [x8, :lo12:__lasm_process]
     adrp x10, __lasm_parent
-    mrs x12, TPIDR_EL0
-    str w11, [x10, :lo12:__lasm_parent]
-    add x10, x12, :tprel_hi12:__lasm_depth
-    add x11, x12, :tprel_hi12:__lasm_held
-    add x10, x10, :tprel_lo12_nc:__lasm_depth
-    adrp x12, __lasm_on_child
-    str wzr, [x10]
-    add x10, x11, :tprel_lo12_nc:__lasm_held
-    ldr x8, [x12, :lo12:__lasm_on_child]
-    str xzr, [x10]
+    str w0, [x8, :lo12:__lasm_process]
+    add x11, x11, :tprel_hi12:__lasm_held
+    ldr x8, [x13, :lo12:__lasm_on_child]
+    mov x9, xzr
+    add x11, x11, :tprel_lo12_nc:__lasm_held
+    str w12, [x10, :lo12:__lasm_parent]
     adrp x10, __lasm_pending
+    str xzr, [x11]
     str xzr, [x10, :lo12:__lasm_pending]
     cbz x8, .l392_4
     blr x8

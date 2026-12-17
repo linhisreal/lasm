@@ -32,6 +32,18 @@ const CONSTANTS = {
 	{ 0, 0, 0, 0 },
 }
 
+-- Everything the unit holds, for a process that goes on in the middle of what used it.
+export type Kept = {
+	signs: { [number]: number },
+	exponents: { [number]: number },
+	high: { [number]: number },
+	low: { [number]: number },
+	empty: { [number]: boolean },
+	top: number,
+	control: number,
+	status: number,
+}
+
 export function new()
 	const S, E, H, L = {}, {}, {}, {}
 	const empty = {}
@@ -801,6 +813,27 @@ export function new()
 		whole = whole,
 		rounded = rounded,
 	})
+
+	function self.keep(): Kept
+		return {
+			signs = table.clone(S),
+			exponents = table.clone(E),
+			high = table.clone(H),
+			low = table.clone(L),
+			empty = table.clone(empty),
+			top = top,
+			control = cw,
+			status = sw,
+		}
+	end
+
+	function self.take(kept: Kept)
+		for r = 0, 7 do
+			S[r], E[r], H[r], L[r] = kept.signs[r], kept.exponents[r], kept.high[r], kept.low[r]
+			empty[r] = kept.empty[r]
+		end
+		top, cw, sw = kept.top, kept.control, kept.status
+	end
 
 	function self.control(): number
 		return cw

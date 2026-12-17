@@ -2,12 +2,13 @@ use std::collections::{HashMap, HashSet};
 
 use lasm_asm::image::{Image, Symbols};
 use lasm_asm::labels::{alias, resolve_aliases};
-use lasm_asm::or_next;
 use lasm_asm::sections::{Section, Sections};
+use lasm_asm::{or_next, threads};
 use lasm_ir::{Addr, DATA_BASE, Diagnostic, TEXT_BASE};
 
 use super::END_OF_TEXT;
 use super::data::DIALECT;
+use super::labels::is_system_call;
 use crate::parser::{Expr, Instruction, Item, ItemKind, Operand};
 
 pub(crate) struct Layout {
@@ -119,6 +120,7 @@ fn arrange(items: &[Item], start: Addr) -> (Layout, Vec<Diagnostic>) {
             None => problems.push(item.error_at(1, format!("undefined symbol `{name}`"))),
         }
     }
+    block_starts.extend(threads::calls(items, &pcs, is_system_call));
     let layout = Layout {
         symbols,
         block_starts,

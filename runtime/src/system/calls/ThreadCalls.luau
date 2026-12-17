@@ -18,13 +18,17 @@ export function new(context: CallContext.Context): CallContext.Calls
 	const calls: CallContext.Calls = {}
 
 	const function wait(at: number, value: number, past: number?): number
+		const function after(did: number): number?
+			-- Linux doesn't start a wait with an end again.
+			return if past and did > Arrivals.KEPT then
+					Errno.EINTR
+				else
+					CallContext.interrupted(did)
+		end
 		-- One that came before ends the wait as well.
 		local result = Threads.SIGNALLED
 		while result == Threads.SIGNALLED do
-			result = if options.arrive() == Arrivals.ENDS then
-					Errno.EINTR
-				else
-					threads.wait(at, value, past)
+			result = after(options.arrive(after)) or threads.wait(at, value, past)
 		end
 		return result
 	end

@@ -59,6 +59,7 @@ fn programs() {
                 | "fault_flags"
                 | "fault_flags_thumb"
                 | "threads_written"
+                | "fork_in_handler_written"
                 | "patched_pool"
                 | "patched_pool_thumb"
                 | "neon_handwritten"

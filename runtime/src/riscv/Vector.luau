@@ -723,6 +723,11 @@ export function new(
 			vl = math.min(if keep == 1 then vl else avl, vlmax)
 			return vl
 		end,
+		keep = function()
+			const copy = buffer.create(buffer.len(v))
+			buffer.copy(copy, 0, v)
+			return { data = copy, vl = vl, vtype = vtype, vcsr = 2 * vxrm + vxsat, vstart = vstart }
+		end,
 		read = function(csr: number): number
 			if csr == 0xC20 then
 				return vl
@@ -857,6 +862,14 @@ export function new(
 			end
 		end,
 	}
+	function unit.take(kept)
+		-- Through `write`, which knows what a nonzero `vstart` changes.
+		unit.write(8, 0)
+		buffer.copy(v, 0, kept.data)
+		unit.vsetvl(kept.vl, kept.vtype, 0)
+		unit.write(15, kept.vcsr)
+		unit.write(8, kept.vstart)
+	end
 
 	const function indexed(from: number?): Method
 		return function(vd: number, vs2: number, vs1: number, vm: number)
@@ -1014,7 +1027,7 @@ export function new(
 		-- Until an instruction has run, every method goes back to element 0 after it.
 		const methods = table.clone(unit)
 		table.clear(unit)
-		unit.read = methods.read
+		unit.read, unit.keep, unit.take = methods.read, methods.keep, methods.take
 		const function restore()
 			for name, method in methods do
 				rawset(unit, name, method)

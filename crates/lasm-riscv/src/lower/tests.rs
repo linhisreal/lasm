@@ -1137,3 +1137,20 @@ fn threads_share_one_reservation_in_memory() {
         !alone.threads && alone.library.is_none() && threads.threads && threads.library.is_some()
     );
 }
+
+#[test]
+fn a_process_made_in_a_handler_can_go_on_at_a_system_call() {
+    let turns = "main:\n    li a7, 64\n    ecall\n    bnez a0, main\n    ret\n";
+    let calls = |rest: &str| {
+        let program = compile(&format!("{turns}{rest}")).unwrap();
+        let ecall = program.entry + 4;
+        (
+            program.blocks.iter().any(|b| b.addr == ecall),
+            program.taken.contains(&ecall),
+        )
+    };
+    let watches = "    call sigaction\n";
+    assert_eq!(calls(watches), (false, false));
+    assert_eq!(calls("    call fork\n"), (false, false));
+    assert_eq!(calls(&format!("{watches}    call fork\n")), (true, true));
+}

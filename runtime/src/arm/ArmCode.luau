@@ -143,6 +143,8 @@ export function new(
 	run: (number) -> (number?, number),
 	starts: (number) -> boolean,
 	at: () -> number,
+	-- As `run` takes it, with the Thumb bit.
+	exact: () -> number,
 }
 	const r = cpu.r
 	r[ArmState.ZERO], r[ArmState.ZERO + 1], r[IT] = 0, 0, 0
@@ -190,6 +192,9 @@ export function new(
 		end,
 		at = function()
 			return last.at()
+		end,
+		exact = function()
+			return last.at() + if last == odd and odd ~= even then 1 else 0
 		end,
 	}
 end

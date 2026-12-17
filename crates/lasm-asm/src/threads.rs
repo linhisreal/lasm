@@ -11,6 +11,8 @@ use crate::{Arg, Expr, Item, ItemKind};
 pub const MONITOR: &str = "__lasm_monitor";
 // Where a signal from another process arrives, linked only into programs that may catch one.
 const ARRIVED: &str = "__lasm_arrived";
+// What makes a process, linked only into programs that make one.
+const FORK: &str = "__lasm_fork";
 // Where x86-64's `%fs` points, after the program's thread-local variables.
 pub const BLOCK: &str = "__lasm_tls_block";
 
@@ -28,6 +30,19 @@ pub fn library<I>(items: &[Item<I>], pcs: &[Addr], ends: impl Fn(&I) -> bool) ->
     let end = |item: &Item<I>| matches!(&item.kind, ItemKind::Instr(i) if ends(i));
     let library = pcs[items.iter().position(end)? + 1];
     (starts(items) || has(items, ARRIVED)).then_some(library)
+}
+
+// A process made in a signal's handler may have to make the interrupted system call again, so in
+// such programs each starts a block that can be entered.
+pub fn calls<'a, I>(
+    items: &'a [Item<I>],
+    pcs: &'a [Addr],
+    calls: impl Fn(&I) -> bool + 'a,
+) -> impl Iterator<Item = Addr> + 'a {
+    let again = has(items, ARRIVED) && has(items, FORK);
+    (items.iter().zip(pcs))
+        .filter(move |(item, _)| again && matches!(&item.kind, ItemKind::Instr(i) if calls(i)))
+        .map(|(_, &pc)| pc)
 }
 
 #[derive(Clone, Copy, PartialEq)]

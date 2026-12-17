@@ -20,6 +20,7 @@ const Guards = require("@lasm/riscv/Guards")
 const RiscvFloat = require("@lasm/riscv/RiscvFloat")
 const Vector = require("@lasm/riscv/Vector")
 const Syscalls = require("@lasm/system/Syscalls")
+const CallContext = require("@lasm/system/calls/CallContext")
 const Avx512 = require("@lasm/x86/Avx512")
 const Extended = require("@lasm/x86/Extended")
 const Tiles = require("@lasm/x86/Tiles")
@@ -52,7 +53,10 @@ export type Machine = {
 		) -> number
 	)?,
 	-- Runs the handlers of the signals that have arrived for the thread, and says what they did.
-	arrive: ((hart: Hart) -> number)?,
+	-- `after` comes with a system call that waits.
+	arrive: ((hart: Hart, after: CallContext.After?) -> number)?,
+	-- What a handler did that the thread's process was made in.
+	back: ((did: number) -> ())?,
 	-- `ArmState`'s, where the C library starting a thread puts its word.
 	monitor: { at: number? }?,
 	loop: Loop.Options,
@@ -86,6 +90,8 @@ export type Hart = {
 	-- For one that runs a signal's handler: what that did, once it is done.
 	inner: boolean,
 	returned: number?,
+	-- What the system call it goes on with gives.
+	answer: number?,
 }
 
 const function random(): (number, number)
@@ -183,15 +189,25 @@ export function new(
 				return start(hart, at, id, stack, own, monitor)
 			end
 		end
-		calls.arrive = function()
-			return if machine.arrive then machine.arrive(hart) else Arrivals.NOTHING
+		calls.arrive = function(after: CallContext.After?)
+			return if machine.arrive then
+					machine.arrive(hart, after or CallContext.INTERRUPTED)
+				else
+					Arrivals.NOTHING
+		end
+		calls.ready = function()
+			const self: Hart = hart
+			const answer = self.answer
+			self.answer = nil
+			return answer
 		end
 		calls.returned = function(did)
-			if not inner then
-				error("lasm: a process that a signal handler made can't return from the handler", 0)
+			if inner then
+				const self: Hart = hart
+				self.returned = did
+			elseif machine.back then
+				machine.back(did)
 			end
-			const self: Hart = hart
-			self.returned = did
 		end
 		const log = machine.log
 		if log then

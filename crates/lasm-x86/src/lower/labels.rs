@@ -1,8 +1,13 @@
+use lasm_asm::threads;
 use lasm_ir::Addr;
 
 use super::layout::Layout;
 use super::prelude::referenced_symbols;
 use crate::parser::{Arg, Expr, GOT_SLOT, Instruction, Item, ItemKind, Operand};
+
+pub(crate) fn is_system_call(i: &Instruction) -> bool {
+    matches!(i.mnemonic.as_str(), "syscall" | "int")
+}
 
 pub(crate) fn taken(items: &[Item], layout: &Layout) -> Vec<Addr> {
     // A label named other than as a jump or call target may be reached through a register.
@@ -11,6 +16,7 @@ pub(crate) fn taken(items: &[Item], layout: &Layout) -> Vec<Addr> {
         .flat_map(|item| referenced_symbols(item, false))
         .filter_map(|name| layout.symbols.get(name).copied())
         .filter(|&at| layout.is_code(at))
+        .chain(threads::calls(items, &layout.pcs, is_system_call))
         .collect();
     taken.sort_unstable();
     taken.dedup();

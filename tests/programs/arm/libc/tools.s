@@ -613,7 +613,16 @@ main:
 	.ascii	" 's/((a)(b)?)*/<\\1,\\2,\\3>/'\012echo xyz | sed -E"
 	.ascii	" 's/(x|(y))*z/<\\1,\\2>/'\012echo b | sed -E 's/(a*"
 	.ascii	")*/<\\1>/'\012echo b | sed -E 's/(a*)+/<\\1>/'\012e"
-	.ascii	"cho ab | sed -E 's/(a|ab)(c|bcd)?/<\\1,\\2>/'\000"
+	.ascii	"cho bba | sed -E 's/((b*b*|b)[ab]|^(a*c)?){1,2}|c/<"
+	.ascii	"\\1,\\2,\\3>/'\012echo abba | sed -E 's/((\\b[ab])|"
+	.ascii	"(a*a+a{0,2}|[ab]{2,}(c{2}a?b{2,}|aa{0,2}a)){2,}){2,"
+	.ascii	"}/<\\1,\\2,\\3,\\4>/'\012echo abbb | sed -E 's/a(\\"
+	.ascii	"bb{2}){0,2}/<\\1>/'\012echo aabba | sed -E 's/(($b?"
+	.ascii	"){0,2}a|a?a{2}){2}/<\\1,\\2>/'\012echo bb | sed -E "
+	.ascii	"'s/(\\bb|a?|a((ba{2})|a))+/<\\1,\\2,\\3>/'\012echo "
+	.ascii	"aabcaa | sed -E 's/((a)|b(a?)){0,3}(c|(a)*)+/<\\1,\\"
+	.ascii	"2,\\3,\\4,\\5>/'\012echo ab | sed -E 's/(a|ab)(c|bc"
+	.ascii	"d)?/<\\1,\\2>/'\000"
 	.data
 	.align	2
 	.set	.LANCHOR0,. + 0

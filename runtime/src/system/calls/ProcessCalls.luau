@@ -16,9 +16,11 @@ export function new(context: CallContext.Context): CallContext.Calls
 
 	const function await(least: number, seconds: number, nanoseconds: number): number
 		-- Until something arrives that did so much, or the clock is there.
-		const function arrived(): number?
-			const did = options.arrive()
+		const function after(did: number): number?
 			return if did > Arrivals.KEPT then Errno.EINTR elseif did >= least then did else nil
+		end
+		const function arrived(): number?
+			return after(options.arrive(after))
 		end
 		if seconds == FOREVER then
 			return arrived() or processes.wait(threads, arrived)
@@ -75,7 +77,9 @@ export function new(context: CallContext.Context): CallContext.Calls
 				buffer.fill(mem, store(args[4], context.abi.usage), 0, context.abi.usage)
 			end
 			-- Its SIGCHLD has come before the call returns.
-			options.arrive()
+			options.arrive(function()
+				return ended
+			end)
 			return ended
 		end,
 	}

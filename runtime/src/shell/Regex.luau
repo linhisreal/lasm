@@ -1,17 +1,10 @@
 --!strict
+const Groups = require("./Groups")
+
 type Set = { [string]: boolean }
 type Test = (char: string) -> boolean
 type Captures = { [number]: number? }
-type Node = {
-	kind: string,
-	text: string?,
-	test: Test?,
-	number: number?,
-	list: { Node }?,
-	node: Node?,
-	least: number?,
-	most: number?,
-}
+type Node = Groups.Node
 export type Options = {
 	extended: boolean?,
 	-- Whether the case of letters doesn't matter.
@@ -37,6 +30,8 @@ export type Regex = {
 
 const BYTE, TEST, SPLIT, GO, OPEN, CLOSE, CHECK, BACK, DONE = 1, 2, 3, 4, 5, 6, 7, 8, 9
 const LONGEST = 100000
+-- Above this the groups are taken from the search itself.
+const LARGE = 2000
 const NONE: Captures = table.freeze({} :: Captures)
 const MOST = 32767
 const WIDE = "^[\xC2-\xF4][\x80-\xBF]+"
@@ -552,7 +547,67 @@ const function build(patterns: { string }, options: Options): Regex
 	end
 	const size = 2 * groups + 2
 
+	local groupings: Groups.Groups? = nil
+	const single = not referred and #all == 1 and #act < LARGE
+	const filled = single and groups > 0 and not Groups.greedy(all[1])
+	const twisted = single and options.strict and Groups.twists(all[1])
+	-- GNU's sed then rules a line out by itself before it asks glibc.
+	const ruled = twisted
+		and (
+			not wide
+			or not string.find(patterns[1], "[.\x80-\xFF]")
+				and not string.find(patterns[1], "%[^")
+				and not string.find(patterns[1], "\\[bB<>wWsS]")
+		)
+
+	const function grouping(): Groups.Groups
+		const made = groupings or Groups.new(all[1], groups, function(text, at)
+			return character(text, at, wide)
+		end, word)
+		groupings = made
+		return made
+	end
+
+	local search: (text: string, from: number, wanted: boolean?) -> { number? }?
+	const function twist(text: string, from: number): { number? }?
+		const reach = grouping().reach
+		for start = from, #text + 1 do
+			const stop = reach(text, start)
+			if stop then
+				return { start, stop }
+			end
+		end
+		return nil
+	end
+	const function glibc(text: string, from: number): { number? }?
+		const fill = grouping().fill
+		while true do
+			const found = if twisted then twist(text, from) else search(text, from)
+			if not found then
+				return nil
+			end
+			const start, stop = found[1] :: number, found[2] :: number
+			const caps, more = fill(text, start, stop)
+			if caps then
+				caps[1], caps[2] = start, stop
+				return caps
+			elseif not more or start > #text then
+				return nil
+			end
+			from = start + 1
+		end
+	end
 	const function find(text: string, from: number, wanted: boolean?): { number? }?
+		if ruled and from == 1 and not search(text, 1) then
+			return nil
+		elseif wanted and filled then
+			return glibc(text, from)
+		elseif twisted then
+			return twist(text, from)
+		end
+		return search(text, from, wanted)
+	end
+	search = function(text: string, from: number, wanted: boolean?): { number? }?
 		if plain then
 			const a, b = string.find(text, plain, from, true)
 			return if a then { a, b :: number + 1 } else nil

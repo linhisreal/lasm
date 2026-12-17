@@ -1313,5 +1313,11 @@ c<c,c>a
 <y,y>
 <>b
 <>b
+bba
+abba
+<bb>b
+<bba,b>
+<b,,>
+<b,a,,aa,a>
 <ab,>
 exit 0, signal 0

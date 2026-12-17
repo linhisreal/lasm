@@ -33,7 +33,7 @@ const function rest(
 ): number
 	-- A pipe takes the rest when it has room.
 	const files, processes = context.options.files, context.options.processes
-	const result = context.wait(function()
+	return context.wait(function()
 		const some = files.write(fd, mem, addr + done, size - done)
 		if some and some < 0 then
 			return if done > 0 then done else some
@@ -42,8 +42,9 @@ const function rest(
 			done += some
 		end
 		return if done == size then size else nil
+	end, function(did)
+		return if did > Arrivals.KEPT and done > 0 then done else CallContext.interrupted(did)
 	end)
-	return if result == Errno.EINTR and done > 0 then done else result
 end
 
 const function writes(context: CallContext.Context): CallContext.Call
@@ -113,22 +114,32 @@ const function sleeps(context: CallContext.Context, began: number): CallContext.
 			elseif DATES[which] then
 				wanted -= began
 			end
+			const left = args[from + 1]
+			const function interrupted(its: buffer, storing: (number, number) -> number): number
+				if relative and left ~= 0 then
+					const at, more = storing(left, size), math.max(wanted - options.clock(), 0)
+					buffer.fill(its, at, 0, size)
+					buffer.writeu32(its, at, more // 1)
+					buffer.writeu32(its, at + size // 2, more % 1 * 1e9 // 1)
+				end
+				return Errno.EINTR
+			end
+			const function after(
+				did: number,
+				its: buffer,
+				storing: (number, number) -> number
+			): number?
+				return if did > Arrivals.KEPT then interrupted(its, storing) else nil
+			end
 			-- One that came before ends the wait as well.
 			local result = Threads.SIGNALLED
 			while result == Threads.SIGNALLED do
-				result = if options.arrive() > Arrivals.KEPT then
+				result = if options.arrive(after) > Arrivals.KEPT then
 						Errno.EINTR
 					else
 						options.threads.sleep(wanted)
 			end
-			const left = args[from + 1]
-			if result == Errno.EINTR and relative and left ~= 0 then
-				const at, more = store(left, size), math.max(wanted - options.clock(), 0)
-				buffer.fill(mem, at, 0, size)
-				buffer.writeu32(mem, at, more // 1)
-				buffer.writeu32(mem, at + size // 2, more % 1 * 1e9 // 1)
-			end
-			return result
+			return if result == Errno.EINTR then interrupted(mem, store) else result
 		end
 	end
 	return calls
@@ -224,7 +235,10 @@ export function dispatcher(
 			end
 			error(`lasm: unknown syscall {number}`, 0)
 		end
-		local keepGoing, result = handler(args, mem, options.store)
+		local keepGoing, result = true, options.ready()
+		if not result then
+			keepGoing, result = handler(args, mem, options.store)
+		end
 		if result then
 			result %= TWO_32
 		end

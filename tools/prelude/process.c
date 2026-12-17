@@ -19,7 +19,6 @@ _Noreturn void _exit(int code);
 extern char **environ;
 extern __thread u64 __lasm_mask, __lasm_held;
 extern u64 __lasm_pending;
-extern __thread int __lasm_depth;
 char *getenv(const char *name);
 size_t strlen(const char *s);
 int _setjmp(void *at) __attribute__((returns_twice));
@@ -91,8 +90,8 @@ NOINLINE int __lasm_fork(int hooks)
     }
     __lasm_parent = __lasm_process;
     __lasm_process = id;
-    // What was kept out was for the parent, and the child is in no handler.
-    __lasm_pending = __lasm_held = __lasm_depth = 0;
+    // What was kept out was for the parent.
+    __lasm_pending = __lasm_held = 0;
     if (__lasm_on_child)
         __lasm_on_child();
     for (forking *h = hooks ? __lasm_first_forking : 0; h; h = h->before)
@@ -109,6 +108,17 @@ int wait4(int id, int *status, int options, void *used)
 {
     return answered(call6(SYS_WAIT, id, (long)status, options, (long)used, 0, 0));
 }
+#if defined(__arm__)
+int __wait4_time64(int id, int *status, int options, void *used)
+{
+    // With 64-bit times the structure is longer.
+    int done = wait4(id, status, options, 0);
+    if (done > 0 && used)
+        memset(used, 0, 88);
+    return done;
+}
+int __wait3_time64(int *status, int options, void *used) { return __wait4_time64(-1, status, options, used); }
+#endif
 int waitpid(int id, int *status, int options) { return wait4(id, status, options, 0); }
 int wait(int *status) { return wait4(-1, status, 0, 0); }
 int wait3(int *status, int options, void *used) { return wait4(-1, status, options, used); }

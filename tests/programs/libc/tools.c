@@ -435,6 +435,12 @@ static const char *const scripts[] = {
     "echo xyz | sed -E 's/(x|(y))*z/<\\1,\\2>/'\n"
     "echo b | sed -E 's/(a*)*/<\\1>/'\n"
     "echo b | sed -E 's/(a*)+/<\\1>/'\n"
+    "echo bba | sed -E 's/((b*b*|b)[ab]|^(a*c)?){1,2}|c/<\\1,\\2,\\3>/'\n"
+    "echo abba | sed -E 's/((\\b[ab])|(a*a+a{0,2}|[ab]{2,}(c{2}a?b{2,}|aa{0,2}a)){2,}){2,}/<\\1,\\2,\\3,\\4>/'\n"
+    "echo abbb | sed -E 's/a(\\bb{2}){0,2}/<\\1>/'\n"
+    "echo aabba | sed -E 's/(($b?){0,2}a|a?a{2}){2}/<\\1,\\2>/'\n"
+    "echo bb | sed -E 's/(\\bb|a?|a((ba{2})|a))+/<\\1,\\2,\\3>/'\n"
+    "echo aabcaa | sed -E 's/((a)|b(a?)){0,3}(c|(a)*)+/<\\1,\\2,\\3,\\4,\\5>/'\n"
     "echo ab | sed -E 's/(a|ab)(c|bcd)?/<\\1,\\2>/'",
 };
 

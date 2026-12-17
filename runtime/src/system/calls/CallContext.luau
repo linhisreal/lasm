@@ -20,6 +20,13 @@ export type Handler = (
 	store: (addr: number, size: number) -> number
 ) -> (boolean, number?)
 
+-- What an interrupted call gives; nil goes on with it, or makes it again in a new process.
+export type After = (
+	did: number,
+	mem: buffer,
+	store: (addr: number, size: number) -> number
+) -> number?
+
 export type SyscallOptions = {
 	files: Files.Files,
 	onExit: (code: number) -> (),
@@ -59,7 +66,9 @@ export type SyscallOptions = {
 	-- A jump out of the handlers past the first `level`.
 	leave: (level: number, entry: number, with: number, value: number) -> (),
 	-- Runs the handlers of the signals that have arrived, and says what that did.
-	arrive: () -> number,
+	arrive: (after: After?) -> number,
+	-- What the call the process goes on with gives, once.
+	ready: () -> number?,
 	-- How many threads can run at the same time.
 	processors: number,
 	-- The memory calls' record of pages, which every thread's calls share.
@@ -86,9 +95,17 @@ export type Context = {
 	-- Seconds, or nil out of memory, and nanoseconds, `offset` past what argument `i` points to.
 	moment: (mem: buffer, i: number, offset: number, size: number) -> (number?, number),
 	-- Tries until there is a result or a signal ends the wait.
-	wait: (try: () -> number?) -> number,
+	wait: (try: () -> number?, after: ((did: number) -> number?)?) -> number,
 	named: (mem: buffer, at: number, act: (path: string) -> number) -> number,
 }
+
+export function interrupted(did: number): number?
+	return if did == Arrivals.ENDS then Errno.EINTR else nil
+end
+
+export const INTERRUPTED: After = function(did)
+	return interrupted(did)
+end
 
 export function new(
 	abi: SyscallAbis.Abi,
@@ -137,9 +154,13 @@ export function new(
 		end,
 		text = text,
 		moment = moment,
-		wait = function(try)
+		wait = function(try, after)
+			const ended = after or interrupted
+			const theirs: After = function(did)
+				return ended(did)
+			end
 			return options.processes.wait(options.threads, function()
-				return try() or if options.arrive() == Arrivals.ENDS then Errno.EINTR else nil
+				return try() or ended(options.arrive(theirs))
 			end)
 		end,
 		named = function(mem, at, act)

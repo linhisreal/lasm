@@ -9,15 +9,20 @@ export type Rewrites = {
 	code: { [number]: { number } },
 }
 -- What a new process needs to know of its parent's code, whose bytes it has a copy of.
+export type Copy = { base: number, past: number, by: number, aside: boolean }
 export type State = {
 	writable: { [number]: boolean },
 	retired: { number },
-	copy: { base: number, past: number, by: number, aside: boolean }?,
+	copy: Copy?,
 }
 export type Unseen = {
 	-- Nil if there is no code there; `from` is the block that jumped.
 	block: (pc: number, from: number) -> Block?,
 	at: () -> number?,
+	-- The instruction itself, where `at` has the entry before it.
+	exact: () -> number?,
+	-- An error came out of it.
+	halt: () -> (),
 	protect: (addr: number, size: number, write: boolean) -> (),
 	copied: (by: number, base: number, size: number) -> (),
 	changed: (addr: number, size: number) -> (),
@@ -25,6 +30,8 @@ export type Unseen = {
 	store: (addr: number, size: number) -> boolean,
 	state: () -> State,
 	adopt: (state: State) -> (),
+	-- Goes on in the copy of another, or in none.
+	resume: (copy: Copy?) -> (),
 }
 
 const PAGE = 4096
@@ -191,6 +198,15 @@ export function new(
 		copy.aside = aside
 	end
 
+	const function resume(its: Copy?)
+		restore()
+		copy = if its then { base = its.base, past = its.past, by = its.by, aside = nil } else nil
+		if its and its.aside then
+			setAside()
+		end
+		follow()
+	end
+
 	return {
 		block = function(pc, from)
 			if copy and inCopy(pc) then
@@ -223,6 +239,12 @@ export function new(
 				end
 			end
 			return from or pc
+		end,
+		exact = function()
+			return if running then code.exact() else nil
+		end,
+		halt = function()
+			running = false
 		end,
 		protect = function(addr, size, write)
 			for page = addr // PAGE, (addr + size - 1) // PAGE do
@@ -266,15 +288,9 @@ export function new(
 				retired[entry] = blocks[entry]
 				set(entry, nil)
 			end
-			const its = state.copy
-			if its then
-				copy = { base = its.base, past = its.past, by = its.by, aside = nil }
-				if its.aside then
-					setAside()
-				end
-			end
-			follow()
+			resume(state.copy)
 		end,
+		resume = resume,
 		store = function(addr, size)
 			const past = addr + size
 			for page = addr // PAGE, (past - 1) // PAGE do

@@ -3,8 +3,8 @@ use std::collections::{HashMap, HashSet};
 use lasm_asm::data::data_directive;
 use lasm_asm::image::{Image, Symbols};
 use lasm_asm::labels::{alias, resolve_aliases};
-use lasm_asm::or_next;
 use lasm_asm::sections::{Section, Sections};
+use lasm_asm::{or_next, threads};
 use lasm_ir::{Addr, Diagnostic, TEXT_BASE};
 
 use super::END_OF_TEXT;
@@ -100,6 +100,8 @@ pub(crate) fn layout(items: &[Item], isa: Isa, sizes: Option<&[u32]>) -> (Layout
 
     addresses.resize(items.len() + 1, pc);
     block_starts.extend(waiting);
+    let calls = |i: &Instruction| is_system_call(i, isa);
+    block_starts.extend(threads::calls(items, &addresses, calls));
     let mut symbols = symbols.finish(image.end());
     problems.extend(resolve_aliases(aliases, &mut symbols, |symbols, e| {
         value(symbols, e, isa)
@@ -132,6 +134,10 @@ pub(crate) fn native_directive(
         return Ok(());
     }
     data_directive(&DIALECT, item, name, args, data, resolve)
+}
+
+pub(crate) fn is_system_call(instr: &Instruction, isa: Isa) -> bool {
+    matches!(crate::reads::base(instr, isa).0, "svc" | "swi")
 }
 
 pub(crate) fn synchronizes(instr: &Instruction, isa: Isa) -> bool {

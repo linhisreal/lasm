@@ -134,7 +134,6 @@ lasm has its own, and links only the functions a program calls. It is the same o
 - Environment variables start empty, so local time is UTC until `TZ` is set.
 - `fork` copies the thread that calls it, as on Linux.
 - A signal from another process, SIGCHLD included, runs the program's handler between two slices of its own code, or in the middle of a wait, which then goes on with `SA_RESTART` and returns EINTR without it. It never arrives inside the C library. Each handler running gets 64 KiB of the program's memory as its stack.
-- A process that `fork` makes inside a signal handler can't return from that handler. It can call `exec` or `_exit`.
 - `exec`, `posix_spawn`, `system` and `popen` run the programs the host gives in the `programs` run option, scripts, and lasm's own `/bin/sh`. [Runtime](runtime.md#other-programs) says what the shell can do. Without `programs`, a program can still run itself as `/proc/self/exe`.
 - `strxfrm` sorts like glibc's but gives other bytes. `strerror` and the library's other messages stay in English.
 - `long double` has each architecture's own format. Its functions are slower than the `double` ones.

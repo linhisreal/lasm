@@ -10414,7 +10414,6 @@ __lasm_fork:
     movl __lasm_process(%rip), %ecx
     movl %ecx, __lasm_parent(%rip)
     movl %eax, __lasm_process(%rip)
-    movl $0, %fs:__lasm_depth@TPOFF
     xorl %ebp, %ebp
     movl %ebp, %eax
     movq %rax, %fs:__lasm_held@TPOFF

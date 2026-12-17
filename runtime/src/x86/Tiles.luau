@@ -107,6 +107,27 @@ export function new(mem: buffer, at: At, atStore: At): { [string]: Method }
 	end
 
 	release()
+	const all = tiles :: any
+	function all.keep()
+		const copy = buffer.create(buffer.len(data))
+		buffer.copy(copy, 0, data)
+		return {
+			data = copy,
+			rows = table.clone(rows),
+			widths = table.clone(widths),
+			configured = configured,
+			first = first,
+		}
+	end
+
+	function all.take(kept)
+		buffer.copy(data, 0, kept.data)
+		for i = 1, TILES do
+			rows[i], widths[i] = kept.rows[i], kept.widths[i]
+		end
+		configured, first = kept.configured, kept.first
+	end
+
 	function tiles.tile_release()
 		release()
 	end

@@ -457,6 +457,7 @@ fn programs() {
                     | "sme_written"
                     | "sve_tags"
                     | "made_thread"
+                    | "fork_in_handler_written"
                     | "callbacks"
                     | "usage"
                     | "sve_written"

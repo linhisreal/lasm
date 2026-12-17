@@ -239,7 +239,8 @@ fn base(name: &str) -> Option<(&'static str, bool)> {
         "a" | "nbe" => ("be", true),
         "s" => ("s", false),
         "ns" => ("s", true),
-        "p" | "pe" | "np" | "po" => ("p", false),
+        "p" | "pe" => ("p", false),
+        "np" | "po" => ("p", true),
         "l" | "nge" => ("l", false),
         "ge" | "nl" => ("l", true),
         "le" | "ng" => ("le", false),
@@ -390,13 +391,11 @@ impl Lowerer<'_> {
         let Some((base, negated)) = base(name) else {
             return Err(self.error(format!("unknown condition `{name}`")));
         };
-        if base == "p" {
-            return Err(self.error("the parity flag is not supported"));
-        }
         let unsupported = || format!("`{name}` after `{}` is not supported", f.mnemonic);
         let reads_carry = matches!(base, "b" | "be");
         let test = match f.kind {
             Kind::Opaque => return Err(self.error(unsupported())),
+            _ if base == "p" => self.parity(f.r[0]),
             Kind::Shift if !matches!(base, "e" | "s") => return Err(self.error(unsupported())),
             Kind::Sub { carry: false } | Kind::Add { carry: false } if reads_carry => {
                 return Err(self.error(unsupported()));
@@ -489,6 +488,21 @@ impl Lowerer<'_> {
             }
         };
         Ok(if negated { test.not() } else { test })
+    }
+
+    /// PF: set when the low byte of the result has an even number of one bits.
+    fn parity(&mut self, r: Value) -> Test {
+        let mut x = self.bin(BinOp::And, r, Value::Imm(0xFF));
+        for shift in [4, 2, 1] {
+            let y = self.bin(BinOp::Srl, x, Value::Imm(shift));
+            x = self.bin(BinOp::Xor, x, y);
+        }
+        let odd = self.bin(BinOp::And, x, Value::Imm(1));
+        Test {
+            cond: Cond::Eq,
+            a: odd,
+            b: Value::Imm(0),
+        }
     }
 
     /// CF of `adc`/`sbb`. For `sbb` it is `a < b`, or `a == b` with a borrow in;

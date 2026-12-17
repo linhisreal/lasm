@@ -131,14 +131,16 @@ pub fn register(name: &str) -> Option<RegRef> {
             high8: true,
         });
     }
-    if let Some(n) = name.strip_prefix("xmm").and_then(|n| n.parse::<u8>().ok())
-        && n < 16
-    {
-        return Some(RegRef {
-            slot: 32 + 4 * n,
-            size: 16,
-            high8: false,
-        });
+    for (prefix, size) in [("xmm", 16), ("ymm", 32)] {
+        if let Some(n) = name.strip_prefix(prefix).and_then(|n| n.parse::<u8>().ok())
+            && n < 16
+        {
+            return Some(RegRef {
+                slot: 32 + 4 * n,
+                size,
+                high8: false,
+            });
+        }
     }
     let rest = name.strip_prefix('r')?;
     let digits: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
@@ -629,6 +631,7 @@ impl Parser<'_> {
             "DWORD" => 4,
             "QWORD" => 8,
             "XMMWORD" => 16,
+            "YMMWORD" => 32,
             _ => return None,
         };
         match self.peek_at(1) {

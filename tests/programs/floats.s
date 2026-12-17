@@ -260,6 +260,27 @@ main:
     fmv.s fa2, fs4
     call print_d
 
+    fround.d fa2, fa1, rdn
+    call print_d
+    fround.d fa2, fa1, rup
+    call print_d
+    fround.d fa2, fa1, rtz
+    call print_d
+    fround.d fa2, fs0
+    call print_d
+    fround.d fa2, fs0, rmm
+    call print_d
+    froundnx.d fa2, fa0
+    call print_d
+    fround.d fa2, ft8
+    call print_d
+    fround.d fa2, ft3
+    call print_d
+    fround.s fa2, fs4, rup
+    call print_s
+    froundnx.s fa2, fs3
+    call print_s
+
     lw ra, 12(sp)
     addi sp, sp, 16
     li a0, 0

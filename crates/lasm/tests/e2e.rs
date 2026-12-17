@@ -245,6 +245,60 @@ fn null_pointer_reports_address() {
 }
 
 #[test]
+fn a_fault_off_another_base_inside_a_span_is_reported_first() {
+    let dir = std::env::temp_dir().join("lasm-e2e-span-other");
+    fs::create_dir_all(&dir).unwrap();
+    let input = dir.join("span.s");
+    fs::write(
+        &input,
+        "main:\n    li t0, 0x100000\n    li t1, 0x100004\n    lw a1, -4(t0)\n    lw a2, 0(t1)\n    lw a3, 0(t0)\n    ret\n",
+    )
+    .unwrap();
+    let output = dir.join("span.luau");
+    assert!(build(&input, &output).status.success());
+    let ran = Command::new("lune")
+        .args(["run", "runtime/tests/run-program"])
+        .arg(&output)
+        .current_dir(root())
+        .output()
+        .unwrap();
+    assert!(!ran.status.success());
+    let stderr = String::from_utf8_lossy(&ran.stderr);
+    assert!(
+        stderr.contains("memory access at 0x00100004 is out of bounds"),
+        "{stderr}"
+    );
+}
+
+#[test]
+fn a_spanned_check_reports_the_access_that_faults() {
+    let dir = std::env::temp_dir().join("lasm-e2e-span");
+    fs::create_dir_all(&dir).unwrap();
+    let input = dir.join("span.s");
+    fs::write(
+        &input,
+        "main:\n    li t0, 0x100000\n    sw a0, -4(t0)\n    sw a0, 0(t0)\n    sw a0, -8(t0)\n    ret\n",
+    )
+    .unwrap();
+    let output = dir.join("span.luau");
+    assert!(build(&input, &output).status.success());
+    let luau = fs::read_to_string(&output).unwrap();
+    assert!(luau.contains("span("), "{luau}");
+    let ran = Command::new("lune")
+        .args(["run", "runtime/tests/run-program"])
+        .arg(&output)
+        .current_dir(root())
+        .output()
+        .unwrap();
+    assert!(!ran.status.success());
+    let stderr = String::from_utf8_lossy(&ran.stderr);
+    assert!(
+        stderr.contains("memory access at 0x00100000 is out of bounds"),
+        "{stderr}"
+    );
+}
+
+#[test]
 fn x86_divide_by_zero_traps() {
     let dir = std::env::temp_dir().join("lasm-e2e-divide");
     fs::create_dir_all(&dir).unwrap();

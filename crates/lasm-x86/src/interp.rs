@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use lasm_ir::{BinOp, Cond, DATA_BASE, Op, Program, Terminator, Value, WideOp};
+use lasm_ir::{BinOp, Cond, DATA_BASE, FloatOp, Op, Program, Terminator, Value, WideOp};
 
 pub const MEMORY: usize = 0x10000;
 
@@ -222,6 +222,76 @@ fn wide(op: WideOp, a: &[u32]) -> Result<Vec<u32>, String> {
     }
 }
 
+fn float(op: FloatOp, bits: u8, a: &[u32]) -> Vec<u32> {
+    let get = |i: usize| -> f64 {
+        if bits == 64 {
+            f64::from_bits(((a[i + 1] as u64) << 32) | a[i] as u64)
+        } else {
+            f32::from_bits(a[i]) as f64
+        }
+    };
+    let put = |x: f64, bits: u8| -> Vec<u32> {
+        if bits == 64 {
+            let b = if x.is_nan() {
+                0xFFF8_0000_0000_0000
+            } else {
+                x.to_bits()
+            };
+            vec![b as u32, (b >> 32) as u32]
+        } else {
+            let x = x as f32;
+            vec![if x.is_nan() { 0xFFC0_0000 } else { x.to_bits() }]
+        }
+    };
+    let w = if bits == 64 { 2 } else { 1 };
+    let (x, y) = (get(0), if a.len() > w { get(w) } else { 0.0 });
+    let int = |x: f64, intbits: u32| -> Vec<u32> {
+        let limit = 2f64.powi(intbits as i32 - 1);
+        let v = if x.is_nan() || x < -limit || x >= limit {
+            i64::MIN >> (64 - intbits)
+        } else {
+            x as i64
+        };
+        let v = if intbits == 32 {
+            v as u32 as u64
+        } else {
+            v as u64
+        };
+        vec![v as u32, (v >> 32) as u32]
+    };
+    match op {
+        FloatOp::Add => put(x + y, bits),
+        FloatOp::Sub => put(x - y, bits),
+        FloatOp::Mul => put(x * y, bits),
+        FloatOp::Div => put(x / y, bits),
+        FloatOp::Min => put(if x < y { x } else { y }, bits),
+        FloatOp::Max => put(if x > y { x } else { y }, bits),
+        FloatOp::Sqrt => put(x.sqrt(), bits),
+        FloatOp::Compare => vec![match x.partial_cmp(&y) {
+            Some(std::cmp::Ordering::Greater) => 0,
+            Some(std::cmp::Ordering::Less) => 1,
+            Some(std::cmp::Ordering::Equal) => 2,
+            None => 3,
+        }],
+        FloatOp::FromInt => {
+            let v = if a[2] == 64 {
+                ((a[1] as u64) << 32 | a[0] as u64) as i64
+            } else {
+                a[0] as i32 as i64
+            };
+            if bits == 64 {
+                put(v as f64, 64)
+            } else {
+                vec![(v as f32).to_bits()]
+            }
+        }
+        FloatOp::Truncate => int(x.trunc(), a[w]),
+        FloatOp::Round => int(x.round_ties_even(), a[w]),
+        FloatOp::Widen => put(x, 64),
+        FloatOp::Narrow => put(x, 32),
+    }
+}
+
 fn step(m: &mut Machine, op: &Op) -> Result<bool, String> {
     match op {
         Op::Mov { dst, src } => m.r[dst.0 as usize] = val(m, *src),
@@ -293,6 +363,17 @@ fn step(m: &mut Machine, op: &Op) -> Result<bool, String> {
         Op::Wide { op, dst, args } => {
             let args: Vec<u32> = args.iter().map(|&v| val(m, v)).collect();
             for (d, v) in dst.iter().zip(wide(*op, &args)?) {
+                m.r[d.0 as usize] = v;
+            }
+        }
+        Op::Float {
+            op,
+            bits,
+            dst,
+            args,
+        } => {
+            let args: Vec<u32> = args.iter().map(|&v| val(m, v)).collect();
+            for (d, v) in dst.iter().zip(float(*op, *bits, &args)) {
                 m.r[d.0 as usize] = v;
             }
         }

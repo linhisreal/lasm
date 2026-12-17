@@ -1,6 +1,6 @@
 use std::fmt::Write;
 
-use lasm_ir::{Arch, BinOp, Block, Cond, DATA_BASE, Op, Program, Reg, Terminator, Value};
+use lasm_ir::{Arch, BinOp, Block, Cond, DATA_BASE, Op, Program, Reg, Terminator, Value, WideOp};
 
 /// Renders a program as a Luau module that `Runtime.run` from `runtime/` can execute.
 pub fn emit(program: &Program, source_name: &str) -> String {
@@ -17,6 +17,7 @@ pub fn emit(program: &Program, source_name: &str) -> String {
 
     let arch = match program.arch {
         Arch::Riscv32 => "riscv32",
+        Arch::X86_64 => "x86_64",
     };
     let mut out = String::new();
     let _ = writeln!(out, "--!strict");
@@ -39,13 +40,16 @@ pub fn emit(program: &Program, source_name: &str) -> String {
         param("r", uses.regs),
         param("m", uses.mem),
         param("sys", uses.sys),
-        param("rt", uses.int32 || uses.at),
+        param("rt", uses.int32 || uses.int64 || uses.at),
     );
     if uses.int32 {
         let _ = writeln!(out, "\t\tlocal i32 = rt.Int32");
     }
     if uses.at {
         let _ = writeln!(out, "\t\tlocal at = rt.at");
+    }
+    if uses.int64 {
+        let _ = writeln!(out, "\t\tlocal i64 = rt.Int64");
     }
     let _ = writeln!(out, "\t\treturn {{");
     out.push_str(&body);
@@ -85,6 +89,7 @@ struct Uses {
     mem: bool,
     sys: bool,
     int32: bool,
+    int64: bool,
     at: bool,
     modulo: bool,
 }
@@ -258,6 +263,44 @@ impl Emitter {
                 self.uses.sys = true;
                 "if not sys() then\n\t\t\t\t\treturn nil\n\t\t\t\tend".to_string()
             }
+            Op::Set { dst, cond, a, b } => {
+                let test = self.cond(cond, a, b);
+                format!("{} = if {test} then 1 else 0", self.reg(dst))
+            }
+            Op::Select {
+                dst,
+                cond,
+                a,
+                b,
+                then,
+                otherwise,
+            } => {
+                let test = self.cond(cond, a, b);
+                let (then, otherwise) = (self.value(then), self.value(otherwise));
+                format!("{} = if {test} then {then} else {otherwise}", self.reg(dst))
+            }
+            Op::Wide {
+                op,
+                ref dst,
+                ref args,
+            } => {
+                self.uses.int64 = true;
+                let name = match op {
+                    WideOp::MulU => "mulu",
+                    WideOp::MulS => "muls",
+                    WideOp::DivU => "divu",
+                    WideOp::DivS => "divs",
+                    WideOp::Shl => "shl",
+                    WideOp::Shr => "shr",
+                    WideOp::Sar => "sar",
+                    WideOp::Rol => "rol",
+                    WideOp::Ror => "ror",
+                };
+                let dst: Vec<String> = dst.iter().map(|&r| self.reg(r)).collect();
+                let args: Vec<String> = args.iter().map(|&v| self.value(v)).collect();
+                format!("{} = i64.{name}({})", dst.join(", "), args.join(", "))
+            }
+            Op::Trap(ref message) => format!("error(\"lasm: {message}\", 0)"),
         }
     }
 
@@ -269,6 +312,10 @@ impl Emitter {
             Cond::Ge => format!("{} >= {}", self.signed(a), self.signed(b)),
             Cond::Ltu => format!("{} < {}", self.value(a), self.value(b)),
             Cond::Geu => format!("{} >= {}", self.value(a), self.value(b)),
+            Cond::Gt => format!("{} > {}", self.signed(a), self.signed(b)),
+            Cond::Le => format!("{} <= {}", self.signed(a), self.signed(b)),
+            Cond::Gtu => format!("{} > {}", self.value(a), self.value(b)),
+            Cond::Leu => format!("{} <= {}", self.value(a), self.value(b)),
         }
     }
 
@@ -369,6 +416,64 @@ done:
     fn snapshot_branches() {
         let program = lasm_riscv::compile(BRANCHES).unwrap();
         insta::assert_snapshot!(emit(&program, "branches.s"));
+    }
+
+    #[test]
+    fn snapshot_wide_ops() {
+        let (r, imm) = (|n| Value::Reg(Reg(n)), Value::Imm);
+        let program = Program {
+            arch: Arch::X86_64,
+            entry: 0x8000_0000,
+            data: Vec::new(),
+            bss_size: 0,
+            blocks: vec![Block {
+                addr: 0x8000_0000,
+                ops: vec![
+                    Op::Set {
+                        dst: Reg(96),
+                        cond: Cond::Gtu,
+                        a: r(0),
+                        b: imm(5),
+                    },
+                    Op::Select {
+                        dst: Reg(2),
+                        cond: Cond::Le,
+                        a: r(0),
+                        b: r(4),
+                        then: r(6),
+                        otherwise: imm(0),
+                    },
+                    Op::Wide {
+                        op: WideOp::DivS,
+                        dst: vec![Reg(0), Reg(1), Reg(4), Reg(5)],
+                        args: vec![r(0), r(1), r(4), r(5), r(2), r(3)],
+                    },
+                    Op::Wide {
+                        op: WideOp::Shl,
+                        dst: vec![Reg(0), Reg(1)],
+                        args: vec![r(0), r(1), r(2), imm(64)],
+                    },
+                ],
+                term: Terminator::Next(0x8000_0004),
+            }],
+        };
+        insta::assert_snapshot!(emit(&program, "wide.s"));
+    }
+
+    #[test]
+    fn trap_raises_error() {
+        let program = Program {
+            arch: Arch::X86_64,
+            entry: 0x8000_0000,
+            data: Vec::new(),
+            bss_size: 0,
+            blocks: vec![Block {
+                addr: 0x8000_0000,
+                ops: vec![Op::Trap("illegal instruction".into())],
+                term: Terminator::EndOfText,
+            }],
+        };
+        assert!(emit(&program, "t.s").contains("error(\"lasm: illegal instruction\", 0)"));
     }
 
     #[test]

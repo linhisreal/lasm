@@ -24,6 +24,7 @@ pub const DATA_BASE: Addr = 0x1000;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Arch {
     Riscv32,
+    X86_64,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -65,6 +66,29 @@ pub enum Cond {
     Ge,
     Ltu,
     Geu,
+    Gt,
+    Le,
+    Gtu,
+    Leu,
+}
+
+/// Operations on several 32-bit words at once, done by the runtime's `Int64` module.
+///
+/// `MulU`/`MulS` take `[alo, ahi, blo, bhi]` and write the 128-bit product, low word first.
+/// `DivU`/`DivS` take a 128-bit dividend (low word first) then `[dlo, dhi]`, write
+/// `[qlo, qhi, rlo, rhi]`, and trap on a zero divisor or a quotient that doesn't fit 64 bits.
+/// The shifts and rotates take `[lo, hi, amount, bits]` and write `[lo, hi]`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WideOp {
+    MulU,
+    MulS,
+    DivU,
+    DivS,
+    Shl,
+    Shr,
+    Sar,
+    Rol,
+    Ror,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -93,6 +117,26 @@ pub enum Op {
         size: u8,
     },
     Syscall,
+    Set {
+        dst: Reg,
+        cond: Cond,
+        a: Value,
+        b: Value,
+    },
+    Select {
+        dst: Reg,
+        cond: Cond,
+        a: Value,
+        b: Value,
+        then: Value,
+        otherwise: Value,
+    },
+    Wide {
+        op: WideOp,
+        dst: Vec<Reg>,
+        args: Vec<Value>,
+    },
+    Trap(String),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

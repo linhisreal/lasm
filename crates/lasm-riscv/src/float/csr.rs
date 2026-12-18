@@ -3,7 +3,7 @@ use lasm_ir::{BinOp, Cond, Value};
 use super::{CONTROL, FFLAGS, FRM};
 use crate::ext::Emit;
 
-pub fn read_csr(e: &mut Emit, number: u32) -> Value {
+pub(crate) fn read_csr(e: &mut Emit, number: u32) -> Value {
     if number == 2 {
         let old = e.temp();
         e.set(old, Value::Reg(FRM));
@@ -17,7 +17,7 @@ pub fn read_csr(e: &mut Emit, number: u32) -> Value {
     e.bin(BinOp::Or, frm, flags)
 }
 
-pub fn write_csr(e: &mut Emit, number: u32, new: Value) {
+pub(crate) fn write_csr(e: &mut Emit, number: u32, new: Value) {
     if number != 2 {
         let low = e.bin(BinOp::And, new, Value::Imm(31));
         let x86 = e.x86_flags(low);

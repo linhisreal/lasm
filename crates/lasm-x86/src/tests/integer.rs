@@ -222,13 +222,13 @@ fn ud2_traps() {
     );
 }
 
-fn wide_ops(src: &str) -> Vec<lasm_ir::Op> {
+fn wide_ops(src: &str) -> Vec<Op> {
     compile(src)
         .unwrap()
         .blocks
         .into_iter()
         .flat_map(|b| b.ops)
-        .filter(|op| matches!(op, lasm_ir::Op::Wide { .. }))
+        .filter(|op| matches!(op, Op::Wide { .. }))
         .collect()
 }
 
@@ -236,7 +236,7 @@ fn wide_ops(src: &str) -> Vec<lasm_ir::Op> {
 fn idiv_64_uses_wide() {
     let ops = wide_ops("main:\ncqto\nidivq %rcx\nret");
     assert_eq!(ops.len(), 1);
-    let lasm_ir::Op::Wide { op, args, .. } = &ops[0] else {
+    let Op::Wide { op, args, .. } = &ops[0] else {
         unreachable!()
     };
     assert_eq!(*op, lasm_ir::WideOp::DivS);

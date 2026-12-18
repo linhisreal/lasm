@@ -56,7 +56,7 @@ pub(crate) fn encode(i: &Instruction, isa: Isa, at: &At) -> Option<Vec<u8>> {
         return Some(a64::encode(i, at)?.to_le_bytes().to_vec());
     }
     if at.pool.is_none()
-        && let Some(mov) = neon::constant_move(i)
+        && let Some(mov) = constant_move(i)
     {
         return encode(&mov, isa, at);
     }

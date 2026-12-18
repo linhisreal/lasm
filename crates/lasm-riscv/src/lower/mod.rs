@@ -31,7 +31,7 @@ pub(crate) fn label_addresses(items: Vec<Item>) -> Option<HashMap<String, Addr>>
     Some(layout(&items).0.symbols)
 }
 
-pub fn lower(
+pub(crate) fn lower(
     items: &[Item],
     src: &str,
     abi: Option<crate::FloatAbi>,
@@ -160,5 +160,5 @@ impl Ctx<'_> {}
 mod tests;
 
 pub(crate) fn ignored(items: &[Item]) -> usize {
-    data::DIALECT.ignored_in(items)
+    DIALECT.ignored_in(items)
 }

@@ -9,10 +9,10 @@ use lasm_ir::{DATA_BASE, Op, Program, SimdOp, Terminator, Value, WideOp};
 use simd::simd;
 use std::collections::HashMap;
 
-pub const MEMORY: usize = 0x10000;
+pub(crate) const MEMORY: usize = 0x10000;
 
 #[derive(Debug)]
-pub struct Machine {
+pub(crate) struct Machine {
     pub r: Vec<u32>,
     pub mem: Vec<u8>,
     pub out: Vec<u8>,
@@ -21,7 +21,7 @@ pub struct Machine {
     read_only: std::ops::Range<usize>,
 }
 
-pub fn run(src: &str) -> Result<Machine, String> {
+pub(crate) fn run(src: &str) -> Result<Machine, String> {
     let program = crate::compile(src).map_err(|d| d.to_string())?;
     lasm_ir::check::check(&program)?;
     let mut optimized = program.clone();
@@ -64,7 +64,7 @@ fn same(a: &Result<Machine, String>, b: &Result<Machine, String>) -> Result<(), 
     }
 }
 
-pub fn execute(program: &Program) -> Result<Machine, String> {
+pub(crate) fn execute(program: &Program) -> Result<Machine, String> {
     let mut m = Machine {
         r: vec![0; program.slots.len()],
         mem: vec![0; MEMORY],
@@ -299,7 +299,7 @@ fn step(m: &mut Machine, op: &Op) -> Result<bool, String> {
             }
         }
         Op::Set { dst, cond, a, b } => {
-            m.r[dst.0 as usize] = cond.holds(val(m, *a), val(m, *b)) as u32
+            m.r[dst.0 as usize] = cond.holds(val(m, *a), val(m, *b)) as u32;
         }
         Op::Select {
             dst,
@@ -397,7 +397,7 @@ fn step(m: &mut Machine, op: &Op) -> Result<bool, String> {
 }
 
 impl Machine {
-    pub fn reg64(&self, slot: usize) -> u64 {
+    pub(crate) fn reg64(&self, slot: usize) -> u64 {
         self.r[slot] as u64 | (self.r[slot + 1] as u64) << 32
     }
 }

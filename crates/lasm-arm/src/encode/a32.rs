@@ -114,7 +114,7 @@ fn transfer(d: &Decoded, ops: &[Operand], at: &At) -> Option<u32> {
         _ => rest,
     };
     let target = match rest {
-        [o @ Operand::Sym(..)] => Some(at.address(o)?),
+        [o @ Sym(..)] => Some(at.address(o)?),
         [Operand::Literal(value)] => match at.pool {
             Some(target) => Some(target.into()),
             None => {
@@ -512,7 +512,7 @@ pub(super) fn encode(i: &Instruction, at: &At) -> Option<u32> {
             };
             half(base, r(rd), v)?
         }
-        "bl" | "blx" if at.switches || d.base == "blx" && matches!(ops, [Operand::Sym(..)]) => {
+        "bl" | "blx" if at.switches || d.base == "blx" && matches!(ops, [Sym(..)]) => {
             let by = away(&ops[0])?;
             return Some(0xFA00_0000 | ((by >> 1 & 1) as u32) << 24 | signed(by >> 2, 24)?);
         }

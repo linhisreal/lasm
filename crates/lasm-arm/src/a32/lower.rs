@@ -127,10 +127,10 @@ impl Lowerer<'_> {
             "revsh" => self.reverse_signed_half(ops)?,
             "ubfx" | "sbfx" | "bfi" | "bfc" => self.bitfield(d.base, ops)?,
             "uxtb" | "uxth" | "sxtb" | "sxth" | "uxtab" | "uxtah" | "sxtab" | "sxtah" => {
-                self.extend_and_add(d, ops)?
+                self.extend_and_add(d, ops)?;
             }
             "smmul" | "smmulr" | "smmla" | "smmlar" | "smmls" | "smmlsr" | "umaal" => {
-                self.multiply_high(d, ops)?
+                self.multiply_high(d, ops)?;
             }
             "ssat" | "usat" => self.saturate(d.base == "ssat", ops)?,
             b if super::dsp::BASES.contains(&b) => self.dsp(d, ops)?,
@@ -146,7 +146,7 @@ impl Lowerer<'_> {
             }
             "mrs" => self.read_apsr(ops)?,
             "msr" => self.write_apsr(ops)?,
-            "svc" | "swi" => self.system_call32()?,
+            "svc" | "swi" => self.system_call32(),
             "nop" => {}
             "mcr" if is_barrier(ops) => {}
             "mrc" if thread_pointer(ops).is_some() => {
@@ -317,14 +317,13 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    fn system_call32(&mut self) -> Result<()> {
+    fn system_call32(&mut self) {
         let mut reads: Vec<Reg> = (0..6).map(xlo).collect();
         reads.push(xlo(7));
         self.push(Op::Syscall {
             reads,
             writes: vec![xlo(0)],
         });
-        Ok(())
     }
 
     // A value as a register an op can name.

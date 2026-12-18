@@ -226,7 +226,7 @@ mod tests {
 
     fn call(names: &[&str]) -> Line {
         line(ItemKind::Instr(
-            names.iter().map(|n| n.to_string()).collect(),
+            names.iter().map(ToString::to_string).collect(),
         ))
     }
 

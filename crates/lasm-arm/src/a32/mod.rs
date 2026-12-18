@@ -93,7 +93,7 @@ fn got(mut items: Vec<parser::Item>) -> Vec<parser::Item> {
             col: 0,
             kind,
             operand_cols: Vec::new(),
-        })
+        });
     };
     let directive = |name: &str, args| ItemKind::Directive {
         name: name.into(),
@@ -171,7 +171,7 @@ fn tables(items: Vec<parser::Item>) -> Vec<parser::Item> {
                     col,
                     kind,
                     operand_cols: Vec::new(),
-                })
+                });
             };
             add(ItemKind::Directive {
                 name: ".p2align".into(),
@@ -222,7 +222,7 @@ fn pools(items: Vec<parser::Item>) -> Vec<parser::Item> {
             ItemKind::Directive { name, .. }
                 if matches!(name.as_str(), ".align" | ".balign" | ".p2align") =>
             {
-                pending.push(item)
+                pending.push(item);
             }
             ItemKind::Directive { name, .. } if native::is_data(name) => {
                 if !moved {

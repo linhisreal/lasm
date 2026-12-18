@@ -116,7 +116,7 @@ fn csr_parts(
 }
 
 // A program that reads cycle or instret counts the instructions it runs; others skip it.
-pub fn reads_count(item: &Item) -> bool {
+pub(crate) fn reads_count(item: &Item) -> bool {
     let ItemKind::Instr(Instruction {
         mnemonic, operands, ..
     }) = &item.kind
@@ -140,7 +140,7 @@ pub fn reads_count(item: &Item) -> bool {
         }
 }
 
-pub fn count(n: u32) -> Vec<Op> {
+pub(crate) fn count(n: u32) -> Vec<Op> {
     let (lo, hi) = INSTRET;
     let carry = Reg(FIRST_TEMP);
     vec![

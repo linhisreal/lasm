@@ -119,7 +119,7 @@ fn condition(code: &str) -> Option<&'static str> {
     })
 }
 
-pub fn describe(mnemonic: &str, operands: &[Operand]) -> Option<String> {
+pub(crate) fn describe(mnemonic: &str, operands: &[Operand]) -> Option<String> {
     let names: Vec<String> = operands.iter().map(operand).collect();
     let arithmetic = |sign: &str| format!("{} {sign}= {}", names[0], names[1]);
     let flags = |text: String, set: &str| format!("{text}; sets {set}");

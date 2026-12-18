@@ -4,7 +4,7 @@ use crate::lower::{CONTROL, Instr, Lowerer, is_vector, reg};
 use crate::parser::{Operand, RegRef};
 use crate::sse::width;
 
-pub const HASHES: [&str; 7] = [
+pub(crate) const HASHES: [&str; 7] = [
     "sha1rnds4",
     "sha1nexte",
     "sha1msg1",
@@ -14,7 +14,7 @@ pub const HASHES: [&str; 7] = [
     "sha256msg2",
 ];
 
-pub const VEX_EXTRAS: [&str; 6] = [
+pub(crate) const VEX_EXTRAS: [&str; 6] = [
     "cvtph2ps", "cvtps2ph", "pdpbusd", "pdpbusds", "pdpwssd", "pdpwssds",
 ];
 
@@ -26,7 +26,7 @@ fn reversed(words: &[Value]) -> Vec<Value> {
 
 impl Lowerer<'_> {
     // The SHA instructions keep the newest word on top, the reverse of ARM's, whose ops these use.
-    pub fn hash(&mut self, instr: &Instr) -> Result<(), Diagnostic> {
+    pub(crate) fn hash(&mut self, instr: &Instr) -> Result<(), Diagnostic> {
         let ops = instr.operands;
         let name = instr.mnemonic;
         let counts: &[usize] = match name {
@@ -104,7 +104,7 @@ impl Lowerer<'_> {
         self.bin(BinOp::Or, up, down)
     }
 
-    pub fn vex_extra(&mut self, instr: &Instr, name: &str) -> Result<(), Diagnostic> {
+    pub(crate) fn vex_extra(&mut self, instr: &Instr, name: &str) -> Result<(), Diagnostic> {
         let ops = instr.operands;
         match name {
             "cvtph2ps" => self.widen_halves(instr),

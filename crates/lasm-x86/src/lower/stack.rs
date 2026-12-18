@@ -14,7 +14,7 @@ impl Lowerer<'_> {
         });
     }
 
-    pub fn push_words(&mut self, words: &[Value]) {
+    pub(crate) fn push_words(&mut self, words: &[Value]) {
         self.adjust_rsp(-8);
         for (i, &word) in words.iter().enumerate() {
             self.push(Op::Store {
@@ -26,7 +26,7 @@ impl Lowerer<'_> {
         }
     }
 
-    pub fn pop_words(&mut self) -> Vec<Value> {
+    pub(crate) fn pop_words(&mut self) -> Vec<Value> {
         let words = (0..2)
             .map(|i| {
                 let dst = self.temp();

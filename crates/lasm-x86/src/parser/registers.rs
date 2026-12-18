@@ -94,7 +94,7 @@ pub fn register(name: &str) -> Option<RegRef> {
         return Some(r);
     }
     let rest = name.strip_prefix('r')?;
-    let digits: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
+    let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
     let n: usize = digits.parse().ok().filter(|n| (8..16).contains(n))?;
     match &rest[digits.len()..] {
         "d" => reg(n, 4),

@@ -124,7 +124,7 @@ impl Lowerer<'_> {
                 }
             }
             ("mov" | "mova" | "movaz", [d, Operand::Tile(tile)]) => {
-                self.read_storage(group(d), tile, mnemonic == "movaz")?
+                self.read_storage(group(d), tile, mnemonic == "movaz")?;
             }
             ("mov" | "mova", [Operand::Tile(tile), n]) => {
                 let regs = group(n);
@@ -618,7 +618,7 @@ impl Lowerer<'_> {
                     self.set_predicate(*d, on);
                 }
             }
-            ("pmov", _) => return self.moved_mask(ops),
+            ("pmov", _) => return Ok(self.moved_mask(ops)),
             ("sel", [Operand::Scalables(d), Operand::Counter(p), n, m]) => {
                 let Form::Lanes(_, lane) = d[0].form else {
                     return Ok(false);
@@ -756,7 +756,7 @@ impl Lowerer<'_> {
     }
 
     // `pmov`: a predicate's lanes as neighbouring bits of a vector, and back.
-    fn moved_mask(&mut self, ops: &[Operand]) -> Result<bool> {
+    fn moved_mask(&mut self, ops: &[Operand]) -> bool {
         let place = |o: &Operand| match o {
             Operand::Scalable(v) => Some((v.n, 0)),
             Operand::Part(n, part) => Some((*n, *part)),
@@ -773,7 +773,7 @@ impl Lowerer<'_> {
         match ops {
             [Operand::Predicate(d), n] => {
                 let (Some((n, part)), lane) = (place(n), lane_of(d)) else {
-                    return Ok(false);
+                    return false;
                 };
                 let from = self.all(register(n))[0];
                 let first = part * (self.span / lane);
@@ -782,7 +782,7 @@ impl Lowerer<'_> {
             }
             [d, Operand::Predicate(n)] => {
                 let (Some((d, part)), lane) = (place(d), lane_of(n)) else {
-                    return Ok(false);
+                    return false;
                 };
                 let from = Value::Reg(Reg(super::PREDICATES + u16::from(n.n)));
                 let (count, first) = (self.span / lane, u32::from(part * (self.span / lane)));
@@ -800,9 +800,9 @@ impl Lowerer<'_> {
                 }
                 self.put(d, &words);
             }
-            _ => return Ok(false),
+            _ => return false,
         }
-        Ok(true)
+        true
     }
 }
 

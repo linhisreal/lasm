@@ -381,7 +381,7 @@ pub(crate) fn reads<'a>(
         return Vec::new();
     }
     taken.retain(|n| !n.starts_with(".L"));
-    taken.sort();
+    taken.sort_unstable();
     taken.dedup();
     let mut search = Search {
         lines,

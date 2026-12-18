@@ -152,7 +152,7 @@ impl Lowerer<'_> {
     pub(super) fn run_clear(&mut self) {
         let written: Vec<u16> = (self.ops.iter())
             .filter(|op| !matches!(op, Op::Interpret { .. }))
-            .flat_map(|op| op.writes())
+            .flat_map(Op::writes)
             .map(|r| r.0)
             .collect();
         for n in 0..32 {

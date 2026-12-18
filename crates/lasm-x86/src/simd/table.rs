@@ -1,7 +1,7 @@
 use lasm_ir::{FloatOp, SimdOp};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Shape {
+pub(crate) enum Shape {
     Binary,
     Unary,
     Shift,
@@ -24,7 +24,7 @@ pub enum Shape {
 }
 
 #[derive(Clone, Copy)]
-pub struct Entry {
+pub(crate) struct Entry {
     pub op: SimdOp,
     pub bits: u8,
     pub shape: Shape,
@@ -253,6 +253,6 @@ const TABLE: &[(&str, Entry)] = &[
     ),
 ];
 
-pub fn entry(name: &str) -> Option<Entry> {
+pub(crate) fn entry(name: &str) -> Option<Entry> {
     TABLE.iter().find(|(n, _)| *n == name).map(|(_, e)| *e)
 }

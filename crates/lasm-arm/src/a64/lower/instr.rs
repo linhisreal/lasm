@@ -67,35 +67,35 @@ impl Lowerer<'_> {
                 self.write(d, &result);
             }
             "add" | "adds" | "sub" | "subs" | "cmp" | "cmn" | "neg" | "negs" => {
-                self.arith(mnemonic, ops)?
+                self.arith(mnemonic, ops)?;
             }
             "adc" | "adcs" | "sbc" | "sbcs" | "ngc" | "ngcs" => self.carried(mnemonic, ops)?,
             "and" | "ands" | "orr" | "eor" | "bic" | "bics" | "orn" | "eon" | "tst" => {
-                self.logical(mnemonic, ops)?
+                self.logical(mnemonic, ops)?;
             }
             "lsl" | "lsr" | "asr" | "ror" | "lslv" | "lsrv" | "asrv" | "rorv" => {
-                self.shift(mnemonic, ops)?
+                self.shift(mnemonic, ops)?;
             }
             "mul" | "madd" | "msub" | "mneg" | "smull" | "umull" | "smaddl" | "umaddl"
             | "smsubl" | "umsubl" | "smnegl" | "umnegl" | "smulh" | "umulh" => {
-                self.multiply(mnemonic, ops)?
+                self.multiply(mnemonic, ops)?;
             }
             "udiv" | "sdiv" => self.divide(mnemonic == "sdiv", ops)?,
             "sxtb" | "sxth" | "sxtw" | "uxtb" | "uxth" => {
                 self.extension_of(mnemonic, ops)?;
             }
             "ubfx" | "sbfx" | "ubfiz" | "sbfiz" | "bfi" | "bfxil" | "bfc" => {
-                self.bitfield(mnemonic, ops)?
+                self.bitfield(mnemonic, ops)?;
             }
             "extr" => {
                 self.extract_pair(ops)?;
             }
             "mrs" | "msr" => self.system_register(mnemonic == "mrs", ops)?,
             "clz" | "cls" | "rev" | "rev16" | "rev32" | "rev64" | "rbit" => {
-                self.bits(mnemonic, ops)?
+                self.bits(mnemonic, ops)?;
             }
             "csel" | "csinc" | "csinv" | "csneg" | "cset" | "csetm" | "cinc" | "cinv" | "cneg" => {
-                self.cond_select(mnemonic, ops)?
+                self.cond_select(mnemonic, ops)?;
             }
             "ccmp" | "ccmn" => self.cond_compare(mnemonic == "ccmn", ops)?,
             // Memory is always coherent, so there is nothing to clean.
@@ -140,7 +140,7 @@ impl Lowerer<'_> {
             }
             "tbz" | "tbnz" => return self.test_and_branch(mnemonic, ops).map(Some),
             "svc" => {
-                self.system_call()?;
+                self.system_call();
             }
             "brk" | "udf" | "hlt" => {
                 let code = match ops.first() {
@@ -243,7 +243,7 @@ impl Lowerer<'_> {
         self.branch((cond, set, ZERO), ops, 2)
     }
 
-    fn system_call(&mut self) -> Result<()> {
+    fn system_call(&mut self) {
         self.leave_streaming();
         let mut reads: Vec<Reg> = (0..6).map(xlo).collect();
         reads.extend([Reg(xlo(1).0 + 1), Reg(X8), Reg(X8 + 1)]);
@@ -253,7 +253,6 @@ impl Lowerer<'_> {
             writes.push(Reg(super::sve::SVCR));
         }
         self.push(Op::Syscall { reads, writes });
-        Ok(())
     }
 
     // Operands.
@@ -262,7 +261,7 @@ impl Lowerer<'_> {
         if counts.contains(&ops.len()) {
             return Ok(());
         }
-        let expected = (counts.iter().map(|c| c.to_string()))
+        let expected = (counts.iter().map(ToString::to_string))
             .collect::<Vec<_>>()
             .join(" or ");
         Err(self.error(format!(

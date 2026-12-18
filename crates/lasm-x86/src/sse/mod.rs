@@ -10,11 +10,11 @@ use crate::lower::{CONTROL, Instr, Lowerer, MXCSR, is_vector, vector_slot};
 use crate::parser::{Operand, RegRef};
 use names::{Fused, MOVES, PACKED_CONVERSIONS, arithmetic, base, compare, fused};
 
-pub fn handles(mnemonic: &str) -> bool {
+pub(crate) fn handles(mnemonic: &str) -> bool {
     base(mnemonic).is_some()
 }
 
-pub fn width(ops: &[Operand]) -> u8 {
+pub(crate) fn width(ops: &[Operand]) -> u8 {
     (ops.iter())
         .map(|o| match o {
             Operand::Reg(r) if r.size >= 16 => r.size,
@@ -27,7 +27,7 @@ pub fn width(ops: &[Operand]) -> u8 {
 type Operands<'o> = (RegRef, &'o Operand, &'o Operand, Option<&'o Operand>);
 
 impl Lowerer<'_> {
-    pub fn vector_dst(&self, dst: &Operand, mnemonic: &str) -> Result<RegRef, Diagnostic> {
+    pub(crate) fn vector_dst(&self, dst: &Operand, mnemonic: &str) -> Result<RegRef, Diagnostic> {
         match dst {
             Operand::Reg(r) if r.size >= 16 => Ok(self.redirected(*r)),
             _ => Err(self.error_at(
@@ -37,14 +37,14 @@ impl Lowerer<'_> {
         }
     }
 
-    pub fn imm(&self, op: Option<&Operand>, index: usize) -> Result<usize, Diagnostic> {
+    pub(crate) fn imm(&self, op: Option<&Operand>, index: usize) -> Result<usize, Diagnostic> {
         match op {
             Some(Operand::Imm(expr)) => Ok(self.value(expr)? as usize),
             _ => Err(self.error_at(index, "expected an immediate")),
         }
     }
 
-    pub fn mode(&mut self) -> Vec<Value> {
+    pub(crate) fn mode(&mut self) -> Vec<Value> {
         self.rounding().into_iter().collect()
     }
 
@@ -76,7 +76,7 @@ impl Lowerer<'_> {
     }
 
     // A VEX write clears the rest of the register.
-    pub fn finish(&mut self, dst: RegRef, words: &[Value], vex: bool) {
+    pub(crate) fn finish(&mut self, dst: RegRef, words: &[Value], vex: bool) {
         self.put(dst, 0, words);
         self.finish_upper(dst, 4 * words.len() as u8, vex);
     }
@@ -90,7 +90,13 @@ impl Lowerer<'_> {
         }
     }
 
-    pub fn float(&mut self, op: FloatOp, bits: u8, results: usize, args: Vec<Value>) -> Vec<Value> {
+    pub(crate) fn float(
+        &mut self,
+        op: FloatOp,
+        bits: u8,
+        results: usize,
+        args: Vec<Value>,
+    ) -> Vec<Value> {
         let dst: Vec<Reg> = (0..results).map(|_| self.temp()).collect();
         self.push_float(op, bits, dst.clone(), args);
         dst.into_iter().map(Value::Reg).collect()
@@ -223,7 +229,7 @@ impl Lowerer<'_> {
         }
     }
 
-    pub fn set_mxcsr(&mut self, value: Value) {
+    pub(crate) fn set_mxcsr(&mut self, value: Value) {
         self.push(Op::Bin {
             op: BinOp::Xor,
             dst: Reg(MXCSR),
@@ -246,7 +252,7 @@ impl Lowerer<'_> {
         });
     }
 
-    pub fn sse(&mut self, instr: &Instr) -> Result<(), Diagnostic> {
+    pub(crate) fn sse(&mut self, instr: &Instr) -> Result<(), Diagnostic> {
         let Some((name, vex, src_size)) = base(instr.mnemonic) else {
             unreachable!("dispatched by `handles`")
         };
@@ -339,7 +345,7 @@ impl Lowerer<'_> {
                     src_size: src_size.or(instr.src_size),
                     ..*instr
                 };
-                self.convert(instr, name, vex)?
+                self.convert(instr, name, vex)?;
             }
             _ => self.shuffle(instr, name, vex)?,
         }

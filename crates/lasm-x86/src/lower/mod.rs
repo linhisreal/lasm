@@ -26,21 +26,21 @@ use labels::instruction_symbols;
 use layout::{drop_ignored_sections, layout};
 pub(crate) use machine::MACHINE_OPS;
 use prelude::link_prelude;
-pub use string::Repeat;
-pub use string::string_op;
+pub(crate) use string::Repeat;
+pub(crate) use string::string_op;
 
 const RAX: u16 = 0;
 const RCX: u16 = 2;
 const RBX: u16 = 6;
 const RSI: u16 = 12;
-pub const RDI: u16 = 14;
+pub(crate) const RDI: u16 = 14;
 const RDX: u16 = 4;
-pub const RSP: u16 = 8;
+pub(crate) const RSP: u16 = 8;
 const RBP: u16 = 10;
-pub const MXCSR: u16 = 102;
-pub const CONTROL: u16 = 103;
+pub(crate) const MXCSR: u16 = 102;
+pub(crate) const CONTROL: u16 = 103;
 const YMM_UPPER: u16 = 104;
-pub const SAVED_FLAGS: u16 = 168;
+pub(crate) const SAVED_FLAGS: u16 = 168;
 const DIRECTION: u16 = 169;
 const FIRST_TEMP: u16 = 170;
 const LAST_TEMP: u16 = 255;
@@ -86,7 +86,7 @@ pub(crate) fn label_addresses(items: Vec<Item>) -> Option<HashMap<String, Addr>>
     Some(layout(&items).0.symbols)
 }
 
-pub fn lower(
+pub(crate) fn lower(
     items: Vec<Item>,
     src: &str,
     check_addresses: bool,
@@ -169,12 +169,12 @@ fn slots(wide: bool) -> Vec<Slot> {
 // The parser reads a name starting with `.` as a directive, so no source can write this.
 const END_OF_TEXT: &str = ".end_of_text";
 
-pub fn is_vector(operand: &Operand) -> bool {
+pub(crate) fn is_vector(operand: &Operand) -> bool {
     matches!(operand, Operand::Reg(r) if r.size >= 16)
 }
 
 // Words 4 to 7 are the ymm upper half, and 8 to 15 the zmm one.
-pub fn vector_slot(r: RegRef, i: u8) -> u16 {
+pub(crate) fn vector_slot(r: RegRef, i: u8) -> u16 {
     let i = u16::from(i);
     let high = r.slot >= HIGH_XMM;
     match i {
@@ -195,14 +195,14 @@ fn resolve(symbols: &HashMap<String, Addr>, expr: &Expr) -> Result<i64, String> 
     expr.value(symbols).map_err(undefined)
 }
 
-pub struct Instr<'a> {
+pub(crate) struct Instr<'a> {
     pub mnemonic: &'a str,
     pub size: Option<u8>,
     pub src_size: Option<u8>,
     pub operands: &'a [Operand],
 }
 
-pub struct Lowerer<'a> {
+pub(crate) struct Lowerer<'a> {
     pub(crate) item: &'a Item,
     pc: Addr,
     symbols: &'a HashMap<String, Addr>,
@@ -255,15 +255,15 @@ fn mask(size: u8) -> u32 {
 }
 
 impl Lowerer<'_> {
-    pub fn error(&self, message: impl Into<String>) -> Diagnostic {
+    pub(crate) fn error(&self, message: impl Into<String>) -> Diagnostic {
         self.item.error(message)
     }
 
-    pub fn error_at(&self, operand: usize, message: impl Into<String>) -> Diagnostic {
+    pub(crate) fn error_at(&self, operand: usize, message: impl Into<String>) -> Diagnostic {
         self.item.error_at(operand, message)
     }
 
-    pub fn temp(&mut self) -> Reg {
+    pub(crate) fn temp(&mut self) -> Reg {
         if self.program.wide && self.next_temp == LAST_TEMP {
             self.next_temp = WIDE_TEMP;
         }
@@ -285,11 +285,11 @@ impl Lowerer<'_> {
         self.pc
     }
 
-    pub fn push(&mut self, op: Op) {
+    pub(crate) fn push(&mut self, op: Op) {
         self.ops.push(op);
     }
 
-    pub fn bin(&mut self, op: BinOp, a: Value, b: Value) -> Value {
+    pub(crate) fn bin(&mut self, op: BinOp, a: Value, b: Value) -> Value {
         let dst = self.temp();
         self.push(Op::Bin { op, dst, a, b });
         Value::Reg(dst)
@@ -299,7 +299,7 @@ impl Lowerer<'_> {
         self.push(Op::Mov { dst: Reg(dst), src });
     }
 
-    pub fn value(&self, expr: &Expr) -> Result<i64, Diagnostic> {
+    pub(crate) fn value(&self, expr: &Expr) -> Result<i64, Diagnostic> {
         resolve(self.symbols, expr).map_err(|m| {
             let crate::parser::ItemKind::Instr(crate::parser::Instruction { operands, .. }) =
                 &self.item.kind
@@ -324,7 +324,7 @@ impl Lowerer<'_> {
         })
     }
 
-    pub fn expect_operands(
+    pub(crate) fn expect_operands(
         &self,
         operands: &[Operand],
         counts: &[usize],
@@ -332,7 +332,7 @@ impl Lowerer<'_> {
         if counts.contains(&operands.len()) {
             return Ok(());
         }
-        let wanted: Vec<String> = counts.iter().map(|c| c.to_string()).collect();
+        let wanted: Vec<String> = counts.iter().map(ToString::to_string).collect();
         Err(self.error(format!(
             "expected {} operands, found {}",
             wanted.join(" or "),
@@ -340,7 +340,7 @@ impl Lowerer<'_> {
         )))
     }
 
-    pub fn size(&self, instr: &Instr) -> Result<u8, Diagnostic> {
+    pub(crate) fn size(&self, instr: &Instr) -> Result<u8, Diagnostic> {
         if let Some(size) = instr.size {
             return Ok(size);
         }

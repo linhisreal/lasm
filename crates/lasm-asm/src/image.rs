@@ -43,10 +43,10 @@ impl Image {
         match section {
             Section::Text => text_directive(dialect, item, name)?,
             Section::Data | Section::Rodata => {
-                data_directive(dialect, item, name, args, &mut self.data, resolve)?
+                data_directive(dialect, item, name, args, &mut self.data, resolve)?;
             }
             Section::Bss => {
-                self.bss = bss_directive(dialect, item, name, args, self.bss.into())? as u32
+                self.bss = bss_directive(dialect, item, name, args, self.bss.into())? as u32;
             }
             Section::Drop => {}
         }

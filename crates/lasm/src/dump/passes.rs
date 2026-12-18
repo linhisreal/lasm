@@ -283,7 +283,7 @@ mod tests {
         let mut program = lowered.clone();
         let mut steps = Vec::new();
         lasm_ir::opt::run_observed(&mut program, &mut |name, p| {
-            steps.push((name.to_string(), p.clone()))
+            steps.push((name.to_string(), p.clone()));
         });
         let mut d = dump(&program);
         d.lowered = &lowered;
@@ -328,7 +328,7 @@ mod tests {
 
     #[test]
     fn a_change_shows_numbers_and_two_lines_around_it() {
-        let s = |xs: &[&str]| xs.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+        let s = |xs: &[&str]| xs.iter().map(ToString::to_string).collect::<Vec<_>>();
         let lines = diff(
             &s(&["a", "b", "c", "d", "e", "f", "g"]),
             &s(&["a", "b", "c", "x", "e", "f", "g"]),
@@ -343,7 +343,7 @@ mod tests {
 
     #[test]
     fn diff_keeps_common_lines() {
-        let s = |xs: &[&str]| xs.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+        let s = |xs: &[&str]| xs.iter().map(ToString::to_string).collect::<Vec<_>>();
         let marks: String = diff(&s(&["a", "b", "c"]), &s(&["a", "x", "c"]))
             .iter()
             .map(|(m, _)| *m)

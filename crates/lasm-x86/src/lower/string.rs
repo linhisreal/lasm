@@ -4,7 +4,7 @@ use super::{DIRECTION, Lowerer, RAX, RCX, RDI, RSI, gpr, reg};
 use crate::parser::{Expr, Mem, Operand};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Repeat {
+pub(crate) enum Repeat {
     Once,
     Count,
     WhileEqual,
@@ -12,13 +12,13 @@ pub enum Repeat {
 }
 
 #[derive(Clone, Copy, Debug)]
-pub struct StringOp<'a> {
+pub(crate) struct StringOp<'a> {
     pub repeat: Repeat,
     pub name: &'a str,
     pub size: u8,
 }
 
-pub fn string_op(mnemonic: &str) -> Option<StringOp<'_>> {
+pub(crate) fn string_op(mnemonic: &str) -> Option<StringOp<'_>> {
     let (repeat, rest) = match mnemonic.split_once(' ') {
         Some(("rep", rest)) => (Repeat::Count, rest),
         Some(("repe" | "repz", rest)) => (Repeat::WhileEqual, rest),
@@ -97,7 +97,7 @@ impl Lowerer<'_> {
         self.advance(RCX, u32::MAX);
         let (pc, next) = (self.pc, self.next);
         let term = match (op.repeat, equal) {
-            (Repeat::WhileEqual, Some(eq)) | (Repeat::WhileNotEqual, Some(eq)) => {
+            (Repeat::WhileEqual | Repeat::WhileNotEqual, Some(eq)) => {
                 let cond = if op.repeat == Repeat::WhileEqual {
                     Cond::Ne
                 } else {

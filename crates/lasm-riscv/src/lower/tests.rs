@@ -470,7 +470,7 @@ fn float_ops_track_flags_only_with_fcsr() {
     assert_eq!(
         p.blocks[0].ops[1],
         Op::Bin {
-            op: lasm_ir::BinOp::Or,
+            op: BinOp::Or,
             dst: Reg(96),
             a: Value::Reg(Reg(96)),
             b: Value::Reg(Reg(102))
@@ -518,7 +518,7 @@ fn instret_counts_each_block_once() {
             .iter()
             .filter_map(|o| match o {
                 Op::Bin {
-                    op: lasm_ir::BinOp::Add,
+                    op: BinOp::Add,
                     dst: Reg(100),
                     b: Value::Imm(n),
                     ..

@@ -879,7 +879,7 @@ fn observer_sees_every_pass_in_order() {
     let mut seen = Vec::new();
     let mut watched = program(blocks);
     run_observed(&mut watched, &mut |name, p| {
-        seen.push((name.to_string(), p.clone()))
+        seen.push((name.to_string(), p.clone()));
     });
     assert_eq!(watched, plain);
     let names: Vec<&str> = seen.iter().map(|(n, _)| n.as_str()).collect();

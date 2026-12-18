@@ -8,7 +8,7 @@ use crate::lower::Repeat;
 use crate::parser::{Expr, Instruction, Item, ItemKind, Operand};
 
 #[derive(Default)]
-pub struct Plan {
+pub(crate) struct Plan {
     // Reader to (producer, fused).
     pub readers: HashMap<usize, (usize, bool)>,
     pub live: HashSet<usize>,
@@ -60,7 +60,7 @@ fn shift_count(item: &Item) -> Count {
 }
 
 // A label or call starts a path with unknown flags, so its readers read the saved ones.
-pub fn analyze(items: &[Item]) -> Result<Plan, Diagnostic> {
+pub(crate) fn analyze(items: &[Item]) -> Result<Plan, Diagnostic> {
     let mut plan = Plan::default();
     let mut current: Option<(usize, bool)> = None;
     for (index, item) in items.iter().enumerate() {

@@ -84,7 +84,7 @@ pub(super) fn vector_register(name: &str) -> Option<(u8, Option<Form>)> {
         ("v", Some(arrangement)) => {
             let count: String = arrangement
                 .chars()
-                .take_while(|c| c.is_ascii_digit())
+                .take_while(char::is_ascii_digit)
                 .collect();
             let bytes = lane_bytes(&arrangement[count.len()..])?;
             if count.is_empty() {

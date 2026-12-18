@@ -471,23 +471,23 @@ fn transfer(code: u32, c: &str) -> Option<String> {
 }
 
 /// Between core registers and `s` registers, lanes or the status register.
-fn moves(code: u32, c: &str) -> Option<String> {
+fn moves(code: u32, c: &str) -> String {
     let t = reg(bits(code, 12, 4));
     let load = bits(code, 20, 1) == 1;
     match code & 0x0FFF_0FFF {
-        0x0EE1_0A10 => return Some(format!("vmsr{c} fpscr, {t}")),
-        0x0EF1_0A10 if t == "pc" => return Some(format!("vmrs{c} APSR_nzcv, fpscr")),
-        0x0EF1_0A10 => return Some(format!("vmrs{c} {t}, fpscr")),
+        0x0EE1_0A10 => return format!("vmsr{c} fpscr, {t}"),
+        0x0EF1_0A10 if t == "pc" => return format!("vmrs{c} APSR_nzcv, fpscr"),
+        0x0EF1_0A10 => return format!("vmrs{c} {t}, fpscr"),
         _ => {}
     }
     if bits(code, 8, 4) != 11 {
         let half = if bits(code, 8, 4) == 9 { ".f16" } else { "" };
         let s = v(code, N, 's');
-        return Some(if load {
+        return if load {
             format!("vmov{c}{half} {t}, {s}")
         } else {
             format!("vmov{c}{half} {s}, {t}")
-        });
+        };
     }
     let high = bits(code, 23, 1) == 1;
     if high && !load {
@@ -497,7 +497,7 @@ fn moves(code: u32, c: &str) -> Option<String> {
             (_, 1) => 16,
             _ => 32,
         };
-        return Some(format!("vdup{c}.{size} {}, {t}", v(code, N, kind)));
+        return format!("vdup{c}.{size} {}, {t}", v(code, N, kind));
     }
     let field = bits(code, 21, 2) << 2 | bits(code, 5, 2);
     let (size, index) = match field {
@@ -511,11 +511,11 @@ fn moves(code: u32, c: &str) -> Option<String> {
         (_, true) => "u",
         _ => "s",
     };
-    Some(if load {
+    if load {
         format!("vmov{c}.{letter}{size} {t}, {lane}")
     } else {
         format!("vmov{c}.{size} {lane}, {t}")
-    })
+    }
 }
 
 fn arithmetic(code: u32, c: &str) -> Option<String> {
@@ -654,7 +654,7 @@ pub(super) fn decode(code: u32, c: &str) -> Option<String> {
         0xF2 | 0xF3 => vector(code),
         0xF4 if bits(code, 20, 1) == 0 => structure(code),
         0x0C | 0x0D if float => transfer(code, c),
-        0x0E if float && bits(code, 4, 1) == 1 => moves(code, c),
+        0x0E if float && bits(code, 4, 1) == 1 => Some(moves(code, c)),
         0x0E | 0xFE if float => arithmetic(code, c),
         0xFC..=0xFE => extension(code),
         _ => None,

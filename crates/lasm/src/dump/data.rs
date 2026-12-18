@@ -261,12 +261,7 @@ mod tests {
             lasm_riscv::compile(".data\nx: .word 7\n.bss\ny: .space 4\n.text\nmain:\n    ret\n")
                 .unwrap();
         let mut out = String::new();
-        hexdump(
-            &crate::dump::listing::tests::dump(&program),
-            &mut out,
-            0x1000,
-            &[7, 0, 0, 0],
-        );
+        hexdump(&dump(&program), &mut out, 0x1000, &[7, 0, 0, 0]);
         assert!(!out.contains("^ y"), "{out}");
     }
 

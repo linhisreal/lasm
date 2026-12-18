@@ -82,7 +82,7 @@ fn named(list: &str, name: &str) -> bool {
 }
 
 /// Whether an instruction needs the vector unit.
-pub fn uses_vectors(item: &Item) -> bool {
+pub(crate) fn uses_vectors(item: &Item) -> bool {
     let ItemKind::Instr(Instruction {
         mnemonic, operands, ..
     }) = &item.kind
@@ -100,7 +100,7 @@ pub fn uses_vectors(item: &Item) -> bool {
             })
 }
 
-pub fn csr_number(name: &str) -> Option<u32> {
+pub(crate) fn csr_number(name: &str) -> Option<u32> {
     Some(match name {
         "vstart" => 8,
         "vxsat" => 9,
@@ -113,7 +113,7 @@ pub fn csr_number(name: &str) -> Option<u32> {
     })
 }
 
-pub fn call(e: &mut Emit, name: impl Into<String>, dst: Vec<Reg>, args: Vec<Value>) {
+pub(crate) fn call(e: &mut Emit, name: impl Into<String>, dst: Vec<Reg>, args: Vec<Value>) {
     e.ops.push(Op::Vector {
         name: name.into(),
         dst,
@@ -604,7 +604,11 @@ fn moves(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Option<Lowered>, 
     e.done().map(Some)
 }
 
-pub fn lower(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Option<Lowered>, Diagnostic> {
+pub(crate) fn lower(
+    ctx: &Ctx,
+    mnemonic: &str,
+    ops: &[Operand],
+) -> Result<Option<Lowered>, Diagnostic> {
     if let "vsetvli" | "vsetivli" | "vsetvl" = mnemonic {
         return configure(ctx, mnemonic, ops).map(Some);
     }

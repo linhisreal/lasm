@@ -6,7 +6,7 @@ const COMPRESSED_TWO_ADDRESS: &[&str] = &[
     "addi", "slli", "srli", "srai", "andi", "add", "sub", "xor", "or", "and", "mul",
 ];
 
-pub fn expand_compressed(item: &Item) -> Result<Item, Diagnostic> {
+pub(crate) fn expand_compressed(item: &Item) -> Result<Item, Diagnostic> {
     let ItemKind::Instr(Instruction {
         mnemonic, operands, ..
     }) = &item.kind

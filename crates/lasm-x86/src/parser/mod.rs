@@ -116,12 +116,16 @@ pub(crate) fn parse_tokens(tokens: &[Token]) -> Result<Vec<Item>, Diagnostic> {
         parser.statement(&mut items)?;
     }
     // Compilers pad the call of `__tls_get_addr` with `.value 0x6666`, `data16` and `rex64`.
-    let pad = |item: &Item| matches!(&item.kind, ItemKind::Instr(i) if matches!(i.mnemonic.as_str(), "rex64" | "data16") && i.operands.is_empty());
-    for at in (0..items.len())
-        .rev()
-        .filter(|&at| pad(&items[at]))
-        .collect::<Vec<_>>()
-    {
+    let is_pad = |item: &Item| match &item.kind {
+        ItemKind::Instr(i) => {
+            matches!(i.mnemonic.as_str(), "rex64" | "data16") && i.operands.is_empty()
+        }
+        _ => false,
+    };
+    for at in (0..items.len()).rev() {
+        if !items.get(at).is_some_and(is_pad) {
+            continue;
+        }
         items.remove(at);
         let (mut next, mut bytes) = (at, 1);
         if at > 0
@@ -455,7 +459,7 @@ impl Parser<'_> {
                 Tok::Comma | Tok::End => Arg::Empty,
                 Tok::Str(bytes) => {
                     self.at.pos += 1;
-                    Arg::Str(bytes.to_vec())
+                    Arg::Str(bytes.clone())
                 }
                 Tok::Float(v) => {
                     self.at.pos += 1;

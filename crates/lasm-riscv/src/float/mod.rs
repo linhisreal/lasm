@@ -8,18 +8,18 @@ use crate::ext::Emit;
 use crate::lower::{Ctx, Lowered};
 use crate::parser::{Instruction, Item, ItemKind, Operand};
 use convert::{convert, convert_long, to_int_modular};
-pub use csr::read_csr;
-pub use csr::write_csr;
+pub(crate) use csr::read_csr;
+pub(crate) use csr::write_csr;
 use half::half_ops;
 
-pub const FFLAGS: Reg = Reg(96);
-pub const FRM: Reg = Reg(97);
-pub const CONTROL: Reg = Reg(98);
+pub(crate) const FFLAGS: Reg = Reg(96);
+pub(crate) const FRM: Reg = Reg(97);
+pub(crate) const CONTROL: Reg = Reg(98);
 
 const SIGN: u32 = 0x8000_0000;
 const BOXED: Value = Value::Imm(0xFFFF_FFFF);
 
-pub fn words(f: u8) -> (Reg, Reg) {
+pub(crate) fn words(f: u8) -> (Reg, Reg) {
     (Reg(32 + 2 * f as u16), Reg(33 + 2 * f as u16))
 }
 
@@ -31,7 +31,7 @@ fn freg(ctx: &Ctx, ops: &[Operand], index: usize) -> Result<u8, Diagnostic> {
 }
 
 // The f register an instruction writes all 64 bits of, which can leave an f32 unboxed.
-pub fn double_written(item: &Item) -> Option<u8> {
+pub(crate) fn double_written(item: &Item) -> Option<u8> {
     let ItemKind::Instr(Instruction {
         mnemonic, operands, ..
     }) = &item.kind
@@ -132,7 +132,7 @@ fn rounding<'a>(
 fn control(ctx: &Ctx, frm: Option<u32>) -> Option<Value> {
     match frm {
         None | Some(7) if ctx.fcsr => Some(Value::Reg(CONTROL)),
-        None | Some(7) | Some(0) if !ctx.fcsr => None,
+        None | Some(7 | 0) if !ctx.fcsr => None,
         Some(frm) => Some(Value::Imm(control_of(frm))),
         None => unreachable!("handled above"),
     }
@@ -211,7 +211,11 @@ fn result(f: u8, wide: bool) -> Vec<Reg> {
     if wide { vec![lo, hi] } else { vec![lo] }
 }
 
-pub fn lower(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Option<Lowered>, Diagnostic> {
+pub(crate) fn lower(
+    ctx: &Ctx,
+    mnemonic: &str,
+    ops: &[Operand],
+) -> Result<Option<Lowered>, Diagnostic> {
     let mut e = Emit::new();
     match mnemonic {
         "flw" | "fsw" | "fld" | "fsd" => {
@@ -625,7 +629,7 @@ impl Emit {
         }
     }
 
-    pub fn raise(&mut self, flags: Value) {
+    pub(crate) fn raise(&mut self, flags: Value) {
         self.ops.push(Op::Bin {
             op: BinOp::Or,
             dst: FFLAGS,

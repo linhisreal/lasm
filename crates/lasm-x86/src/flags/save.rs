@@ -7,7 +7,7 @@ use crate::lower::Lowerer;
 const ADJUST: u32 = 1 << 5;
 
 impl Lowerer<'_> {
-    pub fn record(&mut self, a: &[Value], b: &[Value], r: &[Value]) {
+    pub(crate) fn record(&mut self, a: &[Value], b: &[Value], r: &[Value]) {
         if !self.snapshot {
             return;
         }
@@ -73,7 +73,7 @@ impl Lowerer<'_> {
     }
 
     // An instruction that keeps some of the flags lasm follows leaves AF alone too.
-    pub fn save_word(&mut self, word: Value, keep: u32) {
+    pub(crate) fn save_word(&mut self, word: Value, keep: u32) {
         let adjust = if keep != 0 && self.program.adjust {
             ADJUST
         } else {
@@ -101,7 +101,7 @@ impl Lowerer<'_> {
     }
 
     // CF and OF are set when `hi` isn't the extension of `lo`.
-    pub fn save_mul(&mut self, signed: bool, lo: &[Value], hi: &[Value]) {
+    pub(crate) fn save_mul(&mut self, signed: bool, lo: &[Value], hi: &[Value]) {
         let expected = if signed {
             self.bin(BinOp::Sra, Self::top_word(lo), Value::Imm(31))
         } else {
@@ -116,7 +116,7 @@ impl Lowerer<'_> {
         self.save_overflow(wide);
     }
 
-    pub fn save_short_mul(&mut self, signed: bool, product: Value, size: u8) {
+    pub(crate) fn save_short_mul(&mut self, signed: bool, product: Value, size: u8) {
         let wide = if signed {
             let narrow = self.sign_extend(product, size, 4)[0];
             self.set(Test {
@@ -131,7 +131,7 @@ impl Lowerer<'_> {
         self.save_overflow(wide);
     }
 
-    pub fn save_imul(&mut self, a: &[Value], b: &[Value], size: u8) {
+    pub(crate) fn save_imul(&mut self, a: &[Value], b: &[Value], size: u8) {
         if size <= 2 {
             let x = self.sign_extend(a[0], size, 4)[0];
             let y = self.sign_extend(b[0], size, 4)[0];
@@ -153,7 +153,13 @@ impl Lowerer<'_> {
     }
 
     // A `%cl` count of 0 keeps every flag.
-    pub fn save_rotate(&mut self, left: bool, r: &[Value], size: u8, count: Result<u32, Value>) {
+    pub(crate) fn save_rotate(
+        &mut self,
+        left: bool,
+        r: &[Value],
+        size: u8,
+        count: Result<u32, Value>,
+    ) {
         let untouched = 0b10110 | if self.program.adjust { ADJUST } else { 0 };
         let top = Self::top_word(r);
         let sign = if size >= 4 { 31 } else { 8 * size as u32 - 1 };
@@ -182,7 +188,7 @@ impl Lowerer<'_> {
     }
 
     // A `%cl` count of 0 keeps every flag.
-    pub fn save_shift(
+    pub(crate) fn save_shift(
         &mut self,
         op: WideOp,
         a: &[Value],
@@ -250,7 +256,11 @@ impl Lowerer<'_> {
     }
 
     // A repeated compare may run no times, so the flag slots start as the earlier flags.
-    pub fn keep_flags_if_empty(&mut self, previous: usize, size: u8) -> Result<(), Diagnostic> {
+    pub(crate) fn keep_flags_if_empty(
+        &mut self,
+        previous: usize,
+        size: u8,
+    ) -> Result<(), Diagnostic> {
         let old = self.producer_flags(previous, false)?;
         let flag = |this: &mut Self, name: &str| -> Result<Value, Diagnostic> {
             let test = this.test(name, &old)?;
@@ -295,7 +305,7 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    pub fn recorded(&self, kind: Kind, mnemonic: &str, size: u8) -> Flags {
+    pub(crate) fn recorded(&self, kind: Kind, mnemonic: &str, size: u8) -> Flags {
         let words = if size == 8 { 2 } else { 1 };
         let slots = |offset: u16| -> Vec<Value> {
             (0..words)
@@ -312,7 +322,7 @@ impl Lowerer<'_> {
         }
     }
 
-    pub fn narrow(&mut self, words: Vec<Value>, size: u8) -> Vec<Value> {
+    pub(crate) fn narrow(&mut self, words: Vec<Value>, size: u8) -> Vec<Value> {
         self.masked(words, size)
     }
 }

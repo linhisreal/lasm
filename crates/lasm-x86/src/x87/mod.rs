@@ -7,8 +7,8 @@ use crate::lower::{Instr, Lowerer, MXCSR};
 use crate::parser::{Mem, Operand, RegRef};
 
 /// Where the parser puts `st(0)` and `mm0`; neither is a slot, since the runtime keeps them.
-pub const ST: u16 = 1000;
-pub const MM: u16 = 1010;
+pub(crate) const ST: u16 = 1000;
+pub(crate) const MM: u16 = 1010;
 
 // Each of these is one call that takes and gives nothing.
 const PLAIN: [(&str, &str, &[u32]); 32] = [
@@ -99,7 +99,7 @@ const SHORT: [&str; 6] = [
     "fnstenvs", "fstenvs", "fldenvs", "fnsaves", "fsaves", "frstors",
 ];
 
-pub fn is_short(name: &str) -> bool {
+pub(crate) fn is_short(name: &str) -> bool {
     SHORT.contains(&name)
 }
 
@@ -114,7 +114,7 @@ fn plain(name: &str) -> Option<(&'static str, &'static [u32])> {
         .map(|&(_, call, args)| (call, args))
 }
 
-pub fn handles(name: &str) -> bool {
+pub(crate) fn handles(name: &str) -> bool {
     plain(name).is_some()
         || OTHERS.contains(&name)
         || STATE.contains(&name)
@@ -125,7 +125,7 @@ pub fn handles(name: &str) -> bool {
 }
 
 /// `fcomi` and its kind, which set CF, ZF and PF.
-pub fn compares_to_flags(name: &str) -> bool {
+pub(crate) fn compares_to_flags(name: &str) -> bool {
     matches!(
         name,
         "fcomi" | "fcomip" | "fucomi" | "fucomip" | "fcompi" | "fucompi"
@@ -133,7 +133,7 @@ pub fn compares_to_flags(name: &str) -> bool {
 }
 
 /// Splits an AT&T name into the base name and the size its suffix gives.
-pub fn att(name: &str) -> Option<(&str, u8)> {
+pub(crate) fn att(name: &str) -> Option<(&str, u8)> {
     let long =
         (name.strip_suffix("ll")).filter(|base| matches!(*base, "fild" | "fistp" | "fisttp"));
     let (base, size) = if let Some(base) = long {
@@ -170,7 +170,7 @@ pub fn att(name: &str) -> Option<(&str, u8)> {
 }
 
 /// AT&T syntax swaps `fsub` with `fsubr`, and `fdiv` with `fdivr`, when `st(i)` is written.
-pub fn att_swap(name: &str, operands: &[Operand]) -> Option<&'static str> {
+pub(crate) fn att_swap(name: &str, operands: &[Operand]) -> Option<&'static str> {
     let swapped = match name {
         "fsub" => "fsubr",
         "fsubr" => "fsub",
@@ -233,7 +233,7 @@ fn st(operand: &Operand) -> Option<u32> {
 }
 
 /// Whether the runtime's `Extended` module keeps this register.
-pub fn is_stacked(operand: &Operand) -> bool {
+pub(crate) fn is_stacked(operand: &Operand) -> bool {
     matches!(operand, Operand::Reg(r) if r.slot >= ST && r.slot < MM + 8)
 }
 
@@ -338,7 +338,7 @@ impl Lowerer<'_> {
         }
     }
 
-    pub fn x87(&mut self, instr: &Instr) -> Result<(), Diagnostic> {
+    pub(crate) fn x87(&mut self, instr: &Instr) -> Result<(), Diagnostic> {
         let ops = instr.operands;
         let name = instr.mnemonic;
         if let Some((call, args)) = plain(name) {
@@ -662,7 +662,7 @@ impl Lowerer<'_> {
 }
 
 /// The register an x87 or MMX name means, without its `%`.
-pub fn register(name: &str) -> Option<RegRef> {
+pub(crate) fn register(name: &str) -> Option<RegRef> {
     let n: u16 = name.strip_prefix("mm")?.parse().ok().filter(|n| *n < 8)?;
     Some(RegRef {
         slot: MM + n,

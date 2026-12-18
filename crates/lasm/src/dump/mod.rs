@@ -304,7 +304,7 @@ mod tests {
     #[test]
     fn empty_views_are_left_out() {
         let program = lasm_riscv::compile("").unwrap();
-        let d = crate::dump::listing::tests::dump(&program);
+        let d = listing::tests::dump(&program);
         let out = render(&d, &[View::Listing, View::Ir, View::Cfg]);
         assert_eq!(out, headline(&d));
     }
@@ -312,7 +312,7 @@ mod tests {
     #[test]
     fn one_of_a_thing_is_singular() {
         let program = lasm_riscv::compile("main:\n    ret\n").unwrap();
-        let d = crate::dump::listing::tests::dump(&program);
+        let d = listing::tests::dump(&program);
         let line = headline(&d);
         assert!(line.contains("→ 1 block →"), "{line}");
         assert!(!passes::passes(&d).contains("1 blocks"));
@@ -323,7 +323,7 @@ mod tests {
         let src = "main:\n    li t0, 3\nloop:\n    andi t1, t0, 1\n    beqz t1, even\n    j next\neven:\n    addi a0, a0, 1\nnext:\n    addi t0, t0, -1\n    bnez t0, loop\n    ret\n";
         let mut program = lasm_riscv::compile(src).unwrap();
         lasm_ir::opt::run(&mut program);
-        let d = crate::dump::listing::tests::dump(&program);
+        let d = listing::tests::dump(&program);
         let out = render_json(&d, &[View::ListingIr, View::Ir, View::Listing]);
         assert_eq!(out.matches("\"ir\":[{\"block\"").count(), 1, "{out}");
         assert!(
@@ -359,7 +359,7 @@ mod tests {
 
     #[test]
     fn only_a_function_runs_past_its_local_labels() {
-        let program = lasm_x86::compile(crate::dump::listing::tests::FIB).unwrap();
+        let program = lasm_x86::compile(listing::tests::FIB).unwrap();
         let one = program.labels.iter().find(|(_, n)| n == "1").unwrap().0;
         assert!(select(&program, "fib").unwrap().contains(&one));
     }

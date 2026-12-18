@@ -542,7 +542,7 @@ impl Parser<'_> {
         match &self.at.peek().tok {
             Tok::Str(bytes) => {
                 self.at.pos += 1;
-                return Ok(Arg::Str(bytes.to_vec()));
+                return Ok(Arg::Str(bytes.clone()));
             }
             Tok::Float(value) => {
                 self.at.pos += 1;
@@ -628,7 +628,7 @@ impl Parser<'_> {
                     expr.offset = expr.offset.wrapping_sub(inner.offset);
                 }
                 Tok::Int(_) | Tok::Tilde | Tok::LParen => {
-                    expr.offset = expr.offset.wrapping_add(self.bits()?.wrapping_mul(sign))
+                    expr.offset = expr.offset.wrapping_add(self.bits()?.wrapping_mul(sign));
                 }
                 Tok::Ident(name) => {
                     self.at.pos += 1;
@@ -640,7 +640,7 @@ impl Parser<'_> {
                     if slot.is_some() {
                         return Err(bad());
                     }
-                    *slot = Some(name.to_string());
+                    *slot = Some(name.clone());
                     if sign == 1 && self.isa == Isa::A32 && self.at.peek().tok == Tok::LParen {
                         self.relocated(&mut expr)?;
                     }

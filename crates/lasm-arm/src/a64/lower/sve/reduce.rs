@@ -66,10 +66,10 @@ impl Lowerer<'_> {
     pub(super) fn reduction(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<bool> {
         match mnemonic {
             "andv" | "orv" | "eorv" | "smaxv" | "sminv" | "umaxv" | "uminv" | "saddv" | "uaddv" => {
-                self.reduced(mnemonic, ops)?
+                self.reduced(mnemonic, ops)?;
             }
             "faddv" | "fmaxv" | "fminv" | "fmaxnmv" | "fminnmv" => {
-                self.reduced_floats(mnemonic, ops)?
+                self.reduced_floats(mnemonic, ops)?;
             }
             _ if mnemonic.ends_with("qv") => {
                 // Each lane is a reduction of its own.

@@ -88,7 +88,7 @@ pub fn dots<I>(
             ItemKind::Instr(instr) => {
                 for (_, name) in names(instr) {
                     if is_dot(name) {
-                        *name = label.clone();
+                        name.clone_from(&label);
                         found = true;
                     }
                 }
@@ -205,7 +205,7 @@ mod tests {
 
     fn jump(targets: &[&str]) -> Item<Vec<String>> {
         item(
-            ItemKind::Instr(targets.iter().map(|t| t.to_string()).collect()),
+            ItemKind::Instr(targets.iter().map(ToString::to_string).collect()),
             5,
         )
     }

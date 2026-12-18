@@ -652,9 +652,8 @@ impl Lowerer<'_> {
 
     // Instructions whose lanes come from other places than their own.
     fn rearranged(&mut self, mnemonic: &str, d: Vreg, ops: &[Operand]) -> Result<bool> {
-        let lane = match d.form {
-            Form::Lanes(_, lane) => lane,
-            _ => return Err(self.error_at(0, "expected lanes such as `z0.s`")),
+        let Form::Lanes(_, lane) = d.form else {
+            return Err(self.error_at(0, "expected lanes such as `z0.s`"));
         };
         let words = match mnemonic {
             "rev" => {

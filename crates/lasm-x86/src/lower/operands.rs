@@ -12,7 +12,7 @@ impl Lowerer<'_> {
         });
     }
 
-    pub fn address(&mut self, mem: &Mem) -> Result<(Reg, i32), Diagnostic> {
+    pub(crate) fn address(&mut self, mem: &Mem) -> Result<(Reg, i32), Diagnostic> {
         if mem.index.is_some_and(|i| i.size >= 16) {
             return Err(self.error("a vector index works only in a gather"));
         }
@@ -86,7 +86,7 @@ impl Lowerer<'_> {
     }
 
     // Memory is at most 1 GiB, so only base + index * scale can put an access past 4 GiB.
-    pub fn check_sum(
+    pub(crate) fn check_sum(
         &mut self,
         base: Option<u16>,
         index: Option<[Value; 2]>,
@@ -149,7 +149,7 @@ impl Lowerer<'_> {
     }
 
     // Values narrower than 4 bytes come back zero-extended.
-    pub fn read(&mut self, operand: &Operand, size: u8) -> Result<Vec<Value>, Diagnostic> {
+    pub(crate) fn read(&mut self, operand: &Operand, size: u8) -> Result<Vec<Value>, Diagnostic> {
         if let Operand::Mem(mem) = operand
             && let Some(words) = self.read_evex(mem, size)?
         {
@@ -217,7 +217,7 @@ impl Lowerer<'_> {
     }
 
     // A 4-byte register write clears the high half; narrower writes keep the rest.
-    pub fn write(
+    pub(crate) fn write(
         &mut self,
         operand: &Operand,
         size: u8,
@@ -296,7 +296,7 @@ impl Lowerer<'_> {
         }
     }
 
-    pub fn stash(&mut self, words: Vec<Value>) -> Vec<Value> {
+    pub(crate) fn stash(&mut self, words: Vec<Value>) -> Vec<Value> {
         words
             .into_iter()
             .map(|w| match w {
@@ -310,7 +310,7 @@ impl Lowerer<'_> {
             .collect()
     }
 
-    pub fn select(&mut self, flag: Value, then: Value, otherwise: Value) -> Value {
+    pub(crate) fn select(&mut self, flag: Value, then: Value, otherwise: Value) -> Value {
         let dst = self.temp();
         self.push(Op::Select {
             dst,

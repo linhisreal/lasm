@@ -118,8 +118,7 @@ fn compresses(m: &str, ops: &[Operand], has: Extensions) -> bool {
         ("jr" | "jalr", [Reg(rs)]) => *rs != 0,
         ("jalr", [Reg(0 | 1), Reg(rs)]) => *rs != 0,
         ("jalr", [Reg(0 | 1), Reg(rs), Imm(0)]) => *rs != 0,
-        ("jr", [Operand::Mem { offset, base }])
-        | ("jalr", [Operand::Mem { offset, base }])
+        ("jr" | "jalr", [Operand::Mem { offset, base }])
         | ("jalr", [Reg(0 | 1), Operand::Mem { offset, base }]) => **offset == Imm(0) && *base != 0,
         ("mv", [Reg(rd), Reg(rs)]) => add_fits(*rd, *rs, 0),
         ("addi", [Reg(rd), Reg(rs), Imm(v)]) => add_fits(*rd, *rs, *v),

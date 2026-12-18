@@ -253,7 +253,7 @@ impl Lowerer<'_> {
         if !self.program.long() || matches!(ops, [Scalable(_) | Scalables(_) | Part(..), ..]) {
             return;
         }
-        let written: Vec<u16> = (self.ops.iter().flat_map(|op| op.writes()))
+        let written: Vec<u16> = (self.ops.iter().flat_map(lasm_ir::Op::writes))
             .map(|r| r.0)
             .collect();
         for v in 0..32 {

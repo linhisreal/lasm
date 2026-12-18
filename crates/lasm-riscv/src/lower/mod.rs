@@ -7,6 +7,7 @@ mod syscalls;
 use std::collections::HashMap;
 
 use lasm_asm::blocks::BlockBuilder;
+use lasm_asm::data::{bss_directive, data_directive, text_directive};
 use lasm_asm::labels::resolve_local_labels;
 use lasm_ir::{
     Addr, Arch, BinOp, Cond, Diagnostic, Op, Program, Reg, Slot, SlotKind, Source, TEXT_BASE,
@@ -15,7 +16,7 @@ use lasm_ir::{
 
 use crate::ext::FIRST_TEMP;
 use crate::parser::{ABI, Arg, Expr, FABI, Instruction, Item, ItemKind, Operand};
-use data::{bss_directive, data_directive, text_directive};
+use data::DIALECT;
 use labels::{instruction_symbols, taken};
 use layout::{Section, common, is_section_switch, layout, section_switch};
 use prelude::{PRELUDE, link_prelude};
@@ -45,6 +46,23 @@ pub fn lower(
     let mut bss_size = 0;
     let mut section = Section::Text;
     let mut pc = TEXT_BASE;
+    let resolve = |e: &Expr| -> Result<i64, String> {
+        let addr = |name: &String| {
+            layout
+                .symbols
+                .get(name)
+                .copied()
+                .ok_or_else(|| format!("undefined symbol `{name}`"))
+        };
+        let mut value = e.offset as u32;
+        if let Some(sym) = &e.sym {
+            value = value.wrapping_add(addr(sym)?);
+        }
+        if let Some(minus) = &e.minus {
+            value = value.wrapping_sub(addr(minus)?);
+        }
+        Ok(value as i64)
+    };
     let mut builder = BlockBuilder::default();
     let (user_lines, prelude_lines): (Vec<&str>, Vec<&str>) =
         (src.lines().collect(), PRELUDE.lines().collect());
@@ -77,9 +95,14 @@ pub fn lower(
                     continue;
                 }
                 match section {
-                    Section::Text => text_directive(&ctx, name)?,
-                    Section::Data => data_directive(&ctx, name, args, &mut data)?,
-                    Section::Bss => bss_size = bss_directive(&ctx, name, args, bss_size)?,
+                    Section::Text => text_directive(&DIALECT, item, name)?,
+                    Section::Data => {
+                        data_directive(&DIALECT, item, name, args, &mut data, &resolve)?
+                    }
+                    Section::Bss => {
+                        bss_size =
+                            bss_directive(&DIALECT, item, name, args, bss_size as u64)? as u32
+                    }
                     Section::Drop => {}
                 }
             }
@@ -614,22 +637,6 @@ impl Ctx<'_> {
                     format!("`{label}` does not label a `%pcrel_hi` auipc"),
                 )
             })
-    }
-
-    fn data_value(&self, index: usize, arg: &Arg) -> Result<i64, Diagnostic> {
-        match arg {
-            Arg::Expr(Expr {
-                sym: None,
-                minus: None,
-                offset,
-            }) => Ok(*offset),
-            Arg::Expr(Expr {
-                sym: Some(name),
-                minus: None,
-                offset,
-            }) => Ok(self.symbol(index, name, *offset)? as i64),
-            _ => Err(self.error_at(index, "expected a number or symbol")),
-        }
     }
 
     fn count(&self, args: &[Arg]) -> Result<u32, Diagnostic> {

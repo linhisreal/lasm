@@ -10,6 +10,7 @@ mod string;
 use std::collections::{HashMap, HashSet};
 
 use lasm_asm::blocks::BlockBuilder;
+use lasm_asm::data::data_directive;
 use lasm_asm::labels::resolve_local_labels;
 use lasm_ir::{
     Addr, Arch, BinOp, Block, DATA_BASE, Diagnostic, Op, Program, Reg, SimdOp, Slot, SlotKind,
@@ -19,7 +20,7 @@ use lasm_ir::{
 use crate::flags;
 use crate::parser::{Expr, Instruction, Item, ItemKind, Mem, Operand, RegRef};
 use crate::sse;
-use data::data_directive;
+use data::DIALECT;
 use labels::{instruction_symbols, taken};
 use layout::{Layout, Section, Sections, common, drop_ignored_sections, layout};
 use prelude::{PRELUDE, link_prelude};
@@ -187,7 +188,7 @@ fn emit(
                     _ => layout.rodata_base as i64 + out.len() as i64,
                 };
                 let resolve = |e: &Expr| resolve(symbols, e, here);
-                data_directive(item, name, args, out, &resolve)?;
+                data_directive(&DIALECT, item, name, args, out, &resolve)?;
             }
             ItemKind::Instr(Instruction {
                 mnemonic,

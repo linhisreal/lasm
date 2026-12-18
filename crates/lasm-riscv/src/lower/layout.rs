@@ -1,8 +1,9 @@
 use std::collections::{HashMap, HashSet};
 
+use lasm_asm::data::{MAX_SECTION_SIZE, bss_directive, data_directive, text_directive};
 use lasm_ir::{Addr, DATA_BASE, Diagnostic, TEXT_BASE};
 
-use super::data::{MAX_SECTION_SIZE, bss_directive, data_directive, text_directive};
+use super::data::DIALECT;
 use super::{Ctx, END_OF_TEXT};
 use crate::parser::{Arg, Expr, Instruction, Item, ItemKind, Operand};
 
@@ -77,9 +78,14 @@ pub(crate) fn layout(items: &[Item]) -> Result<Layout, Diagnostic> {
                     continue;
                 }
                 match section {
-                    Section::Text => text_directive(&ctx, name)?,
-                    Section::Data => data_directive(&ctx, name, args, &mut data)?,
-                    Section::Bss => bss_size = bss_directive(&ctx, name, args, bss_size)?,
+                    Section::Text => text_directive(&DIALECT, item, name)?,
+                    Section::Data => {
+                        data_directive(&DIALECT, item, name, args, &mut data, &|_| Ok(0))?
+                    }
+                    Section::Bss => {
+                        bss_size =
+                            bss_directive(&DIALECT, item, name, args, bss_size as u64)? as u32
+                    }
                     Section::Drop => {}
                 }
             }
@@ -201,10 +207,7 @@ pub(crate) fn common(ctx: &Ctx, args: &[Arg], bss_size: u32) -> Result<(String, 
 
 pub(crate) fn section_size(ctx: &Ctx, size: u64) -> Result<u32, Diagnostic> {
     if size > MAX_SECTION_SIZE {
-        return Err(ctx.error_at(
-            0,
-            format!("section too large (over {MAX_SECTION_SIZE} bytes)"),
-        ));
+        return Err(ctx.error_at(0, format!("section grows past {MAX_SECTION_SIZE:#x} bytes")));
     }
     Ok(size as u32)
 }

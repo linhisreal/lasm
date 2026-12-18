@@ -1,4 +1,3 @@
-mod blocks;
 mod data;
 mod labels;
 mod layout;
@@ -7,6 +6,7 @@ mod syscalls;
 
 use std::collections::HashMap;
 
+use lasm_asm::blocks::BlockBuilder;
 use lasm_ir::{
     Addr, Arch, BinOp, Cond, Diagnostic, Op, Program, Reg, Slot, SlotKind, Source, TEXT_BASE,
     Terminator, Value, source_text,
@@ -14,7 +14,6 @@ use lasm_ir::{
 
 use crate::ext::FIRST_TEMP;
 use crate::parser::{ABI, Arg, Expr, FABI, Instruction, Item, ItemKind, Operand};
-use blocks::BlockBuilder;
 use data::{bss_directive, data_directive, text_directive};
 use labels::{resolve_local_labels, taken};
 use layout::{Section, common, is_section_switch, layout, section_switch};

@@ -9,16 +9,17 @@ use std::collections::HashMap;
 use lasm_asm::blocks::BlockBuilder;
 use lasm_asm::data::{bss_directive, data_directive, text_directive};
 use lasm_asm::labels::resolve_local_labels;
+use lasm_asm::sections::{Section, Sections};
 use lasm_ir::{
     Addr, Arch, BinOp, Cond, Diagnostic, Op, Program, Reg, Slot, SlotKind, Source, TEXT_BASE,
     Terminator, Value, source_text,
 };
 
 use crate::ext::FIRST_TEMP;
-use crate::parser::{ABI, Arg, Expr, FABI, Instruction, Item, ItemKind, Operand};
+use crate::parser::{ABI, Expr, FABI, Instruction, Item, ItemKind, Operand};
 use data::DIALECT;
 use labels::{instruction_symbols, taken};
-use layout::{Section, common, is_section_switch, layout, section_switch};
+use layout::{common, layout};
 use prelude::{PRELUDE, link_prelude};
 use syscalls::narrow_syscalls;
 
@@ -44,7 +45,7 @@ pub fn lower(
     let mut pending = 0;
     let mut data = Vec::new();
     let mut bss_size = 0;
-    let mut section = Section::Text;
+    let mut sections = Sections::new();
     let mut pc = TEXT_BASE;
     let resolve = |e: &Expr| -> Result<i64, String> {
         let addr = |name: &String| {
@@ -70,33 +71,25 @@ pub fn lower(
     let mut labels = Vec::new();
 
     for (index, item) in items.iter().enumerate() {
+        if sections.apply(item)? {
+            continue;
+        }
+        let section = sections.current;
         match &item.kind {
             ItemKind::Label(name) => {
                 if section == Section::Text {
                     labels.push((pc, shown_label(name)));
                 }
             }
-            _ if section == Section::Drop && !is_section_switch(item) => {}
+            _ if section == Section::Drop => {}
             ItemKind::Directive { name, args } => {
-                if let Some(next) = section_switch(name, args) {
-                    section = next;
-                    continue;
-                }
-                let ctx = Ctx {
-                    item,
-                    symbols: Some(&layout.symbols),
-                    pcrel: Some(&layout.pcrel),
-                    pc,
-                    fcsr,
-                    doubles,
-                };
-                if name == ".comm" || name == ".lcomm" {
-                    bss_size = common(&ctx, args, bss_size)?.1;
+                if let Some((_, _, end)) = common(item, name, args, bss_size)? {
+                    bss_size = end;
                     continue;
                 }
                 match section {
                     Section::Text => text_directive(&DIALECT, item, name)?,
-                    Section::Data => {
+                    Section::Data | Section::Rodata => {
                         data_directive(&DIALECT, item, name, args, &mut data, &resolve)?
                     }
                     Section::Bss => {
@@ -637,17 +630,6 @@ impl Ctx<'_> {
                     format!("`{label}` does not label a `%pcrel_hi` auipc"),
                 )
             })
-    }
-
-    fn count(&self, args: &[Arg]) -> Result<u32, Diagnostic> {
-        match args.first() {
-            Some(Arg::Expr(Expr {
-                sym: None,
-                minus: None,
-                offset,
-            })) if (0..=0x1000_0000).contains(offset) => Ok(*offset as u32),
-            _ => Err(self.error_at(0, "expected a non-negative size")),
-        }
     }
 
     pub(crate) fn expect_count(

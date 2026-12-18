@@ -210,72 +210,112 @@ pub(crate) fn plan(items: &[Item]) -> Plan {
         measured,
         inside,
     } = labels(items, &lines);
-    let mut plan = Plan {
-        needed: inside,
-        ..Plan::default()
-    };
     let adds_to_pc = |i: &Instruction, d: &Decoded| {
         writes_pc(d, &i.operands) && !matches!(d.base, "mov" | "ldr" | "pop") && {
             !d.base.starts_with("ldm")
         }
     };
     let computes = (lines.iter()).any(|l| instr(Some(l)).is_some_and(|(i, d)| adds_to_pc(i, &d)));
-
-    for (at, line) in lines.iter().enumerate() {
-        let Some((i, d)) = instr(Some(line)) else {
+    let mut scan = Scan {
+        lines,
+        code,
+        measured,
+        computes,
+        plan: Plan {
+            needed: inside,
+            ..Plan::default()
+        },
+    };
+    for at in 0..scan.lines.len() {
+        let Some((i, d)) = instr(scan.lines.get(at)) else {
             continue;
         };
-        let ops = &i.operands;
+        scan.labels(at, &d, &i.operands);
+        if matches!(d.base, "bl" | "blx") {
+            scan.call(at, &i.operands);
+        }
+        scan.moved_return(at, &d, &i.operands);
+        scan.pc(at, &d, &i.operands);
+    }
+    let Scan {
+        lines,
+        code,
+        mut plan,
+        ..
+    } = scan;
+    plan.reads = reads(items, &lines, &code, Isa::A32);
+    plan.rewrites = rewrites(&lines, Isa::A32);
+    plan.needed |= plan.rewrites || !plan.reads.is_empty();
+    plan
+}
+
+struct Scan<'a> {
+    lines: Vec<Line<'a>>,
+    code: HashSet<&'a str>,
+    measured: HashSet<&'a str>,
+    /// Some instruction does arithmetic on `pc` and jumps to the result.
+    computes: bool,
+    plan: Plan,
+}
+
+impl Scan<'_> {
+    /// The code labels an instruction names.
+    fn labels(&mut self, at: usize, d: &Decoded, ops: &[Operand]) {
         let branch = matches!(d.base, "b" | "bl" | "blx" | "cbz" | "cbnz");
         for o in ops {
             let Some((name, offset)) = named(o) else {
                 continue;
             };
-            if !code.contains(name.as_str()) {
+            if !self.code.contains(name.as_str()) {
                 continue;
             }
-            plan.needed |= !matches!(offset, 0 | 1);
+            self.plan.needed |= !matches!(offset, 0 | 1);
             if branch {
                 continue;
             }
             let computed = match (d.base, ops.first()) {
-                ("adr", Some(Operand::Reg(g))) => !settles(&lines, at, g.n),
-                _ => computes,
+                ("adr", Some(Operand::Reg(g))) => !settles(&self.lines, at, g.n),
+                _ => self.computes,
             };
-            plan.needed |= computed;
-            plan.open |= computed;
+            self.plan.needed |= computed;
+            self.plan.open |= computed;
         }
-        if matches!(d.base, "bl" | "blx") {
-            let helper = ops
-                .iter()
-                .filter_map(named)
-                .any(|(n, _)| n.starts_with(CASE_HELPER));
-            let data = lines[at + 1..]
-                .iter()
-                .find(|l| !matches!(l.kind, ItemKind::Directive { name, .. } if is_align(name)));
-            let data = matches!(data.map(|l| l.kind),
+    }
+
+    /// A call that data follows, or one of a compiler's `switch` helpers.
+    fn call(&mut self, at: usize, ops: &[Operand]) {
+        let helper = (ops.iter().filter_map(named)).any(|(n, _)| n.starts_with(CASE_HELPER));
+        let mut after = self.lines[at + 1..].iter();
+        let data = (after.clone())
+            .find(|l| !matches!(l.kind, ItemKind::Directive { name, .. } if is_align(name)));
+        let data = matches!(data.map(|l| l.kind),
                 Some(ItemKind::Directive { name, .. }) if is_data(name));
-            if helper {
-                plan.needed = true;
-                plan.open |= !label_table(&lines, at);
-            } else if data {
-                plan.needed = true;
-                plan.inline_data.insert(line.index);
-                let after = lines[at + 1..].iter();
-                let after = after.clone().find(|l| matches!(l.kind, ItemKind::Instr(_)));
-                plan.landings.extend(after.map(|l| l.index));
-            }
+        if helper {
+            self.plan.needed = true;
+            self.plan.open |= !label_table(&self.lines, at);
+        } else if data {
+            self.plan.needed = true;
+            self.plan.inline_data.insert(self.lines[at].index);
+            let next = after.find(|l| matches!(l.kind, ItemKind::Instr(_)));
+            self.plan.landings.extend(next.map(|l| l.index));
         }
-        // A callee that steps its return address over more than the data after the call.
+    }
+
+    /// A callee that steps its return address over more than the data after the call.
+    fn moved_return(&mut self, at: usize, d: &Decoded, ops: &[Operand]) {
         if matches!(d.base, "add" | "sub")
-            && matches!(ops.as_slice(), [Operand::Reg(g), ..] if g.n == LR)
+            && matches!(ops, [Operand::Reg(g), ..] if g.n == LR)
             && ops[1..].iter().any(|o| matches!(o, Operand::Reg(_)))
             && (ops.len() == 2 || matches!(ops[1], Operand::Reg(g) if g.n == LR))
-            && settles(&lines, at, LR)
+            && settles(&self.lines, at, LR)
         {
-            plan.open |= !plan.inline_data.is_empty() || plan.needed;
+            self.plan.open |= !self.plan.inline_data.is_empty() || self.plan.needed;
         }
+    }
 
+    /// An instruction that reads `pc`.
+    fn pc(&mut self, at: usize, d: &Decoded, ops: &[Operand]) {
+        let line = &self.lines[at];
         let written = usize::from(!d.base.starts_with("st") && !matches!(d.base, "cmp" | "push"));
         let two = ops.len() == 2 && matches!(d.base, "add" | "sub") && is_pc(ops.first());
         let reads = (ops.iter().enumerate())
@@ -284,22 +324,22 @@ pub(crate) fn plan(items: &[Item]) -> Plan {
                 && !matches!(ops.first(), Some(Operand::Reg(g)) if g.n == PC));
         let table_branch = matches!(d.base, "tbb" | "tbh");
         if !(reads || table_branch && ops.iter().any(|o| mentions(o, PC))) {
-            continue;
+            return;
         }
         // A constant measured from a label here holds in any layout.
-        let labelled = lines[..at].iter().rev();
+        let labelled = self.lines[..at].iter().rev();
         let labelled = labelled
             .map_while(|l| match l.kind {
                 ItemKind::Label(name) => Some(name.as_str()),
                 _ => None,
             })
-            .any(|name| measured.contains(name));
+            .any(|name| self.measured.contains(name));
         if table_branch {
-            if !label_table(&lines, at) {
-                plan.needed = true;
-                plan.open = true;
+            if !label_table(&self.lines, at) {
+                self.plan.needed = true;
+                self.plan.open = true;
             }
-            continue;
+            return;
         }
         let counted = ops.iter().any(|o| {
             matches!(
@@ -312,48 +352,44 @@ pub(crate) fn plan(items: &[Item]) -> Plan {
             )
         });
         if labelled && !counted && !is_pc(ops.first()) {
-            continue;
+            return;
         }
         if ops.iter().any(|o| matches!(o, Operand::Mem { .. })) && !d.base.starts_with("st") {
-            plan.needed = true;
-            continue;
+            self.plan.needed = true;
+            return;
         }
         let returns = !line.thumb
             && d.base == "mov"
             && matches!(ops.first(), Some(Operand::Reg(g)) if g.n == LR)
-            && instr(lines.get(at + 1))
+            && instr(self.lines.get(at + 1))
                 .is_some_and(|(n, e)| writes_pc(&e, &n.operands) || e.base == "bx");
         if returns {
-            continue;
+            return;
         }
-        plan.needed = true;
+        self.plan.needed = true;
         let rd = match ops.first() {
             Some(Operand::Reg(g)) => g.n,
             _ => PC,
         };
-        let constant = match (d.base, ops.as_slice()) {
+        let constant = match (d.base, ops) {
             ("mov", [_, Operand::Reg(_)]) => Some(0),
             ("add", [_, Operand::Imm(n)] | [_, Operand::Reg(_), Operand::Imm(n)]) => Some(*n),
             ("sub", [_, Operand::Imm(n)] | [_, Operand::Reg(_), Operand::Imm(n)]) => Some(-*n),
             _ => None,
         };
         if let Some(offset) = constant {
-            let computed = rd != PC && !settles(&lines, at, rd);
-            plan.points.push((line.index, offset, computed));
-            continue;
+            let computed = rd != PC && !settles(&self.lines, at, rd);
+            self.plan.points.push((line.index, offset, computed));
+            return;
         }
-        match bounded(&lines, at, &d, ops) {
+        match bounded(&self.lines, at, d, ops) {
             Some((step, last)) => {
                 let points = (0..=last).map(|k| (line.index, k * step, false));
-                plan.points.extend(points);
+                self.plan.points.extend(points);
             }
-            None => plan.open = true,
+            None => self.plan.open = true,
         }
     }
-    plan.reads = reads(items, &lines, &code, Isa::A32);
-    plan.rewrites = rewrites(&lines, Isa::A32);
-    plan.needed |= plan.rewrites || !plan.reads.is_empty();
-    plan
 }
 
 /// The step and last index of `cmp r0, #N` then `addls pc, pc, r0, lsl #2`.

@@ -220,8 +220,6 @@ impl<'a> Lowerer<'a> {
         words
     }
 
-    // Registers.
-
     pub(crate) fn pc_value(&self) -> u32 {
         crate::a32::native::pc_value(self.pc, self.thumb, false)
     }
@@ -360,8 +358,6 @@ impl<'a> Lowerer<'a> {
         high
     }
 
-    // Shifts.
-
     /// `a` shifted by a constant; the amount is taken modulo the width.
     pub(crate) fn shift_const(&mut self, kind: Shift, a: &[Value], amount: u32) -> Words {
         if a.len() == 1 {
@@ -465,8 +461,6 @@ impl<'a> Lowerer<'a> {
         };
         self.wide(op, vec![a[0], a[1], s, Value::Imm(64)], 2)
     }
-
-    // Extends.
 
     /// The low `bytes` of `a`, zero- or sign-extended to `words` words.
     pub(crate) fn extend(&mut self, a: &[Value], bytes: u8, signed: bool, words: usize) -> Words {

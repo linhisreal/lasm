@@ -1,7 +1,7 @@
 use lasm_ir::{BinOp, Cond, Diagnostic, Op, Reg, Value, WideOp};
 
 use crate::lower::{Ctx, Lowered};
-use crate::parser::{Item, ItemKind, Operand};
+use crate::parser::{Instruction, Item, ItemKind, Operand};
 
 /// The first slot instructions use for intermediate values; each instruction starts over.
 pub const RESERVATION: Reg = Reg(99);
@@ -103,7 +103,7 @@ const COMPRESSED_TWO_ADDRESS: &[&str] = &[
 
 /// Rewrites a `c.` instruction as the base instruction it stands for.
 pub fn expand_compressed(item: &Item) -> Result<Item, Diagnostic> {
-    let ItemKind::Instr { mnemonic, operands } = &item.kind else {
+    let ItemKind::Instr(Instruction { mnemonic, operands }) = &item.kind else {
         return Ok(item.clone());
     };
     let Some(name) = mnemonic.strip_prefix("c.") else {
@@ -142,10 +142,10 @@ pub fn expand_compressed(item: &Item) -> Result<Item, Diagnostic> {
     Ok(Item {
         line: item.line,
         col: item.col,
-        kind: ItemKind::Instr {
+        kind: ItemKind::Instr(Instruction {
             mnemonic: base,
             operands,
-        },
+        }),
         operand_cols: cols,
     })
 }
@@ -261,7 +261,7 @@ fn csr_parts(
 
 // A program that reads cycle or instret counts the instructions it runs; others skip it.
 pub fn reads_count(item: &Item) -> bool {
-    let ItemKind::Instr { mnemonic, operands } = &item.kind else {
+    let ItemKind::Instr(Instruction { mnemonic, operands }) = &item.kind else {
         return false;
     };
     if matches!(

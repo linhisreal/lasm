@@ -2,25 +2,15 @@ use lasm_ir::Diagnostic;
 
 use crate::lexer::{Tok, Token, lex};
 
-#[derive(Debug, Clone, PartialEq)]
-pub struct Item {
-    pub line: u32,
-    pub col: u32,
-    pub kind: ItemKind,
-    pub operand_cols: Vec<u32>,
-}
+pub use lasm_asm::{Arg, Expr};
+
+pub type Item = lasm_asm::Item<Instruction>;
+pub type ItemKind = lasm_asm::ItemKind<Instruction>;
 
 #[derive(Debug, Clone, PartialEq)]
-pub enum ItemKind {
-    Label(String),
-    Directive {
-        name: String,
-        args: Vec<Operand>,
-    },
-    Instr {
-        mnemonic: String,
-        operands: Vec<Operand>,
-    },
+pub struct Instruction {
+    pub mnemonic: String,
+    pub operands: Vec<Operand>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -53,6 +43,25 @@ pub fn parse(src: &str) -> Result<Vec<Item>, Diagnostic> {
         parser.statement(&mut items)?;
     }
     Ok(items)
+}
+
+fn arg(operand: Operand, line: u32, col: u32) -> Result<Arg, Diagnostic> {
+    Ok(match operand {
+        Operand::Imm(offset) => Arg::Expr(Expr {
+            offset,
+            ..Expr::default()
+        }),
+        Operand::Sym(sym, offset) => Arg::Expr(Expr {
+            sym: Some(sym),
+            minus: None,
+            offset,
+        }),
+        Operand::Str(bytes) => Arg::Str(bytes),
+        Operand::Float(value) => Arg::Float(value),
+        Operand::Reg(n) => Arg::Word(ABI[n as usize].to_string()),
+        Operand::FReg(n) => Arg::Word(FABI[n as usize].to_string()),
+        _ => return Err(Diagnostic::new(line, col, "expected a number or symbol")),
+    })
 }
 
 pub const ABI: [&str; 32] = [
@@ -183,7 +192,7 @@ impl Parser<'_> {
                 line: token.line,
                 col: token.col,
                 kind: ItemKind::Directive {
-                    name: directive.to_string(),
+                    name,
                     args: Vec::new(),
                 },
                 operand_cols: Vec::new(),
@@ -191,15 +200,18 @@ impl Parser<'_> {
             return Ok(());
         }
         let (operands, operand_cols) = self.operands()?;
-        let kind = match name.strip_prefix('.') {
-            Some(directive) => ItemKind::Directive {
-                name: directive.to_string(),
-                args: operands,
-            },
-            None => ItemKind::Instr {
+        let kind = if name.starts_with('.') {
+            let args = operands
+                .into_iter()
+                .zip(&operand_cols)
+                .map(|(operand, &col)| arg(operand, token.line, col))
+                .collect::<Result<_, _>>()?;
+            ItemKind::Directive { name, args }
+        } else {
+            ItemKind::Instr(Instruction {
                 mnemonic: name.to_ascii_lowercase(),
                 operands,
-            },
+            })
         };
         items.push(Item {
             line: token.line,
@@ -346,7 +358,7 @@ mod tests {
     fn instr(src: &str) -> Vec<Operand> {
         let items = parse(src).unwrap();
         match &items.last().unwrap().kind {
-            ItemKind::Instr { operands, .. } => operands.clone(),
+            ItemKind::Instr(Instruction { operands, .. }) => operands.clone(),
             other => panic!("expected an instruction, got {other:?}"),
         }
     }
@@ -366,10 +378,10 @@ mod tests {
                 Item {
                     line: 1,
                     col: 7,
-                    kind: ItemKind::Instr {
+                    kind: ItemKind::Instr(Instruction {
                         mnemonic: "addi".into(),
                         operands: vec![Operand::Reg(10), Operand::Reg(0), Operand::Imm(5)],
-                    },
+                    }),
                     operand_cols: vec![12, 16, 22],
                 },
             ]
@@ -393,15 +405,15 @@ mod tests {
     #[test]
     fn parses_hi_lo() {
         let items = parse("lui a0, %hi(msg)\naddi a0, a0, %lo(msg)").unwrap();
-        let ItemKind::Instr {
+        let ItemKind::Instr(Instruction {
             operands: first, ..
-        } = &items[0].kind
+        }) = &items[0].kind
         else {
             panic!()
         };
-        let ItemKind::Instr {
+        let ItemKind::Instr(Instruction {
             operands: second, ..
-        } = &items[1].kind
+        }) = &items[1].kind
         else {
             panic!()
         };
@@ -416,24 +428,51 @@ mod tests {
         assert_eq!(
             items[0].kind,
             ItemKind::Directive {
-                name: "asciz".into(),
-                args: vec![Operand::Str(b"hi\n".to_vec())]
+                name: ".asciz".into(),
+                args: vec![Arg::Str(b"hi\n".to_vec())]
             }
         );
     }
 
     #[test]
+    fn directive_args_are_expressions() {
+        let items = parse(".word msg+4, -7").unwrap();
+        let sym = Expr {
+            sym: Some("msg".into()),
+            minus: None,
+            offset: 4,
+        };
+        let number = Expr {
+            offset: -7,
+            ..Expr::default()
+        };
+        assert_eq!(
+            items[0].kind,
+            ItemKind::Directive {
+                name: ".word".into(),
+                args: vec![Arg::Expr(sym), Arg::Expr(number)]
+            }
+        );
+    }
+
+    #[test]
+    fn a_relocation_is_no_directive_arg() {
+        let err = parse(".word 1, %lo(msg)").unwrap_err();
+        assert_eq!((err.col, err.message.as_str()), (10, "expected a number or symbol"));
+    }
+
+    #[test]
     fn parses_char_and_hex() {
         let items = parse("li a0, 'A'; li a1, 0xff").unwrap();
-        let ItemKind::Instr {
+        let ItemKind::Instr(Instruction {
             operands: first, ..
-        } = &items[0].kind
+        }) = &items[0].kind
         else {
             panic!()
         };
-        let ItemKind::Instr {
+        let ItemKind::Instr(Instruction {
             operands: second, ..
-        } = &items[1].kind
+        }) = &items[1].kind
         else {
             panic!()
         };
@@ -461,7 +500,7 @@ mod tests {
     fn parses_numeric_labels() {
         let items = parse("1: j 1b").unwrap();
         assert_eq!(items[0].kind, ItemKind::Label("1".into()));
-        let ItemKind::Instr { operands, .. } = &items[1].kind else {
+        let ItemKind::Instr(Instruction { operands, .. }) = &items[1].kind else {
             panic!()
         };
         assert_eq!(operands[0], Operand::Sym("1b".into(), 0));

@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use lasm_ir::{Addr, Diagnostic, TEXT_BASE};
 
 use super::prelude::referenced_symbols;
-use crate::parser::{Arg, Item, ItemKind, Operand};
+use crate::parser::{Arg, Instruction, Item, ItemKind, Operand};
 
 // A label named other than as a jump or call target may be reached through a register.
 pub(crate) fn taken(items: &[Item], symbols: &HashMap<String, Addr>) -> Vec<Addr> {
@@ -49,7 +49,7 @@ pub(crate) fn resolve_local_labels(mut items: Vec<Item>) -> Result<Vec<Item>, Di
                     }
                 }
             }
-            ItemKind::Instr { operands, .. } => {
+            ItemKind::Instr(Instruction { operands, .. }) => {
                 for operand in operands {
                     names.extend(operand_symbols(operand));
                 }

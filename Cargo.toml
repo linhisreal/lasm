@@ -8,6 +8,7 @@ edition = "2024"
 license = "MIT"
 
 [workspace.dependencies]
+lasm-asm = { path = "crates/lasm-asm" }
 lasm-ir = { path = "crates/lasm-ir" }
 lasm-riscv = { path = "crates/lasm-riscv" }
 lasm-x86 = { path = "crates/lasm-x86" }

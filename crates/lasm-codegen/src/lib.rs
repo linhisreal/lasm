@@ -331,6 +331,7 @@ impl Emitter {
     fn value(&mut self, v: Value) -> String {
         match v {
             Value::Reg(r) => self.reg(r),
+            Value::Imm(i) if i >= 0x10000 => format!("0x{i:08X}"),
             Value::Imm(i) => i.to_string(),
         }
     }
@@ -387,20 +388,26 @@ impl Emitter {
 
     fn bin(&mut self, op: BinOp, a: Value, b: Value) -> String {
         match op {
-            BinOp::Add => match b {
-                Value::Imm(i) if i >= 0x8000_0000 => {
-                    let va = self.value(a);
-                    self.wrap(format!("{va} - {}", i.wrapping_neg()))
+            BinOp::Add => match (a, b) {
+                (other, Value::Imm(i)) | (Value::Imm(i), other) if i >= 0x8000_0000 => {
+                    let v = self.value(other);
+                    self.wrap(format!("{v} - {}", i.wrapping_neg()))
                 }
                 _ => {
                     let (va, vb) = (self.value(a), self.value(b));
                     self.wrap(format!("{va} + {vb}"))
                 }
             },
-            BinOp::Sub => {
-                let (va, vb) = (self.value(a), self.value(b));
-                self.wrap(format!("{va} - {vb}"))
-            }
+            BinOp::Sub => match b {
+                Value::Imm(i) if i >= 0x8000_0000 => {
+                    let va = self.value(a);
+                    self.wrap(format!("{va} + {}", i.wrapping_neg()))
+                }
+                _ => {
+                    let (va, vb) = (self.value(a), self.value(b));
+                    self.wrap(format!("{va} - {vb}"))
+                }
+            },
             BinOp::And | BinOp::Or | BinOp::Xor => {
                 let name = match op {
                     BinOp::And => "band",
@@ -1324,5 +1331,33 @@ done:
     fn escapes_data() {
         let program = lasm_riscv::compile(".data\n.byte 97, 34, 92, 10, 255, 0, 49").unwrap();
         assert!(emit(&program, "x.s", &PLAIN).contains(r#"data = "a\034\\\n\255\0001","#));
+    }
+
+    #[test]
+    fn large_constants_read_as_small_negatives_or_hex() {
+        let bin = |op, a, b| Op::Bin {
+            op,
+            dst: Reg(0),
+            a,
+            b,
+        };
+        let ops = vec![
+            bin(BinOp::Add, Value::Imm(0xFFFF_FFFF), Value::Reg(Reg(1))),
+            bin(BinOp::Sub, Value::Reg(Reg(1)), Value::Imm(0xFFFF_FFFE)),
+            Op::Mov {
+                dst: Reg(1),
+                src: Value::Imm(0xFFFF_FFFF),
+            },
+            Op::Mov {
+                dst: Reg(1),
+                src: Value::Imm(65535),
+            },
+        ];
+        let out = emit(&named(2, 0..0, ops), "t.s", &PLAIN);
+        assert!(out.contains("s0 = (s1 - 1) % M"), "{out}");
+        assert!(out.contains("s0 = (s1 + 2) % M"), "{out}");
+        assert!(out.contains("s1 = 0xFFFFFFFF"), "{out}");
+        assert!(out.contains("s1 = 65535"), "{out}");
+        assert!(!out.contains("4294967295"), "{out}");
     }
 }

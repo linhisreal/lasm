@@ -1,0 +1,368 @@
+mod att;
+mod intel;
+mod mnemonics;
+mod registers;
+
+use lasm_ir::Diagnostic;
+
+use crate::lexer::{Tok, Token, lex};
+use mnemonics::{att_mnemonic, is_jump, skips_args};
+
+pub use lasm_asm::{Arg, Expr};
+pub use registers::{RIP, register};
+
+pub type Item = lasm_asm::Item<Instruction>;
+pub type ItemKind = lasm_asm::ItemKind<Instruction>;
+
+/// Operands are stored destination first, whichever syntax they were written in.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Instruction {
+    pub mnemonic: String,
+    pub size: Option<u8>,
+    pub src_size: Option<u8>,
+    pub operands: Vec<Operand>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RegRef {
+    pub slot: u8,
+    pub size: u8,
+    pub high8: bool,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Mem {
+    pub fs: bool,
+    pub base: Option<RegRef>,
+    pub index: Option<RegRef>,
+    pub scale: u8,
+    pub disp: Expr,
+    pub rip: bool,
+    pub size: Option<u8>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Operand {
+    Reg(RegRef),
+    Imm(Expr),
+    Mem(Mem),
+    Indirect(Box<Operand>),
+    Target(Expr),
+}
+
+pub fn parse(src: &str) -> Result<Vec<Item>, Diagnostic> {
+    let tokens = lex(src)?;
+    let mut parser = Parser {
+        tokens: &tokens,
+        pos: 0,
+        intel: false,
+        got: false,
+    };
+    let mut items = Vec::new();
+    while parser.pos < tokens.len() {
+        parser.statement(&mut items)?;
+    }
+    Ok(items)
+}
+
+struct Parser<'a> {
+    tokens: &'a [Token],
+    pos: usize,
+    intel: bool,
+    got: bool,
+}
+
+impl Mem {
+    fn new(fs: bool, base: Option<RegRef>, index: Option<RegRef>, scale: u8, disp: Expr) -> Self {
+        let rip = base.is_some_and(|b| b.slot == RIP);
+        Mem {
+            fs,
+            base: base.filter(|b| b.slot != RIP),
+            index,
+            scale,
+            disp,
+            rip,
+            size: None,
+        }
+    }
+}
+
+impl Parser<'_> {
+    fn peek(&self) -> &Token {
+        &self.tokens[self.pos]
+    }
+
+    fn peek_at(&self, offset: usize) -> Option<&Tok> {
+        self.tokens.get(self.pos + offset).map(|t| &t.tok)
+    }
+
+    fn next(&mut self) -> &Token {
+        let token = &self.tokens[self.pos];
+        self.pos += 1;
+        token
+    }
+
+    fn error(&self, message: impl Into<String>) -> Diagnostic {
+        let token = self.peek();
+        Diagnostic::new(token.line, token.col, message)
+    }
+
+    fn eat(&mut self, tok: &Tok) -> bool {
+        if &self.peek().tok == tok {
+            self.pos += 1;
+            true
+        } else {
+            false
+        }
+    }
+
+    fn expect(&mut self, tok: Tok, what: &str) -> Result<(), Diagnostic> {
+        if self.eat(&tok) {
+            Ok(())
+        } else {
+            Err(self.error(format!("expected {what}")))
+        }
+    }
+
+    fn skip_to_end(&mut self) {
+        while self.peek().tok != Tok::End {
+            self.pos += 1;
+        }
+    }
+
+    fn statement(&mut self, items: &mut Vec<Item>) -> Result<(), Diagnostic> {
+        loop {
+            let name = match (&self.peek().tok, self.peek_at(1)) {
+                (Tok::Ident(name), Some(Tok::Colon)) => name.clone(),
+                (Tok::Int(n), Some(Tok::Colon)) if *n >= 0 => n.to_string(),
+                _ => break,
+            };
+            let token = self.peek();
+            items.push(Item {
+                line: token.line,
+                col: token.col,
+                kind: ItemKind::Label(name),
+                operand_cols: Vec::new(),
+            });
+            self.pos += 2;
+        }
+
+        let token = self.next().clone();
+        let name = match token.tok {
+            Tok::End => return Ok(()),
+            Tok::Ident(name) => name,
+            _ => {
+                return Err(Diagnostic::new(
+                    token.line,
+                    token.col,
+                    "expected a label, directive or instruction",
+                ));
+            }
+        };
+
+        if name == ".intel_syntax" || name == ".att_syntax" {
+            return self.syntax(token.line, token.col, &name);
+        }
+
+        let kind = if name.starts_with('.') {
+            let args = if skips_args(&name) {
+                self.skip_to_end();
+                Vec::new()
+            } else {
+                self.directive_args()?
+            };
+            ItemKind::Directive { name, args }
+        } else {
+            let mnemonic = self.prefixed(name)?;
+            let (mnemonic, size, src_size) = if self.intel {
+                (mnemonic.to_ascii_lowercase(), None, None)
+            } else {
+                att_mnemonic(&mnemonic)
+            };
+            let mut operands = Vec::new();
+            let mut operand_cols = Vec::new();
+            if self.peek().tok != Tok::End {
+                loop {
+                    operand_cols.push(self.peek().col);
+                    let jump = is_jump(&mnemonic);
+                    operands.push(if self.intel {
+                        self.intel_operand(jump)?
+                    } else {
+                        self.att_operand(jump)?
+                    });
+                    if !self.eat(&Tok::Comma) {
+                        break;
+                    }
+                }
+            }
+            if !self.intel {
+                operands.reverse();
+                operand_cols.reverse();
+            }
+            self.expect(Tok::End, "end of line")?;
+            items.push(Item {
+                line: token.line,
+                col: token.col,
+                kind: ItemKind::Instr(Instruction {
+                    mnemonic,
+                    size,
+                    src_size,
+                    operands,
+                }),
+                operand_cols,
+            });
+            return Ok(());
+        };
+        self.expect(Tok::End, "end of line")?;
+        items.push(Item {
+            line: token.line,
+            col: token.col,
+            kind,
+            operand_cols: Vec::new(),
+        });
+        Ok(())
+    }
+
+    fn syntax(&mut self, line: u32, col: u32, name: &str) -> Result<(), Diagnostic> {
+        let arg = match &self.peek().tok {
+            Tok::Ident(word) => {
+                let word = word.to_ascii_lowercase();
+                self.pos += 1;
+                Some(word)
+            }
+            _ => None,
+        };
+        self.expect(Tok::End, "end of line")?;
+        let (intel, ok) = if name == ".intel_syntax" {
+            (true, arg.as_deref() == Some("noprefix"))
+        } else {
+            (false, arg.as_deref().is_none_or(|a| a == "prefix"))
+        };
+        if !ok {
+            let message = if intel {
+                "only `.intel_syntax noprefix` is supported"
+            } else {
+                "only `.att_syntax prefix` is supported"
+            };
+            return Err(Diagnostic::new(line, col, message));
+        }
+        self.intel = intel;
+        Ok(())
+    }
+
+    // `notrack`, `ds` and `lock` do nothing without threads or CET; `rep ret` is GCC's return.
+    fn prefixed(&mut self, name: String) -> Result<String, Diagnostic> {
+        let lower = name.to_ascii_lowercase();
+        let is_prefix = matches!(
+            lower.as_str(),
+            "notrack" | "ds" | "lock" | "bnd" | "rep" | "repz" | "repe" | "repnz" | "repne"
+        );
+        let Tok::Ident(next) = &self.peek().tok else {
+            return Ok(name);
+        };
+        if !is_prefix {
+            return Ok(name);
+        }
+        let next = next.clone();
+        self.pos += 1;
+        if lower.starts_with("rep") && !next.eq_ignore_ascii_case("ret") {
+            return Ok(format!("{lower} {next}"));
+        }
+        self.prefixed(next)
+    }
+
+    fn directive_args(&mut self) -> Result<Vec<Arg>, Diagnostic> {
+        let mut args = Vec::new();
+        if self.peek().tok == Tok::End {
+            return Ok(args);
+        }
+        loop {
+            if let (Tok::Minus, Some(&Tok::Float(v))) = (&self.peek().tok, self.peek_at(1)) {
+                self.pos += 2;
+                args.push(Arg::Float(-v));
+                if !self.eat(&Tok::Comma) {
+                    return Ok(args);
+                }
+                continue;
+            }
+            let arg = match self.peek().tok.clone() {
+                Tok::Comma | Tok::End => Arg::Empty,
+                Tok::Str(bytes) => {
+                    self.pos += 1;
+                    Arg::Str(bytes)
+                }
+                Tok::Float(v) => {
+                    self.pos += 1;
+                    Arg::Float(v)
+                }
+                Tok::At | Tok::Percent => {
+                    self.pos += 1;
+                    match &self.next().tok {
+                        Tok::Ident(word) => Arg::Word(word.clone()),
+                        _ => return Err(self.error("expected a section type")),
+                    }
+                }
+                _ => Arg::Expr(self.expr()?),
+            };
+            args.push(arg);
+            if !self.eat(&Tok::Comma) {
+                return Ok(args);
+            }
+        }
+    }
+
+    fn symbol(&mut self) -> Result<String, Diagnostic> {
+        let Tok::Ident(name) = &self.peek().tok else {
+            return Err(self.error("expected a symbol"));
+        };
+        let name = name.clone();
+        self.pos += 1;
+        // `@PLT` and `@GOTPCREL` say how to reach the symbol, and lasm has one way.
+        if self.peek().tok == Tok::At
+            && let Some(Tok::Ident(suffix)) = self.peek_at(1)
+        {
+            self.got |= suffix.eq_ignore_ascii_case("gotpcrel");
+            self.pos += 2;
+        }
+        Ok(name)
+    }
+
+    fn expr(&mut self) -> Result<Expr, Diagnostic> {
+        let mut expr = Expr::default();
+        let mut negative = self.eat(&Tok::Minus);
+        if !negative {
+            self.eat(&Tok::Plus);
+        }
+        loop {
+            match self.peek().tok.clone() {
+                Tok::Int(n) => {
+                    self.pos += 1;
+                    expr.offset = if negative {
+                        expr.offset.wrapping_sub(n)
+                    } else {
+                        expr.offset.wrapping_add(n)
+                    };
+                }
+                Tok::Ident(_) => {
+                    let name = self.symbol()?;
+                    let slot = if negative {
+                        &mut expr.minus
+                    } else {
+                        &mut expr.sym
+                    };
+                    if slot.is_some() {
+                        return Err(self.error("expression is too complex for lasm"));
+                    }
+                    *slot = Some(name);
+                }
+                _ => return Err(self.error("expected a number or symbol")),
+            }
+            negative = match self.peek().tok {
+                Tok::Plus => false,
+                Tok::Minus => true,
+                _ => return Ok(expr),
+            };
+            self.pos += 1;
+        }
+    }
+}

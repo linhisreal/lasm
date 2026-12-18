@@ -1,0 +1,147 @@
+use super::*;
+
+#[test]
+fn syscall_lists_abi_registers() {
+    let p = compile("main:\nmovl $1, %eax\nsyscall\nret").unwrap();
+    let call = p
+        .blocks
+        .iter()
+        .flat_map(|b| &b.ops)
+        .find_map(|o| match o {
+            Op::Syscall { reads, writes } => Some((reads.clone(), writes.clone())),
+            _ => None,
+        })
+        .unwrap();
+    let regs = |s: &[u8]| s.iter().map(|&r| Reg(r)).collect::<Vec<_>>();
+    assert_eq!(
+        call.0,
+        regs(&[0, 1, 14, 15, 12, 13, 4, 5, 20, 21, 16, 17, 18, 19])
+    );
+    assert_eq!(call.1, regs(&[0, 1]));
+}
+
+#[test]
+fn slots_are_named() {
+    let p = compile("main:\nret").unwrap();
+    assert_eq!(p.slots[0].name, "rax_lo");
+    assert_eq!(p.slots[15].name, "rdi_hi");
+    assert_eq!(p.slots[33].name, "xmm0_1");
+    assert_eq!(p.slots[104].name, "ymm0_4");
+    assert_eq!(p.slots[0].kind, SlotKind::Register);
+    assert_eq!(p.slots[167].name, "ymm15_7");
+    assert_eq!(p.slots[168].name, "flags");
+    assert_eq!(p.slots[168].kind, SlotKind::Register);
+    assert_eq!(p.slots[169].name, "df");
+    assert_eq!(p.slots[170].kind, SlotKind::Temp);
+    assert_eq!(p.slots.len(), 256);
+    assert_eq!(p.exit, Reg(0));
+}
+
+#[test]
+fn sources_mark_each_instruction() {
+    let p = compile("main:\n  movl $1, %eax   # one\nret").unwrap();
+    let marks: Vec<u32> = p.blocks[0]
+        .ops
+        .iter()
+        .filter_map(|o| match o {
+            Op::Source(i) => Some(*i),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(marks.len(), 2);
+    let first = &p.sources[marks[0] as usize];
+    assert_eq!((first.addr, first.line), (0x8000_0000, 2));
+    assert_eq!(first.text, "movl $1, %eax # one");
+    assert_eq!(p.sources[marks[1] as usize].text, "ret");
+}
+
+#[test]
+fn text_labels_are_recorded() {
+    let p = compile(".data\nx: .long 1\n.text\nmain:\n1: decl %eax\n  jnz 1b\nret").unwrap();
+    let user: Vec<_> = p.labels.iter().take(2).cloned().collect();
+    assert_eq!(
+        user,
+        [
+            (0x8000_0000, "main".to_string()),
+            (0x8000_0000, "1".to_string())
+        ]
+    );
+}
+
+#[test]
+fn labels_named_outside_jumps_are_taken() {
+    let p = compile(
+        "main:\njmp .L1\n.L1:\nleaq .L2(%rip), %rax\n.L2:\nmovl $.L3, %ecx\n.L3:\njmp .L5\n.L5:\nret\n.section .rodata\n.L4: .long .L2-.L4\n",
+    )
+    .unwrap();
+    assert_eq!(p.taken, [0x8000_0008, 0x8000_000C]);
+}
+
+fn corpus() -> Vec<(String, String)> {
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/programs/x86_64");
+    let mut files: Vec<_> = [root.to_string(), format!("{root}/c")]
+        .iter()
+        .flat_map(|dir| std::fs::read_dir(dir).unwrap())
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.extension().is_some_and(|x| x == "s"))
+        .collect();
+    files.sort();
+    files
+        .into_iter()
+        .map(|p| {
+            (
+                p.display().to_string(),
+                std::fs::read_to_string(&p).unwrap(),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn every_program_passes_the_checker() {
+    for (name, src) in corpus() {
+        let p = compile(&src).unwrap_or_else(|e| panic!("{name}: {e}"));
+        lasm_ir::check::check(&p).unwrap_or_else(|e| panic!("{name}: {e}"));
+    }
+}
+
+fn note(instr: &str) -> Option<String> {
+    let p = compile(&format!("main:\n{instr}\nret\nf:\nret\n.data\nx: .quad 0")).unwrap();
+    p.sources[instr.lines().count() - 1].note.clone()
+}
+
+#[test]
+fn instructions_are_described() {
+    for (instr, want) in [
+        ("addq %rsi, %rax", "rax += rsi; sets CF ZF SF OF"),
+        ("movq %rdx, %rax", "rax = rdx"),
+        ("movl $1, %eax", "eax = 1"),
+        ("cmpl $3, %eax", "compare eax with 3"),
+        ("xorl %eax, %eax", "eax = 0"),
+        ("leaq -8(%rbp,%rcx,4), %rdi", "rdi = &[rbp + rcx*4 - 8]"),
+        ("movq x(%rip), %rax", "rax = [x]"),
+        ("movb %ah, (%rdi)", "[rdi] = ah"),
+        ("call f", "call f"),
+        ("cmpq %rcx, %rax\njle f", "if less or equal goto f"),
+        ("cmpq %rcx, %rax\nsete %al", "al = equal"),
+        ("pushq %rbp", "push rbp"),
+        ("ret", "return"),
+        ("addsd %xmm1, %xmm0", "xmm0 += xmm1 (f64)"),
+        ("mulss %xmm2, %xmm3", "xmm3 *= xmm2 (f32)"),
+        ("shrq $3, %r8", "r8 >>= 3"),
+    ] {
+        assert_eq!(note(instr).as_deref(), Some(want), "{instr}");
+    }
+    assert_eq!(note("pshufb %xmm1, %xmm0"), None);
+}
+
+#[test]
+fn optimized_programs_behave_the_same() {
+    for (name, src) in corpus() {
+        if let Err(e) = run(&src)
+            && e.contains("optimized run differs")
+        {
+            panic!("{name}: {e}");
+        }
+    }
+}

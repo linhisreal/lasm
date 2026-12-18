@@ -237,7 +237,6 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
     out
 }
 
-// Each text label with the addresses up to the next one, and the loop function it runs in.
 fn label_map(program: &Program, loop_of: &HashMap<usize, usize>) -> String {
     let mut sorted: Vec<&(Addr, String)> = program.labels.iter().collect();
     sorted.sort_by_key(|(at, _)| *at);
@@ -325,8 +324,7 @@ struct Uses {
     words: bool,
 }
 
-/// Luau allows 200 locals per function and 200 upvalues per closure; the rest is headroom for
-/// the runtime helpers bound next to the registers.
+// Luau allows 200 locals a function and 200 upvalues a closure; the rest is for runtime helpers.
 const MAX_LOCALS: usize = 180;
 
 #[cfg(test)]

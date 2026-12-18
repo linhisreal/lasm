@@ -4,9 +4,7 @@ use lasm_ir::Diagnostic;
 
 use crate::{Arg, Item, ItemKind};
 
-/// Renames numeric labels, which repeat, and their `Nb`/`Nf` references to unique names with a
-/// `#`, which no real symbol has. `names` gives the symbols an instruction names, each with the
-/// index of its operand.
+/// Gives numeric labels and their `Nb`/`Nf` references unique `#` names, which no symbol has.
 pub fn resolve_local_labels<I>(
     mut items: Vec<Item<I>>,
     names: impl Fn(&mut I) -> Vec<(usize, &mut String)>,

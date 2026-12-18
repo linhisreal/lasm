@@ -15,8 +15,7 @@ pub fn compile(src: &str) -> Result<lasm_ir::Program, lasm_ir::Diagnostic> {
     compile_with(src, false)
 }
 
-/// Compiles like `compile`; with `check_addresses`, a memory operand whose full 64-bit address
-/// is past 4 GiB traps instead of wrapping to its low 32 bits.
+/// Like `compile`; with `check_addresses`, an address past 4 GiB traps instead of wrapping.
 pub fn compile_with(
     src: &str,
     check_addresses: bool,

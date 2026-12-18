@@ -5,7 +5,6 @@ use crate::parser::{Arg, Expr, Instruction, Item, ItemKind, Operand};
 
 pub(crate) const PRELUDE: &str = include_str!("../prelude.s");
 
-// Appends the prelude functions the program reaches but doesn't define.
 pub(crate) fn link_prelude(items: Vec<Item>, abi: Option<crate::FloatAbi>) -> Vec<Item> {
     let hard_float = match abi {
         Some(abi) => abi == crate::FloatAbi::Double,
@@ -23,8 +22,7 @@ pub(crate) fn link_prelude(items: Vec<Item>, abi: Option<crate::FloatAbi>) -> Ve
     )
 }
 
-// A program passes floats in float registers (ilp32d) if it names one or its `.attribute arch`
-// has F or D; the libm functions come in that ABI's form.
+// Libm functions come in the program's ABI: ilp32d if it names a float register or has F or D.
 fn uses_float_registers(item: &Item) -> bool {
     match &item.kind {
         ItemKind::Instr(Instruction { operands, .. }) => {
@@ -46,8 +44,7 @@ fn uses_float_registers(item: &Item) -> bool {
     }
 }
 
-// Each chunk runs from a global label to the next; `name.ilp32` replaces `name` for programs
-// that pass floats in integer registers.
+// `name.ilp32` replaces `name` for programs that pass floats in integer registers.
 fn prelude_chunks(hard_float: bool) -> HashMap<String, Vec<Item>> {
     let mut items = crate::parser::parse(PRELUDE).expect("the prelude parses");
     for item in &mut items {

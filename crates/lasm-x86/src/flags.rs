@@ -9,29 +9,21 @@ const SLOTS: u8 = 96;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Kind {
-    /// `a - b`. `carry` is false for `dec`, which leaves CF alone.
-    Sub {
-        carry: bool,
-    },
-    /// `a + b`. `carry` is false for `inc`.
-    Add {
-        carry: bool,
-    },
-    /// `adc` and `sbb`: the incoming carry is recovered from the low bit of `a`, `b` and `r`.
-    Carried {
-        sub: bool,
-    },
+    // `carry` is false for `dec`, which leaves CF alone.
+    Sub { carry: bool },
+    Add { carry: bool },
+    // The incoming carry is recovered from the low bits of `a`, `b` and `r`.
+    Carried { sub: bool },
     Logic,
-    /// Only ZF and SF are modeled after a shift.
+    // Only ZF and SF are modeled after a shift.
     Shift,
-    /// `ucomisd` and friends: `r` holds the `FloatOp::Compare` code.
+    // `r` holds the `FloatOp::Compare` code.
     Compare,
-    /// `ptest` and `vtestps`: `r` holds `2 * ZF + CF`, and PF is clear.
+    // `r` holds `2 * ZF + CF`, and PF is clear.
     Test,
-    /// `pcmpistri` and friends: `r` holds CF, ZF, SF and OF in bits 0 to 3, and PF is clear.
+    // `r` holds CF, ZF, SF and OF in bits 0 to 3, and PF is clear.
     Bits,
-    /// The flags a producer saved for readers that can't know it: CF, ZF, SF, OF and PF in
-    /// bits 0 to 4 of `r`.
+    // `r` holds CF, ZF, SF, OF and PF in bits 0 to 4.
     Saved,
     Opaque,
 }
@@ -72,15 +64,12 @@ fn reads_flags(mnemonic: &str) -> bool {
 
 #[derive(Default)]
 pub struct Plan {
-    /// Reader item index to (producer item index, fused).
+    // Reader to (producer, fused).
     pub readers: HashMap<usize, (usize, bool)>,
     pub live: HashSet<usize>,
     pub snapshot: HashSet<usize>,
-    /// Readers that may see flags from more than one producer, through a label or a call.
     pub saved: HashSet<usize>,
-    /// Producers whose flags may reach such a reader, which save them for it.
     pub saves: HashSet<usize>,
-    /// For a shift by `%cl`: the producer whose flags it keeps when the count is 0.
     pub previous: HashMap<usize, Option<usize>>,
 }
 
@@ -123,9 +112,7 @@ fn shift_count(item: &Item) -> Count {
     }
 }
 
-// A label or a call starts a path with unknown flags; a jump's fall-through doesn't. A reader on
-// such a path reads the saved flags, which every producer whose flags can leave its straight
-// line saves.
+// A label or call starts a path with unknown flags, so its readers read the saved ones.
 pub fn analyze(items: &[Item]) -> Result<Plan, Diagnostic> {
     let mut plan = Plan::default();
     let mut current: Option<(usize, bool)> = None;
@@ -199,7 +186,6 @@ pub fn analyze(items: &[Item]) -> Result<Plan, Diagnostic> {
     Ok(plan)
 }
 
-// Whether `test` can evaluate condition `base` from this producer's inputs and result.
 fn direct(kind: Kind, base: &str) -> bool {
     match kind {
         Kind::Opaque => false,
@@ -209,8 +195,7 @@ fn direct(kind: Kind, base: &str) -> bool {
     }
 }
 
-// A shift by `%cl` keeps the flags before it when the count is 0, which a reader can only
-// re-read when every such producer back to a known one can be re-read.
+// A `%cl` shift by 0 keeps the earlier flags, so each such producer back must be re-readable.
 fn broken(previous: &HashMap<usize, Option<usize>>, items: &[Item], mut node: usize) -> bool {
     while let Some(&before) = previous.get(&node) {
         let Some(before) = before else {
@@ -241,8 +226,7 @@ fn repeated(mnemonic: &str) -> bool {
         .is_some_and(|op| op.repeat != Repeat::Once && matches!(op.name, "cmps" | "scas"))
 }
 
-// A producer saves its flags when a read of the saved flags can see them: walking back from those
-// reads, a producer that keeps some flags passes the need on, any other stops it.
+// A producer that keeps some flags passes the need to save on to the one before it.
 fn saving(items: &[Item], readers: &HashSet<usize>) -> HashSet<usize> {
     let n = items.len();
     let (anywhere, returns) = (n, n + 1);
@@ -343,7 +327,6 @@ fn producer_mnemonic(items: &[Item], index: usize) -> &str {
     }
 }
 
-/// What a reader needs to evaluate a condition: the producer's inputs and result, as words.
 pub struct Flags {
     pub kind: Kind,
     pub mnemonic: String,
@@ -353,7 +336,6 @@ pub struct Flags {
     pub r: Vec<Value>,
 }
 
-/// A condition as one IR compare.
 #[derive(Clone, Copy)]
 pub struct Test {
     pub cond: Cond,
@@ -394,7 +376,6 @@ impl Test {
     }
 }
 
-/// Maps every x86 condition name to a base condition and whether it is negated.
 fn base(name: &str) -> Option<(&'static str, bool)> {
     Some(match name {
         "o" => ("o", false),
@@ -437,7 +418,6 @@ impl Lowerer<'_> {
         }
     }
 
-    /// Sign-extends narrow words so signed compares see the right sign.
     fn signed_words(&mut self, words: &[Value], size: u8) -> Vec<Value> {
         if size >= 4 {
             return words.to_vec();
@@ -496,7 +476,6 @@ impl Lowerer<'_> {
         words[words.len() - 1]
     }
 
-    /// Tests the sign bit of a value of `size` bytes.
     fn negative(&mut self, words: &[Value], size: u8) -> Test {
         let top = Self::top_word(words);
         if size >= 4 {
@@ -554,7 +533,6 @@ impl Lowerer<'_> {
         self.negative(&[other], f.size)
     }
 
-    /// Evaluates an x86 condition from the flags a producer left.
     pub fn test(&mut self, name: &str, f: &Flags) -> Result<Test, Diagnostic> {
         let Some((base, negated)) = base(name) else {
             return Err(self.error(format!("unknown condition `{name}`")));
@@ -713,7 +691,7 @@ impl Lowerer<'_> {
         Ok(if negated { test.not() } else { test })
     }
 
-    /// PF: set when the low byte of the result has an even number of one bits.
+    // PF is set when the low byte has an even number of one bits.
     fn parity(&mut self, r: Value) -> Test {
         let mut x = self.bin(BinOp::And, r, Value::Imm(0xFF));
         for shift in [4, 2, 1] {
@@ -728,8 +706,7 @@ impl Lowerer<'_> {
         }
     }
 
-    /// CF of `adc`/`sbb`. For `sbb` it is `a < b`, or `a == b` with a borrow in;
-    /// for `adc`, `r < a`, or `r == a` with a carry in.
+    // sbb: `a < b`, or `a == b` with a borrow in; adc: `r < a`, or `r == a` with a carry in.
     fn carry_out(&mut self, f: &Flags, sub: bool) -> Test {
         let (x, y) = if sub {
             (f.a.clone(), f.b.clone())
@@ -749,7 +726,6 @@ impl Lowerer<'_> {
         self.truthy(any)
     }
 
-    /// Records a producer's flags into the flag slots when a later reader can't re-read them.
     pub fn record(&mut self, a: &[Value], b: &[Value], r: &[Value]) {
         if !self.snapshot {
             return;
@@ -803,8 +779,6 @@ impl Lowerer<'_> {
         self.save_word(saved, keep);
     }
 
-    /// Saves `word` as the flags for readers past a label, keeping the bits in `keep` from
-    /// the flags before.
     pub fn save_word(&mut self, word: Value, keep: u32) {
         if !self.save {
             return;
@@ -823,8 +797,7 @@ impl Lowerer<'_> {
         self.stored = true;
     }
 
-    /// Saves CF and OF of a multiply whose full product is `lo` then `hi`: set when `hi` isn't
-    /// the extension of `lo`.
+    // CF and OF are set when `hi` isn't the extension of `lo`.
     pub fn save_mul(&mut self, signed: bool, lo: &[Value], hi: &[Value]) {
         let expected = if signed {
             self.bin(BinOp::Sra, Self::top_word(lo), Value::Imm(31))
@@ -840,7 +813,6 @@ impl Lowerer<'_> {
         self.save_overflow(wide);
     }
 
-    /// Saves CF and OF of an 8- or 16-bit multiply whose product fits one word.
     pub fn save_short_mul(&mut self, signed: bool, product: Value, size: u8) {
         let wide = if signed {
             let narrow = self.sign_extend(product, size, 4)[0];
@@ -856,7 +828,6 @@ impl Lowerer<'_> {
         self.save_overflow(wide);
     }
 
-    /// Saves CF and OF of a two- or three-operand `imul`.
     pub fn save_imul(&mut self, a: &[Value], b: &[Value], size: u8) {
         if size <= 2 {
             let x = self.sign_extend(a[0], size, 4)[0];
@@ -878,8 +849,7 @@ impl Lowerer<'_> {
         self.save_word(both, 0);
     }
 
-    /// Saves CF and OF of a rotate with result `r`, keeping ZF, SF and PF; a `%cl` count of 0
-    /// keeps every flag.
+    // A `%cl` count of 0 keeps every flag.
     pub fn save_rotate(&mut self, left: bool, r: &[Value], size: u8, count: Result<u32, Value>) {
         const UNTOUCHED: u32 = 0b10110;
         let top = Self::top_word(r);
@@ -908,8 +878,7 @@ impl Lowerer<'_> {
         self.save_word(word, 0);
     }
 
-    /// Saves every flag of `shl`, `shr` or `sar` of `a` with result `r`; a `%cl` count of 0
-    /// keeps them all.
+    // A `%cl` count of 0 keeps every flag.
     pub fn save_shift(
         &mut self,
         op: WideOp,
@@ -985,8 +954,7 @@ impl Lowerer<'_> {
         self.save_word(word, 0);
     }
 
-    /// Fills the flag slots with a subtraction whose flags are those `previous` left, for a
-    /// repeated compare that may run no times and then overwrites them.
+    // A repeated compare may run no times, so the flag slots start as the earlier flags.
     pub fn keep_flags_if_empty(&mut self, previous: usize, size: u8) -> Result<(), Diagnostic> {
         let old = self.producer_flags(previous, false)?;
         let flag = |this: &mut Self, name: &str| -> Result<Value, Diagnostic> {
@@ -1032,7 +1000,6 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    /// The flags as the flag slots hold them.
     pub fn recorded(&self, kind: Kind, mnemonic: &str, size: u8) -> Flags {
         let words = if size == 8 { 2 } else { 1 };
         let slots = |offset: u8| -> Vec<Value> {
@@ -1050,7 +1017,6 @@ impl Lowerer<'_> {
         }
     }
 
-    /// Masks a narrow result so the flags see only its `size` bytes.
     pub fn narrow(&mut self, words: Vec<Value>, size: u8) -> Vec<Value> {
         self.masked(words, size)
     }

@@ -29,7 +29,6 @@ type Abi = {
 
 local EBADF = 9
 
--- Register slots per arch. x86-64 registers are two slots, low then high.
 local ABIS: { [string]: Abi } = {
 	riscv32 = {
 		number = 17,

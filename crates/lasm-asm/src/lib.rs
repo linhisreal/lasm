@@ -25,7 +25,6 @@ pub enum ItemKind<I> {
     Instr(I),
 }
 
-/// A directive argument.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Arg {
     Expr(Expr),

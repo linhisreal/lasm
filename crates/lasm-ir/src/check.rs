@@ -2,8 +2,7 @@ use std::collections::HashSet;
 
 use crate::{Program, SlotKind};
 
-/// Checks that every slot is declared and that each temp is written in a block before it is
-/// read there, since temps do not survive from one block to the next.
+/// Checks that every slot is declared and every temp is written in its block before it is read.
 pub fn check(program: &Program) -> Result<(), String> {
     for block in &program.blocks {
         let mut written = HashSet::new();

@@ -2,8 +2,7 @@ use std::collections::{HashMap, HashSet};
 
 use crate::{Item, ItemKind};
 
-/// Splits a prelude into chunks, each from a global label (one not starting with `.` or a digit)
-/// up to the next; lines before the first global label are dropped.
+/// Splits a prelude at its global labels; lines before the first are dropped.
 pub fn chunks<I>(items: Vec<Item<I>>) -> Vec<(String, Vec<Item<I>>)> {
     let mut chunks: Vec<(String, Vec<Item<I>>)> = Vec::new();
     for item in items {
@@ -32,10 +31,7 @@ fn directive<I>(name: &str) -> Item<I> {
     }
 }
 
-/// Appends the prelude chunks the program names but doesn't define, and those they name in
-/// turn. `prelude` is only called when the program names a symbol it doesn't define; `names`
-/// gives the symbols an item names. Before the first chunk, `end_of_text` marks where the
-/// program's own .text ends.
+/// Appends the prelude chunks the program names but doesn't define, and those they name.
 pub fn link<I>(
     mut items: Vec<Item<I>>,
     prelude: impl FnOnce() -> HashMap<String, Vec<Item<I>>>,

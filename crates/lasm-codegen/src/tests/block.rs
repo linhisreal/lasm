@@ -1,0 +1,352 @@
+use super::*;
+
+#[test]
+fn header_asks_for_native_code() {
+    let program = lasm_riscv::compile(HELLO).unwrap();
+    let out = emit(&program, "hello.s", &PLAIN);
+    assert!(
+        out.starts_with("--!strict\n--!native\n--!optimize 2\n"),
+        "{out}"
+    );
+}
+
+#[test]
+fn long_if_conditions_split_like_stylua() {
+    let line = "t169 = if (i32.signed(rdx_lo) :: number) >= i32.signed(aaaaaa) :: number then rdx_lo else rax_lo";
+    assert_eq!(
+        wrap_if(line.to_string(), 92),
+        "t169 = if (i32.signed(rdx_lo) :: number)\n\t\t\t\t\t\t>= i32.signed(aaaaaa) :: number\n\t\t\t\t\tthen rdx_lo\n\t\t\t\t\telse rax_lo"
+    );
+    let fits = "t169 = if (i32.signed(rdx_lo) :: number) >= i32.signed(aaaa) :: number then rdx_lo else rax_lo";
+    assert_eq!(
+        wrap_if(fits.to_string(), 92),
+        "t169 = if (i32.signed(rdx_lo) :: number) >= i32.signed(aaaa) :: number\n\t\t\t\t\tthen rdx_lo\n\t\t\t\t\telse rax_lo"
+    );
+}
+
+#[test]
+fn long_wide_lines_wrap_like_stylua() {
+    let r = |n| Value::Reg(Reg(n));
+    let program = Program {
+        arch: Arch::X86_64,
+        entry: 0x8000_0000,
+        data: Vec::new(),
+        bss_size: 0,
+        rodata: 0..0,
+        slots: Vec::new(),
+        sources: Vec::new(),
+        labels: Vec::new(),
+        taken: Vec::new(),
+        exit: Reg(10),
+        blocks: vec![Block {
+            addr: 0x8000_0000,
+            ops: vec![Op::Wide {
+                op: WideOp::DivS,
+                dst: vec![Reg(106), Reg(107), Reg(108), Reg(109)],
+                args: vec![r(0), r(4), r(105), r(105), r(2), r(104), Value::Imm(32)],
+            }],
+            term: Terminator::EndOfText,
+        }],
+    };
+    let out = emit(&program, "w.s", &PLAIN);
+    assert!(
+        out.contains("v4: number =\n\t\t\t\t\t\ti64.divs(r[0], r[4]"),
+        "{out}"
+    );
+    assert!(out.lines().all(|l| l.replace('\t', "    ").len() <= 100));
+}
+
+#[test]
+fn trap_raises_error() {
+    let program = Program {
+        arch: Arch::X86_64,
+        entry: 0x8000_0000,
+        data: Vec::new(),
+        bss_size: 0,
+        rodata: 0..0,
+        slots: Vec::new(),
+        sources: Vec::new(),
+        labels: Vec::new(),
+        taken: Vec::new(),
+        exit: Reg(10),
+        blocks: vec![Block {
+            addr: 0x8000_0000,
+            ops: vec![Op::Trap("illegal instruction".into())],
+            term: Terminator::EndOfText,
+        }],
+    };
+    let out = emit(&program, "t.s", &PLAIN);
+    assert!(out.contains("error(\"lasm: illegal instruction\", 0)"));
+    assert!(!out.contains("past the end of .text"), "{out}");
+}
+
+#[test]
+fn trap_message_is_escaped() {
+    let program = Program {
+        arch: Arch::X86_64,
+        entry: 0x8000_0000,
+        data: Vec::new(),
+        bss_size: 0,
+        rodata: 0..0,
+        slots: Vec::new(),
+        sources: Vec::new(),
+        labels: Vec::new(),
+        taken: Vec::new(),
+        exit: Reg(10),
+        blocks: vec![Block {
+            addr: 0x8000_0000,
+            ops: vec![Op::Trap("bad \"x\" \\ y".into())],
+            term: Terminator::EndOfText,
+        }],
+    };
+    assert!(emit(&program, "t.s", &PLAIN).contains(r#"error("lasm: bad \034x\034 \\ y", 0)"#));
+}
+
+#[test]
+fn registers_are_locals_named_after_the_isa() {
+    let out = emit(&lasm_riscv::compile(HELLO).unwrap(), "hello.s", &PLAIN);
+    assert!(out.contains("\t\tlocal a0: number = r[10]\n"), "{out}");
+    assert!(out.contains("\t\t\t\ta7 = 64\n"), "{out}");
+}
+
+#[test]
+fn syscall_writes_back_its_reads() {
+    let out = emit(&lasm_riscv::compile(HELLO).unwrap(), "hello.s", &PLAIN);
+    assert!(
+        out.contains("r[10] = a0\n\t\t\t\tr[11] = a1\n\t\t\t\tr[12] = a2\n\t\t\t\tr[17] = a7\n\t\t\t\tif not sys() then"),
+        "{out}"
+    );
+    assert!(out.contains("\t\t\t\tend\n\t\t\t\ta0 = r[10]\n"), "{out}");
+}
+
+#[test]
+fn exit_block_stores_the_exit_register() {
+    let out = emit(
+        &lasm_riscv::compile(BRANCHES).unwrap(),
+        "branches.s",
+        &PLAIN,
+    );
+    assert!(
+        out.contains(
+            "[0x00000000] = function(): number?\n\t\t\t\tr[10] = a0\n\t\t\t\treturn nil\n"
+        ),
+        "{out}"
+    );
+}
+
+#[test]
+fn temps_are_block_locals() {
+    let r = |n| Value::Reg(Reg(n));
+    let program = named(
+        2,
+        2..4,
+        vec![
+            Op::Mov {
+                dst: Reg(2),
+                src: r(1),
+            },
+            Op::Simd {
+                op: SimdOp::Add,
+                bits: 32,
+                dst: vec![Reg(2), Reg(3)],
+                args: vec![r(2), r(2), r(2), r(2), r(1), r(1), r(1), r(1)],
+            },
+            Op::Mov {
+                dst: Reg(0),
+                src: r(3),
+            },
+        ],
+    );
+    let out = emit(&program, "t.s", &PLAIN);
+    assert!(out.contains("\t\t\t\tlocal t2 = r[1]\n"), "{out}");
+    assert!(
+        out.contains("\t\t\t\tlocal t3: number\n\t\t\t\tdo\n"),
+        "{out}"
+    );
+    assert!(out.contains("t2, t3 = v1, v2"), "{out}");
+    assert!(out.contains("\t\t\t\ts0 = t3\n"), "{out}");
+    assert!(!out.contains("local t2: number = r[2]"), "{out}");
+}
+
+#[test]
+fn temps_the_block_never_reads_go_to_underscore() {
+    let r = |n| Value::Reg(Reg(n));
+    let program = named(
+        2,
+        2..4,
+        vec![
+            Op::Mov {
+                dst: Reg(2),
+                src: r(1),
+            },
+            Op::Wide {
+                op: WideOp::Shl,
+                dst: vec![Reg(0), Reg(3)],
+                args: vec![r(0), r(1), r(0), r(1)],
+            },
+        ],
+    );
+    let out = emit(&program, "t.s", &PLAIN);
+    assert!(out.contains("\t\t\t\tlocal _ = r[1]\n"), "{out}");
+    assert!(
+        out.contains("local v1: number, _v2: number = i64.shl("),
+        "{out}"
+    );
+    assert!(out.contains("\t\t\t\t\ts0 = v1\n\t\t\t\tend"), "{out}");
+}
+
+#[test]
+fn registers_past_the_local_limit_stay_in_the_table() {
+    let ops = (0..190)
+        .map(|n| Op::Bin {
+            op: BinOp::Add,
+            dst: Reg(n),
+            a: Value::Reg(Reg(n)),
+            b: Value::Imm(1),
+        })
+        .collect();
+    let out = emit(&named(190, 0..0, ops), "t.s", &PLAIN);
+    assert!(out.contains("local s179: number = r[179]"), "{out}");
+    assert!(!out.contains("local s180"), "{out}");
+    assert!(
+        out.contains("\t\t\t\ts179 = (s179 + 1) % M\n\t\t\t\tr[180] = (r[180] + 1) % M\n"),
+        "{out}"
+    );
+}
+
+#[test]
+fn hanging_call_counts_its_type_assertion_as_three_columns() {
+    let args: Vec<String> = (0..8).map(|i| format!("xmm{}_{}", i / 4, i % 4)).collect();
+    let line = assign(4, 100, "t168 =", "simd.test8", &args, " :: number");
+    assert_eq!(
+        line,
+        "t168 =\n\t\t\t\t\tsimd.test8(xmm0_0, xmm0_1, xmm0_2, xmm0_3, xmm1_0, xmm1_1, xmm1_2, xmm1_3) :: number"
+    );
+}
+
+#[test]
+fn header_names_the_arch_version_and_counts() {
+    let out = emit(&lasm_riscv::compile(HELLO).unwrap(), "hello.s", &COMMENTED);
+    let version = env!("CARGO_PKG_VERSION");
+    assert!(out.contains("-- arch: riscv32\n"), "{out}");
+    assert!(out.contains(&format!("-- lasm {version}\n")), "{out}");
+    assert!(
+        out.contains(
+            "-- 8 instructions, 1 block, 4 registers in locals, 8 ops (12 before cleanup)\n"
+        ),
+        "{out}"
+    );
+}
+
+#[test]
+fn blocks_are_headed_by_their_labels() {
+    let out = emit(&lasm_riscv::compile(BRANCHES).unwrap(), "b.s", &COMMENTED);
+    assert!(out.contains("\t\t\t-- main\n\t\t\t[0x80000000] ="), "{out}");
+    assert!(out.contains("\t\t\t-- loop\n\t\t\t[0x80000008] ="), "{out}");
+    assert!(out.contains("\t\t\tend,\n\t\t\t[0x80000010] ="), "{out}");
+}
+
+#[test]
+fn one_line_instructions_are_commented_at_the_end() {
+    let out = emit(&lasm_riscv::compile(HELLO).unwrap(), "hello.s", &COMMENTED);
+    assert!(
+        out.contains("\t\t\t\ta0 = 1 -- hello.s:7  li a0, 1\n"),
+        "{out}"
+    );
+    assert!(
+        out.contains("\t\t\t\ta1 = 4096 -- hello.s:8  la a1, msg\n"),
+        "{out}"
+    );
+    assert!(
+        out.contains("\t\t\t\t-- 0x80000010 hello.s:11  ecall  syscall a7\n\t\t\t\tr[10] = a0\n"),
+        "{out}"
+    );
+}
+
+#[test]
+fn a_compare_folded_into_a_branch_is_commented_on_its_test() {
+    let src = "main:\n    movl $3, %ecx\n.Lloop:\n    subl $1, %ecx\n    cmpl $0, %ecx\n    jne .Lloop\n    ret\n";
+    let mut program = lasm_x86::compile(src).unwrap();
+    lasm_x86::optimize(&mut program);
+    let out = emit(&program, "c.s", &COMMENTED);
+    assert!(
+        out.contains(
+            "-- 0x8000000C c.s:6  jne .Lloop  if not equal goto .Lloop\n\t\t\t\t\tif rcx_lo ~= 0 then -- c.s:5  cmpl $0, %ecx\n"
+        ),
+        "{out}"
+    );
+    assert!(!out.contains("-- 0x80000008 c.s:5"), "{out}");
+}
+
+#[test]
+fn a_folded_compare_comments_its_own_branch_in_a_loop() {
+    let src = "main:\n    movl $3, %ecx\n.Lloop:\n    testl %ecx, %ecx\n    jne .Lbody\n    ret\n.Lbody:\n    subl $1, %ecx\n    cmpl $9, %ecx\n    jle .Lloop\n    ret\n";
+    let mut program = lasm_x86::compile(src).unwrap();
+    lasm_x86::optimize(&mut program);
+    let out = emit(&program, "c.s", &COMMENTED);
+    let line = |text: &str| out.lines().find(|l| l.contains(text)).unwrap_or_default();
+    assert!(
+        line("c.s:4  testl").trim_start().starts_with("if "),
+        "{out}"
+    );
+    assert!(line("c.s:9  cmpl").trim_start().starts_with("if "), "{out}");
+}
+
+#[test]
+fn the_header_maps_labels_and_their_loops() {
+    let src = "main:\n    li t0, 10\nloop:\n    andi t1, t0, 1\n    beqz t1, even\n    addi a0, a0, 3\n    j next\neven:\n    addi a0, a0, 1\nnext:\n    addi t0, t0, -1\n    bnez t0, loop\n    ret\n";
+    let out = emit(&lasm_riscv::compile(src).unwrap(), "r.s", &COMMENTED);
+    let map = "-- Labels:\n\
+               --   main  0x80000000-0x80000003\n\
+               --   loop  0x80000004-0x80000013  loop 1\n\
+               --   even  0x80000014-0x80000017  loop 1\n\
+               --   next  0x80000018-0x80000023  loop 1\n\
+               local M";
+    assert!(out.contains(map), "{out}");
+    let plain = emit(&lasm_riscv::compile(src).unwrap(), "r.s", &PLAIN);
+    assert!(!plain.contains("-- Labels"), "{plain}");
+}
+
+#[test]
+fn comments_can_be_left_out() {
+    let out = emit(&lasm_riscv::compile(BRANCHES).unwrap(), "b.s", &PLAIN);
+    let comments: Vec<&str> = out
+        .lines()
+        .filter(|l| l.trim_start().starts_with("--") && !l.starts_with("--!"))
+        .collect();
+    assert_eq!(comments.len(), 1, "{out}");
+}
+
+#[test]
+fn escapes_data() {
+    let program = lasm_riscv::compile(".data\n.byte 97, 34, 92, 10, 255, 0, 49").unwrap();
+    assert!(emit(&program, "x.s", &PLAIN).contains(r#"data = "a\034\\\n\255\0001","#));
+}
+
+#[test]
+fn large_constants_read_as_small_negatives_or_hex() {
+    let bin = |op, a, b| Op::Bin {
+        op,
+        dst: Reg(0),
+        a,
+        b,
+    };
+    let ops = vec![
+        bin(BinOp::Add, Value::Imm(0xFFFF_FFFF), Value::Reg(Reg(1))),
+        bin(BinOp::Sub, Value::Reg(Reg(1)), Value::Imm(0xFFFF_FFFE)),
+        Op::Mov {
+            dst: Reg(1),
+            src: Value::Imm(0xFFFF_FFFF),
+        },
+        Op::Mov {
+            dst: Reg(1),
+            src: Value::Imm(65535),
+        },
+    ];
+    let out = emit(&named(2, 0..0, ops), "t.s", &PLAIN);
+    assert!(out.contains("s0 = (s1 - 1) % M"), "{out}");
+    assert!(out.contains("s0 = (s1 + 2) % M"), "{out}");
+    assert!(out.contains("s1 = 0xFFFFFFFF"), "{out}");
+    assert!(out.contains("s1 = 65535"), "{out}");
+    assert!(!out.contains("4294967295"), "{out}");
+}

@@ -266,6 +266,29 @@ fn unsupported_sse_errors() {
 }
 
 #[test]
+fn operands_too_small_for_the_instruction_are_errors() {
+    for (src, wanted) in [
+        ("paddd $1, %xmm2", "a constant can't be used here"),
+        (
+            "vfnmadd231pd $1, (%rax), %xmm1",
+            "a constant can't be used here",
+        ),
+        ("punpckhwd %rbx, %xmm1", "this register is too small"),
+        ("and %dl, %rbx", "this register is too small"),
+        ("addq %cx, %rbx", "this register is too small"),
+        ("imulq %eax", "this register is too small"),
+        ("divq %eax", "this register is too small"),
+        ("salq %eax", "this register is too small"),
+        ("vcvtps2pd %xmm2", "`vcvtps2pd` needs more operands"),
+        ("vbroadcastss $1", "`vbroadcastss` needs more operands"),
+        ("vpinsrd $1", "`vpinsrd` needs more operands"),
+    ] {
+        let message = error(&format!("main:\n{src}\nret"));
+        assert!(message.contains(wanted), "{src}: {message}");
+    }
+}
+
+#[test]
 fn nan_operands_keep_their_payload() {
     let nan = f64::from_bits(0x7FF0_0000_0000_0001);
     let m = ok(&format!(

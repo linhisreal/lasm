@@ -160,7 +160,9 @@ impl Lowerer<'_> {
                 let words = self.read_reg(*r, size);
                 Ok(self.fill(words))
             }
+            Operand::Reg(r) if r.size < size => Err(self.error("this register is too small")),
             Operand::Reg(r) => Ok(self.read_reg(*r, size)),
+            Operand::Imm(_) if size >= 16 => Err(self.error("a constant can't be used here")),
             Operand::Imm(expr) => {
                 let value = self.value(expr)? as u64;
                 Ok(match size {

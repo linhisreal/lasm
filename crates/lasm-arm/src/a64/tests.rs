@@ -910,6 +910,29 @@ fn names_for_numbers_work_in_operands() {
 }
 
 #[test]
+fn operands_that_do_not_fit_are_errors() {
+    for (body, wanted) in [
+        ("umulh z1.d", "takes 3 operands"),
+        ("udiv z0.s", "takes 3 operands"),
+        ("bgrp z1.d, z2.d", "takes 3 operands"),
+        ("sqdmulh z4.d", "takes 3 operands"),
+        ("cnt z1.d", "takes 2 operands"),
+        ("uxtw z1.d", "takes 2 operands"),
+        ("sqsub z0.h", "takes 3 operands"),
+        ("revh z0.b, p0/m, z2.b", "`revh` needs larger lanes"),
+        ("rev16 v0.2d, v1.2d", "`rev16` needs smaller lanes"),
+        (
+            "udivr z4.d, z3.h[1], z4.d",
+            "the lanes must be the same size",
+        ),
+        ("dc {v0.4s}, {v0.4s}", "unknown instruction `dc`"),
+    ] {
+        let error = run(&format!("main:\n {body}\n ret\n")).unwrap_err();
+        assert!(error.contains(wanted), "{body}: {error}");
+    }
+}
+
+#[test]
 fn an_unknown_inst_word_is_an_error() {
     let error = run("main:\n nop\n .inst 0x02000000\n ret\n").unwrap_err();
     assert!(error.starts_with("3:") && error.contains("0x02000000"));

@@ -249,6 +249,12 @@ impl Lowerer<'_> {
 
     /// Refuses the sizes and extras that no encoding has.
     pub(super) fn check_form(&self, instr: &Instr, name: &str) -> Result<(), Diagnostic> {
+        if instr.operands.len() < 2 {
+            if name.ends_with("mxcsr") {
+                return Ok(());
+            }
+            return Err(self.error(format!("`v{name}` needs more operands")));
+        }
         let form = &Form::new(instr, name, self.evex.decor);
         self.check_extras(form)?;
         if form.scalar {

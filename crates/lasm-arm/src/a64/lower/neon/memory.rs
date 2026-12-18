@@ -15,15 +15,15 @@ impl Lowerer<'_> {
         let regs = regs.clone();
         let load = mnemonic.starts_with("ld");
         let replicate = mnemonic.ends_with('r');
-        let n: u8 = mnemonic[2..3]
-            .parse()
-            .map_err(|_| self.error(format!("unknown instruction `{mnemonic}`")))?;
+        let unknown = || self.error(format!("unknown instruction `{mnemonic}`"));
+        let digit = mnemonic.get(2..3).and_then(|n| n.parse::<u8>().ok());
+        let n = digit.ok_or_else(unknown)?;
         if !matches!(&mnemonic[..2], "ld" | "st")
             || mnemonic.len() != 3 + replicate as usize
             || !(1..=4).contains(&n)
             || (replicate && !load)
         {
-            return Err(self.error(format!("unknown instruction `{mnemonic}`")));
+            return Err(unknown());
         }
         if n > 1 && regs.len() != n as usize || regs.is_empty() || regs.len() > 4 {
             return Err(self.error_at(0, format!("`{mnemonic}` takes {n} registers")));

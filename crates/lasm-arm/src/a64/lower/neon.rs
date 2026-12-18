@@ -200,10 +200,15 @@ impl Lowerer<'_> {
         match ops.get(i) {
             Some(Operand::Vector(
                 e @ Vreg {
-                    form: Form::Element(..),
+                    form: Form::Element(lane, _),
                     ..
                 },
-            )) => Ok(Source::Each(self.read_vector(*e))),
+            )) => {
+                if *lane != shape.lane {
+                    return Err(self.error_at(i, "the lanes must be the same size"));
+                }
+                Ok(Source::Each(self.read_vector(*e)))
+            }
             Some(Operand::Vector(v)) => {
                 let (_, s) = self.arranged(ops, i)?;
                 if s.lane != shape.lane {
@@ -728,6 +733,9 @@ impl Lowerer<'_> {
             }
             "rev16" | "rev32" | "rev64" => {
                 let container: u8 = mnemonic[3..].parse::<u8>().unwrap_or(64) / 8;
+                if container <= shape.lane {
+                    return Err(self.error(format!("`{mnemonic}` needs smaller lanes")));
+                }
                 let group = container / shape.lane;
                 self.build(shape, |s, k| {
                     let i = k / group * group + (group - 1 - k % group);

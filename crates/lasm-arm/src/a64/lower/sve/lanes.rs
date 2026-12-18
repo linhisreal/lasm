@@ -101,6 +101,13 @@ impl Lowerer<'_> {
             return self.brain_lanes(rest, lane, ops);
         }
         let signed = name.starts_with('s');
+        let of_one = matches!(
+            name,
+            "cnt" | "clz" | "cls" | "cnot" | "sxtb" | "sxth" | "sxtw" | "uxtb" | "uxth" | "uxtw"
+        );
+        if of_one {
+            self.count(ops, &[2])?;
+        }
         match name {
             "fclamp" => {
                 self.count(ops, &[3])?;
@@ -119,12 +126,18 @@ impl Lowerer<'_> {
             }
             "asr" | "lsl" | "lsr" => self.shifted_lanes(name, lane, ops),
             "asrd" => self.shift_to_divide(lane, ops),
-            "smulh" | "umulh" => self.each(&ops[1..], lane, signed, |s, x| {
-                s.high_product(&x[0], &x[1], lane, signed)
-            }),
-            "sdiv" | "udiv" => self.each(&ops[1..], lane, signed, |s, x| {
-                s.quotient(&x[0], &x[1], signed)
-            }),
+            "smulh" | "umulh" => {
+                self.count(ops, &[3])?;
+                self.each(&ops[1..], lane, signed, |s, x| {
+                    s.high_product(&x[0], &x[1], lane, signed)
+                })
+            }
+            "sdiv" | "udiv" => {
+                self.count(ops, &[3])?;
+                self.each(&ops[1..], lane, signed, |s, x| {
+                    s.quotient(&x[0], &x[1], signed)
+                })
+            }
             "cnt" if lane > 1 => self.each(&ops[1..], lane, false, |s, x| {
                 let mut sum = ZERO;
                 for &w in &x[0] {
@@ -167,6 +180,9 @@ impl Lowerer<'_> {
                     "revh" => 2,
                     _ => 4,
                 };
+                if piece >= lane {
+                    return Err(self.error(format!("`{name}` needs larger lanes")));
+                }
                 Ok(self.swapped(&from, piece, lane))
             }
             "sxtb" | "sxth" | "sxtw" | "uxtb" | "uxth" | "uxtw" => {
@@ -193,7 +209,7 @@ impl Lowerer<'_> {
                 self.neon_words(name, &[plain(&ops[0]), plain(&ops[2])])
             }
             // The number isn't signed, so it may be past what a lane holds.
-            "sqadd" | "sqsub" if lane < 4 && matches!(ops[2], Operand::Imm(_)) => {
+            "sqadd" | "sqsub" if lane < 4 && matches!(ops, [_, _, Operand::Imm(_)]) => {
                 let by = self.int(ops, 2, 0, 0xFF00)? as u32;
                 let op = if name == "sqadd" {
                     BinOp::Add
@@ -222,9 +238,12 @@ impl Lowerer<'_> {
                 self.count(ops, &[3])?;
                 self.neon_words(name, &[plain(&ops[0]), plain(&ops[2])])
             }
-            "bdep" | "bext" | "bgrp" => self.each(&ops[1..], lane, false, |s, x| {
-                s.gathered_bits(name, &x[0], &x[1], bits)
-            }),
+            "bdep" | "bext" | "bgrp" => {
+                self.count(ops, &[3])?;
+                self.each(&ops[1..], lane, false, |s, x| {
+                    s.gathered_bits(name, &x[0], &x[1], bits)
+                })
+            }
             _ => {
                 let rest: Vec<Operand> = ops.iter().map(plain).collect();
                 self.neon_words(name, &rest)
@@ -266,6 +285,7 @@ impl Lowerer<'_> {
     }
 
     fn doubled_high_lanes(&mut self, name: &str, lane: u8, ops: &[Operand]) -> Result<Words> {
+        self.count(ops, &[3])?;
         let rounds = name == "sqrdmulh";
         self.each(&ops[1..], lane, true, |s, x| {
             if lane == 1 {

@@ -1,0 +1,49 @@
+use crate::{Addr, Arch, Block, Reg};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SlotKind {
+    /// Kept across blocks.
+    Register,
+    /// Written and read within one block.
+    Temp,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Slot {
+    pub name: String,
+    pub kind: SlotKind,
+}
+
+/// A source instruction: its address, line (0 for built-in code), text and what it does.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Source {
+    pub addr: Addr,
+    pub line: u32,
+    pub text: String,
+    pub note: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Program {
+    pub arch: Arch,
+    pub entry: Addr,
+    pub data: Vec<u8>,
+    pub bss_size: u32,
+    /// Addresses of read-only data inside the image; a store there traps.
+    pub rodata: std::ops::Range<Addr>,
+    pub blocks: Vec<Block>,
+    /// Every slot the program may use, indexed by `Reg`.
+    pub slots: Vec<Slot>,
+    pub sources: Vec<Source>,
+    /// Text labels in source order, numeric labels by their number.
+    pub labels: Vec<(Addr, String)>,
+    /// Text addresses the source names other than as a direct jump target, as in a jump table.
+    pub taken: Vec<Addr>,
+    /// The slot holding the exit code when the program returns to address 0.
+    pub exit: Reg,
+}
+
+/// A source line as a comment shows it: trimmed, with runs of whitespace as one space.
+pub fn source_text(line: &str) -> String {
+    line.split_whitespace().collect::<Vec<_>>().join(" ")
+}

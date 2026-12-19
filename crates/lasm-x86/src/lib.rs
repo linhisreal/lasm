@@ -20,7 +20,19 @@ pub fn compile_with(
     src: &str,
     check_addresses: bool,
 ) -> Result<lasm_ir::Program, lasm_ir::Diagnostic> {
-    lower::lower(parser::parse(src)?, src, check_addresses)
+    compile_report(src, check_addresses).map_err(|mut problems| problems.swap_remove(0))
+}
+
+/// Like `compile_with`, reporting every instruction that fails, up to `lasm_ir::MAX_PROBLEMS`.
+pub fn compile_report(
+    src: &str,
+    check_addresses: bool,
+) -> Result<lasm_ir::Program, Vec<lasm_ir::Diagnostic>> {
+    lower::lower(
+        parser::parse(src).map_err(|d| vec![d])?,
+        src,
+        check_addresses,
+    )
 }
 
 /// Cleans a compiled program with the IR passes in `lasm_ir::opt`.

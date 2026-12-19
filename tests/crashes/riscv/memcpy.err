@@ -1,0 +1,35 @@
+✕ memcpy.s crashed  riscv32 · debug build
+
+What happened
+  A word was written outside memory.
+
+Where
+  in memcpy, in the built-in prelude
+
+Why
+  The address is t0:
+
+      0x200000     t0
+    ──────────
+      0x200000     1 MiB past the end of memory
+
+  memory  0x000000 █░░░░░░░░░░░░░░░░░██ 0x100000   ✕ 0x200000
+                   ^ data            ^ stack       ^ here
+
+How it got there
+  main     line 7   calls memcpy(0x200000)
+  memcpy            crashed
+
+Registers  nonzero only
+  ra  0x80000018          return address
+  sp  0xffff0             stack
+  t0  0x200000
+  t1  0x4          4
+  t2  0x1          1
+  a0  0x200000            return value / 1st argument
+  a1  0x1000       4096   2nd argument
+  a2  0x8          8      3rd argument
+
+2 blocks ran
+
+lasm: memory access at 0x00200000 is out of bounds (built-in prelude, memcpy)

@@ -175,12 +175,21 @@ pub fn lower(
                         (0, format!("prelude: {}", source_text(text)))
                     }
                 };
+                let ra = Reg(1);
+                let call = match term {
+                    Some(Terminator::Jump(_)) => ops.iter().any(|o| o.writes().contains(&ra)),
+                    Some(Terminator::JumpIndirect { link, .. }) => {
+                        link.is_some_and(|(dst, _)| dst == ra)
+                    }
+                    _ => false,
+                };
                 sources.push(Source {
                     addr: pc,
                     line,
                     text,
                     note: crate::describe::describe(mnemonic, operands),
                     access,
+                    call,
                 });
                 builder.push(pc, ops, term);
                 pc += 4;

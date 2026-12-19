@@ -1,0 +1,5 @@
+---
+source: crates/lasm/src/report.rs
+expression: "problems_json(\"a.s\", \"x86-64\", &one)"
+---
+{"file":"a.s","arch":"x86-64","problems":[{"line":2,"col":3,"title":"Problem on line 2","message":"bad \"x\"\tthere","help":"try y"}]}

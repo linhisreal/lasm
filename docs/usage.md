@@ -4,14 +4,32 @@
 
 ```
 lasm build <INPUT>... --arch <riscv|x86-64> (-o <FILE> | --out-dir <DIR>)
-    [--quiet] [--no-opt] [--no-comments] [--check-addresses] [--float-abi <ilp32|ilp32d>]
+    [--quiet] [--no-opt] [--no-comments] [--check-addresses] [--float-abi <ilp32|ilp32d>] [--json]
 ```
 
 - `--no-opt` skips the IR cleanup passes.
 - `--no-comments` drops source comments from the output.
 - `--check-addresses` (x86-64) traps on addresses past 4 GiB instead of using the low 32 bits.
 - `--float-abi` (RISC-V) sets how prelude float functions take arguments. Without it lasm guesses from the source.
+- `--json` prints build errors as JSON on stdout instead of text on stderr.
 - `run-program --profile` prints the ten hottest blocks.
+
+## Build errors
+
+A failed build lists every instruction that didn't compile, up to 20, each with the lines around it and, when lasm knows one, what to write instead:
+
+```
+✕ fib.s didn't build  x86-64 · 2 problems
+
+1. Unknown label on line 3
+    2 │ movq $10, %rdi
+  ▶ 3 │ call prnt
+    4 │ movq %rax, %rdi
+  Undefined symbol `prnt` (lasm links no libc).
+  Instead: did you mean `print` (line 30)?
+```
+
+A bad directive or section stops the build at that line. The format is described in [dumps.md](dumps.md).
 
 ## Studio
 

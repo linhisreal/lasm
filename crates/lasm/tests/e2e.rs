@@ -194,9 +194,23 @@ fn reports_errors_with_location() {
     assert!(!built.status.success());
     let stderr = String::from_utf8_lossy(&built.stderr);
     assert!(
-        stderr.contains("bad.s:2:18: error: immediate 5000"),
+        stderr.starts_with("✕ ") && stderr.contains("bad.s didn't build"),
         "{stderr}"
     );
+    assert!(stderr.contains("▶ 2 │ addi a0, a0, 5000"), "{stderr}");
+}
+
+#[test]
+fn reports_errors_as_json() {
+    let dir = std::env::temp_dir().join("lasm-e2e-json");
+    fs::create_dir_all(&dir).unwrap();
+    let input = dir.join("bad.s");
+    fs::write(&input, "main:\n    addi a0, a0, 5000\n").unwrap();
+    let built = build_with(&input, &dir.join("bad.luau"), &["--json"]);
+    assert!(!built.status.success());
+    let stdout = String::from_utf8_lossy(&built.stdout);
+    assert!(stdout.starts_with(r#"{"file":"#), "{stdout}");
+    assert!(stdout.contains(r#""line":2,"col":18"#), "{stdout}");
 }
 
 #[test]

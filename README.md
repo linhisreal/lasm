@@ -34,7 +34,7 @@ lasm build <INPUT>... --arch <riscv|x86-64> (-o <FILE> | --out-dir <DIR>) [--qui
 
 Each build prints one line to stderr, such as `sum-O2.s -> sum-O2.luau: 51 instructions, 9 blocks, 292 lines, 10 KB (13 KB before cleanup), 4 ms`. `--quiet` turns it off.
 
-x86-64 memory operands use the low 32 bits of their address, which is all a 1 MiB memory needs. `--check-addresses` makes an operand whose full 64-bit address is past 4 GiB stop the program (`lasm: memory address past 4 GiB at 0x8000000c`, the instruction's address) instead of wrapping, at some cost in speed.
+x86-64 memory operands use the low 32 bits of their address, which is all a 1 MiB memory needs. `--check-addresses` makes an operand whose full 64-bit address is past 4 GiB stop the program (`lasm: memory address past 4 GiB at 0x8000000c`, the instruction's address) instead of wrapping. It checks that the base (plus index) fits in 32 signed bits, which with memory of at most 1 GiB is enough, and only once per block for a base register that doesn't change; at `-O2` that costs a few percent, at `-O0` up to about a fifth.
 
 The compiler cleans up the generated code: it folds constants, forwards copies and drops writes nothing reads. `--no-opt` skips that. The output is commented with a map of the text labels, each with its address range and the loop function it runs in, and then with each block's labels and each source instruction. An instruction that became one line of Luau has it at the end of that line (`a0 = 1 -- hello.s:7  li a0, 1`); any other gets a line of its own with its address and a short note on what it does (`-- 0x80000010 hello.s:11  ecall  syscall a7`). `--no-comments` leaves those out.
 

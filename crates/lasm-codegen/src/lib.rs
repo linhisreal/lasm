@@ -547,6 +547,25 @@ fn place(out: &mut String, pending: Option<(usize, String, String)>) {
     }
 }
 
+// A branch right after a codeless instruction carries that instruction's test, so its comment
+// goes at the end of the branch's first line.
+fn closing(
+    out: &mut String,
+    pending: &mut Option<(usize, String, String)>,
+    quiet: &mut Option<(usize, String, String)>,
+    slot: (Addr, Addr),
+) -> String {
+    if quiet.is_none() || slot.0 + 4 != slot.1 || pending.as_ref().is_none_or(|p| p.0 != out.len())
+    {
+        return String::new();
+    }
+    place(out, pending.take());
+    quiet
+        .take()
+        .map(|(_, _, short)| format!(" -- {short}"))
+        .unwrap_or_default()
+}
+
 fn negate(test: &str) -> String {
     let inner = test.strip_prefix("not (").and_then(|t| t.strip_suffix(')'));
     let whole = inner.is_some_and(|t| {
@@ -782,6 +801,8 @@ struct Emitter {
     checked: Vec<(Reg, i32, u8, bool)>,
     rodata: bool,
     store_ahead: bool,
+    // The comment of a codeless instruction whose test the block's closing branch carries.
+    tail: Option<String>,
     // The control word whose default-mode test the `mode` local holds.
     mode: Option<Value>,
     // Registers the rest of a split block reads, kept alive in the piece before it.
@@ -902,6 +923,7 @@ impl Emitter {
             checked: Vec::new(),
             rodata: !program.rodata.is_empty(),
             store_ahead: false,
+            tail: None,
             mode: None,
             later: HashMap::new(),
             fused: None,
@@ -1508,6 +1530,13 @@ impl Emitter {
         }
     }
 
+    fn tail(&mut self) -> String {
+        self.tail
+            .take()
+            .map(|c| format!(" -- {c}"))
+            .unwrap_or_default()
+    }
+
     fn terminator(&mut self, t: &Terminator) -> Vec<String> {
         let mut lines = match *t {
             Terminator::Jump(target) | Terminator::Next(target) => self.jump(target),
@@ -1518,7 +1547,8 @@ impl Emitter {
                 target,
                 fallthrough,
             } => {
-                let mut lines = vec![format!("if {} then", self.cond(cond, a, b))];
+                let test = self.cond(cond, a, b);
+                let mut lines = vec![format!("if {test} then{}", self.tail())];
                 lines.extend(self.jump(target).into_iter().map(|l| format!("\t{l}")));
                 lines.push("end".to_string());
                 lines.extend(self.jump(fallthrough));
@@ -2251,7 +2281,9 @@ impl Emitter {
             })
             .collect();
         let mut out = String::new();
-        let mut pending = None;
+        let mut pending: Option<(usize, String, String)> = None;
+        let mut quiet: Option<(usize, String, String)> = None;
+        let mut slot = (0, 0);
         for (i, o) in b.ops.iter().enumerate() {
             self.store_ahead = self.rodata && stored_later(o, &b.ops[i + 1..]);
             let lines = match self.fused_compare(o, &b.ops[i + 1..], &b.term, &later) {
@@ -2274,8 +2306,21 @@ impl Emitter {
             }
             match (o, &self.source) {
                 (&Op::Source(i), Some(file)) => {
-                    place(&mut out, pending.take());
+                    let mut prev = pending.take();
+                    if let Some((at, full, _)) = quiet.take() {
+                        let len = out.len();
+                        out.insert_str(at, &format!("\t\t\t\t-- {full}\n"));
+                        if let Some(p) = prev.as_mut() {
+                            p.0 += out.len() - len;
+                        }
+                    }
+                    if prev.as_ref().is_some_and(|p| p.0 == out.len()) {
+                        quiet = prev;
+                    } else {
+                        place(&mut out, prev);
+                    }
                     let s = &sources[i as usize];
+                    slot = (slot.1, s.addr);
                     let at = if s.line == 0 {
                         String::new()
                     } else {
@@ -2292,7 +2337,8 @@ impl Emitter {
                 }
                 (Op::Source(_), None) => {}
                 (&Op::Exit { cond, a, b, target }, _) if self.inside.contains(&target) => {
-                    let _ = writeln!(out, "\t\t\t\tif {} then", self.cond(cond, a, b));
+                    let tail = closing(&mut out, &mut pending, &mut quiet, slot);
+                    let _ = writeln!(out, "\t\t\t\tif {} then{tail}", self.cond(cond, a, b));
                     for line in self.jump(target) {
                         let _ = writeln!(out, "\t\t\t\t\t{line}");
                     }
@@ -2312,6 +2358,13 @@ impl Emitter {
                         }
                         None => self.op(o),
                     };
+                    let line = match o {
+                        Op::Exit { .. } => {
+                            let tail = closing(&mut out, &mut pending, &mut quiet, slot);
+                            line.replacen('\n', &format!("{tail}\n"), 1)
+                        }
+                        _ => line,
+                    };
                     if !line.is_empty() {
                         let _ = writeln!(out, "\t\t\t\t{line}");
                     }
@@ -2323,7 +2376,15 @@ impl Emitter {
                 self.mode = None;
             }
         }
+        let closes = pending.as_ref().is_some_and(|p| p.0 == out.len()) && slot.0 + 4 == slot.1;
         place(&mut out, pending);
+        match quiet {
+            Some((_, _, short)) if closes && matches!(b.term, Terminator::Branch { .. }) => {
+                self.tail = Some(short);
+            }
+            Some((at, full, _)) => out.insert_str(at, &format!("\t\t\t\t-- {full}\n")),
+            None => {}
+        }
         for line in self.settle(&[], &[], Leaves::Turn) {
             let _ = writeln!(out, "\t\t\t\t{line}");
         }
@@ -2366,11 +2427,12 @@ impl Emitter {
                 (self.declared, self.double_names) = outer;
                 self.limit += 4;
                 let (then, otherwise) = (indent(&then), indent(&otherwise));
+                let tail = self.tail();
                 if then.is_empty() {
-                    let _ = writeln!(out, "\t\t\t\tif {} then", negate(&test));
+                    let _ = writeln!(out, "\t\t\t\tif {} then{tail}", negate(&test));
                     out.push_str(&otherwise);
                 } else {
-                    let _ = writeln!(out, "\t\t\t\tif {test} then");
+                    let _ = writeln!(out, "\t\t\t\tif {test} then{tail}");
                     out.push_str(&then);
                     if !otherwise.is_empty() {
                         out.push_str("\t\t\t\telse\n");
@@ -4391,6 +4453,21 @@ done:
             ),
             "{out}"
         );
+    }
+
+    #[test]
+    fn a_compare_folded_into_a_branch_is_commented_on_its_test() {
+        let src = "main:\n    movl $3, %ecx\n.Lloop:\n    subl $1, %ecx\n    cmpl $0, %ecx\n    jne .Lloop\n    ret\n";
+        let mut program = lasm_x86::compile(src).unwrap();
+        lasm_x86::optimize(&mut program);
+        let out = emit(&program, "c.s", &COMMENTED);
+        assert!(
+            out.contains(
+                "-- 0x8000000C c.s:6  jne .Lloop  if not equal goto .Lloop\n\t\t\t\t\tif rcx_lo ~= 0 then -- c.s:5  cmpl $0, %ecx\n"
+            ),
+            "{out}"
+        );
+        assert!(!out.contains("-- 0x80000008 c.s:5"), "{out}");
     }
 
     #[test]

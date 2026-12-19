@@ -9,4 +9,5 @@ lasm-ir.workspace = true
 
 [dev-dependencies]
 lasm-riscv.workspace = true
+lasm-x86.workspace = true
 insta.workspace = true

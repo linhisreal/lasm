@@ -1025,8 +1025,7 @@ impl Lowerer<'_> {
     }
 }
 
-// Masked-out elements read and rewrite the always-mapped, writable `%fs` block instead, so they
-// can't fault.
+// Masked-out elements use the always-mapped `%fs` block instead, so they can't fault.
 impl Lowerer<'_> {
     fn guarded(&mut self, flag: Value, base: Value, offset: u32) -> (Reg, i32) {
         let away = Value::Imm(self.tls_base.wrapping_sub(offset));

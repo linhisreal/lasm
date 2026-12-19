@@ -113,8 +113,7 @@ fn shown_label(name: &str) -> String {
     name.split_once('#').map_or(name, |(n, _)| n).to_string()
 }
 
-// Numeric labels (`1:`) can repeat, so each definition gets a unique name and every `1b`/`1f`
-// is rewritten to the definition it points at. `#` can't appear in a real symbol.
+// Numeric labels repeat, so each gets a unique name; `#` can't appear in a real symbol.
 fn resolve_local_labels(items: &[Item]) -> Result<Vec<Item>, Diagnostic> {
     let is_numeric = |name: &str| !name.is_empty() && name.chars().all(|c| c.is_ascii_digit());
     let mut definitions: HashMap<String, Vec<usize>> = HashMap::new();
@@ -599,8 +598,7 @@ fn i_type(mnemonic: &str) -> Option<(BinOp, i64, i64)> {
     })
 }
 
-// Pseudo branches map onto the six real ones: `swap` flips the operands, and `zero` compares
-// against x0, with `Some(true)` putting the zero first (`blez a0` is `bge x0, a0`).
+// `zero` compares against x0, `Some(true)` putting it first: `blez a0` is `bge x0, a0`.
 fn branch(mnemonic: &str) -> Option<(Cond, bool, Option<bool>)> {
     Some(match mnemonic {
         "beq" => (Cond::Eq, false, None),
@@ -867,8 +865,7 @@ impl BlockBuilder {
         }
     }
 
-    // A branch or call at the very end can still fall through to `end`, so that address gets a
-    // block too; otherwise it would report "not an instruction" instead of running off .text.
+    // A last branch or call can fall through to `end`, which must run off .text, not fail lookup.
     fn finish(&mut self, end: Addr) {
         let (addr, ops) = match self.current.take() {
             Some(open) => open,

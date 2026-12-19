@@ -1,4 +1,4 @@
-# exit: 31
+# exit: 255
 # Each check that passes sets one bit of the exit code.
 main:
     xorl %ebx, %ebx
@@ -43,5 +43,22 @@ main:
     jae 10f
     orl $16, %ebx
 10:
+    movl $0x80000001, %eax
+    shll $1, %eax
+    jnc 11f
+    orl $32, %ebx
+11:
+    movl $0x10000, %eax
+    movl %eax, %ecx
+    mull %ecx
+    jno 12f
+    orl $64, %ebx
+12:
+    movl $4, %eax
+    movb $3, %cl
+    shrl %cl, %eax
+    jnc 13f
+    btsl $7, %ebx
+13:
     movl %ebx, %eax
     ret

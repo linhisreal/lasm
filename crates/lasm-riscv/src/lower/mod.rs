@@ -132,7 +132,8 @@ pub fn lower(
                 let (mut ops, term) = match lower_instr(&ctx, mnemonic, operands) {
                     Ok(lowered) => lowered,
                     Err(d) => {
-                        problems.push(d);
+                        let labels = &items[..user.min(items.len())];
+                        problems.push(lasm_asm::near::suggest_label(d, labels));
                         pc += 4;
                         continue;
                     }

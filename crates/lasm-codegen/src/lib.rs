@@ -457,6 +457,60 @@ fn regions(program: &Program) -> HashMap<usize, Vec<usize>> {
 }
 
 // Indents a loop body by `tabs` and makes every return also give the turns run.
+// Splits each block at its side exits into the loop, so the walk sees them as branches. The
+// pieces after a split get addresses below the data, which no jump can name.
+fn split_exits(members: &[&Block], inside: &[Addr]) -> Vec<(Block, Vec<Reg>)> {
+    let mut pieces = Vec::new();
+    let mut fresh: Addr = 2;
+    for b in members {
+        let (mut addr, mut rest) = (b.addr, &b.ops[..]);
+        while let Some(i) = rest
+            .iter()
+            .position(|o| matches!(o, Op::Exit { target, .. } if inside.contains(target)))
+        {
+            let Op::Exit {
+                cond,
+                a,
+                b: other,
+                target,
+            } = rest[i]
+            else {
+                unreachable!("position found an exit")
+            };
+            let later = rest[i + 1..]
+                .iter()
+                .flat_map(Op::reads)
+                .chain(b.term.reads())
+                .collect();
+            let term = Terminator::Branch {
+                cond,
+                a,
+                b: other,
+                target,
+                fallthrough: fresh,
+            };
+            pieces.push((
+                Block {
+                    addr,
+                    ops: rest[..i].to_vec(),
+                    term,
+                },
+                later,
+            ));
+            (addr, rest, fresh) = (fresh, &rest[i + 1..], fresh + 4);
+        }
+        pieces.push((
+            Block {
+                addr,
+                ops: rest.to_vec(),
+                term: b.term.clone(),
+            },
+            Vec::new(),
+        ));
+    }
+    pieces
+}
+
 // The first block both sides of a branch reach by plain jumps, where an if/else meets again.
 fn join(members: &[&Block], target: Addr, fallthrough: Addr) -> Option<Addr> {
     let straight = |mut x: Addr| {
@@ -533,6 +587,8 @@ struct Emitter {
     store_ahead: bool,
     // The control word whose default-mode test the `mode` local holds.
     mode: Option<Value>,
+    // Registers the rest of a split block reads, kept alive in the piece before it.
+    later: HashMap<Addr, Vec<Reg>>,
     // Float results held as doubles in `d<slot>` locals; a dirty one's words aren't written yet.
     doubles: Vec<Double>,
     double_names: Vec<String>,
@@ -644,6 +700,7 @@ impl Emitter {
             rodata: !program.rodata.is_empty(),
             store_ahead: false,
             mode: None,
+            later: HashMap::new(),
             doubles: Vec::new(),
             double_names: Vec::new(),
             carried: Vec::new(),
@@ -1841,7 +1898,14 @@ impl Emitter {
 
     fn ops(&mut self, b: &Block, sources: &[Source]) -> String {
         self.read = [false; 256];
-        for r in b.ops.iter().flat_map(Op::reads).chain(b.term.reads()) {
+        let later = self.later.get(&b.addr).cloned().unwrap_or_default();
+        for r in b
+            .ops
+            .iter()
+            .flat_map(Op::reads)
+            .chain(b.term.reads())
+            .chain(later)
+        {
             self.read[r.0 as usize] = true;
         }
         self.checked.clear();
@@ -2256,9 +2320,14 @@ impl Emitter {
             let keyword = if i == 0 { "if" } else { "elseif" };
             let _ = writeln!(chain, "\t\t\t\t\t{keyword} pc == {} then", addr(b.addr));
             let out = if i == 0 && small {
+                let pieces = split_exits(members, &self.inside);
+                let refs: Vec<&Block> = pieces.iter().map(|(p, _)| p).collect();
+                self.later = pieces.iter().map(|(p, r)| (p.addr, r.clone())).collect();
                 let mut seen = vec![b.addr];
                 self.fresh_scope();
-                self.walk(members, 0, None, &mut seen, sources)
+                let out = self.walk(&refs, 0, None, &mut seen, sources);
+                self.later.clear();
+                out
             } else {
                 self.body(b, sources)
             };
@@ -2397,6 +2466,26 @@ done:
             lines[at].len() - lines[at].trim_start().len() + 1,
             "{out}"
         );
+    }
+
+    #[test]
+    fn a_side_exit_into_the_loop_becomes_if_else_too() {
+        let src = "main:\n    li t0, 10\nloop:\n    andi t1, t0, 1\n    beqz t1, even\n    addi a0, a0, 3\n    j next\neven:\n    addi a0, a0, 1\nnext:\n    addi t0, t0, -1\n    bnez t0, loop\n    ret\n";
+        let mut program = lasm_riscv::compile(src).unwrap();
+        lasm_ir::opt::run(&mut program);
+        let out = emit(&program, "r.s", &PLAIN);
+        let flat: Vec<&str> = out.lines().map(str::trim_start).collect();
+        let flat = flat.join("\n");
+        let head = "if t1 == 0 then\n\
+                    a0 = (a0 + 1) % M\n\
+                    else\n\
+                    a0 = (a0 + 3) % M\n\
+                    end\n\
+                    t0 = (t0 - 1) % M\n\
+                    if t0 ~= 0 then\n\
+                    continue\n\
+                    end\n";
+        assert!(flat.contains(head), "{out}");
     }
 
     #[test]

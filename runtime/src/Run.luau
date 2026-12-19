@@ -101,7 +101,8 @@ local function run(program: Program, options: RunOptions?): RunResult
 	})
 	-- Everything below the data base traps, so a null pointer fails instead of reading zeros.
 	local lowest = program.dataBase
-	local function at(addr: number, size: number): number
+	local function at(base: number, offset: number, size: number): number
+		local addr = (base + offset) % 4294967296
 		if addr < lowest or addr + size > memorySize then
 			error(string.format("lasm: memory access at 0x%08x is out of bounds", addr), 0)
 		end

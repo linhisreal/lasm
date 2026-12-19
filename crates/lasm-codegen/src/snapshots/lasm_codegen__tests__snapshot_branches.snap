@@ -13,7 +13,6 @@ return {
 	dataBase = 0x00001000,
 	data = "",
 	bssSize = 0,
-	loopBudget = 64,
 	blocks = function(r: { [number]: number }, m: buffer, _sys: () -> boolean, rt: any)
 		local i32 = rt.Int32
 		local at = rt.at
@@ -31,15 +30,15 @@ return {
 				t1 = 0xFFFFFFFF
 				return 0x80000008
 			end,
-			[0x80000008] = function(): number?
-				for _ = 1, 64 do
+			[0x80000008] = function(): (number?, number)
+				for turn = 1, 64 do
 					t0 = (t0 - 1) % M
 					if (i32.signed(t1) :: number) < i32.signed(t0) :: number then
 						continue
 					end
-					return 0x80000010
+					return 0x80000010, turn
 				end
-				return 0x80000008
+				return 0x80000008, 64
 			end,
 			[0x80000010] = function(): number?
 				if t0 < t1 then

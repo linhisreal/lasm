@@ -29,6 +29,35 @@ local function capture(): ({ string }, (string) -> ())
 end
 
 return {
+	result_counts_turns_and_output_and_logs_syscalls = function()
+		local lines, log = capture()
+		local _, stdout = capture()
+		local result = Runtime.run(
+			program(function(r, m, sys)
+				return {
+					[ENTRY] = function(): number?
+						buffer.writestring(m, 0x1000, "hi")
+						r[10], r[11], r[12], r[17] = 1, 0x1000, 2, 64
+						sys()
+						return ENTRY + 4
+					end,
+					[ENTRY + 4] = function(): number?
+						r[10], r[17] = 0, 93
+						sys()
+						return nil
+					end,
+				}
+			end),
+			{ stdout = stdout, syscalls = log, yieldEvery = 1 }
+		)
+		expect.eq(result.turns, 2)
+		expect.eq(result.written, 2)
+		expect.eq(result.yields, 1)
+		expect.eq(#lines, 2)
+		expect.eq(string.find(lines[1], 'write  "hi" to stdout', 1, true) ~= nil, true, lines[1])
+		expect.eq(string.find(lines[2], "exit   with code 0", 1, true) ~= nil, true, lines[2])
+	end,
+
 	span_checks_a_whole_range = function()
 		local seen: { boolean } = {}
 		Runtime.run(

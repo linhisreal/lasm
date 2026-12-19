@@ -14,6 +14,7 @@ lasm build <INPUT>... --arch <riscv|x86-64> (-o <FILE> | --out-dir <DIR>)
 - `--float-abi` (RISC-V) sets how prelude float functions take arguments. Without it lasm guesses from the source.
 - `--json` prints build errors as JSON on stdout instead of text on stderr.
 - `run-program --profile` prints the ten hottest blocks.
+- `run-program --syscalls` logs each system call as a line, and `--stats` prints a summary when the program finishes. Both write to stderr.
 
 ## Build errors
 

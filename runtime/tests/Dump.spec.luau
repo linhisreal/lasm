@@ -259,6 +259,58 @@ return {
 		expect.eq(string.find(text, "Likely fix", 1, true), nil, text)
 	end,
 
+	syscall_write_reads_as_a_sentence = function()
+		local mem = buffer.create(0x2000)
+		buffer.writestring(mem, 0x1000, "hello world\nsecond line\nxyz")
+		expect.eq(
+			Dump.syscall(fib(true), 0x80000054, nil, 1, { 1, 0x1000, 27 }, 27, true, mem),
+			'lines 32–35 write  "hello world\\nsecond line\\n…" to stdout → 27 bytes'
+		)
+	end,
+
+	syscall_unknown_and_errors = function()
+		local mem = buffer.create(0x2000)
+		buffer.writestring(mem, 0x1000, "hi")
+		expect.eq(
+			Dump.syscall(fib(true), 0x80000054, nil, 9, { 0, 8192, 3 }, nil, false, mem),
+			"lines 32–35 syscall 9(0, 8192, 3)                           → not supported"
+		)
+		expect.eq(
+			Dump.syscall(fib(true), 0x80000054, nil, 1, { 5, 0x1000, 2 }, 4294967287, true, mem),
+			'lines 32–35 write  "hi" to file 5                          → error EBADF'
+		)
+		expect.eq(
+			Dump.syscall(fib(true), 0x80000054, nil, 60, { 3 }, nil, true, mem),
+			"lines 32–35 exit   with code 3"
+		)
+	end,
+
+	syscall_uses_the_exact_line_in_debug_builds = function()
+		local mem = buffer.create(0x2000)
+		buffer.writestring(mem, 0x1000, "hi")
+		expect.eq(
+			Dump.syscall(debugFib(), 0x80000054, 0x80000058, 1, { 1, 0x1000, 2 }, 2, true, mem),
+			'line 33     write  "hi" to stdout                          → 2 bytes'
+		)
+	end,
+
+	exit_summary = function()
+		expect.eq(
+			Dump.exit(
+				fib(true),
+				{ exitCode = 0, turns = 18404, yields = 2, written = 41 },
+				0x80000054
+			),
+			table.concat({
+				"✓ fib.s finished  x86-64",
+				"",
+				"  exit code 0, ended in print_u64 on line 35",
+				"  printed 41 bytes · ran 18,404 blocks · yielded 2 times",
+				"",
+			}, "\n")
+		)
+	end,
+
 	where_uses_the_exact_line_in_debug_builds = function()
 		expect.eq(Dump.where(debugFib(), 0x80000054, 0x80000058), "fib.s:33, print_u64")
 	end,

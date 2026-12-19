@@ -21,6 +21,7 @@ fn operand(o: &Operand) -> String {
             }
         }
         Operand::Str(_) => String::new(),
+        Operand::Float(v) => v.to_string(),
     }
 }
 

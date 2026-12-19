@@ -22,6 +22,8 @@ Run a program locally with Lune:
 lune run runtime/tests/run-program build/hello.luau
 ```
 
+Add `--profile` to print the ten blocks that ran the most turns, by address, to stderr. From Luau, pass a table as `profile` in the run options and `Runtime.run` fills it with the turns each block address ran.
+
 Run it in Roblox Studio: start `rojo serve`, connect from the Rojo plugin and press Play. `ServerScriptService.RunPrograms` runs every module in `ReplicatedStorage.Lasm.Programs`. You should see `hello` in Output and `Workspace.LasmPart` blinking.
 
 ## CLI

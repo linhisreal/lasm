@@ -6,12 +6,32 @@ local stdio = require("@lune/stdio")
 
 local Runtime = require("../src")
 
-local path = process.args[1]
+local path: string?, profile: { [number]: number }? = nil, nil
+for _, arg in process.args do
+	if arg == "--profile" then
+		profile = {}
+	else
+		path = arg
+	end
+end
 if not path then
-	stdio.ewrite("usage: lune run runtime/tests/run-program <file.luau>\n")
+	stdio.ewrite("usage: lune run runtime/tests/run-program <file.luau> [--profile]\n")
 	process.exit(2)
+	return
 end
 
 local program = luau.load(fs.readFile(path), { debugName = path })()
-local result = Runtime.run(program, { stdout = stdio.write })
+local result = Runtime.run(program, { stdout = stdio.write, profile = profile })
+if profile then
+	local hot = {}
+	for addr, turns in profile do
+		table.insert(hot, { addr = addr, turns = turns })
+	end
+	table.sort(hot, function(a, b)
+		return a.turns > b.turns
+	end)
+	for i = 1, math.min(10, #hot) do
+		stdio.ewrite(string.format("0x%08x %12d\n", hot[i].addr, hot[i].turns))
+	end
+end
 process.exit(result.exitCode)

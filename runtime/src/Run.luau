@@ -11,12 +11,7 @@ local Syscalls = require("./Syscalls")
 export type Handler = Syscalls.Handler
 
 -- Where each block's code came from, for crash dumps; generated code never reads it.
-export type Debug = {
-	file: string,
-	lines: { [number]: { number } },
-	text: { [number]: string }?,
-	labels: { [number]: string },
-}
+export type Debug = Dump.Debug
 
 export type Program = {
 	arch: "riscv32" | "x86_64",
@@ -123,8 +118,9 @@ local function run(program: Program, options: RunOptions?): RunResult
 	local lowest = program.dataBase
 	local fault: Dump.Trap? = nil
 	local rodata = program.rodata
-	-- With .rodata, stores go through atStore, so at only loads.
-	local loads = if rodata then false else nil
+	local tracking = program.debug ~= nil and (program.debug :: Dump.Debug).build == "debug"
+	-- With .rodata, and in debug builds, stores go through atStore, so at only loads.
+	local loads = if rodata or tracking then false else nil
 	local function outside(addr: number, size: number, store: boolean?): never
 		local message = string.format("lasm: memory access at 0x%08x is out of bounds", addr)
 		local kind = if addr < lowest then "belowData" else "outOfBounds"
@@ -144,8 +140,9 @@ local function run(program: Program, options: RunOptions?): RunResult
 		return addr >= lowest and addr + size <= memorySize
 	end
 	local atStore = at
-	if rodata then
-		local first, past = rodata.base, rodata.base + rodata.size
+	if rodata or tracking then
+		local first = if rodata then rodata.base else 0
+		local past = if rodata then rodata.base + rodata.size else 0
 		atStore = function(base: number, offset: number, size: number): number
 			local addr = (base + offset) % 4294967296
 			if addr < lowest or addr + size > memorySize then
@@ -175,7 +172,7 @@ local function run(program: Program, options: RunOptions?): RunResult
 		local us = math.floor((os.clock() - started) * 1e6)
 		return us % 4294967296, us // 4294967296
 	end
-	local blocks = program.blocks(regs, mem, sys, {
+	local rt = {
 		Float = if program.arch == "riscv32" then RiscvFloat else Float,
 		Int32 = Int32,
 		Int64 = Int64,
@@ -184,7 +181,57 @@ local function run(program: Program, options: RunOptions?): RunResult
 		atStore = atStore,
 		span = span,
 		clock = clock,
-	})
+		position = nil :: (() -> number)?,
+	}
+	local blocks = program.blocks(regs, mem, sys, rt)
+	local ring: { Dump.Call } = {}
+	local ran = 0
+	-- Only debug builds pay for the call ring: each block is wrapped, so the run loop stays the same.
+	if tracking then
+		local arg, ret = 0, 0
+		for slot, role in (program.debug :: Dump.Debug).roles or {} do
+			if string.find(role, "1st argument", 1, true) then
+				arg = slot
+			end
+			if string.find(role, "return value", 1, true) == 1 then
+				ret = slot
+			end
+		end
+		local owners: { [number]: { name: string, start: number } } = {}
+		local function enter(addr: number)
+			local found = owners[addr]
+			if not found then
+				local name, start = Dump.owner(program, addr)
+				found = { name = name or string.format("0x%08x", addr), start = start }
+				owners[addr] = found
+			end
+			local top = ring[#ring]
+			if top and top.label == found.name then
+				if addr == found.start then
+					top.turns += 1
+				end
+				top.last = addr
+				return
+			end
+			if top then
+				top.ret = regs[ret]
+			end
+			table.insert(ring, { label = found.name, last = addr, turns = 1, arg = regs[arg] })
+			if #ring > 64 then
+				table.remove(ring, 1)
+			end
+		end
+		for addr, block in blocks do
+			if addr ~= 0 then
+				blocks[addr] = function(): (number?, number?)
+					enter(addr)
+					local nextPc, turns = block()
+					ran += turns or 1
+					return nextPc, turns
+				end
+			end
+		end
+	end
 
 	local pc = program.entry
 	-- A bad jump is reported in the block that made it, not at its target.
@@ -242,11 +289,16 @@ local function run(program: Program, options: RunOptions?): RunResult
 	if not ok then
 		local message = tostring(err)
 		local block = jumpedFrom or pc
-		local where = Dump.where(program, block)
+		local position = rt.position
+		local pos = if position and not jumpedFrom then position() else nil
+		local where = Dump.where(program, block, pos)
 		if where then
 			local report = opts.report
 			if report then
-				report(Dump.crash(program, block, fault or classify(message), nil, memorySize))
+				local state: Dump.State? = if position
+					then { pos = pos, regs = regs, ring = ring, ran = ran }
+					else nil
+				report(Dump.crash(program, block, fault or classify(message), state, memorySize))
 			end
 			message ..= ` ({where})`
 		elseif not string.find(message, "lasm: jump to", 1, true) then

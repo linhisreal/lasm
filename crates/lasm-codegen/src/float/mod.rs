@@ -168,6 +168,9 @@ impl Emitter {
         else {
             return None;
         };
+        if self.debug {
+            return None;
+        }
         if bits == 64 && args.len() == op.operands(bits) + 1 && dst.len() == 3 {
             return self.inline_controlled(op, dst, args);
         }
@@ -199,6 +202,9 @@ impl Emitter {
     }
 
     pub(crate) fn inlinable(&self, o: &Op) -> bool {
+        if self.debug {
+            return false;
+        }
         let Op::Float {
             op,
             bits: 32,

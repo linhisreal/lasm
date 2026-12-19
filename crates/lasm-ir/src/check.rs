@@ -50,6 +50,7 @@ mod tests {
         let slot = |name: &str, kind| Slot {
             name: name.to_string(),
             kind,
+            role: None,
         };
         Program {
             arch: Arch::X86_64,

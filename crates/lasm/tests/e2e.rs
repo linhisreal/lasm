@@ -340,3 +340,38 @@ fn trap_after_a_branch_keeps_output_and_names_the_merged_block() {
         "{merged}"
     );
 }
+
+#[test]
+fn store_to_rodata_traps_in_both_modes() {
+    let dir = std::env::temp_dir().join(format!("lasm-e2e-rodata-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let input = dir.join("ro.s");
+    fs::write(
+        &input,
+        "main:\n    movl w(%rip), %eax\n    movl %eax, w(%rip)\n    ret\n.section .rodata\nw: .long 3\n",
+    )
+    .unwrap();
+    for flags in [&[][..], &["--no-opt"]] {
+        let output = dir.join("ro.luau");
+        let built = Command::new(env!("CARGO_BIN_EXE_lasm"))
+            .arg("build")
+            .arg(&input)
+            .args(["--arch", "x86-64", "-o"])
+            .arg(&output)
+            .args(flags)
+            .output()
+            .unwrap();
+        assert!(built.status.success());
+        let ran = Command::new("lune")
+            .args(["run", "runtime/tests/run-program"])
+            .arg(&output)
+            .current_dir(root())
+            .output()
+            .unwrap();
+        let err = String::from_utf8_lossy(&ran.stderr);
+        assert!(
+            err.contains("write to read-only memory at 0x00001000"),
+            "{err}"
+        );
+    }
+}

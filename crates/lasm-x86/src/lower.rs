@@ -1012,7 +1012,7 @@ pub struct Lowerer<'a> {
     extra: Option<Block>,
     // The block at address + 1 a checked memory operand exits to when its address is past 4 GiB.
     trap: Option<Block>,
-    check_addresses: bool,
+    pub check_addresses: bool,
     // Base registers this block has already shown to fit in 32 signed bits.
     proven: HashSet<u8>,
     pcs: &'a [Addr],
@@ -1156,32 +1156,45 @@ impl Lowerer<'_> {
         Ok((base, offset))
     }
 
-    // Memory is a buffer of at most 1 GiB, so with an offset in [-2^30, 2^31) the access is past
-    // 4 GiB only if base + index * scale doesn't fit in 32 signed bits; `at` catches the rest.
     fn check_address(&mut self, mem: &Mem, offset: i32) {
-        let near = offset >= -(1 << 30);
-        if let (Some(base), None, true) = (mem.base, mem.index, near)
+        if let (Some(base), None, true) = (mem.base, mem.index, offset >= -(1 << 30))
             && !self.proven.insert(base.slot)
         {
             return;
         }
+        let index = mem.index.map(|i| [reg(i.slot), reg(i.slot + 1)]);
+        let shift = mem.scale.trailing_zeros();
+        self.check_sum(mem.base.map(|b| b.slot), index, shift, offset, None);
+    }
+
+    // Memory is a buffer of at most 1 GiB, so with an offset in [-2^30, 2^31) the access is past
+    // 4 GiB only if base + index * scale doesn't fit in 32 signed bits; `at` catches the rest.
+    /// Exits to a trap block when base + (index << shift) + offset, in 64 bits, is past 4 GiB and
+    /// `active`, if given, is nonzero.
+    pub fn check_sum(
+        &mut self,
+        base: Option<u8>,
+        index: Option<[Value; 2]>,
+        shift: u32,
+        offset: i32,
+        active: Option<Value>,
+    ) {
+        let near = offset >= -(1 << 30);
         let words = |slot: u8| [reg(slot), reg(slot + 1)];
-        let mut sum = match (mem.base, near) {
-            (Some(base), true) => words(base.slot),
+        let mut sum = match (base, near) {
+            (Some(base), true) => words(base),
             (base, _) => {
                 let disp = [Value::Imm(offset as u32), Value::Imm((offset >> 31) as u32)];
                 match base {
                     Some(base) => {
-                        let added = self.add(&disp, &words(base.slot));
+                        let added = self.add(&disp, &words(base));
                         [added[0], added[1]]
                     }
                     None => disp,
                 }
             }
         };
-        if let Some(index) = mem.index {
-            let [lo, hi] = words(index.slot);
-            let shift = mem.scale.trailing_zeros();
+        if let Some([lo, hi]) = index {
             let scaled = if shift == 0 {
                 [lo, hi]
             } else {
@@ -1198,11 +1211,18 @@ impl Lowerer<'_> {
         } else {
             Value::Imm(0)
         };
+        let (a, b) = match active {
+            Some(active) => {
+                let wrong = self.bin(BinOp::Xor, sum[1], expected);
+                (self.bin(BinOp::And, wrong, active), Value::Imm(0))
+            }
+            None => (sum[1], expected),
+        };
         let trap = self.pc + 1;
         self.push(Op::Exit {
             cond: Cond::Ne,
-            a: sum[1],
-            b: expected,
+            a,
+            b,
             target: trap,
         });
         let message = format!("memory address past 4 GiB at {:#010x}", self.pc);

@@ -1456,9 +1456,22 @@ fn start_is_16_byte_aligned() {
 }
 
 #[test]
-fn cld_is_accepted_and_std_errors() {
-    ok("cld");
-    assert!(error("main:\nstd\nret").contains("direction flag"));
+fn std_runs_string_instructions_backward() {
+    let m = run(".data\nsrc: .ascii \"abcd\"\ndst: .space 4\n.text\nmain:\n\
+                 leaq src+3(%rip), %rsi\nleaq dst+3(%rip), %rdi\nmovl $4, %ecx\nstd\nrep movsb\n\
+                 cld\nmovl dst(%rip), %eax\nmovq %rsi, %rbx\nleaq src(%rip), %rdx\n\
+                 leaq src+1(%rip), %rsi\nstd\nlodsb\nmovzbl %al, %r8d\ncld\nlodsb\nmovzbl %al, %r9d\nret\n")
+    .unwrap();
+    assert_eq!(m.reg64(RAX), 0x6463_6261);
+    assert_eq!(m.reg64(RBX), m.reg64(RDX) - 1);
+    assert_eq!(m.reg64(16), 0x62);
+    assert_eq!(m.reg64(18), 0x61);
+    let m = run(
+        ".data\ns: .ascii \"xaxbc\"\n.text\nmain:\nleaq s+4(%rip), %rdi\nmovb $'x', %al\n\
+                 movl $5, %ecx\nstd\nrepne scasb\ncld\nmovq %rcx, %rax\nret\n",
+    )
+    .unwrap();
+    assert_eq!(m.reg64(RAX), 2);
 }
 
 fn set_sd(n: usize, v: f64) -> String {
@@ -2626,7 +2639,8 @@ fn slots_are_named() {
     assert_eq!(p.slots[167].name, "ymm15_7");
     assert_eq!(p.slots[168].name, "flags");
     assert_eq!(p.slots[168].kind, SlotKind::Register);
-    assert_eq!(p.slots[169].kind, SlotKind::Temp);
+    assert_eq!(p.slots[169].name, "df");
+    assert_eq!(p.slots[170].kind, SlotKind::Temp);
     assert_eq!(p.slots.len(), 256);
     assert_eq!(p.exit, Reg(0));
 }

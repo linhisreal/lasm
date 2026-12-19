@@ -415,6 +415,8 @@ struct Emitter {
     limit: usize,
     inside: Vec<Addr>,
     region: bool,
+    // Ranges `at` has passed since their base was last written.
+    checked: Vec<(Reg, i32, u8)>,
 }
 
 impl Emitter {
@@ -476,6 +478,7 @@ impl Emitter {
             limit: 100,
             inside: Vec::new(),
             region: false,
+            checked: Vec::new(),
         }
     }
 
@@ -532,9 +535,23 @@ impl Emitter {
     // Every load and store goes through the runtime's `at`, which wraps base + offset and traps
     // with the faulting address.
     fn address(&mut self, base: Reg, offset: i32, size: u8) -> String {
-        let base = self.reg(base);
+        let inside = |&(b, k, s): &(Reg, i32, u8)| {
+            b == base
+                && k <= offset
+                && i64::from(offset) + i64::from(size) <= i64::from(k) + i64::from(s)
+        };
+        let proven = self.checked.iter().any(inside);
+        let name = self.reg(base);
+        if proven {
+            return match offset {
+                0 => name,
+                o if o < 0 => self.wrap(format!("{name} - {}", o.unsigned_abs())),
+                o => self.wrap(format!("{name} + {o}")),
+            };
+        }
+        self.checked.push((base, offset, size));
         self.uses.at = true;
-        format!("at({base}, {offset}, {size})")
+        format!("at({name}, {offset}, {size})")
     }
 
     // jalr clears bit 0 of the target, so `jalr x0, 1(t0)` lands on t0.
@@ -984,6 +1001,7 @@ impl Emitter {
         for r in b.ops.iter().flat_map(Op::reads).chain(b.term.reads()) {
             self.read[r.0 as usize] = true;
         }
+        self.checked.clear();
         let mut out = String::new();
         for o in &b.ops {
             match (o, &self.source) {
@@ -1013,6 +1031,8 @@ impl Emitter {
                     let _ = writeln!(out, "\t\t\t\t{}", self.op(o));
                 }
             }
+            let writes = o.writes();
+            self.checked.retain(|c| !writes.contains(&c.0));
         }
         for line in self.terminator(&b.term) {
             let _ = writeln!(out, "\t\t\t\t{line}");
@@ -1513,6 +1533,84 @@ done:
                 term: Terminator::Jump(0),
             }],
         }
+    }
+
+    fn word(dst: u8, base: u8, offset: i32, size: u8) -> Op {
+        Op::Load {
+            dst: Reg(dst),
+            base: Reg(base),
+            offset,
+            size,
+            signed: false,
+        }
+    }
+
+    #[test]
+    fn rewrite_of_a_checked_address_skips_at() {
+        let store = |offset, size| Op::Store {
+            src: Value::Reg(Reg(1)),
+            base: Reg(2),
+            offset,
+            size,
+        };
+        let ops = vec![
+            word(1, 2, 4, 4),
+            store(4, 4),
+            store(6, 2),
+            store(0, 1),
+            word(3, 2, 8, 4),
+        ];
+        let out = emit(&named(4, 0..0, ops), "c.s", &PLAIN)
+            .replace("r[", "s")
+            .replace("]", "");
+        assert!(
+            out.contains("s1 = buffer.readu32(m, at(s2, 4, 4))"),
+            "{out}"
+        );
+        assert!(
+            out.contains("buffer.writeu32(m, (s2 + 4) % M, s1)"),
+            "{out}"
+        );
+        assert!(
+            out.contains("buffer.writeu16(m, (s2 + 6) % M, s1)"),
+            "{out}"
+        );
+        assert!(out.contains("buffer.writeu8(m, at(s2, 0, 1), s1)"), "{out}");
+        assert!(
+            out.contains("s3 = buffer.readu32(m, at(s2, 8, 4))"),
+            "{out}"
+        );
+    }
+
+    #[test]
+    fn write_to_base_forgets_the_check() {
+        let ops = vec![
+            word(1, 2, 0, 4),
+            word(2, 2, 0, 4),
+            word(3, 2, 0, 4),
+            word(1, 3, 0, 4),
+        ];
+        let out = emit(&named(4, 0..0, ops), "c.s", &PLAIN)
+            .replace("r[", "s")
+            .replace("]", "");
+        assert!(out.contains("s2 = buffer.readu32(m, s2)"), "{out}");
+        assert!(
+            out.contains("s3 = buffer.readu32(m, at(s2, 0, 4))"),
+            "{out}"
+        );
+        assert!(
+            out.contains("s1 = buffer.readu32(m, at(s3, 0, 4))"),
+            "{out}"
+        );
+    }
+
+    #[test]
+    fn a_checked_base_at_offset_zero_is_used_as_is() {
+        let ops = vec![word(1, 2, 0, 4), word(3, 2, 0, 1)];
+        let out = emit(&named(4, 0..0, ops), "c.s", &PLAIN)
+            .replace("r[", "s")
+            .replace("]", "");
+        assert!(out.contains("s3 = buffer.readu8(m, s2)"), "{out}");
     }
 
     #[test]

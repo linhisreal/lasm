@@ -34,7 +34,7 @@ const LAST_TEMP: u8 = 255;
 const TLS_SIZE: u32 = 64;
 const MAX_SECTION_SIZE: u64 = 0x1000_0000;
 
-pub fn lower(items: Vec<Item>, src: &str) -> Result<Program, Diagnostic> {
+pub fn lower(items: Vec<Item>, src: &str, check_addresses: bool) -> Result<Program, Diagnostic> {
     let items = drop_ignored_sections(items)?;
     let user = items.len();
     let items = link_prelude(items);
@@ -54,7 +54,7 @@ pub fn lower(items: Vec<Item>, src: &str) -> Result<Program, Diagnostic> {
         let line = lines.get(line as usize - 1).copied().unwrap_or("");
         format!("{prefix}{}", source_text(line))
     };
-    let mut program = emit(&items, &layout, &text)?;
+    let mut program = emit(&items, &layout, &text, check_addresses)?;
     for source in &mut program.sources {
         if source.text.starts_with("prelude: ") {
             source.line = 0;
@@ -791,6 +791,7 @@ fn emit(
     items: &[Item],
     layout: &Layout,
     text: &dyn Fn(usize, u32) -> String,
+    check_addresses: bool,
 ) -> Result<Program, Diagnostic> {
     let mut sources = Vec::new();
     let mut labels = Vec::new();
@@ -873,6 +874,8 @@ fn emit(
                     mxcsr,
                     previous: plan.previous.get(&index).copied().flatten(),
                     extra: None,
+                    trap: None,
+                    check_addresses,
                     pcs: &pcs,
                     retest: 0,
                 };
@@ -905,6 +908,7 @@ fn emit(
                 });
                 builder.push(pc, ops, term);
                 builder.blocks.extend(lowerer.extra);
+                builder.blocks.extend(lowerer.trap);
                 pc += 4;
             }
         }
@@ -996,6 +1000,9 @@ pub struct Lowerer<'a> {
     pub mxcsr: bool,
     previous: Option<usize>,
     extra: Option<Block>,
+    // The block at address + 1 a checked memory operand exits to when its address is past 4 GiB.
+    trap: Option<Block>,
+    check_addresses: bool,
     pcs: &'a [Addr],
     retest: usize,
 }
@@ -1108,6 +1115,9 @@ impl Lowerer<'_> {
             disp = disp.wrapping_add(self.tls_base as i64);
         }
         let offset = disp as u32 as i32;
+        if self.check_addresses && (mem.base.is_some() || mem.index.is_some()) {
+            self.check_address(mem, offset);
+        }
         let base = match (mem.base, mem.index) {
             (Some(base), None) => return Ok((Reg(base.slot), offset)),
             (base, Some(index)) => {
@@ -1132,6 +1142,42 @@ impl Lowerer<'_> {
             unreachable!("address math lands in a temp")
         };
         Ok((base, offset))
+    }
+
+    fn check_address(&mut self, mem: &Mem, offset: i32) {
+        let words = |slot: u8| [reg(slot), reg(slot + 1)];
+        let mut sum = [Value::Imm(offset as u32), Value::Imm((offset >> 31) as u32)];
+        if let Some(base) = mem.base {
+            let added = self.add(&sum, &words(base.slot));
+            sum = [added[0], added[1]];
+        }
+        if let Some(index) = mem.index {
+            let [lo, hi] = words(index.slot);
+            let shift = mem.scale.trailing_zeros();
+            let scaled = if shift == 0 {
+                [lo, hi]
+            } else {
+                let up = self.bin(BinOp::Sll, hi, Value::Imm(shift));
+                let carried = self.bin(BinOp::Srl, lo, Value::Imm(32 - shift));
+                let hi = self.bin(BinOp::Or, up, carried);
+                [self.bin(BinOp::Sll, lo, Value::Imm(shift)), hi]
+            };
+            let added = self.add(&sum, &scaled);
+            sum = [added[0], added[1]];
+        }
+        let trap = self.pc + 1;
+        self.push(Op::Exit {
+            cond: Cond::Ne,
+            a: sum[1],
+            b: Value::Imm(0),
+            target: trap,
+        });
+        let message = format!("memory address past 4 GiB at {:#010x}", self.pc);
+        self.trap.get_or_insert_with(|| Block {
+            addr: trap,
+            ops: vec![Op::Trap(message)],
+            term: Terminator::EndOfText,
+        });
     }
 
     /// Reads an operand as 32-bit words, low first: one word up to 4 bytes, two for 8, four for 16.
@@ -1789,9 +1835,10 @@ impl Lowerer<'_> {
         }
         let start = self.ops.len();
         let pc = std::mem::replace(&mut self.pc, self.pcs[producer]);
+        let checks = std::mem::replace(&mut self.check_addresses, false);
         let a = self.read(&operands[0], size);
         let b = self.read(&operands[1], size);
-        self.pc = pc;
+        (self.pc, self.check_addresses) = (pc, checks);
         let (a, b) = (a?, b?);
         let r = if mnemonic == "test" {
             self.logic(BinOp::And, &a, &b)

@@ -49,7 +49,7 @@ fn producer(mnemonic: &str) -> Option<Kind> {
         | "vpcmpistri" | "vpcmpistrm" => Kind::Bits,
         "imul" | "mul" | "div" | "idiv" | "rol" | "ror" | "bt" | "bts" | "btr" | "btc" | "bsr"
         | "bsf" | "rep bsf" | "tzcnt" | "rep bsr" | "lzcnt" | "andn" | "blsi" | "blsmsk"
-        | "blsr" | "bextr" | "bzhi" | "shld" | "shrd" => Kind::Opaque,
+        | "blsr" | "bextr" | "bzhi" | "shld" | "shrd" | "adcx" | "adox" => Kind::Opaque,
         _ => return None,
     })
 }
@@ -62,7 +62,7 @@ pub fn condition(mnemonic: &str) -> Option<&str> {
 }
 
 fn reads_flags(mnemonic: &str) -> bool {
-    condition(mnemonic).is_some() || matches!(mnemonic, "adc" | "sbb")
+    condition(mnemonic).is_some() || matches!(mnemonic, "adc" | "sbb" | "adcx" | "adox")
 }
 
 pub struct Flags {

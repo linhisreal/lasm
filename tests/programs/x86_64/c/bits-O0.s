@@ -208,29 +208,32 @@ main:
 	movq	%rsp, %rbp
 	.cfi_def_cfa_register 6
 	pushq	%rbx
-	subq	$40, %rsp
+	subq	$88, %rsp
 	.cfi_offset 3, -24
-	movl	$6, -44(%rbp)
-	movl	$0, -48(%rbp)
+	movq	%fs:40, %rax
+	movq	%rax, -24(%rbp)
+	xorl	%eax, %eax
+	movl	$6, -84(%rbp)
+	movl	$0, -88(%rbp)
 	jmp	.L11
 .L19:
-	movl	-48(%rbp), %eax
+	movl	-88(%rbp), %eax
 	cltq
 	leaq	0(,%rax,8), %rdx
 	leaq	values(%rip), %rax
 	movq	(%rdx,%rax), %rax
-	movq	%rax, -32(%rbp)
-	movl	-48(%rbp), %eax
+	movq	%rax, -64(%rbp)
+	movl	-88(%rbp), %eax
 	addl	$1, %eax
 	cltd
-	idivl	-44(%rbp)
+	idivl	-84(%rbp)
 	movl	%edx, %eax
 	cltq
 	leaq	0(,%rax,8), %rdx
 	leaq	values(%rip), %rax
 	movq	(%rdx,%rax), %rax
-	movq	%rax, -24(%rbp)
-	movl	-48(%rbp), %ecx
+	movq	%rax, -56(%rbp)
+	movl	-88(%rbp), %ecx
 	movslq	%ecx, %rax
 	imulq	$1717986919, %rax, %rax
 	shrq	$32, %rax
@@ -248,14 +251,14 @@ main:
 	leaq	0(,%rax,4), %rdx
 	leaq	small(%rip), %rax
 	movl	(%rdx,%rax), %eax
-	movl	%eax, -40(%rbp)
-	movq	-24(%rbp), %rax
+	movl	%eax, -80(%rbp)
+	movq	-56(%rbp), %rax
 	andl	$63, %eax
-	movl	%eax, -36(%rbp)
-	cmpq	$0, -32(%rbp)
+	movl	%eax, -76(%rbp)
+	cmpq	$0, -64(%rbp)
 	je	.L12
 	xorl	%eax, %eax
-	lzcntq	-32(%rbp), %rax
+	lzcntq	-64(%rbp), %rax
 	cltq
 	jmp	.L13
 .L12:
@@ -263,10 +266,10 @@ main:
 .L13:
 	movq	%rax, %rdi
 	call	mix
-	cmpq	$0, -32(%rbp)
+	cmpq	$0, -64(%rbp)
 	je	.L14
 	xorl	%eax, %eax
-	tzcntq	-32(%rbp), %rax
+	tzcntq	-64(%rbp), %rax
 	cltq
 	jmp	.L15
 .L14:
@@ -274,10 +277,10 @@ main:
 .L15:
 	movq	%rax, %rdi
 	call	mix
-	cmpl	$0, -40(%rbp)
+	cmpl	$0, -80(%rbp)
 	je	.L16
 	xorl	%eax, %eax
-	lzcntl	-40(%rbp), %eax
+	lzcntl	-80(%rbp), %eax
 	cltq
 	jmp	.L17
 .L16:
@@ -285,124 +288,124 @@ main:
 .L17:
 	movq	%rax, %rdi
 	call	mix
-	movq	-32(%rbp), %rax
+	movq	-64(%rbp), %rax
 	notq	%rax
-	andq	-24(%rbp), %rax
+	andq	-56(%rbp), %rax
 	movq	%rax, %rdi
 	call	mix
-	movq	-32(%rbp), %rax
+	movq	-64(%rbp), %rax
 	negq	%rax
-	andq	-32(%rbp), %rax
+	andq	-64(%rbp), %rax
 	movq	%rax, %rdi
 	call	mix
-	movq	-32(%rbp), %rax
+	movq	-64(%rbp), %rax
 	subq	$1, %rax
-	xorq	-32(%rbp), %rax
+	xorq	-64(%rbp), %rax
 	movq	%rax, %rdi
 	call	mix
-	movq	-32(%rbp), %rax
+	movq	-64(%rbp), %rax
 	subq	$1, %rax
-	andq	-32(%rbp), %rax
+	andq	-64(%rbp), %rax
 	movq	%rax, %rdi
 	call	mix
-	movl	-36(%rbp), %eax
-	movq	-32(%rbp), %rdx
+	movl	-76(%rbp), %eax
+	movq	-64(%rbp), %rdx
 	shlx	%rax, %rdx, %rax
 	movq	%rax, %rdi
 	call	mix
-	movl	-36(%rbp), %eax
-	movq	-32(%rbp), %rdx
+	movl	-76(%rbp), %eax
+	movq	-64(%rbp), %rdx
 	shrx	%rax, %rdx, %rax
 	movq	%rax, %rdi
 	call	mix
-	movq	-32(%rbp), %rdx
-	movl	-36(%rbp), %eax
+	movq	-64(%rbp), %rdx
+	movl	-76(%rbp), %eax
 	sarx	%rax, %rdx, %rax
 	movq	%rax, %rdi
 	call	mix
-	movq	-32(%rbp), %rax
+	movq	-64(%rbp), %rax
 	movl	$13, %esi
 	movq	%rax, %rdi
 	call	rotr
 	movq	%rax, %rdi
 	call	mix
-	movq	-32(%rbp), %rax
-	movq	-24(%rbp), %rdx
+	movq	-64(%rbp), %rax
+	movq	-56(%rbp), %rdx
 	pdep	%rdx, %rax, %rax
 	movq	%rax, %rdi
 	call	mix
-	movq	-32(%rbp), %rax
-	movq	-24(%rbp), %rdx
+	movq	-64(%rbp), %rax
+	movq	-56(%rbp), %rdx
 	pext	%rdx, %rax, %rax
 	movq	%rax, %rdi
 	call	mix
-	movl	-40(%rbp), %eax
+	movl	-80(%rbp), %eax
 	movl	$267390960, %edx
 	pdep	%edx, %eax, %eax
 	movl	%eax, %eax
 	movq	%rax, %rdi
 	call	mix
-	movl	-40(%rbp), %eax
+	movl	-80(%rbp), %eax
 	movl	$267390960, %edx
 	pext	%edx, %eax, %eax
 	movl	%eax, %eax
 	movq	%rax, %rdi
 	call	mix
-	movl	-36(%rbp), %eax
+	movl	-76(%rbp), %eax
 	addl	$3, %eax
 	movl	%eax, %eax
-	bzhi	%rax, -32(%rbp), %rax
+	bzhi	%rax, -64(%rbp), %rax
 	movq	%rax, %rdi
 	call	mix
-	movl	-36(%rbp), %eax
+	movl	-76(%rbp), %eax
 	orb	$16, %ah
 	movl	%eax, %eax
-	bextr	%rax, -32(%rbp), %rax
+	bextr	%rax, -64(%rbp), %rax
 	movq	%rax, %rdi
 	call	mix
-	movq	-24(%rbp), %rax
+	movq	-56(%rbp), %rax
 	movl	$0, %edx
 	movq	%rax, %rdx
 	xorl	%eax, %eax
-	movq	-32(%rbp), %rcx
+	movq	-64(%rbp), %rcx
 	movl	$0, %ebx
 	orq	%rcx, %rax
 	orq	%rbx, %rdx
-	movl	-36(%rbp), %ecx
+	movl	-76(%rbp), %ecx
 	orl	$1, %ecx
 	shrdq	%rdx, %rax
 	shrx	%rcx, %rdx, %rdx
 	testb	$64, %cl
-	je	.L21
+	je	.L22
 	movq	%rdx, %rax
 	xorl	%edx, %edx
-.L21:
+.L22:
 	movq	%rax, %rdi
 	call	mix
-	movq	-32(%rbp), %rax
+	movq	-64(%rbp), %rax
 	movl	$0, %edx
 	movq	%rax, %rdx
 	xorl	%eax, %eax
-	movq	-24(%rbp), %rcx
+	movq	-56(%rbp), %rcx
 	movl	$0, %ebx
 	orq	%rcx, %rax
 	orq	%rbx, %rdx
-	movl	-36(%rbp), %ecx
+	movl	-76(%rbp), %ecx
 	orl	$1, %ecx
 	shldq	%rax, %rdx
 	shlx	%rcx, %rax, %rax
 	testb	$64, %cl
-	je	.L22
+	je	.L23
 	movq	%rax, %rdx
 	xorl	%eax, %eax
-.L22:
+.L23:
 	movq	%rdx, %rax
 	xorl	%edx, %edx
 	movq	%rax, %rdi
 	call	mix
-	movl	-36(%rbp), %eax
+	movl	-76(%rbp), %eax
 	andl	$63, %eax
-	movq	-32(%rbp), %rdx
+	movq	-64(%rbp), %rdx
 	shrx	%rax, %rdx, %rax
 	andl	$1, %eax
 	testq	%rax, %rax
@@ -410,24 +413,74 @@ main:
 	movl	$7, %edi
 	call	mix
 .L18:
-	movq	-32(%rbp), %rax
+	movq	-64(%rbp), %rax
 	bswap	%rax
 	movq	%rax, %rdi
 	call	mix
 	xorl	%eax, %eax
-	popcntq	-32(%rbp), %rax
+	popcntq	-64(%rbp), %rax
 	cltq
+	movq	%rax, %rdi
+	call	mix
+	movq	-64(%rbp), %rcx
+	movl	$0, %ebx
+	movq	-56(%rbp), %rax
+	movl	$0, %edx
+	movq	%rbx, %rdi
+	imulq	%rax, %rdi
+	movq	%rdx, %rsi
+	imulq	%rcx, %rsi
+	addq	%rdi, %rsi
+	mulq	%rcx
+	leaq	(%rsi,%rdx), %rcx
+	movq	%rcx, %rdx
+	movq	%rax, -48(%rbp)
+	movq	%rdx, -40(%rbp)
+	movq	%rax, -48(%rbp)
+	movq	%rdx, -40(%rbp)
+	movq	-48(%rbp), %rax
+	movq	%rax, %rdi
+	call	mix
+	movq	-48(%rbp), %rax
+	movq	-40(%rbp), %rdx
+	movq	%rdx, %rax
+	xorl	%edx, %edx
+	movq	%rax, %rdi
+	call	mix
+	movq	-64(%rbp), %rax
+	movq	-56(%rbp), %rcx
+	leaq	-72(%rbp), %rdx
+	addq	%rcx, %rax
+	setc	-89(%rbp)
+	movq	%rax, (%rdx)
+	movq	-72(%rbp), %rcx
+	movzbl	-89(%rbp), %eax
+	movl	%eax, %esi
+	movq	-64(%rbp), %rax
+	leaq	-72(%rbp), %rdx
+	addb	$-1, %sil
+	adcq	%rcx, %rax
+	setc	-89(%rbp)
+	movq	%rax, (%rdx)
+	movzbl	-89(%rbp), %edx
+	movq	-72(%rbp), %rax
+	addq	%rdx, %rax
 	movq	%rax, %rdi
 	call	mix
 	movq	h(%rip), %rax
 	movq	%rax, %rdi
 	call	print_num
-	addl	$1, -48(%rbp)
+	addl	$1, -88(%rbp)
 .L11:
-	movl	-48(%rbp), %eax
-	cmpl	-44(%rbp), %eax
+	movl	-88(%rbp), %eax
+	cmpl	-84(%rbp), %eax
 	jl	.L19
 	movl	$0, %eax
+	movq	-24(%rbp), %rdx
+	subq	%fs:40, %rdx
+	je	.L21
+	call	__stack_chk_fail@PLT
+.L21:
 	movq	-8(%rbp), %rbx
 	leave
 	.cfi_def_cfa 7, 8

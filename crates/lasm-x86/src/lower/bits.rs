@@ -7,7 +7,7 @@ use crate::parser::Operand;
 pub(crate) const BIT_OPS: &[&str] = &[
     "bt", "bts", "btr", "btc", "bsr", "bsf", "rep bsf", "tzcnt", "rep bsr", "lzcnt", "bswap",
     "andn", "blsi", "blsmsk", "blsr", "bextr", "bzhi", "shlx", "shrx", "sarx", "rorx", "pdep",
-    "pext", "shld", "shrd",
+    "pext", "shld", "shrd", "mulx", "adcx", "adox",
 ];
 
 const SAVED: Value = Value::Reg(Reg(SAVED_FLAGS));
@@ -19,6 +19,8 @@ impl Lowerer<'_> {
             "bt" | "bts" | "btr" | "btc" => self.bit_test(instr),
             "bsr" | "bsf" | "rep bsf" | "tzcnt" | "rep bsr" | "lzcnt" => self.bit_scan(instr),
             "shld" | "shrd" => self.double_shift(instr),
+            "mulx" => self.mulx(instr),
+            "adcx" | "adox" => self.add_carry(instr),
             _ => self.bmi(instr),
         }
     }
@@ -28,7 +30,11 @@ impl Lowerer<'_> {
         self.expect_operands(ops, &[1])?;
         let size = self.size(instr)?;
         let src = self.read(&ops[0], size)?;
-        let mut words: Vec<Value> = src.iter().rev().map(|&w| self.swap_bytes(w)).collect();
+        let mut words: Vec<Value> = src
+            .iter()
+            .rev()
+            .map(|&w| self.bin(BinOp::Bswap, w, Value::Imm(0)))
+            .collect();
         if size == 4 {
             words.push(Value::Imm(0));
         }
@@ -109,19 +115,28 @@ impl Lowerer<'_> {
         if !leading && size == 2 {
             src[0] = self.bin(BinOp::Or, src[0], Value::Imm(0x1_0000));
         }
-        let lo = self.scan(leading, src[0]);
-        let mut result = lo;
-        if let Some(&hi_word) = src.get(1) {
-            let hi = self.scan(leading, hi_word);
-            let hi = self.bin(BinOp::Add, hi, Value::Imm(32));
-            result = if leading {
-                self.select(hi_word, hi, lo)
-            } else {
-                self.select(src[0], lo, hi)
-            };
-        }
-        if leading && counts {
-            result = self.bin(BinOp::Sub, Value::Imm(width - 1), result);
+        let zeros = |l: &mut Self, w| l.bin(BinOp::Clz, w, Value::Imm(0));
+        let mut result = match (leading, src.get(1).copied()) {
+            (true, None) => zeros(self, src[0]),
+            (true, Some(hi)) => {
+                let high = zeros(self, hi);
+                let low = zeros(self, src[0]);
+                let low = self.bin(BinOp::Add, low, Value::Imm(32));
+                self.select(hi, high, low)
+            }
+            (false, None) => self.bin(BinOp::Ctz, src[0], Value::Imm(0)),
+            (false, Some(hi)) => {
+                let low = self.bin(BinOp::Ctz, src[0], Value::Imm(0));
+                let high = self.bin(BinOp::Ctz, hi, Value::Imm(0));
+                let high = self.bin(BinOp::Add, high, Value::Imm(32));
+                self.select(src[0], low, high)
+            }
+        };
+        let span = 32 * src.len() as u32;
+        if leading && !counts {
+            result = self.bin(BinOp::Sub, Value::Imm(span - 1), result);
+        } else if leading && span != width {
+            result = self.bin(BinOp::Sub, result, Value::Imm(span - width));
         }
         if self.save {
             let empty = self.is(Cond::Eq, any, Value::Imm(0));
@@ -288,33 +303,62 @@ impl Lowerer<'_> {
         self.write(&ops[0], size, &words)
     }
 
-    // The highest set bit's index (all ones for zero) for `leading`, else the trailing zero count.
-    pub(crate) fn scan(&mut self, leading: bool, w: Value) -> Value {
-        if leading {
-            let mut smeared = w;
-            for shift in [1, 2, 4, 8, 16] {
-                let s = self.bin(BinOp::Srl, smeared, Value::Imm(shift));
-                smeared = self.bin(BinOp::Or, smeared, s);
-            }
-            let bits = self.count_bits(smeared);
-            return self.bin(BinOp::Sub, bits, Value::Imm(1));
-        }
-        let negated = self.bin(BinOp::Sub, Value::Imm(0), w);
-        let lowest = self.bin(BinOp::And, w, negated);
-        let below = self.bin(BinOp::Sub, lowest, Value::Imm(1));
-        self.count_bits(below)
+    fn mulx(&mut self, instr: &Instr) -> Result<(), Diagnostic> {
+        let ops = instr.operands;
+        self.expect_operands(ops, &[3])?;
+        let size = self.size(instr)?;
+        let b = self.read(&ops[2], size)?;
+        let a = self.read_reg(super::gpr(super::RDX, size), size);
+        let (lo, hi) = if size == 8 {
+            let p = self.mul128(false, [a[0], a[1]], [b[0], b[1]]);
+            (p[..2].to_vec(), p[2..].to_vec())
+        } else {
+            let lo = self.bin(BinOp::Mul, a[0], b[0]);
+            (vec![lo], vec![self.bin(BinOp::Mulhu, a[0], b[0])])
+        };
+        self.write(&ops[1], size, &lo)?;
+        self.write(&ops[0], size, &hi)
     }
 
-    fn swap_bytes(&mut self, w: Value) -> Value {
-        let low = self.bin(BinOp::Sll, w, Value::Imm(24));
-        let high = self.bin(BinOp::Srl, w, Value::Imm(24));
-        let mid_up = self.bin(BinOp::And, w, Value::Imm(0xFF00));
-        let mid_up = self.bin(BinOp::Sll, mid_up, Value::Imm(8));
-        let mid_down = self.bin(BinOp::Srl, w, Value::Imm(8));
-        let mid_down = self.bin(BinOp::And, mid_down, Value::Imm(0xFF00));
-        let outer = self.bin(BinOp::Or, low, high);
-        let inner = self.bin(BinOp::Or, mid_up, mid_down);
-        self.bin(BinOp::Or, outer, inner)
+    // adcx adds with CF and sets only CF; adox does the same with OF.
+    fn add_carry(&mut self, instr: &Instr) -> Result<(), Diagnostic> {
+        let (ops, mnemonic) = (instr.operands, instr.mnemonic);
+        self.expect_operands(ops, &[2])?;
+        let size = self.size(instr)?;
+        let a = self.read(&ops[0], size)?;
+        let b = self.read(&ops[1], size)?;
+        let flags = self.flags()?;
+        let flag = if mnemonic == "adcx" { "b" } else { "o" };
+        let test = self.test(flag, &flags)?;
+        let carry_in = self.set(test);
+        let sum = self.add(&a, &b);
+        let carry = [carry_in, Value::Imm(0)];
+        let total = self.add(&sum, &carry[..a.len()]);
+        if self.save {
+            let first = self.carried(&sum, &a);
+            let second = self.carried(&total, &sum);
+            let out = self.bin(BinOp::Or, first, second);
+            if mnemonic == "adcx" {
+                self.save_word(out, 0b11110);
+            } else {
+                let out = self.bin(BinOp::Sll, out, Value::Imm(3));
+                self.save_word(out, 0b10111);
+            }
+        }
+        self.write(&ops[0], size, &total)
+    }
+
+    // 1 when `r` is below `a` as an unsigned number, the carry out of an add.
+    fn carried(&mut self, r: &[Value], a: &[Value]) -> Value {
+        let top = r.len() - 1;
+        let below = self.is(Cond::Ltu, r[top], a[top]);
+        if top == 0 {
+            return below;
+        }
+        let same = self.is(Cond::Eq, r[1], a[1]);
+        let low = self.is(Cond::Ltu, r[0], a[0]);
+        let low = self.bin(BinOp::And, same, low);
+        self.bin(BinOp::Or, below, low)
     }
 
     fn wide_words(&mut self, op: WideOp, words: &[Value], amount: Value, bits: u32) -> Vec<Value> {

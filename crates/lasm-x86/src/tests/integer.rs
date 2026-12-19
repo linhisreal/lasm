@@ -32,6 +32,43 @@ fn popcnt_sets_zero_and_clears_the_rest() {
 }
 
 #[test]
+fn bit_scans_find_the_highest_and_lowest_set_bit() {
+    let m = ok(
+        "movq $0x0000010000000000, %rax\nbsrq %rax, %rbx\nbsfq %rax, %rcx\n\
+                movl $0x80000010, %edx\nbsrl %edx, %esi\nrep bsfl %edx, %edi\n\
+                movl $0, %r8d\nmovq $-1, %r9\ntzcntl %r8d, %r9d\nmovq $1, %r10\nbsr %r10, %r10",
+    );
+    assert_eq!(
+        (
+            m.reg64(RBX),
+            m.reg64(RCX),
+            m.reg64(12),
+            m.reg64(14),
+            m.reg64(18),
+            m.reg64(20)
+        ),
+        (40, 40, 31, 4, 32, 0)
+    );
+}
+
+#[test]
+fn bit_scan_of_zero_keeps_the_destination() {
+    let m = ok("movq $-1, %rax\nxorl %ecx, %ecx\nbsrq %rcx, %rax\nmovq $7, %rdx\nbsfl %ecx, %edx");
+    assert_eq!((m.reg64(RAX), m.reg64(RDX)), (u64::MAX, 7));
+}
+
+#[test]
+fn bswap_reverses_bytes() {
+    let m = ok(
+        "movq $0x0102030405060708, %rax\nbswapq %rax\nmovq $-1, %rcx\nmovl $0x11223344, %ecx\nbswap %ecx",
+    );
+    assert_eq!(
+        (m.reg64(RAX), m.reg64(RCX)),
+        (0x0807060504030201, 0x44332211)
+    );
+}
+
+#[test]
 fn mov_8_merges() {
     let m = ok("movq $-1, %rax\nmovb $1, %al");
     assert_eq!(m.reg64(RAX), 0xFFFF_FFFF_FFFF_FF01);

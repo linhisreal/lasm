@@ -612,6 +612,8 @@ struct Emitter {
     mode: Option<Value>,
     // Registers the rest of a split block reads, kept alive in the piece before it.
     later: HashMap<Addr, Vec<Reg>>,
+    // A sum the next load or store takes as its base instead of a temp.
+    fused: Option<(Reg, String)>,
     // Region members something enters or sets `pc` to, so each needs an arm.
     arms: Vec<Addr>,
     // Float results held as doubles in `d<slot>` locals; a dirty one's words aren't written yet.
@@ -726,6 +728,7 @@ impl Emitter {
             store_ahead: false,
             mode: None,
             later: HashMap::new(),
+            fused: None,
             arms: Vec::new(),
             doubles: Vec::new(),
             double_names: Vec::new(),
@@ -814,9 +817,68 @@ impl Emitter {
         )
     }
 
+    // `at` wraps base + offset itself, so a temp sum read only as the next address needs no
+    // `% M` and no local.
+    fn address_sum(
+        &mut self,
+        o: &Op,
+        rest: &[Op],
+        term: &Terminator,
+        later: &[Reg],
+    ) -> Option<(Reg, String)> {
+        let Op::Bin {
+            op: op @ (BinOp::Add | BinOp::Sub),
+            dst,
+            a,
+            b,
+        } = *o
+        else {
+            return None;
+        };
+        let next = rest.iter().find(|o| !matches!(o, Op::Source(_)))?;
+        let feeds = match *next {
+            Op::Load { base, .. } => base == dst,
+            Op::Store { base, src, .. } => base == dst && src != Value::Reg(dst),
+            _ => false,
+        };
+        let mut reads = 0;
+        let mut rewritten = false;
+        for o in rest {
+            reads += o.reads().iter().filter(|&&r| r == dst).count();
+            if o.writes().contains(&dst) {
+                rewritten = true;
+                break;
+            }
+        }
+        if !rewritten {
+            reads += term
+                .reads()
+                .iter()
+                .chain(later)
+                .filter(|&&r| r == dst)
+                .count();
+        }
+        if !self.temp[dst.0 as usize] || !feeds || reads != 1 {
+            return None;
+        }
+        let modulo = self.uses.modulo;
+        let sum = self.bin(op, a, b);
+        self.uses.modulo = modulo;
+        let sum = sum.strip_prefix('(')?.strip_suffix(") % M")?;
+        Some((dst, sum.to_string()))
+    }
+
     // A store into .rodata must trap, so a range checked for a load proves no store.
     fn address(&mut self, base: Reg, offset: i32, size: u8, store: bool) -> String {
         let store = store && self.rodata;
+        if let Some((_, sum)) = self.fused.take_if(|(r, _)| *r == base) {
+            if store {
+                self.uses.at_store = true;
+                return format!("atStore({sum}, {offset}, {size})");
+            }
+            self.uses.at = true;
+            return format!("at({sum}, {offset}, {size})");
+        }
         let inside = |&(b, k, s, w): &(Reg, i32, u8, bool)| {
             b == base
                 && (w || !store)
@@ -1931,7 +1993,7 @@ impl Emitter {
             .iter()
             .flat_map(Op::reads)
             .chain(b.term.reads())
-            .chain(later)
+            .chain(later.iter().copied())
         {
             self.read[r.0 as usize] = true;
         }
@@ -1987,7 +2049,13 @@ impl Emitter {
                     let _ = writeln!(out, "\t\t\t\tend");
                 }
                 _ => {
-                    let line = self.op(o);
+                    let line = match self.address_sum(o, &b.ops[i + 1..], &b.term, &later) {
+                        Some(fused) => {
+                            self.fused = Some(fused);
+                            String::new()
+                        }
+                        None => self.op(o),
+                    };
                     if !line.is_empty() {
                         let _ = writeln!(out, "\t\t\t\t{line}");
                     }
@@ -3324,6 +3392,49 @@ done:
             );
         }
         assert_eq!(out.matches("s0 = (s0 + 1) % M").count(), 2, "{out}");
+    }
+
+    #[test]
+    fn an_address_read_once_goes_straight_into_at() {
+        let r = |n| Value::Reg(Reg(n));
+        let sum = |op, dst| Op::Bin {
+            op,
+            dst: Reg(dst),
+            a: r(2),
+            b: r(3),
+        };
+        let store = Op::Store {
+            src: r(1),
+            base: Reg(17),
+            offset: 0,
+            size: 4,
+        };
+        let program = named(
+            16,
+            16..18,
+            vec![
+                sum(BinOp::Add, 16),
+                word(1, 16, 4, 4),
+                sum(BinOp::Sub, 17),
+                store,
+                sum(BinOp::Add, 16),
+                word(4, 16, 0, 4),
+                word(5, 16, 4, 4),
+            ],
+        );
+        let out = emit(&program, "f.s", &PLAIN)
+            .replace("r[", "s")
+            .replace("]", "");
+        assert!(
+            out.contains("s1 = buffer.readu32(m, at(s2 + s3, 4, 4))"),
+            "{out}"
+        );
+        assert!(
+            out.contains("buffer.writeu32(m, at(s2 - s3, 0, 4), s1)"),
+            "{out}"
+        );
+        assert!(out.contains("local t16 = (s2 + s3) % M\n"), "{out}");
+        assert!(out.contains("at(t16, 4, 4)"), "{out}");
     }
 
     #[test]

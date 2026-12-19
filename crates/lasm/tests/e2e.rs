@@ -293,3 +293,18 @@ fn output_is_deterministic() {
         }
     }
 }
+
+#[test]
+fn stats_count_emitted_blocks() {
+    let dir = std::env::temp_dir().join("lasm-e2e-merged");
+    fs::create_dir_all(&dir).unwrap();
+    let input = dir.join("x.s");
+    fs::write(
+        &input,
+        "main:\n    li t0, 3\n    bnez t0, done\n    li a0, 1\ndone:\n    ret\n",
+    )
+    .unwrap();
+    let built = build_with(&input, &dir.join("y.luau"), &[]);
+    let stderr = String::from_utf8_lossy(&built.stderr);
+    assert!(stderr.contains("4 instructions, 2 blocks, "), "{stderr}");
+}

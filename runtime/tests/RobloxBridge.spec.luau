@@ -72,8 +72,14 @@ return {
 		local part, bridge, mem = setup()
 		part.Transparency = 0.25
 		local handle = find(bridge, mem, "Workspace.Part")
-		bridge[0x1002](property(mem, handle, "Transparency"), mem)
+		local stored = {}
+		bridge[0x1002](property(mem, handle, "Transparency"), mem, function(addr, size)
+			table.insert(stored, { addr, size })
+			return addr
+		end)
 		expect.eq(buffer.readf64(mem, 128), 0.25)
+		expect.eq(stored[1][1], 128)
+		expect.eq(stored[1][2], 8)
 	end,
 
 	setvec3_uses_env_constructor = function()

@@ -221,6 +221,30 @@ return {
 		Runtime.run(p)
 	end,
 
+	bridge_store_checks_rodata = function()
+		local p = x86(function(r, _, sys)
+			return {
+				[ENTRY] = function()
+					r[0] = 0x1000
+					sys()
+					return nil
+				end,
+			}
+		end, "abcdefgh")
+		p.rodata = { base = 0x1004, size = 4 }
+		expect.errors(function()
+			Runtime.run(p, {
+				bridge = {
+					[0x1000] = function(_, mem, store)
+						buffer.writeu32(mem, store(0x1000, 4), 1)
+						buffer.writeu32(mem, store(0x1004, 4), 1)
+						return true, nil
+					end,
+				},
+			})
+		end, "write to read-only memory at 0x00001004")
+	end,
+
 	high_access_names_address = function()
 		expect.errors(function()
 			Runtime.run(program(function(_, m, _, rt)

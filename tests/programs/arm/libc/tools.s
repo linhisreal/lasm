@@ -94,7 +94,7 @@ main:
 .LPIC10:
 	add	r0, pc
 	bl	system(PLT)
-	cmp	r4, #21
+	cmp	r4, #23
 	bne	.L3
 	movs	r0, #0
 	add	sp, sp, #28
@@ -574,6 +574,34 @@ main:
 	.ascii	"^a|b$'; echo $?\000"
 	.align	2
 .LC31:
+	.ascii	"printf '%s\\n' 'b' | grep -oP '(?=(*COMMIT)a)b|b'; "
+	.ascii	"echo $?\012printf '%s\\n' 'bab' | grep -oP '(?:b(?="
+	.ascii	"x|(*COMMIT)a)b)?b'; echo $?\012printf '%s\\n' 'abb'"
+	.ascii	" | grep -oP 'a(?=b(*SKIP)c)|a|b'; echo $?\012printf"
+	.ascii	" '%s\\n' 'bb' | grep -oP '(?!(?=(*COMMIT)a)b)b|b'; "
+	.ascii	"echo $?\012printf '%s\\n' 'bb' | grep -oP '(?=(b(*A"
+	.ascii	"CCEPT)c))b\\1|b'; echo $?\012printf '%s\\n' 'aab' |"
+	.ascii	" grep -oP '(?>(?>a(*ACCEPT)b)c)d|b'; echo $?\012pri"
+	.ascii	"ntf '%s\\n' 'a' | grep -oP 'a\\3(?=x\\K)'; echo $?\012"
+	.ascii	"printf '%s\\n' 'a' | grep -oP '(?=x\\K)\\3'; echo $"
+	.ascii	"?\012printf '%s\\n' 'ba' | grep -oP '(*COMMIT)a'; e"
+	.ascii	"cho $?\012printf '%s\\n' 'xa' | grep -oP '(*COMMIT)"
+	.ascii	"[ab]'; echo $?\000"
+	.align	2
+.LC32:
+	.ascii	"printf '%s\\n' 'ba' | grep -oP '(*NO_START_OPT)(*CO"
+	.ascii	"MMIT)a'; echo $?\012printf '%s\\n' 'a' | grep -oP '"
+	.ascii	"((?>\\K)[ab])+'; echo $?\012printf '%s\\n' 'a' | gr"
+	.ascii	"ep -oP '((?(1)a))+'; echo $?\012printf '%s\\n' 'aaa"
+	.ascii	"' | grep -oP '((?(1)a)){0,3}'; echo $?\012printf '%"
+	.ascii	"s\\n' 'ba' | grep -oP 'b(*ACCEPT)??c'; echo $?\012p"
+	.ascii	"rintf '%s\\n' 'ba' | grep -oP '(*MARK:x)?a'; echo $"
+	.ascii	"?\012printf '%s\\n' 'ab' | grep -oP '(?:a\\K(*THEN)"
+	.ascii	"x|a)b'; echo $?\012printf '%s\\n' 'ab' | grep -oP '"
+	.ascii	"(|a)(*THEN)c|b'; echo $?\012printf '%s\\n' 'cc' | g"
+	.ascii	"rep -oP '(*NO_JIT).*(*PRUNE)b|c'; echo $?\000"
+	.align	2
+.LC33:
 	.ascii	"line=x; i=0; while [ $i -lt 13 ]; do line=$line$lin"
 	.ascii	"e; i=$((i+1)); done\012echo \"$line\" | grep -cP '("
 	.ascii	"x|y)*z'; echo $?\012echo \"$line\" | grep -cP '(x|y"
@@ -586,7 +614,7 @@ main:
 	.ascii	"null f\012echo aabb | tr '\\400' x; echo aabb | tr "
 	.ascii	"'\\777a' xy\000"
 	.align	2
-.LC32:
+.LC34:
 	.ascii	"echo bbb | sed -E 's/(b|bb{1,2})*/<\\1>/'\012echo a"
 	.ascii	"aa | sed -E 's/b|a{2,}(a?|a){0,2}c?/<\\1>/'\012echo"
 	.ascii	" aaaabab | sed -E 's/((a{0,2}b){0,2}((aa{2,}a|bc|b)"
@@ -621,8 +649,15 @@ main:
 	.ascii	"){0,2}a|a?a{2}){2}/<\\1,\\2>/'\012echo bb | sed -E "
 	.ascii	"'s/(\\bb|a?|a((ba{2})|a))+/<\\1,\\2,\\3>/'\012echo "
 	.ascii	"aabcaa | sed -E 's/((a)|b(a?)){0,3}(c|(a)*)+/<\\1,\\"
-	.ascii	"2,\\3,\\4,\\5>/'\012echo ab | sed -E 's/(a|ab)(c|bc"
-	.ascii	"d)?/<\\1,\\2>/'\000"
+	.ascii	"2,\\3,\\4,\\5>/'\012echo a | sed -E 's/([ab]*)*c{0,"
+	.ascii	"2}\\1/<\\1>/'\012echo aaac | sed -E 's/(b{2,}a|((a)"
+	.ascii	")*\\2?){2,}|(b?)/<\\1,\\2,\\3,\\4>/'\012echo a | se"
+	.ascii	"d -E 's/(a?|(a{2,}b|b{0,2})|([ab])?a\\3){2,}/<\\1,\\"
+	.ascii	"2,\\3>/'\012echo abab | sed -E 's/(a|(b))*\\2/<\\1,"
+	.ascii	"\\2>/'\012echo xaxa | sed -E 's/(x(a?))*\\2/<\\1,\\"
+	.ascii	"2>/'\012echo aabaab | sed -E 's/((a*)b)*\\2/<\\1,\\"
+	.ascii	"2>/'\012echo ab | sed -E 's/(a|ab)(c|bcd)?/<\\1,\\2"
+	.ascii	">/'\000"
 	.data
 	.align	2
 	.set	.LANCHOR0,. + 0
@@ -634,7 +669,7 @@ main:
 	.align	2
 	.set	.LANCHOR1,. + 0
 	.type	scripts, %object
-	.size	scripts, 84
+	.size	scripts, 92
 scripts:
 	.word	.LC12
 	.word	.LC13
@@ -657,5 +692,7 @@ scripts:
 	.word	.LC30
 	.word	.LC31
 	.word	.LC32
+	.word	.LC33
+	.word	.LC34
 	.ident	"GCC: (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0"
 	.section	.note.GNU-stack,"",%progbits

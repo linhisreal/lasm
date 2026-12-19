@@ -33,19 +33,19 @@ main:
 	.cfi_def_cfa_offset 16
 	.cfi_offset 15, -16
 	leaq	.LC0(%rip), %rcx
-	leaq	.LC2(%rip), %r15
 	pushq	%r14
 	.cfi_def_cfa_offset 24
 	.cfi_offset 14, -24
 	movq	%rcx, %xmm0
+	leaq	.LC8(%rip), %r14
 	pushq	%r13
 	.cfi_def_cfa_offset 32
 	.cfi_offset 13, -32
-	leaq	.LC8(%rip), %r13
+	leaq	.LC9(%rip), %r13
 	pushq	%r12
 	.cfi_def_cfa_offset 40
 	.cfi_offset 12, -40
-	leaq	.LC9(%rip), %r12
+	leaq	.LC2(%rip), %r12
 	pushq	%rbp
 	.cfi_def_cfa_offset 48
 	.cfi_offset 6, -48
@@ -59,7 +59,7 @@ main:
 	movq	%fs:40, %rax
 	movq	%rax, 40(%rsp)
 	leaq	.LC1(%rip), %rax
-	leaq	12(%rsp), %r14
+	leaq	12(%rsp), %r15
 	movq	$0, 32(%rsp)
 	movq	%rax, %xmm1
 	punpcklqdq	%xmm1, %xmm0
@@ -68,7 +68,7 @@ main:
 	.p2align 3
 .L3:
 	movl	%ebx, %esi
-	movq	%r15, %rdi
+	movq	%r12, %rdi
 	xorl	%eax, %eax
 	call	printf@PLT
 	xorl	%edi, %edi
@@ -82,11 +82,11 @@ main:
 	testl	%eax, %eax
 	je	.L8
 	xorl	%edx, %edx
-	movq	%r14, %rsi
+	movq	%r15, %rsi
 	addl	$1, %ebx
 	call	waitpid@PLT
 	movl	12(%rsp), %eax
-	movq	%r13, %rdi
+	movq	%r14, %rdi
 	movl	%eax, %edx
 	movzbl	%ah, %esi
 	xorl	%eax, %eax
@@ -94,9 +94,9 @@ main:
 	call	printf@PLT
 	xorl	%edi, %edi
 	call	fflush@PLT
-	movq	%r12, %rdi
+	movq	%r13, %rdi
 	call	system@PLT
-	cmpl	$21, %ebx
+	cmpl	$23, %ebx
 	jne	.L3
 	movq	40(%rsp), %rax
 	subq	%fs:40, %rax
@@ -436,6 +436,23 @@ main:
 	.string	"' | grep -oP -z '^a|b$'; echo $?\nprintf '%s\\n' 'foobar foo' | grep -oP -iw 'foo|foobar'; echo $?\nprintf '%s\\n' 'FOO' | grep -oP -iw 'foo|foobar'; echo $?\nprintf '%s\\n' 'foo o' | grep -oP -iw 'o+'; echo $?\nprintf '%s\\n' 'a b' | grep -oP -iw '^a|b$'; echo $?"
 	.align 8
 .LC29:
+	.ascii	"printf '%s\\n' 'b' | grep -oP '(?=(*COMMIT)a)b|b'; echo $?\n"
+	.ascii	"printf '%s\\n' 'bab' | grep -oP '(?:b(?=x|(*COMMIT)a)b)?b'; "
+	.ascii	"echo $?\nprintf '%s\\n' 'abb' | grep -oP 'a(?=b(*SKIP)c)|a|b"
+	.ascii	"'; echo $?\nprintf '%s\\n' 'bb' | grep -oP '(?!(?=(*COMMIT)a"
+	.ascii	")b)b|b'; echo $?\nprintf '%s\\n' 'bb' | grep -oP '(?=(b(*ACC"
+	.ascii	"EPT)c))b\\1|b'; echo $?\nprintf '%s\\n' 'aa"
+	.string	"b' | grep -oP '(?>(?>a(*ACCEPT)b)c)d|b'; echo $?\nprintf '%s\\n' 'a' | grep -oP 'a\\3(?=x\\K)'; echo $?\nprintf '%s\\n' 'a' | grep -oP '(?=x\\K)\\3'; echo $?\nprintf '%s\\n' 'ba' | grep -oP '(*COMMIT)a'; echo $?\nprintf '%s\\n' 'xa' | grep -oP '(*COMMIT)[ab]'; echo $?"
+	.align 8
+.LC30:
+	.ascii	"printf '%s\\n' 'ba' | grep -oP '(*NO_START_OPT)(*COMMIT)a'; "
+	.ascii	"echo $?\nprintf '%s\\n' 'a' | grep -oP '((?>\\K)[ab])+'; ech"
+	.ascii	"o $?\nprintf '%s\\n' 'a' | grep -oP '((?(1)a))+'; echo $?\np"
+	.ascii	"rintf '%s\\n' 'aaa' | grep -oP '((?(1)a)){0,3}'; echo $?\npr"
+	.ascii	"intf '%s\\n' 'ba' | grep -oP '"
+	.string	"b(*ACCEPT)??c'; echo $?\nprintf '%s\\n' 'ba' | grep -oP '(*MARK:x)?a'; echo $?\nprintf '%s\\n' 'ab' | grep -oP '(?:a\\K(*THEN)x|a)b'; echo $?\nprintf '%s\\n' 'ab' | grep -oP '(|a)(*THEN)c|b'; echo $?\nprintf '%s\\n' 'cc' | grep -oP '(*NO_JIT).*(*PRUNE)b|c'; echo $?"
+	.align 8
+.LC31:
 	.ascii	"line=x; i=0; while [ $i -lt 13 ]; do line=$line$line; i=$((i"
 	.ascii	"+1)); done\necho \"$line\" | grep -cP '(x|y)*z'; echo $?\nec"
 	.ascii	"ho \"$line\" | grep -cP '(x|y)*$'; echo $?\nprintf 'one\\ntw"
@@ -443,7 +460,7 @@ main:
 	.ascii	" -P -e"
 	.string	" a -e b f; echo $?\ngrep -zoP 'one\\ntwo' f | tr '\\0' '!'; grep -FP a f; echo $?; grep -E -F a f; echo $?; grep -P '^t' -c f\ngrep -c -f /dev/null f; echo $?; grep -L -m0 o f; echo $?; grep -vc -f /dev/null f\necho aabb | tr '\\400' x; echo aabb | tr '\\777a' xy"
 	.align 8
-.LC30:
+.LC32:
 	.ascii	"echo bbb | sed -E 's/(b|bb{1,2})*/<\\1>/'\necho aaa | sed -E"
 	.ascii	" 's/b|a{2,}(a?|a){0,2}c?/<\\1>/'\necho aaaabab | sed -E 's/("
 	.ascii	"(a{0,2}b){0,2}((aa{2,}a|bc|b)a?a|(c?b|a){1,2})*)+/<\\1,\\2,\\"
@@ -468,12 +485,17 @@ main:
 	.ascii	"a*)+/<\\1>/'\necho bba | sed -E 's/((b*b*|b)[ab]|^(a*c)?){1,"
 	.ascii	"2}|c/<\\1,\\2,\\3>/'\necho abba | sed -E 's/((\\b[ab])|(a*a+"
 	.ascii	"a{0,2}|[ab]{2,}(c{2}a?b{2,}|aa{0,2}a)){2,}){2,}/<\\1,\\2,\\3"
-	.ascii	",\\4>/'\necho abbb | se"
-	.string	"d -E 's/a(\\bb{2}){0,2}/<\\1>/'\necho aabba | sed -E 's/(($b?){0,2}a|a?a{2}){2}/<\\1,\\2>/'\necho bb | sed -E 's/(\\bb|a?|a((ba{2})|a))+/<\\1,\\2,\\3>/'\necho aabcaa | sed -E 's/((a)|b(a?)){0,3}(c|(a)*)+/<\\1,\\2,\\3,\\4,\\5>/'\necho ab | sed -E 's/(a|ab)(c|bcd)?/<\\1,\\2>/'"
+	.ascii	",\\4>/'\necho abbb | sed -E 's/a(\\bb{2}){0,2}/<\\1>/'\necho"
+	.ascii	" aabba | sed -E 's/(($b?){0,2}a|a?a{2}){2}/<\\1,\\2>/'\necho"
+	.ascii	" bb | sed -E 's/(\\bb|a?|a((ba{2})|a))+/<\\1,\\2,\\3>/'\nech"
+	.ascii	"o aabcaa | sed -E 's/((a)|b(a?)){0,3}(c|(a)*)+/<\\1,\\2,\\3,"
+	.ascii	"\\4,\\5>/'\necho a | sed -E 's/([ab]*)*c{0,2}\\1/<\\1>/'\nec"
+	.ascii	"ho aaac | sed -E 's/(b{2,}a|((a))*\\2?){2,}|(b?)/<\\1"
+	.string	",\\2,\\3,\\4>/'\necho a | sed -E 's/(a?|(a{2,}b|b{0,2})|([ab])?a\\3){2,}/<\\1,\\2,\\3>/'\necho abab | sed -E 's/(a|(b))*\\2/<\\1,\\2>/'\necho xaxa | sed -E 's/(x(a?))*\\2/<\\1,\\2>/'\necho aabaab | sed -E 's/((a*)b)*\\2/<\\1,\\2>/'\necho ab | sed -E 's/(a|ab)(c|bcd)?/<\\1,\\2>/'"
 	.section	.data.rel.ro.local,"aw"
 	.align 32
 	.type	scripts, @object
-	.size	scripts, 168
+	.size	scripts, 184
 scripts:
 	.quad	.LC10
 	.quad	.LC11
@@ -496,6 +518,8 @@ scripts:
 	.quad	.LC28
 	.quad	.LC29
 	.quad	.LC30
+	.quad	.LC31
+	.quad	.LC32
 	.ident	"GCC: (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0"
 	.section	.note.GNU-stack,"",@progbits
 	.section	.note.gnu.property,"a"

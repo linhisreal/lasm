@@ -427,6 +427,9 @@ const function build(patterns: { string }, options: Options): Regex
 	-- Where among the captures a loop keeps the place its turn began.
 	const loop: { [number]: number } = {}
 	local loops = 0
+	-- The last of the groups inside each.
+	const within: { [number]: number } = {}
+	local inmost = 0
 	const wide = options.wide or false
 	local groups, referred = 0, false
 	const all: { Node } = {}
@@ -446,8 +449,9 @@ const function build(patterns: { string }, options: Options): Regex
 		return #act
 	end
 
-	local add: (node: Node, optional: boolean?) -> ()
-	add = function(node, optional)
+	-- `turn` is the split that a repeat's turn begins at, if it may be left out.
+	local add: (node: Node, turn: number?) -> ()
+	add = function(node, turn)
 		const kind = node.kind
 		if kind == "text" then
 			for _, byte in { string.byte(node.text :: string, 1, -1) } do
@@ -472,7 +476,11 @@ const function build(patterns: { string }, options: Options): Regex
 			const n = node.number :: number
 			emit(OPEN, n)
 			add(node.node :: Node)
-			emit(CLOSE, n, if optional then 1 else 0)
+			if not within[n] then
+				within[n] = math.max(n, inmost)
+				inmost = within[n]
+			end
+			emit(CLOSE, n, turn)
 		elseif kind == "sequence" then
 			for _, one in node.list :: { Node } do
 				add(one)
@@ -502,7 +510,7 @@ const function build(patterns: { string }, options: Options): Regex
 				loops += 1
 				const split = emit(SPLIT, #act + 2)
 				loop[split] = 2 * groups + 2 + loops
-				add(inner, true)
+				add(inner, split)
 				emit(GO, split)
 				other[split] = #act + 1
 				return
@@ -513,7 +521,7 @@ const function build(patterns: { string }, options: Options): Regex
 				table.insert(splits, emit(SPLIT, #act + 2))
 			end
 			for k = #splits, 1, -1 do
-				add(inner, k == #splits)
+				add(inner, if k == #splits then splits[k] else nil)
 				other[splits[k]] = #act + 1
 			end
 		end
@@ -619,6 +627,8 @@ const function build(patterns: { string }, options: Options): Regex
 		const steps = #act + 1
 		const places: { number }, spots: { number } = {}, {}
 		const kept: { Captures }, pasts: { Captures } = {}, {}
+		-- With a `\1`, what glibc would say the groups hold, which isn't always what they do.
+		const shows: { Captures } = {}
 		local start = from - 1
 		while start <= long do
 			start += 1
@@ -635,12 +645,13 @@ const function build(patterns: { string }, options: Options): Regex
 			local furthest = 0
 			local top = 1
 			places[1], spots[1], kept[1], pasts[1] = 1, start, NONE, NONE
+			shows[1] = NONE
 			while top > 0 and furthest <= long do
 				local pc, at = places[top], spots[top]
 				-- `past` is what the groups held when one last took something.
-				local caps, past = NONE, NONE
+				local caps, past, shown = NONE, NONE, NONE
 				if careful then
-					caps, past = kept[top], pasts[top]
+					caps, past, shown = kept[top], pasts[top], shows[top]
 				end
 				top -= 1
 				while true do
@@ -686,7 +697,7 @@ const function build(patterns: { string }, options: Options): Regex
 						top += 1
 						places[top], spots[top] = other[pc], at
 						if careful then
-							kept[top], pasts[top] = caps, past
+							kept[top], pasts[top], shows[top] = caps, past, shown
 						end
 						if own then
 							caps = table.clone(caps)
@@ -699,13 +710,49 @@ const function build(patterns: { string }, options: Options): Regex
 						if careful then
 							caps = table.clone(caps)
 							caps[2 * arg[pc] + 1], caps[2 * arg[pc] + 2] = at, nil
+							if referred then
+								shown = table.clone(shown)
+								shown[2 * arg[pc] + 1], shown[2 * arg[pc] + 2] = at, nil
+							end
 						end
 						pc += 1
 					elseif kind == CLOSE then
 						if careful then
 							const own = 2 * arg[pc] + 1
 							const empty = caps[own] == at
-							if empty and other[pc] == 1 and past[own] then
+							const split = other[pc]
+							if referred then
+								const taken = table.clone(caps)
+								taken[own + 1] = at
+								if empty and split ~= 0 and past[own] then
+									shown = table.clone(shown)
+									for k = own, 2 * within[arg[pc]] + 2 do
+										shown[k] = past[k]
+									end
+								else
+									shown = table.clone(shown)
+									shown[own + 1] = at
+									past = if empty then past else shown
+								end
+								caps = taken
+								if empty and split ~= 0 then
+									-- The turn took nothing, so go on as if it never began.
+									const leave = other[split]
+									local turn = top
+									while places[turn] ~= leave or spots[turn] ~= at do
+										turn -= 1
+									end
+									if kept[turn][own] then
+										caps = kept[turn]
+										-- A `\1` may only match what the empty turn took.
+										top += 1
+										places[top], spots[top] = pc + 1, at
+										kept[top], pasts[top], shows[top] = taken, past, shown
+										pc = leave
+										continue
+									end
+								end
+							elseif empty and split ~= 0 and past[own] then
 								-- As in glibc, `(a?)*` keeps what its last full turn took.
 								const now = caps
 								caps = table.clone(past)
@@ -738,11 +785,14 @@ const function build(patterns: { string }, options: Options): Regex
 						then
 							break
 						end
+						if shown[2 * arg[pc] + 1] ~= a or shown[2 * arg[pc] + 2] ~= b then
+							shown = caps
+						end
 						at += b - a
 						pc += 1
 					else
 						if at > furthest then
-							best, furthest = caps, at
+							best, furthest = if referred then shown else caps, at
 						end
 						break
 					end

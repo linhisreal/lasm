@@ -401,6 +401,25 @@ static const char *const scripts[] = {
     "printf '%s\\n' 'FOO' | grep -oP -iw 'foo|foobar'; echo $?\n"
     "printf '%s\\n' 'foo o' | grep -oP -iw 'o+'; echo $?\n"
     "printf '%s\\n' 'a b' | grep -oP -iw '^a|b$'; echo $?",
+    "printf '%s\\n' 'b' | grep -oP '(?=(*COMMIT)a)b|b'; echo $?\n"
+    "printf '%s\\n' 'bab' | grep -oP '(?:b(?=x|(*COMMIT)a)b)?b'; echo $?\n"
+    "printf '%s\\n' 'abb' | grep -oP 'a(?=b(*SKIP)c)|a|b'; echo $?\n"
+    "printf '%s\\n' 'bb' | grep -oP '(?!(?=(*COMMIT)a)b)b|b'; echo $?\n"
+    "printf '%s\\n' 'bb' | grep -oP '(?=(b(*ACCEPT)c))b\\1|b'; echo $?\n"
+    "printf '%s\\n' 'aab' | grep -oP '(?>(?>a(*ACCEPT)b)c)d|b'; echo $?\n"
+    "printf '%s\\n' 'a' | grep -oP 'a\\3(?=x\\K)'; echo $?\n"
+    "printf '%s\\n' 'a' | grep -oP '(?=x\\K)\\3'; echo $?\n"
+    "printf '%s\\n' 'ba' | grep -oP '(*COMMIT)a'; echo $?\n"
+    "printf '%s\\n' 'xa' | grep -oP '(*COMMIT)[ab]'; echo $?",
+    "printf '%s\\n' 'ba' | grep -oP '(*NO_START_OPT)(*COMMIT)a'; echo $?\n"
+    "printf '%s\\n' 'a' | grep -oP '((?>\\K)[ab])+'; echo $?\n"
+    "printf '%s\\n' 'a' | grep -oP '((?(1)a))+'; echo $?\n"
+    "printf '%s\\n' 'aaa' | grep -oP '((?(1)a)){0,3}'; echo $?\n"
+    "printf '%s\\n' 'ba' | grep -oP 'b(*ACCEPT)??c'; echo $?\n"
+    "printf '%s\\n' 'ba' | grep -oP '(*MARK:x)?a'; echo $?\n"
+    "printf '%s\\n' 'ab' | grep -oP '(?:a\\K(*THEN)x|a)b'; echo $?\n"
+    "printf '%s\\n' 'ab' | grep -oP '(|a)(*THEN)c|b'; echo $?\n"
+    "printf '%s\\n' 'cc' | grep -oP '(*NO_JIT).*(*PRUNE)b|c'; echo $?",
     "line=x; i=0; while [ $i -lt 13 ]; do line=$line$line; i=$((i+1)); done\n"
     "echo \"$line\" | grep -cP '(x|y)*z'; echo $?\n"
     "echo \"$line\" | grep -cP '(x|y)*$'; echo $?\n"
@@ -441,6 +460,12 @@ static const char *const scripts[] = {
     "echo aabba | sed -E 's/(($b?){0,2}a|a?a{2}){2}/<\\1,\\2>/'\n"
     "echo bb | sed -E 's/(\\bb|a?|a((ba{2})|a))+/<\\1,\\2,\\3>/'\n"
     "echo aabcaa | sed -E 's/((a)|b(a?)){0,3}(c|(a)*)+/<\\1,\\2,\\3,\\4,\\5>/'\n"
+    "echo a | sed -E 's/([ab]*)*c{0,2}\\1/<\\1>/'\n"
+    "echo aaac | sed -E 's/(b{2,}a|((a))*\\2?){2,}|(b?)/<\\1,\\2,\\3,\\4>/'\n"
+    "echo a | sed -E 's/(a?|(a{2,}b|b{0,2})|([ab])?a\\3){2,}/<\\1,\\2,\\3>/'\n"
+    "echo abab | sed -E 's/(a|(b))*\\2/<\\1,\\2>/'\n"
+    "echo xaxa | sed -E 's/(x(a?))*\\2/<\\1,\\2>/'\n"
+    "echo aabaab | sed -E 's/((a*)b)*\\2/<\\1,\\2>/'\n"
     "echo ab | sed -E 's/(a|ab)(c|bcd)?/<\\1,\\2>/'",
 };
 

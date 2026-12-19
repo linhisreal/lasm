@@ -74,7 +74,7 @@ The new program keeps the process, its open files, the signals it ignored and it
 - There is no job control, no prompt and no command history.
 - The lowest number divided by -1 wraps around, where dash on x86-64 crashes.
 
-`grep`, `sed` and `tr` follow the GNU ones, their extensions and messages included. `.` and sets match UTF-8 characters when `LC_ALL`, `LC_CTYPE` or `LANG` asks for UTF-8, and `tr` works on bytes, as GNU's does. `grep -P` takes Perl's expressions as GNU grep 3.11 does, with lookaround, recursion, conditions, backtracking verbs and `\p{...}`. A few `sed` patterns with back references inside repeats match differently. `grep -r` goes through a folder in the order `readdir` gives, which is by name.
+`grep`, `sed` and `tr` follow the GNU ones, their extensions and messages included. `.` and sets match UTF-8 characters when `LC_ALL`, `LC_CTYPE` or `LANG` asks for UTF-8, and `tr` works on bytes, as GNU's does. `grep -P` takes Perl's expressions as GNU grep 3.11 does, with lookaround, recursion, conditions, backtracking verbs and `\p{...}`. Where the JIT that GNU uses differs from PCRE2's own matcher, lasm does what the matcher does. GNU's `sed` misses some matches of patterns with back references inside repeats, or crashes on them, and lasm finds the longest match there. `grep -r` goes through a folder in the order `readdir` gives, which is by name.
 
 ## Files
 

@@ -8,7 +8,7 @@ type Outcome = boolean | string
 -- Tries what is left of the pattern from a place in the text.
 type Try = (at: number) -> Outcome
 -- How often a repeat has gone round, and where the last time began.
-type Turn = { count: number, from: number, outer: Turn? }
+type Turn = { count: number, from: number, held: { number? }, idle: boolean, outer: Turn? }
 -- A call to a group, or to all of the pattern as 0, and what comes after it.
 type Call = { to: number, back: Try, outer: Call? }
 export type Options = PerlSyntax.Options
@@ -20,6 +20,7 @@ export type Perl = {
 
 const FRAMES = 6000
 const STEPS = 10000000
+const VERBS = { commit = true, mark = true, prune = true, skip = true, ["then"] = true }
 const TOO_LONG = "exceeded PCRE's backtracking limit"
 
 const checks: { [string]: (text: string, at: number, from: number) -> boolean } = {
@@ -100,6 +101,57 @@ const function needs(node: Node, into: { string })
 	end
 end
 
+const function unchanged(before: { number? }, after: { number? }): boolean
+	for k in after :: any do
+		if before[k] ~= after[k] then
+			return false
+		end
+	end
+	return true
+end
+
+const function begins(node: Node): (string?, boolean, boolean)
+	-- What a match must begin with, whether in any case, and whether what follows still tells.
+	const kind = node.kind
+	if kind == "text" then
+		return Characters.at(node.text :: string, 1, true), false, false
+	elseif kind == "set" and node.text then
+		return node.text, true, false
+	elseif kind == "group" or kind == "plain" or kind == "atomic" then
+		return begins(node.node :: Node)
+	elseif kind == "repeat" and node.least :: number > 0 then
+		return begins(node.node :: Node)
+	elseif kind == "sequence" then
+		for _, part in node.list :: { Node } do
+			const first, folds, on = begins(part)
+			if not on then
+				return first, folds, false
+			end
+		end
+		return nil, false, true
+	elseif kind == "if" and (node.test :: Node).kind == "never" then
+		return nil, false, true
+	elseif kind == "choice" or kind == "if" and #(node.list :: { Node }) == 2 then
+		local same: string? = nil
+		local fold, empty = false, true
+		for i, part in node.list :: { Node } do
+			const first, folds, on = begins(part)
+			empty = empty and on
+			if not first and not empty or i > 1 and (first ~= same or folds ~= fold) then
+				return nil, false, false
+			end
+			same, fold = first, folds
+		end
+		return same, fold, empty
+	elseif kind == "check" then
+		const at = node.text
+		return nil, false, at == "edge" or at == "inside"
+	end
+	return nil,
+		false,
+		kind == "keep" or kind == "look" or kind == "verb" and VERBS[node.text :: string] == true
+end
+
 const function build(pattern: string, options: Options): Perl
 	const parsed = PerlSyntax.parse(pattern, options)
 	const wide = options.wide or false
@@ -111,6 +163,8 @@ const function build(pattern: string, options: Options): Perl
 	local steps = 0
 	local call: Call? = nil
 	local finished = 0
+	-- Whether `(*ACCEPT)` ended the part that was run alone.
+	local accepted = false
 
 	const function count()
 		steps += 1
@@ -194,6 +248,10 @@ const function build(pattern: string, options: Options): Perl
 	end
 
 	local compile: (node: Node, after: Try) -> Try
+	-- The choice that a `(*THEN)` goes on to the next part of, or 0 outside them all.
+	local scope, scopes = 0, 0
+	-- The groups around what is being compiled, and where each began.
+	local around: { { number: number, starts: { number } } } = {}
 	const called: { [number]: Try } = {}
 
 	const function entry(to: number): Try
@@ -203,10 +261,13 @@ const function build(pattern: string, options: Options): Perl
 			if known then
 				return known(at)
 			end
+			const outside, within = around, scope
+			around, scope = {}, 0
 			const body = if to == 0 then
 					compile(parsed.node, returns)
 				else
 					compile(parsed.bodies[to], returns)
+			around, scope = outside, within
 			called[to] = body
 			return body(at)
 		end
@@ -214,10 +275,13 @@ const function build(pattern: string, options: Options): Perl
 
 	const function alone(node: Node): (at: number) -> (Outcome, number)
 		-- Runs a part to its own end, after which no other way through it is tried.
+		const outside = around
+		around = {}
 		const body = compile(node, finish)
+		around = outside
 		return function(at: number): (Outcome, number)
 			const outer = call
-			call = nil
+			call, accepted = nil, false
 			const did = body(at)
 			call = outer
 			return did, finished
@@ -288,7 +352,13 @@ const function build(pattern: string, options: Options): Perl
 		end
 		const function again(at: number): Outcome
 			const own = turn :: Turn
-			turn = { count = own.count + 1, from = at, outer = own.outer }
+			turn = {
+				count = own.count + 1,
+				from = at,
+				held = caps,
+				idle = own.count > 0 and own.from == at and unchanged(own.held, caps),
+				outer = own.outer,
+			}
 			const did = deeper(body, at)
 			turn = own
 			return did
@@ -296,8 +366,9 @@ const function build(pattern: string, options: Options): Perl
 		const function choose(at: number): Outcome
 			count()
 			const own = turn :: Turn
-			-- A turn that took nothing would go on for ever.
-			const stuck = own.from == at and own.count > least
+			-- A turn that took nothing would go on for ever, or change nothing more.
+			const idle = own.from == at and own.count > 0
+			const stuck = idle and (most == math.huge or own.idle and unchanged(own.held, caps))
 			if own.count < least then
 				return again(at)
 			elseif stuck or own.count >= most then
@@ -312,17 +383,19 @@ const function build(pattern: string, options: Options): Perl
 		body = compile(node.node :: Node, choose)
 		return function(at: number): Outcome
 			const outer = turn
-			turn = { count = 0, from = 0, outer = outer }
+			turn = { count = 0, from = 0, held = caps, idle = false, outer = outer }
 			const did = choose(at)
 			turn = outer
 			return did
 		end
 	end
 
-	const function look(node: Node, after: Try): Try
+	const function look(node: Node, after: Try, tests: boolean?): Try
 		const wanted = not node.negative
 		local tries: { { run: (at: number) -> (Outcome, number), size: number } } = {}
 		const inner = node.node :: Node
+		const outside = scope
+		scope = 0
 		const list = if inner.kind == "choice" then inner.list :: { Node } else { inner }
 		if node.behind then
 			for _, one in list do
@@ -335,6 +408,7 @@ const function build(pattern: string, options: Options): Perl
 		else
 			tries = { { run = alone(inner), size = 0 } }
 		end
+		scope = outside
 		return function(at: number): Outcome
 			const before = caps
 			local found = false
@@ -350,8 +424,12 @@ const function build(pattern: string, options: Options): Perl
 					caps = table.clone(before)
 					const did, stop = try.run(start)
 					if did == true and (not node.behind or stop == at) then
-						found = true
+						found, accepted = true, false
 						break
+					elseif type(did) == "string" and did ~= "then0" and wanted and not tests then
+						-- The verb ends more than the look.
+						caps = before
+						return did
 					end
 				end
 			end
@@ -369,16 +447,23 @@ const function build(pattern: string, options: Options): Perl
 
 	const function choice(list: { Node }, after: Try): Try
 		const ways: { Try } = {}
+		const outside = scope
+		scopes += 1
+		scope = scopes
+		const own = `then{scope}`
 		for i, one in list do
 			ways[i] = compile(one, after)
 		end
+		scope = outside
 		return function(at: number): Outcome
+			const before, from = caps, kept
 			for _, way in ways do
 				count()
 				const did = way(at)
-				if did ~= false and did ~= "then" then
+				if did ~= false and did ~= own then
 					return did
 				end
+				caps, kept = before, from
 			end
 			return false
 		end
@@ -394,10 +479,10 @@ const function build(pattern: string, options: Options): Perl
 			-- The groups that the test sets stay set.
 			const first = look(test, function(at: number): Outcome
 				return yes(at)
-			end)
+			end, true)
 			const opposite = table.clone(test)
 			opposite.negative = not test.negative
-			const second = look(opposite, no)
+			const second = look(opposite, no, true)
 			return function(at: number): Outcome
 				const did = first(at)
 				return if did ~= false then did else second(at)
@@ -416,14 +501,33 @@ const function build(pattern: string, options: Options): Perl
 		end
 	end
 
+	const function accept(at: number): Outcome
+		if call then
+			return returns(at)
+		end
+		accepted = true
+		return finish(at)
+	end
+
 	const function verb(name: string): Try
 		if name == "fail" then
 			return function()
 				return false
 			end
 		elseif name == "accept" then
+			const open = table.clone(around)
 			return function(at: number): Outcome
-				return if call then returns(at) else finish(at)
+				const before = caps
+				caps = table.clone(caps)
+				for _, one in open do
+					const n = one.number
+					caps[2 * n + 1], caps[2 * n + 2] = one.starts[#one.starts], at
+				end
+				const did = accept(at)
+				if did ~= true then
+					caps = before
+				end
+				return did
 			end
 		end
 		return function()
@@ -458,9 +562,15 @@ const function build(pattern: string, options: Options): Perl
 			const list = node.list :: { Node }
 			for i = #list, 1, -1 do
 				const one = list[i]
-				if one.kind == "verb" and one.text ~= "fail" and one.text ~= "accept" then
+				if
+					one.kind == "verb"
+					and one.text ~= "fail"
+					and one.text ~= "accept"
+					and one.text ~= "mark"
+				then
 					-- Going back over one of these ends the attempt, or more.
-					const name, rest = one.text :: string, after
+					const name = if one.text == "then" then `then{scope}` else one.text :: string
+					const rest = after
 					after = function(at: number): Outcome
 						const did = rest(at)
 						if did ~= false then
@@ -481,6 +591,7 @@ const function build(pattern: string, options: Options): Perl
 		elseif kind == "group" then
 			const n = node.to :: number
 			const starts: { number } = {}
+			table.insert(around, { number = n, starts = starts })
 			const body = compile(node.node :: Node, function(at: number): Outcome
 				const before = caps
 				const start = table.remove(starts) :: number
@@ -493,6 +604,7 @@ const function build(pattern: string, options: Options): Perl
 				table.insert(starts, start)
 				return did
 			end)
+			table.remove(around)
 			return function(at: number): Outcome
 				table.insert(starts, at)
 				const did = body(at)
@@ -524,14 +636,14 @@ const function build(pattern: string, options: Options): Perl
 		elseif kind == "atomic" then
 			const run = alone(node.node :: Node)
 			return function(at: number): Outcome
-				const before = caps
+				const before, from = caps, kept
 				const did, stop = run(at)
 				if did ~= true then
 					return did
 				end
-				const rest = after(stop)
+				const rest = if accepted then accept(stop) else after(stop)
 				if rest == false then
-					caps = before
+					caps, kept = before, from
 				end
 				return rest
 			end
@@ -561,9 +673,6 @@ const function build(pattern: string, options: Options): Perl
 			end
 		elseif kind == "back" then
 			const to = node.to
-			if #numbers(to) == 0 then
-				error({ why = "reference to non-existent subpattern" }, 0)
-			end
 			return function(at: number): Outcome
 				const n = set(to)
 				if not n then
@@ -585,7 +694,7 @@ const function build(pattern: string, options: Options): Perl
 			const run = entry(to)
 			return function(at: number): Outcome
 				count()
-				const outer, before = call, caps
+				const outer, before, from = call, caps, kept
 				local left = false
 				call = {
 					to = to,
@@ -602,7 +711,7 @@ const function build(pattern: string, options: Options): Perl
 				call = outer
 				if not left then
 					-- A verb in the group ends the call and no more.
-					caps = before
+					caps, kept = before, from
 					return false
 				end
 				return did
@@ -610,7 +719,7 @@ const function build(pattern: string, options: Options): Perl
 		elseif kind == "if" then
 			return branch(node, after)
 		elseif kind == "verb" then
-			return verb(node.text :: string)
+			return if node.text == "mark" then after else verb(node.text :: string)
 		elseif kind == "newline" then
 			return function(at: number): Outcome
 				if string.sub(text, at, at + 1) == "\r\n" then
@@ -640,10 +749,22 @@ const function build(pattern: string, options: Options): Perl
 	end
 
 	const root = compile(parsed.node, finish)
-	const front = if parsed.node.kind == "sequence" then (parsed.node.list :: { Node })[1] else nil
-	const first = if front and front.kind == "text" then front.text else nil
+	if parsed.late then
+		error({ why = parsed.late }, 0)
+	end
+	const front, folds = begins(parsed.node)
+	const verbs = string.find(pattern, "(*", 1, true) ~= nil
+	local first: string? = nil
+	if string.find(pattern, "(*NO_START_OPT)", 1, true) then
+		first = nil
+	elseif front and not folds then
+		-- PCRE2 looks for its first byte before it runs any verb.
+		first = if verbs then string.sub(front, 1, 1) else front
+	elseif front and string.find(front, "^%a$") then
+		first = `[{string.lower(front)}{string.upper(front)}]`
+	end
 	const needed: { string } = {}
-	if not string.find(pattern, "(*", 1, true) then
+	if not verbs then
 		needs(parsed.node, needed)
 	end
 	return {
@@ -658,7 +779,7 @@ const function build(pattern: string, options: Options): Perl
 			steps, deep = 0, 0
 			while start <= long + 1 do
 				if first then
-					const next = string.find(text, first :: string, start, true)
+					const next = string.find(text, first :: string, start, not folds)
 					if not next then
 						return nil
 					end

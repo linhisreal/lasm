@@ -31,11 +31,22 @@ export type Parsed = {
 	names: { [string]: { number } },
 	-- The body of each group, for calls.
 	bodies: { [number]: Node },
+	-- What is wrong with it once nothing else is.
+	late: string?,
 }
 
 const MOST = 65535
 const CHECKS = { A = "start", Z = "last", z = "stop", G = "from", b = "edge", B = "inside" }
 const CONTROLS = { a = "\a", e = "\27", f = "\f", n = "\n", r = "\r", t = "\t" }
+const ASKED: { [string]: boolean } = {
+	UTF = true,
+	UTF8 = true,
+	UCP = true,
+	NO_AUTO_POSSESS = true,
+	NO_DOTSTAR_ANCHOR = true,
+	NO_JIT = true,
+	NO_START_OPT = true,
+}
 const VERBS = {
 	ACCEPT = "accept",
 	COMMIT = "commit",
@@ -52,14 +63,24 @@ export function parse(pattern: string, options: Options): Parsed
 	local groups = 0
 	const names: { [string]: { number } } = {}
 	const bodies: { [number]: Node } = {}
-	const calls: { Node } = {}
-	const tests: { Node } = {}
+	const MISSING = "reference to non-existent subpattern"
+	-- Each part that names a group, and where it is.
+	const calls: { { node: Node, at: number } } = {}
+	const backs: { { node: Node, at: number } } = {}
+	local late: { why: string, at: number }? = nil
 	local looks = 0
 	local quoted = false
 	local flags: Flags = { i = options.fold or false, m = false, s = false, x = false, n = false }
 
 	const function wrong(why: string): never
 		error({ why = why }, 0)
+	end
+
+	const function later(why: string, place: number)
+		-- PCRE2 finds these after all others, and then the first in the pattern.
+		if not late or place < late.at then
+			late = { why = why, at = place }
+		end
 	end
 
 	const function peek(mark: string): boolean
@@ -84,9 +105,11 @@ export function parse(pattern: string, options: Options): Parsed
 	const function literal(char: string): Node
 		if flags.i and Characters.cased(char, wide) then
 			const code = Characters.code(char)
-			return step(function(other)
+			const node = step(function(other)
 				return other == code
 			end)
+			node.text = char
+			return node
 		end
 		return { kind = "text", text = char }
 	end
@@ -247,7 +270,9 @@ export function parse(pattern: string, options: Options): Parsed
 	const function reference(): Node?
 		-- `\1`, `\g{-1}`, `\k<name>`, or a call as `\g<1>`.
 		const function back(to: number | string): Node
-			return { kind = "back", to = to, fold = flags.i }
+			const node: Node = { kind = "back", to = to, fold = flags.i }
+			table.insert(backs, { node = node, at = at })
+			return node
 		end
 		const digits = string.match(pattern, "^[1-9]%d*", at)
 		if digits then
@@ -280,7 +305,7 @@ export function parse(pattern: string, options: Options): Parsed
 					else
 						n or called
 				const call: Node = { kind = "call", to = to }
-				table.insert(calls, call)
+				table.insert(calls, { node = call, at = at })
 				return call
 			end
 			const to = eat("{([^}]+)}") or eat("[+-]?%d+")
@@ -293,7 +318,7 @@ export function parse(pattern: string, options: Options): Parsed
 			const n = tonumber(text)
 			if n and string.find(text, "^-") then
 				if groups + 1 + n < 1 then
-					wrong("reference to non-existent subpattern")
+					wrong(MISSING)
 				end
 				return back(groups + 1 + n)
 			end
@@ -382,7 +407,7 @@ export function parse(pattern: string, options: Options): Parsed
 			end
 		end
 		if test and (test.kind == "set?" or test.kind == "within") then
-			table.insert(tests, test :: Node)
+			table.insert(calls, { node = test :: Node, at = at })
 		end
 		const before = table.clone(flags)
 		const branches = choice()
@@ -408,7 +433,7 @@ export function parse(pattern: string, options: Options): Parsed
 		if known and (rest == "" or string.sub(rest, 1, 1) == ":") and what ~= "" then
 			return { kind = "verb", text = known }
 		elseif what == "MARK" or what == "" and string.sub(rest, 1, 1) == ":" then
-			return { kind = "sequence", list = {} }
+			return { kind = "verb", text = "mark" }
 		end
 		return wrong("(*VERB) not recognized or malformed")
 	end
@@ -448,7 +473,7 @@ export function parse(pattern: string, options: Options): Parsed
 			wrong("(?R (recursive pattern call) must be followed by a closing parenthesis")
 		end
 		const node: Node = { kind = "call", to = to }
-		table.insert(calls, node)
+		table.insert(calls, { node = node, at = at })
 		return node
 	end
 
@@ -486,7 +511,9 @@ export function parse(pattern: string, options: Options): Parsed
 		end
 		called = name("%?P=", "%)")
 		if called then
-			return { kind = "back", to = called, fold = flags.i }
+			const node: Node = { kind = "back", to = called, fold = flags.i }
+			table.insert(backs, { node = node, at = at })
+			return node
 		end
 		called = name("%?P>", "") or name("%?&", "")
 		if called then
@@ -529,8 +556,9 @@ export function parse(pattern: string, options: Options): Parsed
 			return { kind = "check", text = CHECKS[check] }
 		elseif eat("K") then
 			if looks > 0 then
-				wrong(
-					"\\K is not allowed in lookarounds (but see PCRE2_EXTRA_ALLOW_LOOKAROUND_BSK)"
+				later(
+					"\\K is not allowed in lookarounds (but see PCRE2_EXTRA_ALLOW_LOOKAROUND_BSK)",
+					at
 				)
 			end
 			return { kind = "keep" }
@@ -613,7 +641,7 @@ export function parse(pattern: string, options: Options): Parsed
 			return node
 		end
 		const way = if eat("%+") then "possessive" elseif eat("%?") then "lazy" else "greedy"
-		if times() or node.kind == "keep" or node.kind == "verb" then
+		if times() or node.kind == "keep" or node.kind == "verb" and node.text ~= "accept" then
 			wrong("quantifier does not follow a repeatable item")
 		elseif node.kind ~= "check" then
 			return { kind = "repeat", node = node, least = least, most = most, way = way }
@@ -667,7 +695,7 @@ export function parse(pattern: string, options: Options): Parsed
 	while true do
 		-- What a pattern may ask of the engine first.
 		const asked = string.match(pattern, "^%(%*([%u%d_]+)%)", at)
-		if asked ~= "UTF" and asked ~= "UTF8" and asked ~= "UCP" then
+		if not asked or not ASKED[asked] then
 			break
 		end
 		at += #(asked :: string) + 3
@@ -676,18 +704,24 @@ export function parse(pattern: string, options: Options): Parsed
 	if at <= #pattern then
 		wrong("unmatched closing parenthesis")
 	end
-	const function found(to: any): number
+	const function found(to: any): number?
 		const n = if type(to) == "string" then (names[to] or {})[1] else to
-		if not n or n > groups or n < 0 then
-			wrong("reference to non-existent subpattern")
-		end
-		return n
+		return if n and n <= groups and n >= 0 then n else nil
 	end
 	for _, one in calls do
-		one.to = found(one.to)
+		const to = found(one.node.to)
+		if to == nil then
+			later(MISSING, one.at)
+			one.node.kind, one.node.text = "verb", "fail"
+		elseif one.node.kind == "call" then
+			one.node.to = to
+		end
 	end
-	for _, one in tests do
-		found(one.to)
+	for _, one in backs do
+		if not found(one.node.to) then
+			later(MISSING, one.at)
+		end
 	end
-	return { node = node, groups = groups, names = names, bodies = bodies }
+	const why = if late then (late :: { why: string }).why else nil
+	return { node = node, groups = groups, names = names, bodies = bodies, late = why }
 end

@@ -1260,6 +1260,47 @@ b
 0
 exit 0, signal 0
 19:
+1
+b
+0
+b
+0
+b
+b
+0
+bb
+0
+a
+a
+b
+0
+grep: reference to non-existent subpattern
+2
+grep: \K is not allowed in lookarounds (but see PCRE2_EXTRA_ALLOW_LOOKAROUND_BSK)
+2
+a
+0
+1
+exit 0, signal 0
+20:
+1
+a
+0
+0
+aa
+a
+0
+b
+0
+grep: quantifier does not follow a repeatable item
+2
+ab
+0
+b
+0
+1
+exit 0, signal 0
+21:
 0
 1
 1
@@ -1285,7 +1326,7 @@ tr: warning: the ambiguous octal escape \777 is being
 	interpreted as the 2-byte sequence \077, 7
 yybb
 exit 0, signal 0
-20:
+22:
 <b>
 <>
 <aaaabab,,b,b,b>
@@ -1319,5 +1360,11 @@ abba
 <bba,b>
 <b,,>
 <b,a,,aa,a>
+<>
+<aaa,a,a,>c
+<a,,>
+<a,b>
+<x,>a
+<aab,aa>b
 <ab,>
 exit 0, signal 0

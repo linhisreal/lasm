@@ -35,7 +35,7 @@ main:                                   # @main
 	addi	s4, a0, %lo(.L.str.8)
 	lui	a0, %hi(.L.str.9)
 	addi	s5, a0, %lo(.L.str.9)
-	li	s6, 21
+	li	s6, 23
 .LBB0_1:                                # =>This Inner Loop Header: Depth=1
 	mv	a0, s2
 	mv	a1, s0
@@ -181,7 +181,9 @@ scripts:
 	.word	.L.str.28
 	.word	.L.str.29
 	.word	.L.str.30
-	.size	scripts, 84
+	.word	.L.str.31
+	.word	.L.str.32
+	.size	scripts, 92
 
 	.type	.L.str.8,@object                # @.str.8
 	.section	.rodata.str1.1,"aMS",@progbits,1
@@ -291,13 +293,23 @@ scripts:
 
 	.type	.L.str.29,@object               # @.str.29
 .L.str.29:
-	.asciz	"line=x; i=0; while [ $i -lt 13 ]; do line=$line$line; i=$((i+1)); done\necho \"$line\" | grep -cP '(x|y)*z'; echo $?\necho \"$line\" | grep -cP '(x|y)*$'; echo $?\nprintf 'one\\ntwo\\n' > f; printf 'two2\\n' > g; grep -nP 't(?=w)' f g; grep -P -e a -e b f; echo $?\ngrep -zoP 'one\\ntwo' f | tr '\\0' '!'; grep -FP a f; echo $?; grep -E -F a f; echo $?; grep -P '^t' -c f\ngrep -c -f /dev/null f; echo $?; grep -L -m0 o f; echo $?; grep -vc -f /dev/null f\necho aabb | tr '\\400' x; echo aabb | tr '\\777a' xy"
-	.size	.L.str.29, 493
+	.asciz	"printf '%s\\n' 'b' | grep -oP '(?=(*COMMIT)a)b|b'; echo $?\nprintf '%s\\n' 'bab' | grep -oP '(?:b(?=x|(*COMMIT)a)b)?b'; echo $?\nprintf '%s\\n' 'abb' | grep -oP 'a(?=b(*SKIP)c)|a|b'; echo $?\nprintf '%s\\n' 'bb' | grep -oP '(?!(?=(*COMMIT)a)b)b|b'; echo $?\nprintf '%s\\n' 'bb' | grep -oP '(?=(b(*ACCEPT)c))b\\1|b'; echo $?\nprintf '%s\\n' 'aab' | grep -oP '(?>(?>a(*ACCEPT)b)c)d|b'; echo $?\nprintf '%s\\n' 'a' | grep -oP 'a\\3(?=x\\K)'; echo $?\nprintf '%s\\n' 'a' | grep -oP '(?=x\\K)\\3'; echo $?\nprintf '%s\\n' 'ba' | grep -oP '(*COMMIT)a'; echo $?\nprintf '%s\\n' 'xa' | grep -oP '(*COMMIT)[ab]'; echo $?"
+	.size	.L.str.29, 588
 
 	.type	.L.str.30,@object               # @.str.30
 .L.str.30:
-	.asciz	"echo bbb | sed -E 's/(b|bb{1,2})*/<\\1>/'\necho aaa | sed -E 's/b|a{2,}(a?|a){0,2}c?/<\\1>/'\necho aaaabab | sed -E 's/((a{0,2}b){0,2}((aa{2,}a|bc|b)a?a|(c?b|a){1,2})*)+/<\\1,\\2,\\3,\\4,\\5>/'\necho abaaaab | sed -E 's/a?((b{2,}(c+|bbb{0,2})){0,2}((b+)|caa)?){2}|b{1,2}/<\\1,\\2,\\3,\\4,\\5>/'\necho cba | sed -E 's/(c?)?b/<\\1>/'\necho ccba | sed -E 's/((c?))?b/<\\1,\\2>/'\necho cba | sed -E 's/(c?)*b/<\\1>/'\necho ccba | sed -E 's/((c?))*b/<\\1,\\2>/'\necho cba | sed -E 's/(c?)+b/<\\1>/'\necho ccba | sed -E 's/((c?))+b/<\\1,\\2>/'\necho cba | sed -E 's/(c?){1,2}b/<\\1>/'\necho ccba | sed -E 's/((c?)){1,2}b/<\\1,\\2>/'\necho cba | sed -E 's/(c?){1,3}b/<\\1>/'\necho ccba | sed -E 's/((c?)){1,3}b/<\\1,\\2>/'\necho cba | sed -E 's/(c?){0,2}b/<\\1>/'\necho ccba | sed -E 's/((c?)){0,2}b/<\\1,\\2>/'\necho cba | sed -E 's/(c?){0,3}b/<\\1>/'\necho ccba | sed -E 's/((c?)){0,3}b/<\\1,\\2>/'\necho cba | sed -E 's/(c?){2,}b/<\\1>/'\necho ccba | sed -E 's/((c?)){2,}b/<\\1,\\2>/'\necho cba | sed -E 's/((a)b|c?)*/<\\1,\\2>/'\necho aab | sed -E 's/(a|(b))*/<\\1,\\2>/'\necho aab | sed -E 's/((a)|b)*/<\\1,\\2>/'\necho abab | sed -E 's/((a)(b)?)*/<\\1,\\2,\\3>/'\necho xyz | sed -E 's/(x|(y))*z/<\\1,\\2>/'\necho b | sed -E 's/(a*)*/<\\1>/'\necho b | sed -E 's/(a*)+/<\\1>/'\necho bba | sed -E 's/((b*b*|b)[ab]|^(a*c)?){1,2}|c/<\\1,\\2,\\3>/'\necho abba | sed -E 's/((\\b[ab])|(a*a+a{0,2}|[ab]{2,}(c{2}a?b{2,}|aa{0,2}a)){2,}){2,}/<\\1,\\2,\\3,\\4>/'\necho abbb | sed -E 's/a(\\bb{2}){0,2}/<\\1>/'\necho aabba | sed -E 's/(($b?){0,2}a|a?a{2}){2}/<\\1,\\2>/'\necho bb | sed -E 's/(\\bb|a?|a((ba{2})|a))+/<\\1,\\2,\\3>/'\necho aabcaa | sed -E 's/((a)|b(a?)){0,3}(c|(a)*)+/<\\1,\\2,\\3,\\4,\\5>/'\necho ab | sed -E 's/(a|ab)(c|bcd)?/<\\1,\\2>/'"
-	.size	.L.str.30, 1635
+	.asciz	"printf '%s\\n' 'ba' | grep -oP '(*NO_START_OPT)(*COMMIT)a'; echo $?\nprintf '%s\\n' 'a' | grep -oP '((?>\\K)[ab])+'; echo $?\nprintf '%s\\n' 'a' | grep -oP '((?(1)a))+'; echo $?\nprintf '%s\\n' 'aaa' | grep -oP '((?(1)a)){0,3}'; echo $?\nprintf '%s\\n' 'ba' | grep -oP 'b(*ACCEPT)??c'; echo $?\nprintf '%s\\n' 'ba' | grep -oP '(*MARK:x)?a'; echo $?\nprintf '%s\\n' 'ab' | grep -oP '(?:a\\K(*THEN)x|a)b'; echo $?\nprintf '%s\\n' 'ab' | grep -oP '(|a)(*THEN)c|b'; echo $?\nprintf '%s\\n' 'cc' | grep -oP '(*NO_JIT).*(*PRUNE)b|c'; echo $?"
+	.size	.L.str.30, 517
+
+	.type	.L.str.31,@object               # @.str.31
+.L.str.31:
+	.asciz	"line=x; i=0; while [ $i -lt 13 ]; do line=$line$line; i=$((i+1)); done\necho \"$line\" | grep -cP '(x|y)*z'; echo $?\necho \"$line\" | grep -cP '(x|y)*$'; echo $?\nprintf 'one\\ntwo\\n' > f; printf 'two2\\n' > g; grep -nP 't(?=w)' f g; grep -P -e a -e b f; echo $?\ngrep -zoP 'one\\ntwo' f | tr '\\0' '!'; grep -FP a f; echo $?; grep -E -F a f; echo $?; grep -P '^t' -c f\ngrep -c -f /dev/null f; echo $?; grep -L -m0 o f; echo $?; grep -vc -f /dev/null f\necho aabb | tr '\\400' x; echo aabb | tr '\\777a' xy"
+	.size	.L.str.31, 493
+
+	.type	.L.str.32,@object               # @.str.32
+.L.str.32:
+	.asciz	"echo bbb | sed -E 's/(b|bb{1,2})*/<\\1>/'\necho aaa | sed -E 's/b|a{2,}(a?|a){0,2}c?/<\\1>/'\necho aaaabab | sed -E 's/((a{0,2}b){0,2}((aa{2,}a|bc|b)a?a|(c?b|a){1,2})*)+/<\\1,\\2,\\3,\\4,\\5>/'\necho abaaaab | sed -E 's/a?((b{2,}(c+|bbb{0,2})){0,2}((b+)|caa)?){2}|b{1,2}/<\\1,\\2,\\3,\\4,\\5>/'\necho cba | sed -E 's/(c?)?b/<\\1>/'\necho ccba | sed -E 's/((c?))?b/<\\1,\\2>/'\necho cba | sed -E 's/(c?)*b/<\\1>/'\necho ccba | sed -E 's/((c?))*b/<\\1,\\2>/'\necho cba | sed -E 's/(c?)+b/<\\1>/'\necho ccba | sed -E 's/((c?))+b/<\\1,\\2>/'\necho cba | sed -E 's/(c?){1,2}b/<\\1>/'\necho ccba | sed -E 's/((c?)){1,2}b/<\\1,\\2>/'\necho cba | sed -E 's/(c?){1,3}b/<\\1>/'\necho ccba | sed -E 's/((c?)){1,3}b/<\\1,\\2>/'\necho cba | sed -E 's/(c?){0,2}b/<\\1>/'\necho ccba | sed -E 's/((c?)){0,2}b/<\\1,\\2>/'\necho cba | sed -E 's/(c?){0,3}b/<\\1>/'\necho ccba | sed -E 's/((c?)){0,3}b/<\\1,\\2>/'\necho cba | sed -E 's/(c?){2,}b/<\\1>/'\necho ccba | sed -E 's/((c?)){2,}b/<\\1,\\2>/'\necho cba | sed -E 's/((a)b|c?)*/<\\1,\\2>/'\necho aab | sed -E 's/(a|(b))*/<\\1,\\2>/'\necho aab | sed -E 's/((a)|b)*/<\\1,\\2>/'\necho abab | sed -E 's/((a)(b)?)*/<\\1,\\2,\\3>/'\necho xyz | sed -E 's/(x|(y))*z/<\\1,\\2>/'\necho b | sed -E 's/(a*)*/<\\1>/'\necho b | sed -E 's/(a*)+/<\\1>/'\necho bba | sed -E 's/((b*b*|b)[ab]|^(a*c)?){1,2}|c/<\\1,\\2,\\3>/'\necho abba | sed -E 's/((\\b[ab])|(a*a+a{0,2}|[ab]{2,}(c{2}a?b{2,}|aa{0,2}a)){2,}){2,}/<\\1,\\2,\\3,\\4>/'\necho abbb | sed -E 's/a(\\bb{2}){0,2}/<\\1>/'\necho aabba | sed -E 's/(($b?){0,2}a|a?a{2}){2}/<\\1,\\2>/'\necho bb | sed -E 's/(\\bb|a?|a((ba{2})|a))+/<\\1,\\2,\\3>/'\necho aabcaa | sed -E 's/((a)|b(a?)){0,3}(c|(a)*)+/<\\1,\\2,\\3,\\4,\\5>/'\necho a | sed -E 's/([ab]*)*c{0,2}\\1/<\\1>/'\necho aaac | sed -E 's/(b{2,}a|((a))*\\2?){2,}|(b?)/<\\1,\\2,\\3,\\4>/'\necho a | sed -E 's/(a?|(a{2,}b|b{0,2})|([ab])?a\\3){2,}/<\\1,\\2,\\3>/'\necho abab | sed -E 's/(a|(b))*\\2/<\\1,\\2>/'\necho xaxa | sed -E 's/(x(a?))*\\2/<\\1,\\2>/'\necho aabaab | sed -E 's/((a*)b)*\\2/<\\1,\\2>/'\necho ab | sed -E 's/(a|ab)(c|bcd)?/<\\1,\\2>/'"
+	.size	.L.str.32, 1943
 
 	.ident	"Ubuntu clang version 18.1.3 (1ubuntu1)"
 	.section	".note.GNU-stack","",@progbits

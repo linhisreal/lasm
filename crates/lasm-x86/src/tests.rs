@@ -372,6 +372,62 @@ fn flags_cross_a_label() {
 }
 
 #[test]
+fn flags_after_mul_rotates_inc_and_dec_survive_a_label() {
+    let cases = [
+        ("movl $0x10000, %eax\nmovl %eax, %ecx\nmull %ecx", "c", 1),
+        ("movl $0x10000, %eax\nmovl %eax, %ecx\nmull %ecx", "o", 1),
+        ("movl $3, %eax\nmovl $5, %ecx\nmull %ecx", "c", 0),
+        ("movb $16, %al\nmovb $16, %cl\nmulb %cl", "c", 1),
+        ("movq $-3, %rax\nmovq $5, %rcx\nimulq %rcx", "o", 0),
+        ("movq $-1, %rax\nmovq $-1, %rcx\nmulq %rcx", "o", 1),
+        ("movq $0x100000000, %rax\nimulq %rax, %rax", "o", 1),
+        ("movl $-3, %eax\nimull $5, %eax, %ecx", "c", 0),
+        ("movl $0x40000000, %eax\nimull $2, %eax", "o", 1),
+        ("movw $300, %ax\nimulw $300, %ax", "o", 1),
+        ("movl $0x80000000, %eax\nroll $1, %eax", "c", 1),
+        ("movl $0x80000000, %eax\nroll $1, %eax", "o", 1),
+        ("movl $1, %eax\nrorl $1, %eax", "c", 1),
+        ("movq $1, %rax\nrorq $1, %rax", "c", 1),
+        ("movb $0x81, %al\nrolb $4, %al", "c", 0),
+        ("xorl %eax, %eax\nmovl $1, %ecx\nroll $1, %ecx", "e", 1),
+        ("xorl %eax, %eax\nmovl $1, %ecx\nroll $1, %ecx", "c", 0),
+        (
+            "movl $5, %eax\ncmpl $9, %eax\nmovb $0, %cl\nroll %cl, %eax",
+            "b",
+            1,
+        ),
+        (
+            "movl $5, %eax\ncmpl $9, %eax\nmovb $1, %cl\nroll %cl, %eax",
+            "b",
+            0,
+        ),
+        ("movl $1, %eax\ncmpl $2, %eax\nincl %eax", "b", 1),
+        ("movl $1, %eax\ncmpl $2, %eax\nincl %eax", "e", 0),
+        ("movl $-1, %eax\naddl $1, %eax\ndecl %eax", "c", 1),
+        ("movl $-1, %eax\naddl $1, %eax\ndecl %eax", "s", 1),
+        (
+            "movl $1, %eax\ncmpl $2, %eax\njmp 3f\n3:\nincl %eax",
+            "b",
+            1,
+        ),
+        (
+            "movl $3, %eax\ncmpl $2, %eax\njmp 3f\n3:\nincl %eax\ndecl %eax",
+            "b",
+            0,
+        ),
+    ];
+    for (body, cond, expected) in cases {
+        let src = format!(
+            "main:\n{body}\njmp 1f\n1:\nj{cond} 2f\nmovl $0, %eax\nret\n2:\nmovl $1, %eax\nret\n"
+        );
+        let exit = run(&src)
+            .unwrap_or_else(|e| panic!("{body} j{cond}: {e}"))
+            .exit;
+        assert_eq!(exit, Some(expected), "{body} j{cond}");
+    }
+}
+
+#[test]
 fn flags_cross_a_call_and_return() {
     let src = |a: i32| {
         format!(

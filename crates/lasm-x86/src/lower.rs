@@ -39,16 +39,18 @@ pub fn lower(items: Vec<Item>, src: &str) -> Result<Program, Diagnostic> {
     let items = link_prelude(items);
     let items = resolve_local_labels(items)?;
     let layout = layout(&items)?;
+    let (user_lines, prelude_lines): (Vec<&str>, Vec<&str>) =
+        (src.lines().collect(), PRELUDE.lines().collect());
     let text = |index: usize, line: u32| -> String {
         if line == 0 {
             return "prelude: end of .text".to_string();
         }
         let (lines, prefix) = if index < user {
-            (src, "")
+            (&user_lines, "")
         } else {
-            (PRELUDE, "prelude: ")
+            (&prelude_lines, "prelude: ")
         };
-        let line = lines.lines().nth(line as usize - 1).unwrap_or("");
+        let line = lines.get(line as usize - 1).copied().unwrap_or("");
         format!("{prefix}{}", source_text(line))
     };
     let mut program = emit(&items, &layout, &text)?;

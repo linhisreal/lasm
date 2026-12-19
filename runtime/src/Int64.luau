@@ -245,4 +245,44 @@ Int64.sar = shiftOp("sar")
 Int64.rol = shiftOp("rol")
 Int64.ror = shiftOp("ror")
 
+local function moveBits(
+	deposit: boolean,
+	lo: number,
+	hi: number,
+	mlo: number,
+	mhi: number
+): (number, number)
+	local out = { 0, 0 }
+	local value = { lo, hi }
+	local mask = { mlo, mhi }
+	local k = 0
+	for word = 1, 2 do
+		local m = mask[word]
+		while m ~= 0 do
+			local lowest = bit32.band(m, -m)
+			if deposit then
+				if bit32.btest(value[1 + k // 32], bit32.lshift(1, k % 32)) then
+					out[word] = bit32.bor(out[word], lowest)
+				end
+			elseif bit32.btest(value[word], lowest) then
+				local into = 1 + k // 32
+				out[into] = bit32.bor(out[into], bit32.lshift(1, k % 32))
+			end
+			k += 1
+			m = bit32.band(m, m - 1)
+		end
+	end
+	return out[1], out[2]
+end
+
+--- Deposits the low bits of `lo:hi` at the set bits of `mlo:mhi`, lowest first, as x86 `pdep` does.
+function Int64.pdep(lo: number, hi: number, mlo: number, mhi: number): (number, number)
+	return moveBits(true, lo, hi, mlo, mhi)
+end
+
+--- Gathers the bits of `lo:hi` at the set bits of `mlo:mhi` into the low bits, as x86 `pext` does.
+function Int64.pext(lo: number, hi: number, mlo: number, mhi: number): (number, number)
+	return moveBits(false, lo, hi, mlo, mhi)
+end
+
 return Int64

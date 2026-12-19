@@ -85,4 +85,12 @@ return {
 		words("rol16", { 3, 0 }, Int64.rol(0x8001, 0, 1, 16))
 		words("shl8 past width", { 0, 0 }, Int64.shl(0xFF, 0, 9, 8))
 	end,
+	depositExtract = function()
+		words("pdep", { 0xB0, 0 }, Int64.pdep(0xB, 0, 0xF0F0, 0))
+		words("pdep high", { 1, 0x80000000 }, Int64.pdep(MAX, MAX, 1, 0x80000000))
+		words("pdep runs out", { 0x10, 0 }, Int64.pdep(1, 0, 0xF0, 0xF0))
+		words("pext", { 0x1256, 0 }, Int64.pext(0x12345678, 0, 0xFF00FF00, 0))
+		words("pext high", { 2, 0 }, Int64.pext(0, 0x80000001, 1, 0x80000000))
+		words("pext all", { 7, 9 }, Int64.pext(7, 9, MAX, MAX))
+	end,
 }

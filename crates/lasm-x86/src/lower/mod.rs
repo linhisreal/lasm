@@ -1,4 +1,5 @@
 mod arith;
+mod bits;
 mod data;
 mod emit;
 mod instr;
@@ -17,6 +18,7 @@ use lasm_ir::{
 };
 
 use crate::parser::{Expr, Item, Mem, Operand, RegRef};
+pub(crate) use bits::BIT_OPS;
 use emit::emit;
 use labels::instruction_symbols;
 use layout::{drop_ignored_sections, layout};

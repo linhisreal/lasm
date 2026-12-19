@@ -222,6 +222,19 @@ fn wide(op: WideOp, a: &[u32]) -> Result<Vec<u32>, String> {
             };
             Ok(vec![q as u32, (q >> 32) as u32, r as u32, (r >> 32) as u32])
         }
+        WideOp::Deposit | WideOp::Extract => {
+            let (v, mask) = (pair(a[0], a[1]), pair(a[2], a[3]));
+            let (mut out, mut k) = (0u64, 0);
+            for i in (0..64).filter(|i| mask >> i & 1 == 1) {
+                if op == WideOp::Deposit {
+                    out |= (v >> k & 1) << i;
+                } else {
+                    out |= (v >> i & 1) << k;
+                }
+                k += 1;
+            }
+            Ok(vec![out as u32, (out >> 32) as u32])
+        }
         _ => {
             let bits = a[3];
             if bits == 64 {

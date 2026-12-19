@@ -9,6 +9,14 @@ local Syscalls = require("./Syscalls")
 
 export type Handler = Syscalls.Handler
 
+-- Where each block's code came from, for crash dumps; generated code never reads it.
+export type Debug = {
+	file: string,
+	lines: { [number]: { number } },
+	text: { [number]: string }?,
+	labels: { [number]: string },
+}
+
 export type Program = {
 	arch: "riscv32" | "x86_64",
 	entry: number,
@@ -16,6 +24,7 @@ export type Program = {
 	data: string,
 	bssSize: number,
 	rodata: { base: number, size: number }?,
+	debug: Debug?,
 	blocks: (
 		regs: { [number]: number },
 		mem: buffer,

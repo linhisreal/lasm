@@ -97,8 +97,9 @@ fn loop_regions_run_their_blocks_in_one_function() {
         ),
         "{out}"
     );
+    let code = &out[out.find("blocks = function").unwrap()..];
     for member in ["0x8000000C", "0x80000018"] {
-        assert!(!out.contains(&format!("[{member}]")), "{out}");
+        assert!(!code.contains(&format!("[{member}]")), "{out}");
     }
 }
 

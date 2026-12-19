@@ -1,0 +1,24 @@
+---
+source: crates/lasm-codegen/src/tests/debug.rs
+expression: table(&out)
+---
+	debug = {
+		file = "fib.s",
+		lines = {
+			[0x80000000] = { 2, 3 },
+			[0x80000008] = { 4, 4 },
+			[0x8000000C] = { 6, 8 },
+		},
+		text = {
+			[2] = "movq $1, %rax",
+			[3] = "call print_u64",
+			[4] = "ret",
+			[6] = "leaq 23(%rdi), %rsi",
+			[7] = "movb $10, 0(%rsi)",
+			[8] = "ret",
+		},
+		labels = {
+			[0x80000000] = "main",
+			[0x8000000C] = "print_u64",
+		},
+	},

@@ -1,5 +1,5 @@
 ---
-source: crates/lasm-codegen/src/lib.rs
+source: crates/lasm-codegen/src/tests/mod.rs
 expression: "emit(&program, \"branches.s\", &PLAIN)"
 ---
 --!strict
@@ -13,6 +13,22 @@ return {
 	dataBase = 0x00001000,
 	data = "",
 	bssSize = 0,
+	debug = {
+		file = "branches.s",
+		lines = {
+			[0x80000000] = { 3, 4 },
+			[0x80000008] = { 6, 7 },
+			[0x80000010] = { 8, 8 },
+			[0x80000014] = { 9, 10 },
+			[0x8000001C] = { 12, 12 },
+			[0x80000020] = { 0, 0 },
+		},
+		labels = {
+			[0x80000000] = "main",
+			[0x80000008] = "loop",
+			[0x8000001C] = "done",
+		},
+	},
 	blocks = function(r: { [number]: number }, m: buffer, _sys: () -> boolean, rt: any)
 		local at = rt.at
 		local t0: number = r[5]

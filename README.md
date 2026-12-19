@@ -34,7 +34,7 @@ lasm build <INPUT>... --arch <riscv|x86-64> (-o <FILE> | --out-dir <DIR>) [--qui
 
 Each build prints one line to stderr, such as `sum-O2.s -> sum-O2.luau: 51 instructions, 9 blocks, 292 lines, 10 KB (13 KB before cleanup), 4 ms`. `--quiet` turns it off.
 
-The compiler cleans up the generated code: it folds constants, forwards copies and drops writes nothing reads. `--no-opt` skips that. The output is commented with each block's labels and each source instruction, with its address, line and a short note on what it does (`-- 0x80000000 hello.s:7  li a0, 1  a0 = 1`); `--no-comments` leaves those out.
+The compiler cleans up the generated code: it folds constants, forwards copies and drops writes nothing reads. `--no-opt` skips that. The output is commented with each block's labels and each source instruction. An instruction that became one line of Luau has it at the end of that line (`a0 = 1 -- hello.s:7  li a0, 1`); any other gets a line of its own with its address and a short note on what it does (`-- 0x80000010 hello.s:11  ecall  syscall a7`). `--no-comments` leaves those out.
 
 Errors point at the source: `bad.s:2:18: error: immediate 5000 is outside -2048..=2047`.
 

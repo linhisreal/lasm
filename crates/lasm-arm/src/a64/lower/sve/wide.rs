@@ -1,6 +1,3 @@
-//! Instructions whose operands have half or twice the result's lanes. Where NEON reads one half of
-//! a register, these read every other lane: `b` the even ones, `t` the odd ones.
-
 use lasm_ir::{BinOp, SimdOp, Value};
 
 use super::super::neon::Source;
@@ -144,7 +141,6 @@ impl Lowerer<'_> {
         Ok(true)
     }
 
-    // A NEON instruction on the even or odd lanes of both operands.
     fn halves(&mut self, name: &str, ops: &[Operand], first: u8, second: u8) -> Result<Words> {
         let mut from = vec![plain(&ops[0]), self.half_of(ops, 1, first)];
         match ops.get(2) {
@@ -158,7 +154,6 @@ impl Lowerer<'_> {
         self.neon_words(name, &from)
     }
 
-    /// The operand as an instruction reads its even or odd lanes.
     fn half_of(&self, ops: &[Operand], i: usize, first: u8) -> Operand {
         match ops.get(i) {
             Some(Operand::Scalable(v)) => alternate(*v, first),
@@ -167,7 +162,6 @@ impl Lowerer<'_> {
         }
     }
 
-    /// Packed narrow lanes in the even places above zeros, or in the odd ones above what was there.
     pub(super) fn apart(
         &mut self,
         ops: &[Operand],
@@ -186,7 +180,6 @@ impl Lowerer<'_> {
         )
     }
 
-    /// The low `words` words of a carry-less product of 64-bit numbers.
     fn product_without_carries(&mut self, x: &[Value], y: &[Value], words: usize) -> Words {
         let args = vec![x[0], x[1], ZERO, ZERO, y[0], y[1], ZERO, ZERO, ZERO];
         let mut r = self.simd(SimdOp::ClMul, 64, args, 4);

@@ -129,8 +129,8 @@ pub(super) fn to_int(
     e.set(rd, out);
 }
 
-// From 2^63 up, the low word of the integer is the low mantissa word shifted left.
 pub(super) fn to_int_modular(ctx: &Ctx, e: &mut Emit, rd: Reg, x: Vec<Value>) {
+    // From 2^63 up, the low word of the integer is the low mantissa word shifted left.
     let (low, high) = (x[0], x[1]);
     let (lo, hi) = (e.temp(), e.temp());
     let word = ctx.fcsr.then_some(Value::Imm(3));
@@ -161,13 +161,13 @@ pub(super) fn to_int_modular(ctx: &Ctx, e: &mut Emit, rd: Reg, x: Vec<Value>) {
     e.set(rd, out);
 }
 
-// The prelude's 64-bit conversions work on the pair `r`, `r+1`, low word first.
 pub(crate) fn convert_long(
     ctx: &Ctx,
     e: &mut Emit,
     rest: &str,
     ops: &[Operand],
 ) -> Result<bool, Diagnostic> {
+    // The prelude's 64-bit conversions work on the pair `r`, `r+1`, low word first.
     let (ops, frm) = rounding(ctx, ops, 2)?;
     let pair = |index: usize| -> Result<(Reg, Reg), Diagnostic> {
         match ctx.reg(ops, index)? {

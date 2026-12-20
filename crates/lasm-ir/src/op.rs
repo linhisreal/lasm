@@ -236,7 +236,6 @@ pub struct Block {
 }
 
 impl Block {
-    /// Where the exits inside this block go.
     pub fn exits(&self) -> impl Iterator<Item = Addr> + '_ {
         self.ops.iter().filter_map(|op| match *op {
             Op::Exit { target, .. } => Some(target),
@@ -246,7 +245,6 @@ impl Block {
 }
 
 impl Value {
-    /// The slot, if this isn't a constant.
     pub fn reg(self) -> Option<Reg> {
         match self {
             Value::Reg(r) => Some(r),
@@ -263,7 +261,6 @@ impl Value {
 }
 
 impl Op {
-    /// The operands that may be constants, in order: a few of the op's own, or a list.
     fn operands(&self) -> ([Option<&Value>; 4], &[Value]) {
         match self {
             Op::Mov { src, .. } | Op::Store { src, .. } => ([Some(src), None, None, None], &[]),
@@ -299,7 +296,6 @@ impl Op {
         }
     }
 
-    /// The same operands to change.
     pub(crate) fn values_mut(&mut self) -> impl Iterator<Item = &mut Value> {
         let (own, list): ([Option<&mut Value>; 4], &mut [Value]) = match self {
             Op::Mov { src, .. } | Op::Store { src, .. } => ([Some(src), None, None, None], &mut []),
@@ -336,13 +332,11 @@ impl Op {
         own.into_iter().flatten().chain(list)
     }
 
-    /// The operands that may be constants, in order.
     pub(crate) fn values(&self) -> impl Iterator<Item = Value> + '_ {
         let (own, list) = self.operands();
         own.into_iter().flatten().chain(list).copied()
     }
 
-    /// The slot an access takes its address from.
     pub(crate) fn base_mut(&mut self) -> Option<&mut Reg> {
         match self {
             Op::Load { base, .. }
@@ -354,7 +348,6 @@ impl Op {
         }
     }
 
-    /// The slots this op reads.
     pub fn reads(&self) -> impl Iterator<Item = Reg> + '_ {
         let (base, own): (Option<Reg>, &[Reg]) = match self {
             Op::Load { base, .. }
@@ -370,7 +363,6 @@ impl Op {
             .chain(own.iter().copied())
     }
 
-    /// The slots this op writes.
     pub fn writes(&self) -> &[Reg] {
         match self {
             Op::Mov { dst, .. }
@@ -433,7 +425,6 @@ impl Op {
 }
 
 impl Terminator {
-    /// The slots this terminator reads; a link register it writes comes after.
     pub fn reads(&self) -> impl Iterator<Item = Reg> + use<> {
         let read = match *self {
             Terminator::Branch { a, b, .. } => [a.reg(), b.reg()],
@@ -443,7 +434,6 @@ impl Terminator {
         read.into_iter().flatten()
     }
 
-    /// The blocks named as the next one: a branch's target, then where it falls through to.
     pub fn targets(&self) -> impl Iterator<Item = Addr> + use<> {
         let next = match *self {
             Terminator::Jump(to) | Terminator::Next(to) => [Some(to), None],

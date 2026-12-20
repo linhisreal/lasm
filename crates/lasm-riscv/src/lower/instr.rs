@@ -43,8 +43,8 @@ fn i_type(mnemonic: &str) -> Option<(BinOp, i64, i64)> {
     })
 }
 
-// `zero` compares against x0, `Some(true)` putting it first: `blez a0` is `bge x0, a0`.
 fn branch_kind(mnemonic: &str) -> Option<(Cond, bool, Option<bool>)> {
+    // `blez a0` is `bge x0, a0`, so the zero may come first.
     Some(match mnemonic {
         "beq" => (Cond::Eq, false, None),
         "bne" => (Cond::Ne, false, None),
@@ -86,7 +86,6 @@ fn store_size(mnemonic: &str) -> Option<u8> {
     })
 }
 
-/// What an instruction that goes on to the next one is lowered to.
 fn straight(ops: Vec<Op>) -> Result<Lowered, Diagnostic> {
     Ok((ops, None))
 }

@@ -1,6 +1,3 @@
-//! Puts the number in place of each name that `.equ`, `.set` or `=` gives one, as in
-//! `len = . - msg`, so an operand can use it wherever it takes a number.
-
 use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 
@@ -17,9 +14,7 @@ type Values = HashMap<String, i64>;
 
 struct Line {
     tokens: Vec<Token>,
-    /// Where the instruction or directive starts, past the labels.
     start: usize,
-    /// The name this line defines.
     name: Option<String>,
 }
 
@@ -70,12 +65,10 @@ impl Line {
         matches!(&self.body()[0].tok, Tok::Ident(name) if !name.starts_with('.'))
     }
 
-    /// The tokens of the value a definition gives, without the end of the line.
     fn value(&self) -> &[Token] {
         &self.tokens[self.start + 3..self.tokens.len() - 1]
     }
 
-    /// Operands such as `#(end - start)`, which name two labels.
     fn distances(&self) -> Vec<Range<usize>> {
         let mut found = Vec::new();
         if !self.is_instruction() {
@@ -92,7 +85,6 @@ impl Line {
         found
     }
 
-    /// Puts in the numbers of the names in `values`.
     fn fill(&mut self, values: &Values) {
         let from = self.start + if self.name.is_some() { 3 } else { 1 };
         for at in from..self.tokens.len() {
@@ -127,7 +119,6 @@ fn evaluate(tokens: &[Token], values: &Values, isa: Isa) -> Option<i64> {
     number(filled.collect::<Option<Vec<_>>>()?, isa)
 }
 
-/// Goes through the definitions in order, telling `visit` which numbers hold at each line.
 fn walk(lines: &mut [Line], values: &Values, isa: Isa, visit: &mut dyn FnMut(&mut Line, &Values)) {
     let mut now = values.clone();
     for line in lines {
@@ -140,8 +131,6 @@ fn walk(lines: &mut [Line], values: &Values, isa: Isa, visit: &mut dyn FnMut(&mu
     }
 }
 
-/// The tokens with the numbers in place, and whether one holds only with the code laid out as an
-/// assembler would.
 pub(crate) fn resolve(tokens: Vec<Token>, isa: Isa) -> (Vec<Token>, bool) {
     let mut lines: Vec<Line> = (tokens.split_inclusive(|t| t.tok == Tok::End))
         .map(|line| Line::new(line.to_vec()))
@@ -203,7 +192,6 @@ pub(crate) fn resolve(tokens: Vec<Token>, isa: Isa) -> (Vec<Token>, bool) {
     (lines.into_iter().flat_map(|l| l.tokens).collect(), sized)
 }
 
-/// Whether an instruction or a size uses a number that depends on where labels are.
 fn needs_layout(lines: &[Line], values: &Values) -> bool {
     let open: HashSet<&String> = (lines.iter())
         .filter(|l| l.name.as_ref().is_some_and(|n| !values.contains_key(n)))
@@ -227,8 +215,6 @@ fn needs_layout(lines: &[Line], values: &Values) -> bool {
     })
 }
 
-/// Adds the numbers that count from labels, by laying the program out without its code. Gives
-/// whether one of them needed the code.
 fn measure(lines: &mut [Line], values: &mut Values, isa: Isa) -> bool {
     let at = |name: String, like: &Token| {
         [Tok::Ident(name), Tok::Colon].map(|tok| Token {
@@ -236,7 +222,6 @@ fn measure(lines: &mut [Line], values: &mut Values, isa: Isa) -> bool {
             ..like.clone()
         })
     };
-    // A label for each `.` and `1:`, which mean something else on another line.
     let mut locals: HashMap<i64, String> = HashMap::new();
     let mut marks: Vec<Vec<Token>> = Vec::new();
     for (k, line) in lines.iter_mut().enumerate() {
@@ -339,7 +324,6 @@ fn measure(lines: &mut [Line], values: &mut Values, isa: Isa) -> bool {
     true
 }
 
-/// Puts a number in place of each distance and unknown name an instruction has after a `#`.
 fn measure_in(line: &mut Line, values: &Values, addresses: &Values, isa: Isa) {
     let mut ranges = line.distances();
     if line.is_instruction() {
@@ -369,8 +353,6 @@ fn measure_in(line: &mut Line, values: &Values, addresses: &Values, isa: Isa) {
     }
 }
 
-/// Where the labels are with every instruction as long as an assembler makes it, for distances
-/// over Thumb code. The lengths may depend on the distances, so this goes on until they agree.
 fn sized(
     lines: &[Line],
     marks: &[Vec<Token>],
@@ -387,6 +369,7 @@ fn sized(
     if isa == Isa::A64 || !lines.iter().any(open) {
         return None;
     }
+    // Lengths may depend on the distances, so this repeats until they agree.
     for _ in 0..8 {
         let filled = |line: &Line| {
             let mut line = Line::new(line.tokens.clone());
@@ -420,7 +403,6 @@ fn word(tok: Tok) -> Token {
     }
 }
 
-/// Where the labels are with the code `filled` gives and the sections `moved` further on.
 fn addresses(
     lines: &[Line],
     marks: &[Vec<Token>],
@@ -456,7 +438,6 @@ fn addresses(
     (problems.is_empty()).then(|| symbols.map(|(name, at)| (name, at.into())).collect())
 }
 
-/// Where the labels are with the lengths an assembler gives instructions.
 pub(crate) fn label_addresses(text: &str, isa: Isa) -> Option<HashMap<String, u32>> {
     let (tokens, _) = resolve(lex(text, super::parser::dialect(isa)).ok()?, isa);
     let items = dots(parse_tokens(&tokens, isa).ok()?);

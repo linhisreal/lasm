@@ -1,5 +1,3 @@
-//! `ld1`, `st1` and the rest: loads and stores of whole vectors, lanes and structures.
-
 use lasm_ir::{Op, Reg, Value};
 
 use super::super::ops::{Lowerer, Words};
@@ -7,7 +5,6 @@ use super::{Result, Shape, Source, whole};
 use crate::a64::parser::{Form, Gpr, Operand, Vreg};
 
 impl Lowerer<'_> {
-    // `ld1`-`ld4` and `st1`-`st4`, whole registers, single lanes and `ldNr` replicates.
     pub(super) fn structure(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
         let Some(Operand::List(regs)) = ops.first() else {
             return Err(self.error_at(0, "expected a register list such as `{ v0.4s }`"));

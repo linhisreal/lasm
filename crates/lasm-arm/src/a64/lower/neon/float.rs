@@ -1,5 +1,3 @@
-//! NEON floating point.
-
 use lasm_ir::{BinOp, Cond as IrCond, FloatOp, Value};
 
 use super::super::float::{
@@ -29,7 +27,6 @@ fn op_of(m: &str) -> FloatOp {
 }
 
 impl Lowerer<'_> {
-    /// The f32 `z` plus or minus the product of the f16 `x` and `y`, rounded once.
     pub(crate) fn multiply_add_halves(
         &mut self,
         x: Words,
@@ -59,7 +56,6 @@ impl Lowerer<'_> {
         self.fop(FloatOp::Fma, 32, args, None)
     }
 
-    /// The sum, larger or smaller of two floats, as `faddv` or `fmaxnmp` takes it.
     pub(crate) fn combine_floats(&mut self, m: &str, x: &[Value], y: &[Value], bits: u8) -> Words {
         self.fop(op_of(m), bits, [x, y].concat(), control(m))
     }

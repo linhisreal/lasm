@@ -1,9 +1,6 @@
-//! SVE and SME, from the table of forms.
-
 use super::bits;
 use crate::encode::scalable::{PATTERNS, decode as form};
 
-/// Splits `text` at the first number after `start`.
 fn number<'a>(text: &'a str, start: &str) -> Option<(&'a str, u32, &'a str)> {
     let at = text.find(start)?;
     let digits = &text[at + start.len()..];
@@ -12,7 +9,6 @@ fn number<'a>(text: &'a str, start: &str) -> Option<(&'a str, u32, &'a str)> {
     Some((&text[..at], n.parse().ok()?, rest))
 }
 
-/// `{z30.s*4}` as `{z30.s, z31.s, z0.s, z1.s}`, and the same for `p`.
 fn list(text: &str) -> Option<String> {
     let at = text[..text.find('*')?].rfind('{')?;
     let (open, end) = if text[at..].starts_with("{p") {
@@ -47,7 +43,6 @@ fn pattern(name: &str, n: u32) -> String {
     }
 }
 
-/// Register 31, which the table leaves as a number.
 fn last_register(name: &str, text: &str) -> String {
     let stack = matches!(name, "addvl" | "addpl" | "addsvl" | "addspl" | "mov");
     let (x, w) = if stack { ("sp", "wsp") } else { ("xzr", "wzr") };

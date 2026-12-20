@@ -5,7 +5,6 @@ const EXTEND: [&str; 8] = [
     "uxtb", "uxth", "uxtw", "uxtx", "sxtb", "sxth", "sxtw", "sxtx",
 ];
 
-/// A register whose number 31 is the zero register.
 pub(super) fn reg(n: u32, wide: bool) -> String {
     let kind = if wide { 'x' } else { 'w' };
     match n {
@@ -14,7 +13,6 @@ pub(super) fn reg(n: u32, wide: bool) -> String {
     }
 }
 
-/// A register whose number 31 is the stack pointer.
 pub(super) fn base(n: u32, wide: bool) -> String {
     match (n, wide) {
         (31, true) => "sp".into(),
@@ -23,7 +21,6 @@ pub(super) fn base(n: u32, wide: bool) -> String {
     }
 }
 
-/// The constant a logical immediate's N, immr and imms give.
 fn mask(code: u32, wide: bool) -> Option<u64> {
     let (n, turn, ones) = (bits(code, 22, 1), bits(code, 16, 6), bits(code, 10, 6));
     let size = 1 << (31 - (n << 6 | !ones & 0x3F).leading_zeros().min(31));
@@ -338,7 +335,6 @@ fn register(code: u32, wide: bool) -> Option<String> {
     })
 }
 
-/// The instructions that make and store memory tags.
 fn tags(code: u32) -> Option<String> {
     let [t, n] = [0, 5].map(|at| bits(code, at, 5));
     if code & 0xBFC0_C000 == 0x9180_0000 {
@@ -414,7 +410,6 @@ fn tags(code: u32) -> Option<String> {
     }
 }
 
-/// The ordered loads and stores with an offset.
 fn ordered(code: u32) -> Option<String> {
     let (size, op) = (bits(code, 30, 2), bits(code, 22, 2));
     let width = ["b", "h", "w", ""][size as usize];
@@ -429,7 +424,6 @@ fn ordered(code: u32) -> Option<String> {
     (bits(code, 21, 1) == 0).then(|| format!("{name}{width} {t}, [{n}, #{by}]"))
 }
 
-/// The three parts of a memory copy or fill.
 fn copy(code: u32) -> Option<String> {
     if bits(code, 21, 1) == 1 || bits(code, 10, 2) != 1 {
         return None;
@@ -449,7 +443,6 @@ fn copy(code: u32) -> Option<String> {
     Some(format!("{name}{}{hint} [{d}]!, [{s}]!, {n}!", part(stage)?))
 }
 
-/// The mnemonic after `ld` or `st`, and the register of a single access.
 fn accessed(code: u32) -> Option<(bool, String, String)> {
     let (size, opc, t) = (bits(code, 30, 2), bits(code, 22, 2), bits(code, 0, 5));
     if bits(code, 26, 1) == 1 {
@@ -551,7 +544,6 @@ fn pair(code: u32) -> Option<String> {
     })
 }
 
-/// `ldraa` and `ldrab`.
 fn checked(code: u32, n: &str) -> String {
     let key = if bits(code, 23, 1) == 1 { 'b' } else { 'a' };
     let by = sign(bits(code, 22, 1) << 9 | bits(code, 12, 9), 10) * 8;
@@ -562,7 +554,6 @@ fn checked(code: u32, n: &str) -> String {
     )
 }
 
-/// The LSE atomics.
 fn atomic(code: u32, n: &str) -> Option<String> {
     let size = bits(code, 30, 2);
     let width = ["b", "h", "", ""][size as usize];

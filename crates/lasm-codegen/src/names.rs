@@ -1,8 +1,5 @@
-//! What the runtime's helpers call each operation.
-
 use lasm_ir::{FloatOp, SimdOp, TagOp, WideOp};
 
-/// A part of the runtime that generated code keeps in a local.
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) enum Helper {
     Int32,
@@ -22,7 +19,6 @@ pub(crate) enum Helper {
     Simd,
 }
 
-/// Each helper's local, and its field of `rt`, in the order they are declared.
 pub(crate) const HELPERS: [(Helper, &str, &str); 15] = [
     (Helper::Int32, "i32", "Int32"),
     (Helper::At, "at", "at"),
@@ -41,14 +37,12 @@ pub(crate) const HELPERS: [(Helper, &str, &str); 15] = [
     (Helper::Simd, "simd", "Simd"),
 ];
 
-/// What the emitted code names, so that it declares nothing it doesn't use.
 #[derive(Default, Clone, Copy)]
 pub(crate) struct Uses {
     pub(crate) regs: bool,
     pub(crate) mem: bool,
     pub(crate) sys: bool,
     helpers: u32,
-    /// The buffer that turns doubles into words and back, and the functions that do it.
     pub(crate) doubles: bool,
     pub(crate) f64: bool,
     pub(crate) words: bool,

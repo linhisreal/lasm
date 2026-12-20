@@ -191,8 +191,8 @@ fn denormals(ops: &[Num], flags: &mut u32) {
     }
 }
 
-// Bit 0 of `neg` negates the product and bit 1 negates `z`.
 fn fused(f: Format, x: Num, y: Num, z: Num, neg: u32, c: Control, flags: &mut u32) -> u64 {
+    // Bit 0 of `neg` negates the product and bit 1 negates `z`.
     let sp = x.neg ^ y.neg ^ (neg & 1 != 0);
     let sz = z.neg ^ (neg & 2 != 0);
     if x.inf || y.inf {

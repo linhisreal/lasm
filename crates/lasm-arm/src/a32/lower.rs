@@ -20,8 +20,8 @@ const NOTHING: &[&str] = &[
     "sevl", "csdb", "dbg",
 ];
 
-// The rotation an assembler would give `v`: `None` for an 8-bit value, which leaves C alone.
 fn rotated(v: u32) -> Option<bool> {
+    // An 8-bit value has no rotation, which leaves C alone.
     if v <= 0xFF {
         return None;
     }
@@ -49,7 +49,6 @@ impl Lowerer<'_> {
             return Ok(None);
         }
         let plain = mnemonic.trim_end_matches(".w").trim_end_matches(".n");
-        // The instructions an `it` covers carry their conditions themselves.
         if covered_by(plain) > 0 || NOTHING.contains(&plain) {
             return Ok(None);
         }
@@ -326,7 +325,6 @@ impl Lowerer<'_> {
         });
     }
 
-    // A value as a register an op can name.
     pub(crate) fn value_reg(&mut self, v: Value) -> Reg {
         match v {
             Value::Reg(r) => r,
@@ -338,7 +336,6 @@ impl Lowerer<'_> {
         }
     }
 
-    // Writes `r` to `dst`; for `pc`, jumps to it.
     fn result(&mut self, dst: Gpr, r: Value) -> Option<Terminator> {
         if dst.n != PC {
             self.write(dst, &[r]);
@@ -358,8 +355,8 @@ impl Lowerer<'_> {
         })
     }
 
-    // Arithmetic on `pc` stays in Thumb whatever the address says.
     fn computed(&mut self, dst: Gpr, r: Value) -> Option<Terminator> {
+        // Arithmetic on `pc` stays in Thumb whatever the address says.
         let stays = self.program.rewrites && self.thumb && dst.n == PC;
         let r = if stays {
             self.bin(BinOp::Or, r, Value::Imm(1))
@@ -451,8 +448,6 @@ impl Lowerer<'_> {
         Ok(self.computed(dst, r))
     }
 
-    /// Operand2 at `ops[i]`: its value and, when `carry` asks, the shifter's carry out, `None`
-    /// where C stays as it was.
     fn operand2(
         &mut self,
         ops: &[Operand],
@@ -590,7 +585,6 @@ impl Lowerer<'_> {
         }
     }
 
-    // `lsl rd, rm, #n` and the rest are `mov rd, rm, lsl #n`.
     fn shift_instr(&mut self, d: &Decoded, ops: &[Operand]) -> Result<Option<Terminator>> {
         let rd = self.reg(ops, 0)?;
         let (rm, by) = match (d.base, ops.len()) {
@@ -678,9 +672,8 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    // `.divu64` and `.divs64`, for the prelude: r1:r0 / r3:r2, the quotient back in r1:r0 and
-    // the remainder in r3:r2, as `__aeabi_uldivmod` returns them.
     fn divide64(&mut self, signed: bool) {
+        // r1:r0 / r3:r2, quotient in r1:r0 and remainder in r3:r2, as `__aeabi_uldivmod` returns them.
         let r = |n| Value::Reg(xlo(n));
         let (op, high) = if signed {
             (WideOp::DivS, self.bin(BinOp::Sra, r(1), Value::Imm(31)))
@@ -697,8 +690,6 @@ impl Lowerer<'_> {
         }
     }
 
-    // The high word of a signed product, optionally rounded and with an accumulator; `umaal`
-    // adds two words to an unsigned product.
     fn multiply_high(&mut self, d: &Decoded, ops: &[Operand]) -> Result<()> {
         let accumulates = d.base != "smmul" && d.base != "smmulr";
         self.count(ops, if accumulates { &[4] } else { &[3] })?;
@@ -733,7 +724,6 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    // One thread, so an exclusive store always succeeds and writes 0 to its status register.
     fn exclusive(&mut self, d: &Decoded, ops: &[Operand]) -> Result<Option<Terminator>> {
         let store = d.base.starts_with("st");
         let status = if store { Some(self.reg(ops, 0)?) } else { None };
@@ -750,6 +740,7 @@ impl Lowerer<'_> {
         let regs: Vec<Gpr> = (first..at)
             .map(|i| self.reg(ops, i))
             .collect::<Result<_>>()?;
+        // One thread, so an exclusive store always succeeds.
         for (k, &g) in regs.iter().enumerate() {
             let offset = offset + 4 * k as i32;
             if store {
@@ -771,8 +762,6 @@ impl Lowerer<'_> {
         Ok(None)
     }
 
-    // `tables` in a32/mod.rs has turned a table after `[pc, r0]` into addresses; one behind
-    // another base register still holds halfword offsets.
     fn table_branch(&mut self, halves: bool, ops: &[Operand]) -> Result<Option<Terminator>> {
         let target = match ops {
             [Operand::Sym(table, _), Operand::Reg(index)] => {
@@ -784,6 +773,7 @@ impl Lowerer<'_> {
                 self.load_word(at, 0, 4)
             }
             _ => {
+                // Offsets after `[pc, r0]` are addresses by now; behind another register they still count halfwords.
                 let (base, offset, _) = self.a32_address(ops, 0)?;
                 let entry = self.load_word(base, offset, if halves { 2 } else { 1 });
                 let bytes = self.bin(BinOp::Sll, entry, Value::Imm(1));
@@ -798,8 +788,6 @@ impl Lowerer<'_> {
         }))
     }
 
-    // `smulbt` and its kind: each letter picks the bottom or top half of a source. `smulw` and
-    // `smlaw` take a whole first source and keep the product's top 32 of 48 bits.
     fn multiply_halves(&mut self, base: &str, ops: &[Operand]) -> Result<()> {
         let half = |s: &mut Self, x: Value, letter: u8| {
             let up = if letter == b't' {
@@ -814,6 +802,7 @@ impl Lowerer<'_> {
         let adds = base.starts_with("smla");
         self.count(ops, if adds { &[4] } else { &[3] })?;
         let from = if long { 2 } else { 1 };
+        // `smulw` and `smlaw` take a whole first source and keep the top 32 of 48 bits.
         let a = self.read(self.reg(ops, from)?)[0];
         let b = self.read(self.reg(ops, from + 1)?)[0];
         let b = half(self, b, letters[1]);
@@ -870,7 +859,6 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    // An index register with its optional shift, as a value.
     fn index(&mut self, g: Gpr, m: Option<Modifier>, at: usize) -> Result<Value> {
         let x = self.read(g)[0];
         match m {
@@ -879,8 +867,6 @@ impl Lowerer<'_> {
         }
     }
 
-    /// Where a single load or store goes: a base register, an offset from it, and the base's
-    /// new value when the access writes it back.
     pub(crate) fn a32_address(
         &mut self,
         ops: &[Operand],
@@ -1064,7 +1050,6 @@ impl Lowerer<'_> {
         Ok(None)
     }
 
-    // `ldm`, `stm`, `push` and `pop`: registers in number order at consecutive words.
     fn multiple(&mut self, d: &Decoded, ops: &[Operand]) -> Result<Option<Terminator>> {
         let (base, writeback, list) = match d.base {
             "push" | "pop" => {

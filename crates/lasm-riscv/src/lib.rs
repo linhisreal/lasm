@@ -9,16 +9,14 @@ pub fn compile(src: &str) -> Result<lasm_ir::Program, lasm_ir::Diagnostic> {
     compile_with(src, None)
 }
 
-/// How the prelude's float functions take and return floats.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FloatAbi {
-    /// ilp32: in integer registers.
+    // ilp32
     Soft,
-    /// ilp32d: in float registers.
+    // ilp32d
     Double,
 }
 
-/// Compiles with the given float ABI, or one guessed from the program when `None`.
 pub fn compile_with(
     src: &str,
     abi: Option<FloatAbi>,
@@ -26,7 +24,6 @@ pub fn compile_with(
     compile_report(src, abi, 128).map_err(|mut problems| problems.swap_remove(0))
 }
 
-/// Like `compile_with` for vector registers of `vector_bits` bits, reporting every instruction that fails, up to `lasm_ir::MAX_PROBLEMS`.
 pub fn compile_report(
     src: &str,
     abi: Option<FloatAbi>,
@@ -37,7 +34,6 @@ pub fn compile_report(
     Ok(program)
 }
 
-/// How many directives in `src` do nothing, for the build-error footer; 0 if it doesn't parse.
 pub fn ignored_directives(src: &str) -> usize {
     parser::parse(src).map_or(0, |items| lower::ignored(&items))
 }

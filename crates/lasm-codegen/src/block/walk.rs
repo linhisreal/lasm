@@ -28,7 +28,6 @@ fn join(members: &[&Block], target: Addr, fallthrough: Addr) -> Option<Addr> {
 }
 
 impl Emitter {
-    // Anything the structured walk can't place falls back to setting `pc`.
     pub(crate) fn walk(
         &mut self,
         members: &[&Block],
@@ -37,6 +36,7 @@ impl Emitter {
         seen: &mut Vec<Addr>,
         sources: &[Source],
     ) -> String {
+        // Anything the structured walk can't place falls back to setting `pc`.
         let b = members[i];
         let mut out = self.ops(b, sources);
         match b.term {

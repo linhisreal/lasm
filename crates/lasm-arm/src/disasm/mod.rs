@@ -1,7 +1,3 @@
-//! The instruction a word of machine code stands for, as source text, for `.inst`.
-//!
-//! The decoders only have to guess well: an answer counts when it encodes to the same word.
-
 mod a32;
 mod a64;
 mod neon;
@@ -18,17 +14,14 @@ use crate::a64::parser::{Instruction, Item, ItemKind, parse_as};
 use crate::common::Isa;
 use crate::encode::{At, encode};
 
-/// The `count` bits of `code` from bit `low` up.
 fn bits(code: u32, low: u32, count: u32) -> u32 {
     code >> low & (u32::MAX >> (32 - count))
 }
 
-/// The low `count` bits of `value` as a signed number.
 fn sign(value: u32, count: u32) -> i64 {
     i64::from((value << (32 - count)) as i32 >> (32 - count))
 }
 
-/// The number an eight-bit float constant stands for.
 fn float(byte: u32) -> String {
     let whole = f64::from(16 + (byte & 15)) / 16.0;
     let exponent = (byte >> 4 & 7 ^ 4) as i32 - 3;
@@ -42,7 +35,6 @@ const COND: [&str; 15] = [
 
 const SHIFT: [&str; 4] = ["lsl", "lsr", "asr", "ror"];
 
-/// `text` with the condition an `it` gives it.
 fn conditional(text: &str, c: &str, wide: bool) -> Option<String> {
     let end = text.find(['.', ' ']).unwrap_or(text.len());
     let (name, rest) = text.split_at(end);
@@ -57,16 +49,14 @@ fn conditional(text: &str, c: &str, wide: bool) -> Option<String> {
     (!NEVER.contains(&name)).then(|| format!("{name}{c}{rest}"))
 }
 
-/// The ones that do nothing here or run whatever the condition is.
+// These do nothing here or run whatever the condition is.
 const HINTS: [&str; 14] = [
     "bkpt", "nop", "yield", "wfe", "wfi", "sev", "sevl", "csdb", "dbg", "dmb", "dsb", "isb", "pld",
     "pli",
 ];
 
-/// The ones that can't be in an `it` block.
 const NEVER: [&str; 4] = ["cbz", "cbnz", "clrex", "udf"];
 
-/// The conditions an `it` gives the instructions after it.
 fn conditions(code: u32) -> Option<Vec<&'static str>> {
     let (first, mask) = (bits(code, 4, 4), bits(code, 0, 4));
     if code >> 8 != 0xBF || mask == 0 || first > 13 {
@@ -78,8 +68,6 @@ fn conditions(code: u32) -> Option<Vec<&'static str>> {
     Some(all.map(|c| COND[c as usize]).collect())
 }
 
-/// The instruction `code` stands for, checked by encoding it again. In an `it` block `c` is its
-/// condition.
 fn instruction(code: u32, isa: Isa, thumb: bool, wide: bool, c: &str) -> Option<Item> {
     let text = match (isa, thumb) {
         (Isa::A64, _) => a64::decode(code).or_else(|| scalable::decode(code)),
@@ -92,6 +80,7 @@ fn instruction(code: u32, isa: Isa, thumb: bool, wide: bool, c: &str) -> Option<
         _ => conditional(&text, c, wide)?,
     };
     let pc = 0x8000;
+    // The decoders only guess, so an answer has to encode back to the same code.
     let item = parse_as(&format!("{text}\n"), isa)
         .ok()?
         .into_iter()
@@ -123,7 +112,6 @@ fn instruction(code: u32, isa: Isa, thumb: bool, wide: bool, c: &str) -> Option<
     (encode(instr, isa, &at)? == want).then_some(item)
 }
 
-/// The conditions a written `it` gives.
 fn written(it: &Instruction) -> Option<Vec<&'static str>> {
     let at = At {
         pc: 0,
@@ -139,7 +127,6 @@ fn written(it: &Instruction) -> Option<Vec<&'static str>> {
     conditions(u16::from_le_bytes(code).into())
 }
 
-/// Puts the instructions in place of `.inst`, `.inst.n` and `.inst.w` directives.
 pub(crate) fn expand(items: Vec<Item>, isa: Isa) -> Result<Vec<Item>, Diagnostic> {
     let mut out = Vec::with_capacity(items.len());
     let mut thumb = false;

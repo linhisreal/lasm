@@ -1,6 +1,3 @@
-//! The modes an instruction needs: hardware refuses most of NEON and a few SVE instructions in
-//! streaming mode, and what works on `za` unless `za` is on.
-
 use lasm_ir::{Op, Reg, Value};
 
 use super::super::ops::Lowerer;
@@ -10,7 +7,7 @@ use crate::a64::parser::{Form, Instruction, Offset, Operand, Tile};
 use crate::common::Isa;
 use crate::encode::{At, encode};
 
-/// The bits of SVCR a mask keeps and what they have to be.
+// The bits of SVCR a mask keeps and what they have to be.
 type Need = (u32, u32);
 
 const OUTSIDE: Need = (STREAMING, 0);
@@ -18,7 +15,6 @@ const INSIDE: Need = (STREAMING, STREAMING);
 const BOTH: Need = (STREAMING | STORAGE, STREAMING | STORAGE);
 
 impl Lowerer<'_> {
-    /// Stops the program at an instruction the current mode has no use for.
     pub(crate) fn check_mode(&mut self, i: &Instruction) {
         let Some((mask, is)) = needs(i) else {
             return;
@@ -78,7 +74,6 @@ fn needs(i: &Instruction) -> Option<Need> {
     outside.then_some(OUTSIDE)
 }
 
-/// Whether an instruction on several vectors is SME2's, which SVE2.1 took only a few of.
 pub(super) fn on_groups(mnemonic: &str, ops: &[Operand]) -> bool {
     let strided = |o: &Operand| match o {
         Operand::Scalables(all) => (all.windows(2)).any(|p| p[1].n != (p[0].n + 1) % 32),
@@ -100,7 +95,6 @@ pub(super) fn on_groups(mnemonic: &str, ops: &[Operand]) -> bool {
         }
 }
 
-/// Whether streaming mode lacks an SVE instruction.
 fn scalable(mnemonic: &str, ops: &[Operand]) -> bool {
     let by_lane = |o: &Operand| match o {
         Operand::Mem { offset, .. } => matches!(offset, Offset::Lanes(..)),
@@ -125,8 +119,6 @@ fn scalable(mnemonic: &str, ops: &[Operand]) -> bool {
     }
 }
 
-/// Whether streaming mode lacks an instruction outside SVE, by its machine code: NEON but for
-/// moves out of lane 0 and the scalar reciprocal steps, and `fjcvtzs`.
 fn fixed(code: u32) -> bool {
     let is = |(mask, value): (u32, u32)| code & mask == value;
     if is((0x9E00_0000, 0x0E00_0000)) {
@@ -173,8 +165,7 @@ mod tests {
         ] {
             assert!(illegal(code), "{code:08x}");
         }
-        // mov w0, v0.s[0]; smov x0, v0.s[0]; fmulx d0, d0, d0; frecpe d0, d0; ldr q0, [x0];
-        // fmadd d0, d0, d0, d0; add x0, x0, x0
+        // mov w0, v0.s[0]; smov x0; fmulx d0; frecpe d0; ldr q0; fmadd d0; add x0
         for code in [
             0x0E04_3C00,
             0x4E04_2C00,

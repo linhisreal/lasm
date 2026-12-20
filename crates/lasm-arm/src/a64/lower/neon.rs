@@ -1,8 +1,3 @@
-//! NEON: vector instructions, lowered lane by lane with the scalar helpers. A lane under four
-//! bytes is held zero- or sign-extended in one word, an 8-byte lane in two. Each output lane gets
-//! fresh scratch temps that the next lane reuses, and the result is written only once every lane
-//! is built, so a destination may also be a source.
-
 mod float;
 mod memory;
 mod moves;
@@ -61,14 +56,12 @@ const NARROW: &[&str] = &[
     "xtn", "sqxtn", "uqxtn", "sqxtun", "shrn", "rshrn", "sqshrn", "uqshrn", "sqshrun", "sqrshrn",
     "uqrshrn", "sqrshrun",
 ];
-/// Float instructions whose scalar forms work as one lane.
 const ONE_LANE: &[&str] = &[
     "fabd", "fmulx", "fcmeq", "fcmgt", "fcmge", "fcmle", "fcmlt", "facge", "facgt",
 ];
 const FLOAT_LONG: &[&str] = &["fcvtl", "fcvtn", "fcvtxn", "fmlal", "fmlsl"];
 
 impl Lowerer<'_> {
-    /// Lowers `mnemonic` if it is a NEON instruction; `Ok(false)` leaves it to the scalar code.
     pub(crate) fn neon(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<bool> {
         if matches!(mnemonic, "tbl" | "tbx") {
             self.table(mnemonic, ops)?;
@@ -195,7 +188,6 @@ impl Lowerer<'_> {
         }
     }
 
-    // An operand all lanes read: a register's words, an element repeated, or `#0`.
     pub(crate) fn operand(&mut self, ops: &[Operand], i: usize, shape: Shape) -> Result<Source> {
         match ops.get(i) {
             Some(Operand::Vector(
@@ -240,7 +232,6 @@ impl Lowerer<'_> {
         }
     }
 
-    /// Lane `i` of `words` split into `lane`-byte lanes.
     fn get(&mut self, words: &[Value], lane: u8, i: u8, signed: bool) -> Words {
         match lane {
             16 => words[4 * i as usize..][..4].to_vec(),
@@ -292,12 +283,12 @@ impl Lowerer<'_> {
         }
     }
 
-    /// The words of `out`, lane `k` given by `f`.
     pub(crate) fn build(&mut self, out: Shape, mut f: impl FnMut(&mut Self, u8) -> Words) -> Words {
         let per = (4 / out.lane).max(1);
         let group = (out.lane as usize / 4).max(1);
         let mut words = Vec::new();
         for first in (0..out.count).step_by(per as usize) {
+            // Nothing is written until every lane is built, so a destination may also be a source.
             let staged: Vec<Reg> = (0..group).map(|_| self.temp()).collect();
             for k in first..(first + per).min(out.count) {
                 let mark = self.mark();
@@ -328,8 +319,6 @@ impl Lowerer<'_> {
         }
         words
     }
-
-    // Lane comparisons, as a test for `select` or `set`.
 
     pub(crate) fn less(&mut self, a: &[Value], b: &[Value], signed: bool) -> Test {
         let c = if signed { IrCond::Lt } else { IrCond::Ltu };
@@ -365,7 +354,6 @@ impl Lowerer<'_> {
             .collect()
     }
 
-    /// A signed lane as a word, kept just past the lane's width on either side.
     fn near_amount(&mut self, y: &[Value], lane: u8) -> Value {
         let past = 8 * i64::from(lane) + 1;
         let low = self.extend(y, lane.min(4), true, 1)[0];
@@ -559,8 +547,7 @@ impl Lowerer<'_> {
                     }
                 }
                 _ => {
-                    // The low byte of each `b` lane, signed, shifts left or right; for SVE it is
-                    // the whole lane.
+                    // The low byte of each `b` lane is the shift; for SVE it is the whole lane.
                     let amount = if s.caught.is_some() {
                         s.near_amount(&y, shape.lane)
                     } else {
@@ -579,7 +566,6 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    /// `x + y` or `x - y`, kept within a lane.
     pub(crate) fn bounded_add(
         &mut self,
         add: bool,
@@ -613,7 +599,6 @@ impl Lowerer<'_> {
         self.choose(past, &vec![far; x.len()], &r)
     }
 
-    // The value a signed saturating op gives on overflow: the far end on `x`'s side.
     pub(crate) fn saturated(&mut self, x: &[Value], words: usize) -> Words {
         let neg = self.negative(x);
         let mut low = vec![ZERO; words];
@@ -623,8 +608,8 @@ impl Lowerer<'_> {
         self.choose(neg, &low, &high)
     }
 
-    // Bytes and halfwords add a word at a time, keeping carries out of the top bit of each lane.
     fn packed_add(&mut self, add: bool, d: Vreg, shape: Shape, a: &Source, b: &Source) -> Words {
+        // A word at a time, keeping carries out of the top bit of each lane.
         let top = if shape.lane == 1 {
             0x8080_8080
         } else {
@@ -798,10 +783,7 @@ impl Lowerer<'_> {
 }
 
 pub(crate) enum Source {
-    /// A whole register's four words.
     Lanes(Words),
-    /// The same, read at every other lane from the first or second.
     Alternate(Words, u8),
-    /// One element's value, read by every lane.
     Each(Words),
 }

@@ -1,5 +1,3 @@
-//! Loads and stores that touch memory only for the lanes that are on.
-
 use lasm_ir::{Access, BinOp, Cond as IrCond, Op, Reg, TagOp, Value};
 
 use super::super::neon::Source;
@@ -9,32 +7,24 @@ use super::super::pointers::{Index, name};
 use super::{FFR, Governor, LONG, PREDICATES, Result, SHORT, every};
 use crate::a64::parser::{Extend, Form, Gpr, Modifier, Offset, Operand, Shift};
 
-/// How a load treats lanes it can't read.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Fault {
     Traps,
-    /// The first lane traps; a later one ends the load and is noted in `ffr`.
     First,
-    /// Any lane does that.
     Never,
 }
 
-/// A load or store taken apart: `ld3w` is three registers of 4 bytes.
 pub(super) struct Transfer {
     load: bool,
     regs: u8,
-    /// Bytes in memory.
     size: u8,
     signed: bool,
     fault: Fault,
-    /// `ld1rw`: one number for every lane.
     repeats: bool,
-    /// `ld1rqw`: these bytes for each part of the register that has as many.
     row: u8,
 }
 
 impl Transfer {
-    /// Lanes of `size` bytes as they are in memory.
     pub(super) fn whole(load: bool, size: u8) -> Transfer {
         Transfer {
             load,
@@ -91,18 +81,14 @@ fn transfer(mnemonic: &str) -> Option<Transfer> {
     })
 }
 
-/// Where lane 0 is, or a register with each lane's address and what to add to it.
 pub(super) enum Place {
     Row(Reg, i32),
     Lanes {
         index: Words,
         by: u32,
-        /// Whether the index is the low half of a lane, and whether that is signed.
         narrow: bool,
         signed: bool,
-        /// Two words.
         base: Words,
-        /// Whether each lane is a whole address, with its own tag.
         pointers: bool,
         name: u8,
     },
@@ -187,7 +173,6 @@ impl Lowerer<'_> {
         Ok(true)
     }
 
-    // `ldr` and `str` of a whole vector or predicate register.
     fn whole_register(&mut self, load: bool, ops: &[Operand]) -> Result<()> {
         self.count(ops, &[2])?;
         let (regs, size) = match &ops[0] {
@@ -224,7 +209,6 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    /// `row` is how many bytes `mul vl` counts.
     pub(super) fn place(&mut self, ops: &[Operand], i: usize, row: u8) -> Result<Place> {
         match ops.get(i) {
             Some(Operand::Mem {
@@ -291,7 +275,6 @@ impl Lowerer<'_> {
         }
     }
 
-    /// The address of number `n` of a row, or of lane `n`.
     fn spot(&mut self, place: &Place, lane: u8, size: u8, n: u8) -> (Reg, i32) {
         match place {
             Place::Row(base, offset) => {
@@ -310,7 +293,6 @@ impl Lowerer<'_> {
         }
     }
 
-    /// Checks the base every lane shares where `when` isn't zero.
     pub(super) fn check_row(&mut self, op: &Operand, when: Value) {
         let Operand::Mem { base, offset, .. } = op else {
             return;
@@ -331,7 +313,6 @@ impl Lowerer<'_> {
         self.check_address(&name(*base), [x[0], high], index);
     }
 
-    /// What lane `n` adds to the base, for the check of its address.
     fn lane_index(&mut self, place: &Place, lane: u8, n: u8) -> Option<([Value; 2], Index, u8)> {
         let Place::Lanes {
             index,
@@ -360,7 +341,6 @@ impl Lowerer<'_> {
         Some(([base[0], base[1]], Index { low, high, by: *by }, *name))
     }
 
-    /// Checks lane `n`'s own address where `on` isn't zero.
     fn check_lane(&mut self, place: &Place, lane: u8, n: u8, on: Value) {
         let mark = self.mark();
         if let Some((base, index, name)) = self.lane_index(place, lane, n) {
@@ -374,7 +354,6 @@ impl Lowerer<'_> {
         self.release(mark);
     }
 
-    /// The upper word of the address in lane `n`, whose tag the memory has to have.
     fn lane_tag(&mut self, place: &Place, lane: u8, n: u8) -> Option<Value> {
         let Place::Lanes {
             index,
@@ -393,7 +372,6 @@ impl Lowerer<'_> {
         Some(self.add(&[index[at], high], base)[1])
     }
 
-    /// Checks the tag of lane `n`'s own address where `when` isn't zero.
     fn check_lane_tag(
         &mut self,
         high: Option<Value>,
@@ -412,7 +390,6 @@ impl Lowerer<'_> {
         });
     }
 
-    // A lane read from memory where `when` isn't zero.
     fn loaded(&mut self, when: Value, base: Reg, offset: i32, t: &Transfer, lane: u8) -> Words {
         let mut words = Words::new();
         for w in 0..t.size.div_ceil(4) {
@@ -434,8 +411,6 @@ impl Lowerer<'_> {
         words
     }
 
-    /// For lanes that sit in memory as they do in a register, four bytes at a time: a word's
-    /// predicate bits if some but not all are on, and whether all are.
     fn word_bits(&mut self, p: Value, lane: u8, w: u8) -> (Value, Value) {
         let mask = every(lane) & 15;
         let bits = Value::Imm(mask << (4 * w));

@@ -4,7 +4,6 @@ use std::sync::LazyLock;
 use crate::a64::parser::{Gpr, Operand};
 use crate::common::cond::Cond;
 
-/// An A32 mnemonic split into its base, the `s` that sets flags, and its condition.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Decoded {
     pub(crate) base: &'static str,
@@ -230,8 +229,6 @@ const BASES: &[(&str, bool)] = &[
     ("bkpt", false),
 ];
 
-/// Splits `mnemonic`; the longest base that leaves a valid `s` and condition wins, so `bls` is
-/// `b` + `ls` and `bleq` is `bl` + `eq`.
 pub(crate) fn decode(mnemonic: &str) -> Option<Decoded> {
     // A type such as `.f32` follows the condition, as in `vaddeq.f32`.
     let mnemonic = match mnemonic.split_once('.') {
@@ -252,6 +249,7 @@ pub(crate) fn decode(mnemonic: &str) -> Option<Decoded> {
             });
         }
     }
+    // The longest base with a valid rest wins: `bleq` is `bl` + `eq`, but `bls` is `b` + `ls`.
     (1..=name.len()).rev().find_map(|end| {
         let (base, takes_s) = known().get_key_value(name.get(..end)?)?;
         let (s, cond) = suffix(&name[end..], *takes_s)?;
@@ -259,7 +257,6 @@ pub(crate) fn decode(mnemonic: &str) -> Option<Decoded> {
     })
 }
 
-/// Every base, and whether it takes an `s`.
 fn known() -> &'static HashMap<&'static str, bool> {
     static KNOWN: LazyLock<HashMap<&str, bool>> = LazyLock::new(|| {
         let others = [
@@ -274,7 +271,6 @@ fn known() -> &'static HashMap<&'static str, bool> {
     &KNOWN
 }
 
-/// The plain load or store that does what an ordered or unprivileged one does here.
 pub(crate) fn plain(base: &'static str) -> &'static str {
     match base {
         "lda" | "ldrt" => "ldr",
@@ -297,7 +293,6 @@ pub(crate) fn plain(base: &'static str) -> &'static str {
     }
 }
 
-/// Whether `mcr` is one of the barriers from before Armv7.
 pub(crate) fn is_barrier(ops: &[Operand]) -> bool {
     let named = |i: usize, name: &str| matches!(ops.get(i), Some(Operand::Sym(s, 0)) if s.eq_ignore_ascii_case(name));
     let kind = matches!(ops.get(5), Some(Operand::Imm(4))) && (named(4, "c10") || named(4, "c5"))
@@ -305,8 +300,8 @@ pub(crate) fn is_barrier(ops: &[Operand]) -> bool {
     named(0, "p15") && matches!(ops.get(1), Some(Operand::Imm(0))) && named(3, "c7") && kind
 }
 
-/// The register that `mrc` reads the thread pointer into, which is 0: there is one thread.
 pub(crate) fn thread_pointer(ops: &[Operand]) -> Option<Gpr> {
+    // There is one thread, so its pointer is 0.
     let named = |i: usize, name: &str| matches!(ops.get(i), Some(Operand::Sym(s, 0)) if s.eq_ignore_ascii_case(name));
     match (ops.get(1), ops.get(2), ops.get(5)) {
         (Some(Operand::Imm(0)), Some(Operand::Reg(r)), Some(Operand::Imm(3)))
@@ -322,7 +317,6 @@ pub(crate) fn is_crypto(head: &str) -> bool {
     head.starts_with("aes") || head.starts_with("sha1") || head.starts_with("sha2")
 }
 
-// `s`, a condition, both in either order, or nothing.
 fn suffix(rest: &str, takes_s: bool) -> Option<(bool, Cond)> {
     if rest.is_empty() {
         return Some((false, Cond::Al));
@@ -343,7 +337,6 @@ fn suffix(rest: &str, takes_s: bool) -> Option<(bool, Cond)> {
     Some((true, cond))
 }
 
-/// Whether a conditional form of `base` can run as selects on its results, with no branch.
 pub(crate) fn selects(base: &str) -> bool {
     !matches!(
         base,

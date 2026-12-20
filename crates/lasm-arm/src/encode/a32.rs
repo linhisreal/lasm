@@ -12,7 +12,6 @@ fn immediate(v: u32) -> Option<u32> {
     })
 }
 
-/// A shifted register operand, without the bit that marks an immediate.
 fn shifted(m: &Gpr, by: Option<&Modifier>) -> Option<u32> {
     let field = match by {
         None => 0,
@@ -84,7 +83,6 @@ fn half(base: u32, rd: u32, v: u32) -> Option<u32> {
     Some(base | v >> 12 << 16 | rd << 12 | v & 0xFFF)
 }
 
-/// P, U and W, with the base and what is added to it.
 fn address(ops: &[Operand]) -> Option<(u32, Result<i64, u32>)> {
     let [Mem { base, offset, pre }, post @ ..] = ops else {
         return None;
@@ -158,7 +156,6 @@ fn transfer(d: &Decoded, ops: &[Operand], at: &At) -> Option<u32> {
     Some(0x90 | code | load | kind << 5 | field)
 }
 
-/// The mask of a register list.
 pub(super) fn list(regs: &[Gpr]) -> u32 {
     regs.iter().fold(0, |mask, g| mask | 1 << r(g))
 }
@@ -219,7 +216,6 @@ fn exclusive(d: &Decoded, ops: &[Operand]) -> Option<u32> {
     }
 }
 
-/// The registers `smlabt` and its kind multiply, as bits 5 and 6: top halves.
 pub(super) fn halves(base: &str) -> (bool, bool) {
     let letters = &base.as_bytes()[base.len() - 2..];
     (letters[0] == b't', letters[1] == b't')
@@ -269,13 +265,11 @@ fn multiply(d: &Decoded, ops: &[Operand]) -> Option<u32> {
     }
 }
 
-/// The fields `msr` writes: bit 0 for GE and bit 1 for the flags.
 pub(super) fn status(name: &str) -> Option<u8> {
     let (flags, greater) = dsp::fields(name)?;
     Some(u8::from(flags) << 1 | u8::from(greater))
 }
 
-/// The operands of a DSP instruction as `rd`, `rn`, `rm`, a fourth register and a number.
 pub(super) fn registers(base: &str, ops: &[Operand]) -> Option<([u32; 4], u32)> {
     if let "ssat16" | "usat16" = base {
         let [Reg(d), Imm(bits), Reg(n)] = ops else {
@@ -355,7 +349,6 @@ fn parallel(d: &Decoded, ops: &[Operand]) -> Option<u32> {
     })
 }
 
-/// `mcr` as a barrier, with the condition for always.
 pub(super) fn barrier_code(ops: &[Operand]) -> Option<u32> {
     let [_, _, Reg(t), _, Sym(m, _), Imm(kind)] = ops else {
         return None;
@@ -410,7 +403,6 @@ fn hint(name: &str, ops: &[Operand]) -> Option<u32> {
     })
 }
 
-/// What `lsl` and its kind shift: the result's register, the operand's, and by what.
 pub(super) fn shift<'a>(
     d: &Decoded,
     i: &Instruction,
@@ -437,7 +429,6 @@ pub(super) fn shift<'a>(
     Some((rd, rm, by))
 }
 
-/// The 16 bits `movw` or `movt` takes.
 pub(super) fn half_of(value: &Operand, at: &At) -> Option<u32> {
     Some(match value {
         Imm(v) => *v as u32,
@@ -453,7 +444,6 @@ pub(super) fn half_of(value: &Operand, at: &At) -> Option<u32> {
     })
 }
 
-/// The registers, first bit and width that `ubfx` and its kind name.
 pub(super) fn bit_range(ops: &[Operand]) -> Option<(&Gpr, u32, u32, u32)> {
     Some(match ops {
         [Reg(d), Imm(lsb), Imm(width)] => (d, 15, *lsb as u32, *width as u32),
@@ -660,7 +650,6 @@ pub(super) fn encode(i: &Instruction, at: &At) -> Option<u32> {
     always(code)
 }
 
-/// The size of `crc32b` and the rest, and whether it is a `crc32c` one.
 pub(super) fn checksum(base: &str) -> (u32, u32) {
     let size = match base.as_bytes()[base.len() - 1] {
         b'b' => 0,
@@ -670,7 +659,6 @@ pub(super) fn checksum(base: &str) -> (u32, u32) {
     (size, u32::from(base.starts_with("crc32c")))
 }
 
-/// The registers of `uxtab rd, rn, rm, ror #n` and its kind, and the rotation in bytes.
 pub(super) fn extend(base: &str, ops: &[Operand]) -> Option<(u32, u32, u32, u32)> {
     let (ops, turn) = match ops {
         [

@@ -7,7 +7,6 @@ use crate::sse::width;
 
 const ALL: (Value, Value) = (Value::Imm(u32::MAX), Value::Imm(u32::MAX));
 
-/// How many words a name like `inserti32x8` moves at once.
 fn group(name: &str) -> Option<usize> {
     let (rest, count) = name.rsplit_once('x')?;
     let count: usize = count.parse().ok()?;
@@ -19,7 +18,6 @@ fn group(name: &str) -> Option<usize> {
 }
 
 impl Lowerer<'_> {
-    /// Moves between lanes. False if `name` isn't one.
     pub(super) fn rearrange(&mut self, instr: &Instr, name: &str) -> Result<bool, Diagnostic> {
         let ops = instr.operands;
         let bits = names::masked(name) as usize;
@@ -241,7 +239,6 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    /// Runs the form that writes a register, then stores what it wrote.
     pub(super) fn narrow_to_memory(
         &mut self,
         instr: &Instr,
@@ -282,7 +279,6 @@ impl Lowerer<'_> {
         self.store(&ops[0], bits, words, bytes)
     }
 
-    /// `vpcompressd` and `vpexpandd`: elements move past the ones that are off.
     pub(super) fn compact(
         &mut self,
         instr: &Instr,

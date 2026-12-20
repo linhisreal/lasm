@@ -1,7 +1,7 @@
 use crate::simd::{Shape, entry};
 use crate::sse::names::{MOVES, PACKED_CONVERSIONS, compare, fused};
 
-/// An operation the runtime does lane by lane. A word holds two 16-bit or four 8-bit lanes.
+// A word holds two 16-bit or four 8-bit lanes.
 #[derive(Clone, PartialEq, Debug)]
 pub(crate) struct Lanes {
     pub f: String,
@@ -9,12 +9,10 @@ pub(crate) struct Lanes {
     pub dst: u8,
     pub float: bool,
     pub imm: bool,
-    /// The destination is the first source.
     pub tied: bool,
     pub scalar: bool,
 }
 
-/// The size of an element by a name's last letters.
 fn suffix(name: &str) -> u8 {
     match name {
         // In these a `ps` or `sd` at the end is part of a word like `pabsd`.
@@ -36,7 +34,6 @@ fn suffix(name: &str) -> u8 {
     }
 }
 
-/// How many bits of the destination one mask bit covers, or 0 for what takes no mask.
 pub(crate) fn masked(name: &str) -> u8 {
     match name {
         "psadbw" | "pclmulqdq" | "pslldq" | "psrldq" => 0,
@@ -59,7 +56,6 @@ pub(crate) fn masked(name: &str) -> u8 {
     }
 }
 
-/// Whether only the lowest element is worked on.
 pub(crate) fn scalar(name: &str) -> bool {
     lanes(name).is_some_and(|l| l.scalar)
         || (matches!(
@@ -71,7 +67,6 @@ pub(crate) fn scalar(name: &str) -> bool {
                 .any(|s| name.starts_with(s)))
 }
 
-/// How many bits `{1toN}` repeats, which is also how far apart a masked load's lanes are.
 pub(crate) fn source(name: &str) -> u8 {
     match name {
         "pmultishiftqb" | "gf2p8affineqb" | "gf2p8affineinvqb" => 64,
@@ -237,14 +232,12 @@ fn float(name: &str) -> Option<Lanes> {
     })
 }
 
-/// `fmadd213ph` and its kind: the order, the signs of `Fma` for even and odd lanes, and if scalar.
 pub(crate) fn fused_half(name: &str) -> Option<(String, [u32; 2], bool)> {
     let single = name.strip_suffix('h')?.to_string() + "s";
     let (order, neg, _, packed) = fused(&single)?;
     Some((order.to_string(), neg, !packed))
 }
 
-/// A compare into a mask: the predicate if the name has it, the bits, if packed, if of halves.
 pub(crate) fn float_compare(name: &str) -> Option<(Option<usize>, u8, bool)> {
     match name.strip_suffix('h') {
         Some(stem) => compare(&format!("{stem}s")).map(|(p, _, packed)| (p, 16, packed)),
@@ -252,7 +245,6 @@ pub(crate) fn float_compare(name: &str) -> Option<(Option<usize>, u8, bool)> {
     }
 }
 
-/// `pcmpltud`: the predicate if the name has it, the bits and if signed.
 pub(crate) fn int_compare(name: &str) -> Option<(Option<u32>, u8, bool)> {
     let rest = name.strip_prefix("pcmp")?;
     let bits = suffix(rest);
@@ -276,7 +268,6 @@ pub(crate) fn int_compare(name: &str) -> Option<(Option<u32>, u8, bool)> {
     matches!(bits, 8..=64).then_some((predicate, bits, signed))
 }
 
-/// `pmovusqb`: from and to in bits, and 0 to cut, 1 to saturate signed, 2 unsigned.
 pub(crate) fn narrow(name: &str) -> Option<(u8, u8, u32)> {
     let rest = name.strip_prefix("pmov")?;
     let (kinds, mode) = match rest.len() {
@@ -296,8 +287,6 @@ pub(crate) fn narrow(name: &str) -> Option<(u8, u8, u32)> {
     (to > 0 && from > to).then_some((from, to, mode))
 }
 
-/// `v4fmaddps` and its kind run four times, on four registers and four elements of memory. Gives
-/// what they run, and if it is scalar.
 pub(crate) fn four(name: &str) -> Option<(Four, bool)> {
     Some(match name {
         "4fmaddps" => (Four::Fused(0), false),
@@ -312,13 +301,10 @@ pub(crate) fn four(name: &str) -> Option<(Four, bool)> {
 
 #[derive(Clone, Copy)]
 pub(crate) enum Four {
-    /// `Fma`'s signs.
     Fused(u32),
-    /// Whether it saturates.
     Dot(bool),
 }
 
-/// The gathers and scatters that only fetch: `gatherpf0dps`.
 pub(crate) fn prefetches(name: &str) -> bool {
     let rest = name
         .strip_prefix("gatherpf")
@@ -473,7 +459,6 @@ const MASK_OPS: &[&str] = &[
     "kshiftr", "kadd",
 ];
 
-/// A mask instruction's operation and size in bits.
 pub(crate) fn mask_op(name: &str) -> Option<(&str, u8)> {
     match name {
         "kunpckbw" => return Some(("kunpck", 16)),
@@ -485,12 +470,10 @@ pub(crate) fn mask_op(name: &str) -> Option<(&str, u8)> {
     MASK_OPS.contains(&op).then(|| (op, suffix(name)))
 }
 
-/// Whether a mask instruction sets ZF and CF, and nothing else.
 pub(crate) fn sets_flags(mnemonic: &str) -> bool {
     matches!(mask_op(mnemonic), Some(("kortest" | "ktest", _)))
 }
 
-/// The name without its `v`, and a size that AT&T's `x`, `y` or `z` at its end gives.
 pub(crate) fn base(mnemonic: &str) -> Option<(&str, Option<u8>)> {
     let name = mnemonic.strip_prefix('v')?;
     if known(name) {
@@ -522,14 +505,12 @@ fn known(name: &str) -> bool {
         )
 }
 
-/// Whether `name` is an instruction AVX-512 added.
 pub(crate) fn handles(mnemonic: &str) -> bool {
     mask_op(mnemonic).is_some() || base(mnemonic).is_some()
 }
 
-/// Instructions whose lanes read the lanes of memory in the same place, so a lane that is off
-/// can't fault.
 pub(crate) fn lanewise(name: &str) -> bool {
+    // A lane that is off can't fault when lanes read memory in their own place.
     use Shape::*;
     if lanes(name).is_some()
         || MOVES.contains(&name)

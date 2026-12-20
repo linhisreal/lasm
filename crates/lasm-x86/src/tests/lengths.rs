@@ -5,13 +5,13 @@ use crate::lower::label_addresses;
 use crate::lower::length::Lengths;
 use crate::parser::parse;
 
-/// Each line of `lengths.txt` is the bytes GNU `as` 2.42 makes, then the instruction.
 #[test]
 fn instructions_are_as_long_as_the_assembler_makes_them() {
     let lengths = Lengths::new();
     let mut syntax = "";
     let mut wrong = Vec::new();
     for line in include_str!("../../tests/encodings/lengths.txt").lines() {
+        // Each line is the bytes GNU `as` 2.42 makes, then the instruction.
         let Some((bytes, text)) = line.split_once('\t') else {
             syntax = line;
             continue;

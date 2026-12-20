@@ -3,7 +3,6 @@ use crate::a32::decode::Decoded;
 use crate::a64::parser::{Form, Offset, Operand, Vreg};
 use Operand::{List, Mem, Reg, Vector, Writeback};
 
-/// The bits that name a first register, and the words it holds.
 fn register(v: &Vreg) -> Option<(u32, u32)> {
     let n = u32::from(v.n);
     Some(match v.form {
@@ -20,7 +19,6 @@ fn register(v: &Vreg) -> Option<(u32, u32)> {
     })
 }
 
-/// A load or store of `s`, `d` or `q` registers without its condition; ARM and Thumb share it.
 pub(super) fn encode(d: &Decoded, ops: &[Operand], at: &At) -> Option<u32> {
     let load = u32::from(d.base.starts_with("vld") || d.base == "vpop") << 20;
     if let ("vldr" | "vstr", [Vector(v), address]) = (d.base, ops) {

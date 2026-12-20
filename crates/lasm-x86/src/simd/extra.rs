@@ -25,8 +25,8 @@ fn reversed(words: &[Value]) -> Vec<Value> {
 }
 
 impl Lowerer<'_> {
-    // The SHA instructions keep the newest word on top, the reverse of ARM's, whose ops these use.
     pub(crate) fn hash(&mut self, instr: &Instr) -> Result<(), Diagnostic> {
+        // SHA keeps the newest word on top, the reverse of ARM's, whose ops these use.
         let ops = instr.operands;
         let name = instr.mnemonic;
         let counts: &[usize] = match name {
@@ -191,8 +191,8 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    // Bit 2 of the immediate picks MXCSR's rounding; flush to zero never applies here.
     fn narrow_halves(&mut self, instr: &Instr) -> Result<(), Diagnostic> {
+        // Bit 2 of the immediate picks MXCSR's rounding; flush to zero never applies here.
         let ops = instr.operands;
         self.expect_operands(ops, &[3])?;
         let imm = self.imm(ops.get(2), 2)? as u32;

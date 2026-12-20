@@ -1,7 +1,3 @@
-//! Which registers hold an address a fixed distance from `sp` as it was on entry.
-//!
-//! Most stores are to the stack, and in a long function the walk back to its start is long too.
-
 use std::collections::{HashMap, HashSet};
 
 use lasm_asm::ItemKind;
@@ -11,13 +7,12 @@ use crate::a64::lower::copy;
 use crate::a64::parser::{Operand, SP};
 use crate::common::Isa;
 
-/// For each register, the function whose `sp` it counts from and how far it is past it.
+// The function whose `sp` a register counts from and how far it is past it.
 type Frames = [Option<(usize, i64)>; SP as usize + 1];
 
 impl Search<'_> {
-    /// By store or copy, the function and offset. Also the functions that work out the address of
-    /// arguments the caller left in memory.
     pub(super) fn framed(&self) -> (HashMap<usize, (usize, i64)>, HashSet<usize>) {
+        // Most stores are to the stack, and walking back to the start of a long function is slow.
         let mut entries: HashMap<usize, Frames> = HashMap::new();
         loop {
             let mut found = HashMap::new();
@@ -133,7 +128,6 @@ fn entry(at: usize) -> Frames {
     frames
 }
 
-/// Joins `now` into what is known on entry to a label, and reports whether that changed it.
 fn meet(entries: &mut HashMap<usize, Frames>, at: usize, now: &Frames) -> bool {
     let Some(entry) = entries.get_mut(&at) else {
         entries.insert(at, *now);

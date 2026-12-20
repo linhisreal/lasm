@@ -1,5 +1,3 @@
-//! Runs A32 programs through the IR interpreter, plain and optimized.
-
 use std::path::Path;
 
 use crate::interp::{A32, Run, execute};
@@ -19,12 +17,10 @@ fn run(src: &str) -> Result<Run, String> {
     Ok(plain)
 }
 
-// Runs `body` as `main` and returns its exit code, the low byte of r0 as an i32.
 fn returns(body: &str) -> i32 {
     run(&format!("main:\n{body}\n    bx lr\n")).unwrap().exit
 }
 
-/// Every program in `tests/programs/arm`, with its `.out` and `# exit:` line.
 #[test]
 fn programs() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/programs/arm");
@@ -41,8 +37,7 @@ fn programs() {
         let src = std::fs::read_to_string(input).unwrap();
         let stem = input.file_stem().unwrap().to_string_lossy().into_owned();
         let program = stem.split('-').next().unwrap();
-        // The interpreter has no f16, bf16, exception flags, hashes, heap or code made at run time; the
-        // end-to-end tests run these.
+        // The interpreter has no f16, bf16, exception flags, hashes, heap or run-time code.
         if matches!(
             program,
             "fenv"
@@ -333,7 +328,6 @@ fn libgcc_bit_helpers_link() {
     }
 }
 
-/// The sizes GNU as gives these with -march=armv7ve.
 #[test]
 fn thumb_instructions_have_the_assemblers_size() {
     let cases = [

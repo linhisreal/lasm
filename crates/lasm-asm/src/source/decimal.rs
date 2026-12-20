@@ -1,13 +1,10 @@
-//! Decimal numbers in formats Rust has no type for, rounded once.
-
 use std::cmp::Ordering;
 
-/// A whole number in 32-bit digits, the lowest first and none of them zero at the end.
+// 32-bit digits, the lowest first and none of them zero at the end.
 #[derive(Clone)]
 struct Big(Vec<u32>);
 
 impl Big {
-    /// `self * by + more`
     fn step(&mut self, by: u32, more: u32) {
         let mut carry = u64::from(more);
         for digit in &mut self.0 {
@@ -52,8 +49,6 @@ impl Big {
     }
 }
 
-/// The biased exponent and the fraction, whose top bit counts, of a number without a sign in a
-/// format with `precision` bits of fraction and an exponent of `width` bits.
 pub(super) fn decimal(text: &str, precision: u32, width: u32) -> Option<(u32, u64)> {
     let (digits, power) = match text.split_once(['e', 'E']) {
         Some((digits, power)) => (digits, power.parse::<i64>().ok()?),

@@ -3,7 +3,6 @@ use std::slice;
 
 use crate::{Program, Reg, SlotKind, Terminator};
 
-/// Checks that every slot is declared and every temp is written in its block before it is read.
 pub fn check(program: &Program) -> Result<(), String> {
     for block in &program.blocks {
         let mut written: HashSet<Reg> = HashSet::new();

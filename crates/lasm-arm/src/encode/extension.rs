@@ -1,12 +1,10 @@
-//! AArch64's optional extensions.
-
 use super::simd::{Table, find};
 use super::{signed, unsigned, x};
 use crate::a64::lower::copy;
 use crate::a64::parser::{Form, Offset, Operand, Vreg};
 use Operand::{Imm, Mem, Reg, Vector};
 
-/// Vector registers alone, in the order destination, first, second and third source.
+// In the order destination, first, second and third source.
 const PLAIN: Table = &[
     ("aese", 0x4E28_4800),
     ("aesd", 0x4E28_5800),
@@ -47,7 +45,7 @@ const ROUND: Table = &[
     ("sm3tt2b", 0xCE40_8C00),
 ];
 
-/// By vector, then by element.
+// By vector, then by element.
 const DOT: &[(&str, u32, u32)] = &[
     ("bfdot", 0x2E40_FC00, 0x0F40_F000),
     ("sdot", 0x0E80_9400, 0x0F80_E000),
@@ -100,7 +98,6 @@ fn number(v: &Vreg) -> u32 {
     v.n.into()
 }
 
-/// An element's index in the bits at 21 and 11, high bit last.
 fn index(index: u8) -> u32 {
     let index = u32::from(index);
     (index & 1) << 21 | (index >> 1) << 11
@@ -285,7 +282,6 @@ pub(super) fn general(name: &str, ops: &[Operand]) -> Option<u32> {
     }
 }
 
-/// The instructions that make and store memory tags.
 fn tags(name: &str, ops: &[Operand]) -> Option<u32> {
     if let ("irg", [Reg(d), Reg(n), rest @ ..]) = (name, ops) {
         let left_out = match rest {

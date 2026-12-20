@@ -10,12 +10,12 @@ pub(crate) struct Rom<'a> {
     pub(crate) range: std::ops::Range<Addr>,
 }
 
-// A landing can be entered from anywhere, so it starts with no known constants.
 pub(crate) fn constants(program: &Program) -> HashMap<Addr, Values> {
     let mut entry: HashMap<Addr, Values> = HashMap::new();
     if !program.taken.is_empty() || program.rewrites.is_some() {
         return entry;
     }
+    // A landing can be entered from anywhere, so it starts with no known constants.
     for addr in landings(program) {
         entry.insert(addr, Values::new());
     }

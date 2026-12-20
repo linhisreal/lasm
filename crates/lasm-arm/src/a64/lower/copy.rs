@@ -1,7 +1,3 @@
-//! `cpyfp`, `cpyp`, `setp` and the two instructions that follow each. The first picks the way to
-//! go, the second moves eight bytes a turn and the last one byte a turn, in blocks that jump to
-//! themselves. N is set for a copy that goes down, as in the architecture's option B.
-
 use lasm_ir::{BinOp, Block, Cond as IrCond, Diagnostic, Op, Reg, Terminator, Value};
 
 use super::NZCV;
@@ -13,10 +9,8 @@ type Result<T> = std::result::Result<T, Diagnostic>;
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum Kind {
     Copy,
-    /// Always upward.
     CopyForward,
     Set,
-    /// Gives the memory the tag of the address too.
     SetTag,
 }
 
@@ -26,8 +20,6 @@ impl Kind {
     }
 }
 
-/// What a mnemonic does, which of the three it is, and the code of its unprivileged and
-/// non-temporal suffix.
 pub(crate) fn parse(mnemonic: &str) -> Option<(Kind, u32, u32)> {
     let (kind, rest) = if let Some(rest) = mnemonic.strip_prefix("cpyf") {
         (Kind::CopyForward, rest)
@@ -53,7 +45,6 @@ pub(crate) const HINTS: [&str; 16] = [
     "rtn", "tn",
 ];
 
-/// The registers of the target, the source or value, and the size.
 pub(crate) fn registers(kind: Kind, ops: &[Operand]) -> Option<[&Gpr; 3]> {
     let at = |o| match o {
         &Operand::Mem {

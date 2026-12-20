@@ -14,13 +14,11 @@ pub mod prelude;
 pub mod sections;
 pub mod source;
 
-/// One line of assembly: a label, a directive or an instruction of type `I`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Item<I> {
     pub line: u32,
     pub col: u32,
     pub kind: ItemKind<I>,
-    /// The column each instruction operand starts at, in stored order.
     pub operand_cols: Vec<u32>,
 }
 
@@ -29,7 +27,6 @@ impl<I> Item<I> {
         Diagnostic::new(self.line, self.col, message)
     }
 
-    /// An error at the operand at `index`, or at the start of the line if it has none there.
     pub fn error_at(&self, index: usize, message: impl Into<String>) -> Diagnostic {
         let col = self.operand_cols.get(index).copied().unwrap_or(self.col);
         Diagnostic::new(self.line, col, message)
@@ -39,11 +36,8 @@ impl<I> Item<I> {
 #[derive(Debug, Clone, PartialEq)]
 pub enum ItemKind<I> {
     Label(String),
-    /// `name` keeps its leading dot.
-    Directive {
-        name: String,
-        args: Vec<Arg>,
-    },
+    // `name` keeps its leading dot.
+    Directive { name: String, args: Vec<Arg> },
     Instr(I),
 }
 
@@ -56,7 +50,7 @@ pub enum Arg {
     Empty,
 }
 
-/// `(sym - minus + offset) >> shift`, any part optional.
+// `(sym - minus + offset) >> shift`, any part optional.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Expr {
     pub sym: Option<String>,
@@ -66,7 +60,6 @@ pub struct Expr {
 }
 
 impl Expr {
-    /// `sym - minus + offset`, or the name in it that `symbols` doesn't have.
     pub fn sum(&self, symbols: &HashMap<String, Addr>) -> Result<i64, &str> {
         let address = |name| symbols.get(name).map(|&at| i64::from(at));
         let mut sum = self.offset;
@@ -84,7 +77,6 @@ impl Expr {
     }
 }
 
-/// The symbols a directive names, each with the number added to it.
 pub fn named(args: &[Arg]) -> impl Iterator<Item = (&String, i64)> {
     args.iter().filter_map(|arg| match arg {
         Arg::Expr(e) => Some((e.sym.as_ref()?, e.offset)),
@@ -92,7 +84,6 @@ pub fn named(args: &[Arg]) -> impl Iterator<Item = (&String, i64)> {
     })
 }
 
-/// Unwraps `result`, or pushes its error onto `problems` and goes on to the next loop turn.
 #[macro_export]
 macro_rules! or_next {
     ($problems:expr, $result:expr) => {
@@ -106,7 +97,6 @@ macro_rules! or_next {
     };
 }
 
-/// Puts `problems` in source order, prelude (line 0) last, drops repeats and keeps at most `MAX_PROBLEMS`.
 pub fn tidy(mut problems: Vec<Diagnostic>) -> Vec<Diagnostic> {
     problems.sort_by(|a, b| {
         (a.line.wrapping_sub(1), a.col, &a.message).cmp(&(

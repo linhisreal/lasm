@@ -1,5 +1,3 @@
-//! AArch64 scalar floating point and NEON, looked up in the encoder's tables.
-
 use super::a64::{base, reg};
 use super::{COND, bits, float};
 use crate::encode::simd::{
@@ -11,10 +9,8 @@ use crate::encode::simd::{
 const Q: u32 = 1 << 30;
 const U: u32 = 1 << 29;
 const ALT: u32 = 1 << 23;
-/// The size field of an instruction that has one.
 const SIZE: u32 = 3 << 22;
 
-/// Each instruction with its registers' shapes, destination first.
 const FIXED: &[(&str, u32, &str)] = &[
     ("aese", 0x4E28_4800, "16b 16b"),
     ("aesd", 0x4E28_5800, "16b 16b"),
@@ -69,7 +65,6 @@ const FIXED: &[(&str, u32, &str)] = &[
     ("fmlsl2", 0x6EA0_CC00, "4s 4h 4h"),
 ];
 
-/// The scalar instructions on two or three registers of one size, and the sizes they take as bits.
 const SCALARS: &[(&str, u32)] = &[
     ("sqadd uqadd sqsub uqsub sqshl uqshl sqrshl uqrshl", 15),
     ("suqadd usqadd sqabs sqneg", 15),
@@ -94,7 +89,6 @@ fn named(table: Table, code: u32) -> Option<&'static str> {
 
 const LETTERS: [&str; 5] = ["b", "h", "s", "d", "q"];
 
-/// A register of `size` lanes that fill it, or half of it.
 fn shape(size: u32, whole: bool) -> String {
     format!(
         "{}{}",
@@ -103,7 +97,6 @@ fn shape(size: u32, whole: bool) -> String {
     )
 }
 
-/// A register as `shape` has it: a lane's letter alone is a scalar.
 fn v(n: u32, shape: &str) -> String {
     if shape.starts_with(|c: char| c.is_ascii_digit()) {
         format!("v{n}.{shape}")
@@ -216,7 +209,6 @@ fn scalar(code: u32) -> Option<String> {
     Some(format!("{name} {}, {}", r(d), r(n)))
 }
 
-/// `dup`, `ins`, `smov` and `umov`.
 fn copy(code: u32) -> Option<String> {
     let (d, n) = (bits(code, 0, 5), bits(code, 5, 5));
     let (place, op) = (bits(code, 16, 5), bits(code, 11, 4));
@@ -251,7 +243,6 @@ fn copy(code: u32) -> Option<String> {
     }
 }
 
-/// Three registers of one shape, or two of them.
 fn same(name: &str, size: u32, code: u32, count: usize) -> Option<String> {
     let whole = code & Q != 0;
     let one = code & SCALAR != 0;
@@ -302,7 +293,6 @@ fn float_three(name: &str, size: u32, code: u32) -> Option<String> {
     (code & SCALAR == 0 || scalars.contains(&name)).then(|| same(name, size, code, 3))?
 }
 
-/// The instructions with bits 21 clear and 15 set.
 fn extra(code: u32) -> Option<String> {
     let size = bits(code, 22, 2);
     let op = bits(code, 11, 4);
@@ -447,7 +437,6 @@ fn float_two(name: &str, size: u32, code: u32) -> Option<String> {
     Some(format!("{}{zero}", same(name, size, code, 2)?))
 }
 
-/// All lanes into one scalar, and the pairwise forms on two lanes.
 fn across(code: u32) -> Option<String> {
     let [d, n] = [0, 5].map(|at| bits(code, at, 5));
     let (size, whole) = (bits(code, 22, 2), code & Q != 0);
@@ -662,7 +651,6 @@ fn immediate(code: u32) -> Option<String> {
     })
 }
 
-/// Vector instructions, and the scalar ones that are lanes of them.
 fn lanes(code: u32) -> Option<String> {
     let one = code & SCALAR != 0;
     let size = bits(code, 22, 2);
@@ -727,7 +715,6 @@ fn list(first: u32, count: u32, shape: &str) -> String {
     regs.collect::<Vec<_>>().join(", ")
 }
 
-/// `ld1` to `ld4`, their `r` forms, and the stores.
 pub(super) fn structure(code: u32) -> Option<String> {
     let [t, n, m] = [0, 5, 16].map(|at| bits(code, at, 5));
     let whole = code & Q != 0;

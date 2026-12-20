@@ -1,8 +1,3 @@
-//! SVE and SME. `zN` starts with `vN`'s own slots, so most instructions are a NEON lowering whose
-//! result is caught before it is written and merged under a predicate. A predicate holds one bit
-//! per byte of a vector; a lane is on if the bit of its lowest byte is. The upper half of a 256-bit
-//! vector is a register of its own, and what stays within 128 bits is done once for each half.
-
 mod convert;
 mod count;
 mod lanes;
@@ -31,33 +26,26 @@ use crate::a64::parser::{Form, Item, ItemKind, Modifier, Offset, Operand, Preg, 
 type Result<T> = std::result::Result<T, Diagnostic>;
 type Test = (IrCond, Value, Value);
 
-/// `p0`–`p15`, then the first-fault register and SME's two mode bits.
+// `p0` to `p15`, then the first-fault register and SVCR.
 pub(crate) const PREDICATES: u16 = 270;
 pub(crate) const FFR: u16 = PREDICATES + 16;
 pub(crate) const SVCR: u16 = FFR + 1;
-/// `tpidr2_el0`, where a function keeps what it saves of `za`.
 pub(crate) const TPIDR2: u16 = SVCR + 1;
-/// `tpidr_el0`, in programs that write it; for others it is 0.
 pub(crate) const TPIDR: u16 = TPIDR2 + 2;
 pub(crate) const SLOTS: u16 = TPIDR + 2;
 
-/// The bytes of the shortest vectors, and of the longest that generated code works on itself.
 pub(crate) const SHORT: u8 = 16;
 pub(crate) const LONG: u8 = 32;
-/// `z0`'s upper half as the number of a register.
 const UPPER_HALVES: u8 = 64;
 pub(crate) const UPPER: u16 = VECTORS + 4 * UPPER_HALVES as u16;
-/// The temps of programs with long vectors once the others are taken.
 pub(crate) const MORE_TEMPS: u16 = UPPER + 32 * 4;
 pub(crate) const LONG_SLOTS: u16 = 512;
 
-/// A predicate with every lane on, for the parts of an instruction that has none.
 const ALWAYS: Preg = Preg {
     n: u8::MAX,
     form: Use::Merging,
 };
 
-/// The bits that lanes of `lane` bytes in 128 bits look at.
 fn every(lane: u8) -> u32 {
     match lane {
         1 => 0xFFFF,
@@ -68,14 +56,11 @@ fn every(lane: u8) -> u32 {
     }
 }
 
-/// The register that holds bytes 16 to 31 of `v`; in temps it is the next one.
 fn upper(v: Vreg) -> Vreg {
     let past = if v.n < 32 { UPPER_HALVES } else { 1 };
     Vreg { n: v.n + past, ..v }
 }
 
-/// Whether a result's lanes come from both halves of a vector, or the instruction gives one value
-/// or a predicate for both.
 fn crosses(mnemonic: &str, ops: &[Operand]) -> bool {
     let lane = match ops.first() {
         Some(Operand::Scalable(Vreg {
@@ -124,7 +109,6 @@ pub(crate) fn is_sve(mnemonic: &str, ops: &[Operand]) -> bool {
         )
 }
 
-/// Whether any instruction needs the slots past the temps.
 pub(crate) fn uses(items: &[Item]) -> bool {
     items.iter().any(|item| match &item.kind {
         ItemKind::Instr(i) => {
@@ -136,7 +120,6 @@ pub(crate) fn uses(items: &[Item]) -> bool {
     })
 }
 
-/// The lanes an instruction works on, and what the others get.
 #[derive(Clone, Copy)]
 struct Governor {
     bits: Value,
@@ -144,7 +127,6 @@ struct Governor {
 }
 
 impl Lowerer<'_> {
-    /// Lowers `mnemonic` if it is an SVE or SME instruction, and says whether it was.
     pub(crate) fn sve(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<bool> {
         if self.run(mnemonic, ops)? {
             return Ok(true);
@@ -190,7 +172,6 @@ impl Lowerer<'_> {
             || self.lanes(mnemonic, ops)?)
     }
 
-    /// Runs `f` for the lower half of every vector and predicate, then for the upper.
     fn each_half(
         &mut self,
         ops: &[Operand],
@@ -243,8 +224,6 @@ impl Lowerer<'_> {
         done
     }
 
-    /// Zeros the upper half of each vector an instruction wrote only the lower half of, as all but
-    /// SVE's do.
     pub(crate) fn clear_uppers(&mut self, ops: &[Operand]) {
         use Operand::{Part, Scalable, Scalables};
         if self.program.interprets {
@@ -256,6 +235,7 @@ impl Lowerer<'_> {
         let written: Vec<u16> = (self.ops.iter().flat_map(lasm_ir::Op::writes))
             .map(|r| r.0)
             .collect();
+        // Only SVE's own instructions write all of a longer vector.
         for v in 0..32 {
             let (low, high) = (VECTORS + 4 * v, UPPER + 4 * v);
             let wrote = |from: u16| written.iter().any(|r| (from..from + 4).contains(r));
@@ -267,7 +247,6 @@ impl Lowerer<'_> {
         }
     }
 
-    /// Every word of `v` that is being worked on.
     fn all(&self, v: Vreg) -> Words {
         let mut words = whole(v);
         if self.span > SHORT {
@@ -276,12 +255,10 @@ impl Lowerer<'_> {
         words
     }
 
-    /// A zero for each of them.
     fn nothing(&self) -> Words {
         vec![ZERO; usize::from(self.span / 4)]
     }
 
-    /// A predicate with every lane on.
     fn all_on(&self) -> Value {
         Value::Imm(self.every(1))
     }
@@ -293,7 +270,6 @@ impl Lowerer<'_> {
         }
     }
 
-    /// The bits that lanes of `lane` bytes look at.
     fn every(&self, lane: u8) -> u32 {
         match self.span {
             SHORT => every(lane),
@@ -301,7 +277,6 @@ impl Lowerer<'_> {
         }
     }
 
-    /// The register that has all of the element `v`, and its number there.
     fn element(&self, v: Vreg) -> Vreg {
         match v.form {
             Form::Element(lane, i) if lane * i >= SHORT && lane * i < self.span => {
@@ -312,7 +287,6 @@ impl Lowerer<'_> {
         }
     }
 
-    /// The bits from number `n` up, which may be past the last.
     fn bits_from(&mut self, n: Value) -> Value {
         let above = self.bin(BinOp::Sll, Value::Imm(u32::MAX), n);
         if self.span == SHORT {
@@ -328,7 +302,6 @@ impl Lowerer<'_> {
         }
     }
 
-    /// The bytes of each lane of operand `i`.
     fn zlane(&self, ops: &[Operand], i: usize) -> Result<u8> {
         match self.zreg(ops, i)?.form {
             Form::Lanes(_, lane) => Ok(lane),
@@ -353,7 +326,6 @@ impl Lowerer<'_> {
             .map_or(Value::Reg(Reg(PREDICATES + u16::from(p.n))), |(_, v)| *v)
     }
 
-    /// The instruction's predicate if operand `i` is one.
     fn governor(&self, ops: &[Operand], i: usize) -> Option<Governor> {
         match ops.get(i) {
             Some(Operand::Predicate(p)) if *p == ALWAYS => Some(Governor {
@@ -373,7 +345,6 @@ impl Lowerer<'_> {
         (IrCond::Ne, bit, ZERO)
     }
 
-    /// All ones in word `w` where a lane of 1 or 2 bytes is on.
     fn word_mask(&mut self, p: Value, lane: u8, w: u8) -> Value {
         let down = self.bin(BinOp::Srl, p, Value::Imm(4 * u32::from(w)));
         let (keep, spread, ones, fill) = match lane {
@@ -386,7 +357,6 @@ impl Lowerer<'_> {
         self.bin(BinOp::Mul, ones, Value::Imm(fill))
     }
 
-    /// `new` where a lane is on, `old` where it isn't.
     fn merged(&mut self, p: Value, lane: u8, new: &[Value], old: &[Value]) -> Words {
         if p == self.all_on() {
             return new.to_vec();
@@ -414,7 +384,6 @@ impl Lowerer<'_> {
             .collect()
     }
 
-    /// Writes a whole register. `words` may name registers.
     fn put(&mut self, d: Vreg, words: &[Value]) {
         if let Some(kept) = &mut self.kept {
             *kept = words.to_vec();
@@ -445,7 +414,6 @@ impl Lowerer<'_> {
         }
     }
 
-    /// Writes `words` to `d` where its lanes are on.
     fn put_under(&mut self, d: Vreg, governor: Option<Governor>, lane: u8, words: &[Value]) {
         let words = match governor {
             None => words.to_vec(),
@@ -461,7 +429,6 @@ impl Lowerer<'_> {
         self.put(d, &words);
     }
 
-    /// What `mnemonic` as a NEON instruction would write to its first operand.
     fn neon_words(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<Words> {
         let mut done = Ok(());
         let words = self.settled(4, |s| {
@@ -474,7 +441,6 @@ impl Lowerer<'_> {
         done.map(|()| words)
     }
 
-    /// Runs `f` with its float exceptions counted only for the lanes that are on.
     fn under<T>(
         &mut self,
         governor: Option<Governor>,
@@ -487,7 +453,6 @@ impl Lowerer<'_> {
         r
     }
 
-    /// A bit for each lane where `f`'s test holds.
     fn lanes_where(&mut self, lane: u8, mut f: impl FnMut(&mut Self, u8) -> Test) -> Value {
         let found = self.temp();
         self.mov(found, ZERO);
@@ -503,8 +468,6 @@ impl Lowerer<'_> {
         Value::Reg(found)
     }
 
-    /// NZCV of `r` under `mask`: whether the first lane that is on is set, none is, and the last
-    /// isn't. Both have only the bits of their lanes.
     fn predicate_flags(&mut self, mask: Value, r: Value) {
         let kept = self.bin(BinOp::And, r, mask);
         let back = self.bin(BinOp::Sub, ZERO, mask);
@@ -518,13 +481,11 @@ impl Lowerer<'_> {
         self.set_nzcv([n, z, c, ZERO]);
     }
 
-    /// The highest set bit's number, or -1.
     fn highest(&mut self, bits: Value) -> Value {
         let zeros = self.bin(BinOp::Clz, bits, ZERO);
         self.bin(BinOp::Sub, Value::Imm(31), zeros)
     }
 
-    /// The `lane` bytes at `at`, a multiple of them, among `words`.
     fn pick(&mut self, words: &[Value], at: Value, lane: u8) -> Words {
         if lane == 8 {
             let w = self.bin(BinOp::Srl, at, Value::Imm(3));
@@ -553,7 +514,6 @@ impl Lowerer<'_> {
             .collect()
     }
 
-    /// A register's lanes, or a lane or number that every lane reads.
     fn source(&mut self, ops: &[Operand], i: usize, lane: u8) -> Result<Source> {
         match ops[i] {
             Operand::Imm(n) => return Ok(Source::Each(self.lane_number(n, lane))),
@@ -576,7 +536,6 @@ impl Lowerer<'_> {
     }
 }
 
-/// The NEON operand that names the same bytes.
 fn plain(o: &Operand) -> Operand {
     match o {
         Operand::Scalable(v) => Operand::Vector(*v),
@@ -585,7 +544,6 @@ fn plain(o: &Operand) -> Operand {
     }
 }
 
-/// Every other lane of `v`, from `first`, as an operand of a NEON instruction that widens.
 fn alternate(v: Vreg, first: u8) -> Operand {
     Operand::Vector(match v.form {
         Form::Lanes(_, lane) => Vreg {
@@ -596,7 +554,6 @@ fn alternate(v: Vreg, first: u8) -> Operand {
     })
 }
 
-/// `#1, lsl #8` as one number.
 fn shifted(ops: &[Operand]) -> Vec<Operand> {
     match ops {
         [

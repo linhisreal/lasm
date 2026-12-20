@@ -1,6 +1,3 @@
-//! Runs AArch64 programs through a small interpreter of the integer IR, plain and optimized,
-//! so lowering bugs show up without Lune.
-
 use std::path::Path;
 
 use lasm_ir::{Op, Program, Reg, TagOp, Value};
@@ -11,7 +8,6 @@ fn execute(program: &Program) -> Result<Run, String> {
     crate::interp::execute(program, &crate::interp::A64)
 }
 
-/// Compiles and runs `src` plain and optimized, and checks that both agree.
 fn run(src: &str) -> Result<Run, String> {
     let program =
         super::compile(src).map_err(|d| format!("{}:{}: {}", d.line, d.col, d.message))?;
@@ -36,14 +32,12 @@ fn exit_code(src: &str) -> i32 {
     run(src).unwrap().exit
 }
 
-// Runs a program that returns from `main` with the value of an expression in `x0`.
 fn returns(body: &str) -> u64 {
     let src = format!("main:\n{body}\n    ret\n");
     let program = super::compile(&src).unwrap();
     let mut results = Vec::new();
     for optimize in [false, true] {
-        // Read x0 in full: the exit code is only its low word, so the high word is a second run
-        // that names it as the exit slot, which also keeps the optimizer from dropping it.
+        // The exit code is only x0's low word, so a second run names the high one as the exit slot.
         let mut words = [0u64; 2];
         for (w, word) in words.iter_mut().enumerate() {
             let mut probe = program.clone();
@@ -222,8 +216,7 @@ fn multiply_and_divide() {
 
 #[test]
 fn flags_fused_and_not() {
-    // Each case sets x0 to 1 when the condition holds, through a fused branch, a `cset`
-    // and a reader in another block.
+    // x0 is 1 when the condition holds: by a fused branch, a `cset` and a reader in another block.
     let cases: &[(&str, &str, &str, bool)] = &[
         ("x", "-1", "1", true), // lt
         ("w", "-1", "1", true),
@@ -290,7 +283,6 @@ fn conditional_select_and_compare() {
     assert_eq!(returns(src), 5);
     let src = "    mov x1, #3\n    cmp x1, #3\n    csetm x0, eq";
     assert_eq!(returns(src), u64::MAX);
-    // x1 == 3 && x2 == 5, the way compilers chain conditions.
     let chain = |b: i32| {
         format!(
             "    mov x1, #3\n    mov x2, #{b}\n    cmp x1, #3\n    ccmp x2, #5, #0, eq\n    cset x0, eq"
@@ -406,7 +398,6 @@ main:
     assert_eq!(run.exit, 17);
 }
 
-/// Every program in `tests/programs/aarch64`, with its `.out` and `# exit:` line.
 #[test]
 fn programs() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/programs/aarch64");
@@ -424,8 +415,7 @@ fn programs() {
             let src = std::fs::read_to_string(&input).unwrap();
             let stem = input.file_stem().unwrap().to_string_lossy().into_owned();
             let program = stem.split('-').next().unwrap();
-            // The interpreter has no f16, bf16, exception flags, hashes or code made at run time; the
-            // end-to-end tests run these.
+            // The interpreter has no f16, bf16, exception flags, hashes or run-time code.
             if matches!(
                 program,
                 "fenv"
@@ -1112,7 +1102,6 @@ fn only_programs_with_scalable_vectors_get_longer_ones() {
     assert_eq!(vector("main: add v0.4s, v1.4s, v2.4s\n ret\n"), None);
 }
 
-// What the runtime is given to run, with the slots each instruction reads and writes.
 fn interpreted(src: &str, bits: u32) -> Vec<(u32, Vec<u16>, Vec<u16>)> {
     let slots = |regs: &[Reg]| regs.iter().map(|r| r.0).collect();
     let p = super::compile_report(src, bits, false).unwrap();

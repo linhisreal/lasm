@@ -1,10 +1,7 @@
-//! Directives that others can stand in for.
-
 use super::Dialect;
 use super::decimal::decimal;
 use super::scan::{Tok, pieces};
 
-/// Directives about listings, versions and visibility.
 const IGNORED: &[&str] = &[
     ".title",
     ".sbttl",
@@ -28,7 +25,6 @@ pub(super) fn is_ignored(word: &str) -> bool {
     IGNORED.contains(&word)
 }
 
-/// The arguments between commas, which strings may contain.
 fn arguments<'a>(text: &'a str, dialect: &Dialect) -> Vec<&'a str> {
     let mut found = Vec::new();
     let mut from = 0;
@@ -48,7 +44,6 @@ fn arguments<'a>(text: &'a str, dialect: &Dialect) -> Vec<&'a str> {
     found
 }
 
-/// The size of the values a directive such as `.dc.w` is about.
 fn unit(kind: &str) -> Option<(&'static str, u32)> {
     Some(match kind {
         ".b" => (".byte", 1),
@@ -60,7 +55,6 @@ fn unit(kind: &str) -> Option<(&'static str, u32)> {
     })
 }
 
-/// How many bytes of data a directive makes.
 pub(super) fn size(word: &str, text: &str, dialect: &Dialect) -> Option<i64> {
     let width = match word {
         ".byte" => 1,
@@ -85,7 +79,6 @@ fn digits(word: &str) -> Option<u128> {
     }
 }
 
-/// A 16-byte value as two of 8 bytes.
 fn halves(text: &str) -> String {
     let (negative, plain) = match text.strip_prefix('-') {
         Some(rest) => (true, rest.trim()),
@@ -100,7 +93,6 @@ fn halves(text: &str) -> String {
     }
 }
 
-/// `text` as a floating-point number, unless it is a plain one.
 fn float(text: &str) -> Option<f64> {
     let lower = text.to_ascii_lowercase();
     let (sign, rest) = match lower.strip_prefix('-') {
@@ -125,7 +117,6 @@ fn float(text: &str) -> Option<f64> {
     Some(value * sign)
 }
 
-/// The sign, biased exponent and fraction of a number in a format that Rust lacks.
 fn rounded(text: &str, precision: u32, width: u32) -> Option<(u64, u32, u64)> {
     let lower = text.to_ascii_lowercase();
     let prefix = |text: &str| {
@@ -156,7 +147,6 @@ fn hexadecimal(text: &str) -> Option<f64> {
     Some(mantissa as f64 * 2f64.powi(half) * 2f64.powi(power - half))
 }
 
-/// Another way to write a directive that parsers know.
 pub(super) fn rewrite(word: &str, text: &str, dialect: &Dialect) -> Option<String> {
     let first = |name: &str| format!(" {name} {}", text.trim());
     match word {
@@ -220,7 +210,6 @@ pub(super) fn rewrite(word: &str, text: &str, dialect: &Dialect) -> Option<Strin
     None
 }
 
-/// `"a" "b"` as one string.
 pub(super) fn join_strings(text: &str, dialect: &Dialect) -> Option<String> {
     let pieces = pieces(text, dialect);
     let mut out = String::new();

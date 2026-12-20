@@ -10,7 +10,6 @@ pub(crate) struct Ctx<'a> {
     pub(crate) symbols: Option<&'a HashMap<String, Addr>>,
     pub(crate) pcrel: Option<&'a HashMap<Addr, Addr>>,
     pub(crate) pc: Addr,
-    /// The address of the instruction after this one.
     pub(crate) next: Addr,
     pub(crate) fcsr: bool,
     pub(crate) doubles: u32,
@@ -26,8 +25,8 @@ impl Ctx<'_> {
         self.item.error_at(index, message)
     }
 
-    // During layout symbols are not known yet; any address works because only sizes matter.
     fn symbol(&self, index: usize, name: &str, offset: i64) -> Result<Addr, Diagnostic> {
+        // During layout symbols are not known yet; any address works because only sizes matter.
         match self.symbols {
             None => Ok(0),
             Some(symbols) => symbols
@@ -37,8 +36,8 @@ impl Ctx<'_> {
         }
     }
 
-    // `%pcrel_lo(L)` is the low part of what the `auipc` at L addressed, relative to L.
     fn pcrel_lo(&self, index: usize, label: &str) -> Result<Addr, Diagnostic> {
+        // `%pcrel_lo(L)` is the low part of what the `auipc` at L addressed, relative to L.
         let (Some(_), Some(pcrel)) = (self.symbols, self.pcrel) else {
             return Ok(0);
         };

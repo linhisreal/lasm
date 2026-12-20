@@ -1,5 +1,3 @@
-//! What the data directives put in memory, as far as it holds addresses.
-
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use lasm_asm::data::{common, data_directive};
@@ -11,17 +9,13 @@ use crate::a64::lower::data::DIALECT;
 use crate::a64::parser::Item;
 use crate::common::Isa;
 
-/// A section and a number of bytes into it.
 type Spot = (usize, i64);
 
 #[derive(Default)]
 pub(super) struct Memory<'a> {
     labels: HashMap<&'a str, Spot>,
-    /// Where the labels of each section are.
     starts: [BTreeSet<i64>; 5],
-    /// Each symbol a word names, with what is added to it, by section and place.
     words: [BTreeMap<i64, (&'a str, Option<i64>)>; 5],
-    /// What `.set` makes each name stand for.
     aliases: HashMap<&'a str, (&'a str, i64)>,
 }
 
@@ -88,7 +82,6 @@ impl<'a> Memory<'a> {
         self.labels.get(label).map(|spot| spot.0)
     }
 
-    /// The label that `name` stands for, and how far past it.
     pub(super) fn label_of(&self, name: &'a str) -> (&'a str, i64) {
         let (mut name, mut past) = (name, 0);
         // A name can't stand for itself, so this ends.
@@ -101,18 +94,15 @@ impl<'a> Memory<'a> {
         (name, past)
     }
 
-    /// Every symbol some word names.
     pub(super) fn names(&self) -> impl Iterator<Item = &'a str> {
         self.words.iter().flat_map(|w| w.values()).map(|(n, _)| *n)
     }
 
-    /// From a place to the next label.
     fn extent(&self, (section, at): Spot) -> std::ops::Range<i64> {
         let next = self.starts[section].range(at + 1..).next();
         at..next.copied().unwrap_or(i64::MAX)
     }
 
-    /// The symbols in the words at `label` plus `offset`; for `None`, up to the next label.
     pub(super) fn words(&self, label: &str, offset: Option<i64>) -> Vec<(&'a str, Option<i64>)> {
         let Some(&(section, at)) = self.labels.get(label) else {
             return Vec::new();
@@ -127,12 +117,12 @@ impl<'a> Memory<'a> {
         }
     }
 
-    /// How far `a` is past `b`, if they may be the same address; `None` inside for any distance.
     pub(super) fn past(
         &self,
         a: (&str, Option<i64>),
         b: (&str, Option<i64>),
     ) -> Option<Option<i64>> {
+        // `None` inside is any distance.
         let (&x, &y) = (self.labels.get(a.0)?, self.labels.get(b.0)?);
         if x.0 != y.0 {
             return None;

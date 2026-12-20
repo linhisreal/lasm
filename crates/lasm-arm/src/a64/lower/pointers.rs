@@ -1,6 +1,3 @@
-//! Addresses are 64 bits on hardware, which faults on one that still has a signature. Programs
-//! that sign pointers check the upper bits before they use one.
-
 use lasm_asm::ItemKind;
 use lasm_ir::{BinOp, Cond as IrCond, Diagnostic, Op, Reg, Value};
 
@@ -10,12 +7,10 @@ use crate::a64::parser::{Extend, Gpr, Item, Modifier, Offset, Operand, SP, Shift
 
 type Result<T> = std::result::Result<T, Diagnostic>;
 
-/// What a program signs.
 #[derive(Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Debug)]
 pub(crate) enum Signs {
     #[default]
     Nothing,
-    /// Return addresses, which only jumps use.
     Returns,
     Pointers,
 }
@@ -28,7 +23,6 @@ pub(crate) fn signs(items: &[Item]) -> Signs {
     items.iter().map(of).max().unwrap_or_default()
 }
 
-/// The part of an address a register or a number adds, before it is shifted left by `by`.
 pub(crate) struct Index {
     pub(crate) low: Value,
     pub(crate) high: Value,
@@ -59,8 +53,8 @@ impl Lowerer<'_> {
         });
     }
 
-    /// The upper word where `when` isn't zero, so that an access that doesn't happen passes.
     pub(crate) fn high_when(&mut self, when: Value, high: Value) -> Value {
+        // A zero passes the check, for an access that doesn't happen.
         match when {
             Value::Imm(0) => ZERO,
             Value::Imm(_) => high,
@@ -87,9 +81,8 @@ impl Lowerer<'_> {
         Index { low, high, by }
     }
 
-    /// Checks the addresses an instruction uses, before anything it does. SVE's own loads and
-    /// stores check theirs, since that depends on the lanes.
     pub(crate) fn check_pointers(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
+        // SVE's loads and stores check their own addresses, since that depends on the lanes.
         let mark = self.mark();
         match mnemonic {
             "ret" if ops.is_empty() => self.check_base(Gpr { n: 30, wide: true }, Index::number(0)),
@@ -143,7 +136,6 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    /// Checks what an instruction put in `sp`, unless it only moved it.
     pub(crate) fn check_stack(&mut self, ops: &[Operand]) {
         let is_sp = |o: &Operand| matches!(o, Operand::Reg(g) if g.n == SP);
         let other = |o: &Operand| matches!(o, Operand::Reg(g) if g.n != SP);
@@ -155,7 +147,6 @@ impl Lowerer<'_> {
         }
     }
 
-    /// Whether a 64-bit address has upper bits set, as 0 or 1, without stopping the program.
     pub(crate) fn strays(&mut self, base: [Value; 2], index: Index) -> Value {
         let offset = self.shift_const(Shift::Lsl, &[index.low, index.high], index.by);
         let sum = self.add(&base, &offset);

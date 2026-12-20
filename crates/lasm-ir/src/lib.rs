@@ -23,7 +23,6 @@ pub struct Diagnostic {
     pub line: u32,
     pub col: u32,
     pub message: String,
-    /// What to write instead, when the frontend knows.
     pub help: Option<String>,
 }
 
@@ -43,7 +42,6 @@ impl Diagnostic {
     }
 }
 
-/// A build reports at most this many problems.
 pub const MAX_PROBLEMS: usize = 20;
 
 pub type Addr = u32;

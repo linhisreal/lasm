@@ -14,7 +14,6 @@ pub(crate) struct Layout {
     pub(crate) symbols: HashMap<String, Addr>,
     pub(crate) block_starts: HashSet<Addr>,
     pub(crate) pcrel: HashMap<Addr, Addr>,
-    /// The address of every item, and the end of the code last.
     pub(crate) pcs: Vec<Addr>,
 }
 
@@ -95,7 +94,6 @@ pub(crate) fn layout(items: &[Item]) -> (Layout, Vec<Diagnostic>) {
     (layout, problems)
 }
 
-/// The 32-bit value of an expression.
 pub(crate) fn value(symbols: &HashMap<String, Addr>, e: &Expr) -> Result<i64, String> {
     match e.value(symbols) {
         Ok(value) => Ok((value as u32).into()),

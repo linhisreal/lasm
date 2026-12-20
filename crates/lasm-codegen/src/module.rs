@@ -9,12 +9,11 @@ use crate::loops::{Loops, regions};
 use crate::names::{HELPERS, Helper, Uses};
 use crate::{Options, addr, escape, op_count};
 
-// Luau's type checker gives up on working out the type of a table with more functions than this.
+// Luau's type checker gives up on a table with more functions than this.
 const INFERRED_BLOCKS: usize = 1500;
 
-/// The loop regions to run as functions. A debug build has none: it runs every block through the
-/// dispatcher, so the call ring sees each one.
 pub(crate) fn regions_of(program: &Program, options: &Options) -> Vec<Vec<usize>> {
+    // A debug build runs every block through the dispatcher, so the call ring sees each one.
     if options.debug {
         Vec::new()
     } else {
@@ -22,7 +21,6 @@ pub(crate) fn regions_of(program: &Program, options: &Options) -> Vec<Vec<usize>
     }
 }
 
-/// Renders a program as a Luau module that `Runtime.run` from `runtime/` can execute.
 pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
     let mut emitter = Emitter::new(program, options.debug);
     if options.comments {
@@ -74,7 +72,6 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
     out
 }
 
-/// The entries of the table that `blocks` returns.
 fn body(program: &Program, options: &Options, emitter: &mut Emitter, loops: &Loops) -> String {
     let mut labels: HashMap<Addr, Vec<&str>> = HashMap::new();
     if options.comments {
@@ -144,7 +141,6 @@ fn stats(out: &mut String, program: &Program, options: &Options, emitter: &Emitt
     );
 }
 
-/// What the runtime reads of the program before it runs.
 fn fields(out: &mut String, program: &Program, uses: &Uses) {
     let _ = writeln!(out, "\tarch = \"{}\",", arch(program));
     let _ = writeln!(out, "\tentry = {},", addr(program.entry));
@@ -188,8 +184,8 @@ fn fields(out: &mut String, program: &Program, uses: &Uses) {
     }
 }
 
-/// The first line of `blocks`. A parameter nothing uses starts with `_`, so Selene stays quiet.
 fn signature(out: &mut String, program: &Program, emitter: &Emitter, runtime: bool) {
+    // Selene wants an unused parameter to start with `_`.
     let (uses, regs) = (&emitter.uses, !emitter.order.is_empty());
     let (open, comma, close) = if program.blocks.len() > INFERRED_BLOCKS {
         let close = "\n\t): { [number]: () -> ...number? }";
@@ -225,7 +221,6 @@ fn helpers(out: &mut String, uses: &Uses) {
     }
 }
 
-/// What turns the two words of a double into a number and back.
 fn conversions(out: &mut String, uses: &Uses) {
     if uses.doubles {
         out.push_str("\t\tlocal fb = buffer.create(8)\n");
@@ -249,8 +244,8 @@ fn conversions(out: &mut String, uses: &Uses) {
     }
 }
 
-/// Lets the runtime run code the program made, which finds its registers in `r`.
 fn sync_functions(out: &mut String, emitter: &Emitter) {
+    // Code the program made finds its registers in `r`.
     out.push_str("\t\trt.save = function()\n");
     for &n in &emitter.order {
         let _ = writeln!(out, "\t\t\tr[{n}] = {}", emitter.names[n]);
@@ -302,7 +297,6 @@ fn label_map(program: &Program, loops: &Loops) -> String {
     out
 }
 
-// Which bytes each entry runs, so that changing one of them can retire it.
 fn rewrites_table(program: &Program, rewrites: &Rewrites, regions: &[Vec<usize>]) -> String {
     let mut starts: Vec<Addr> = program.sources.iter().map(|s| s.addr).collect();
     starts.sort_unstable();

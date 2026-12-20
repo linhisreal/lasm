@@ -1,82 +1,71 @@
-//! SVE and SME operands: `z0.s`, `p1/m`, `[x0, z1.d, lsl #3]`, `za0h.s[w12, 1]`.
-
 use lasm_ir::Diagnostic;
 
 use super::{Form, Gpr, Modifier, Offset, Operand, Parser, Tok, Vreg, lane_bytes, register};
 
-/// How an instruction names a predicate register.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Use {
-    /// `p0`
+    // `p0`
     Whole,
-    /// `p0/m`: the lanes it leaves out keep their old values.
+    // `p0/m`
     Merging,
-    /// `p0/z`: the lanes it leaves out become zero.
+    // `p0/z`
     Zeroing,
-    /// `p0.s`: a flag for each lane, by the lane's bytes.
+    // `p0.s`, by the lane's bytes.
     Lanes(u8),
-    /// `p0.s[w12, 1]`: one flag, picked by a register plus a number.
+    // `p0.s[w12, 1]`
     Flag(u8, Gpr, u8),
 }
 
-/// A predicate register `p0`–`p15`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Preg {
     pub n: u8,
     pub form: Use,
 }
 
-/// How an instruction names a predicate that holds a count.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CounterUse {
-    /// `pn8`
+    // `pn8`
     Whole,
-    /// `pn8/z`
+    // `pn8/z`
     Zeroing,
-    /// `pn8.s`
+    // `pn8.s`
     Lanes(u8),
-    /// `pn8[1]`: one register's worth of the lanes it turns on.
+    // `pn8[1]`
     Part(u8),
 }
 
-/// `pn8`: a predicate register read as a count of lanes over several vectors.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Counter {
     pub n: u8,
     pub form: CounterUse,
 }
 
-/// `zt0`, SME2's lookup table.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Table {
     Whole,
-    /// `{zt0}`
+    // `{zt0}`
     Listed,
-    /// `zt0[8]`, by its byte.
+    // `zt0[8]`, by its byte.
     At(u8),
 }
 
-/// Rows or columns of a tile: the first one is a register plus a number. With `w8` to `w11` they
-/// are rows of `za` itself.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Slice {
     pub vertical: bool,
     pub index: Gpr,
     pub offset: u8,
-    /// How many follow each other: 4 for `0:3`.
+    // 4 for `0:3`.
     pub count: u8,
-    /// The number of groups `vgx2` or `vgx4` spreads over `za`, 0 if it isn't written.
+    // From `vgx2` or `vgx4`, 0 if it isn't written.
     pub groups: u8,
 }
 
 impl Slice {
-    /// Whether this is rows of `za`, not of a tile.
     pub fn of_array(&self) -> bool {
         self.index.n < 12
     }
 }
 
-/// `za` or a tile of it. `lane` is 0 for all of `za`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Tile {
     pub n: u8,
@@ -92,7 +81,6 @@ fn numbered(name: &str, kind: char, limit: u8) -> Option<u8> {
     digits.parse().ok().filter(|n| *n < limit)
 }
 
-/// `z3` or `z3.s`, and the bytes of its lanes if it names them.
 fn scalable(name: &str) -> Option<(u8, Option<u8>)> {
     let lower = name.to_ascii_lowercase();
     match lower.split_once('.') {
@@ -109,7 +97,6 @@ fn predicate(name: &str) -> Option<(u8, Option<u8>)> {
     }
 }
 
-/// `za`, `za.s`, `za1.d` and `za0h.b`: the number, the lane's bytes and whether it is a column.
 fn tile(name: &str) -> Option<(u8, u8, Option<bool>)> {
     let lower = name.to_ascii_lowercase();
     let rest = lower.strip_prefix("za")?;
@@ -128,7 +115,6 @@ fn tile(name: &str) -> Option<(u8, u8, Option<bool>)> {
     (lane > 0 && n < lane).then_some((n, lane, vertical))
 }
 
-/// `pn8` or `pn8.s`.
 fn counter(name: &str) -> Option<(u8, Option<u8>)> {
     predicate(&name.to_ascii_lowercase().replacen("pn", "p", 1)).filter(|_| is_counter(name))
 }
@@ -146,8 +132,6 @@ fn vreg(n: u8, lane: Option<u8>) -> Vreg {
 }
 
 impl Parser<'_> {
-    /// A register of SVE or SME, if that is what comes next. A plain `z0` or `p0` could also be a
-    /// symbol, which `named` says the instruction doesn't take.
     pub(super) fn scalable_operand(&mut self, named: bool) -> Result<Option<Operand>, Diagnostic> {
         let Tok::Ident(name) = &self.at.peek().tok else {
             return Ok(None);
@@ -231,7 +215,6 @@ impl Parser<'_> {
         }
     }
 
-    /// `[3]`, below `end`.
     fn part(&mut self, end: i64) -> Result<u8, Diagnostic> {
         self.at.expect(Tok::LBracket, "`[`")?;
         self.at.eat(&Tok::Hash);
@@ -265,7 +248,6 @@ impl Parser<'_> {
         Ok(Some(Tile { n, lane, slice }))
     }
 
-    // `[w12, 1]`, `[w12, 0:3]` or `[w8, 2, vgx4]`.
     fn slice(&mut self, lane: u8, vertical: Option<bool>) -> Result<Slice, Diagnostic> {
         self.at.expect(Tok::LBracket, "`[`")?;
         let first = if lane == 0 || vertical.is_some() {
@@ -307,7 +289,6 @@ impl Parser<'_> {
         Ok(slice)
     }
 
-    /// One of the four registers from `first` that pick a row.
     fn selector(&mut self, first: u8) -> Result<Gpr, Diagnostic> {
         let index = match &self.at.peek().tok {
             Tok::Ident(name) => register(name),
@@ -332,7 +313,6 @@ impl Parser<'_> {
         Ok(row as u8)
     }
 
-    // `[w12, 1]`, or `[w12]` for a zero.
     fn picked(&mut self) -> Result<(Gpr, u8), Diagnostic> {
         self.at.expect(Tok::LBracket, "`[`")?;
         let index = self.selector(12)?;
@@ -344,7 +324,6 @@ impl Parser<'_> {
         Ok((index, offset))
     }
 
-    /// What `{` opens, if it is a list of SVE registers or of tiles.
     pub(super) fn scalable_list(&mut self) -> Result<Option<Operand>, Diagnostic> {
         if self.at.eat(&Tok::RBrace) {
             return Ok(Some(Operand::Tiles(Vec::new())));
@@ -405,7 +384,6 @@ impl Parser<'_> {
         }
     }
 
-    // `p0.s, p1.s}` or `p0.s-p1.s}`.
     fn predicate_pair(&mut self) -> Result<Operand, Diagnostic> {
         let mut pair = Vec::new();
         for end in [Tok::Comma, Tok::RBrace] {
@@ -440,7 +418,6 @@ impl Parser<'_> {
         Ok(vreg(n, Some(lane)))
     }
 
-    /// `z1.d` with what scales or extends it, where an address takes it.
     pub(super) fn scalable_index(&mut self) -> Result<Option<Offset>, Diagnostic> {
         let Some(v) = self.scalable_at() else {
             return Ok(None);
@@ -465,7 +442,6 @@ impl Parser<'_> {
         }
     }
 
-    /// The rest of `[z0.d, ..]`, if a vector is the base.
     pub(super) fn scattered(&mut self) -> Result<Option<Operand>, Diagnostic> {
         let Some(base) = self.scalable_at() else {
             return Ok(None);
@@ -489,7 +465,6 @@ impl Parser<'_> {
         Ok(Some(Operand::Scattered(base, offset)))
     }
 
-    /// `, mul vl` after an offset: it counts whole registers.
     pub(super) fn by_vectors(&mut self) -> bool {
         let word = |at: usize, word: &str| matches!(self.at.peek_at(at), Some(Tok::Ident(w)) if w.eq_ignore_ascii_case(word));
         let found = self.at.peek().tok == Tok::Comma && word(1, "mul") && word(2, "vl");
@@ -499,7 +474,6 @@ impl Parser<'_> {
         found
     }
 
-    /// `mul #3` after a count of lanes.
     pub(super) fn multiplier(&mut self) -> Result<Option<Modifier>, Diagnostic> {
         let mul = matches!(&self.at.peek().tok, Tok::Ident(w) if w.eq_ignore_ascii_case("mul"));
         if !mul || !matches!(self.at.peek_at(1), Some(Tok::Hash | Tok::Int(_))) {

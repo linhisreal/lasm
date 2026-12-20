@@ -1,5 +1,3 @@
-//! LSE atomics. With one thread they are a load, an operation and a store.
-
 use lasm_ir::{BinOp, Cond as IrCond, Diagnostic, Op, Value};
 
 use super::ops::{Lowerer, Words};
@@ -10,7 +8,6 @@ type Result<T> = std::result::Result<T, Diagnostic>;
 const OPS: &[&str] = &["add", "clr", "eor", "set", "smax", "smin", "umax", "umin"];
 
 impl Lowerer<'_> {
-    /// Lowers `ld<op>`, `st<op>`, `swp` and `cas` in all their orderings and sizes.
     pub(crate) fn atomic(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<bool> {
         if let "casp" | "caspa" | "caspl" | "caspal" = mnemonic {
             self.compare_and_swap_pair(ops)?;
@@ -122,7 +119,6 @@ impl Lowerer<'_> {
         Ok(true)
     }
 
-    /// `casp x0, x1, x2, x3, [x4]`: both registers of a pair or neither.
     fn compare_and_swap_pair(&mut self, ops: &[Operand]) -> Result<()> {
         self.count(ops, &[5])?;
         let regs = [0, 1, 2, 3].map(|at| self.reg(ops, at));
@@ -164,7 +160,6 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    // The low `size` bytes of `a`, which a byte or halfword compare reads.
     fn narrowed(&mut self, a: &[Value], size: u8) -> Words {
         match size {
             1 => vec![self.bin(BinOp::And, a[0], Value::Imm(0xFF))],

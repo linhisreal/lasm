@@ -13,7 +13,6 @@ fn kind(name: &str) -> &'static str {
 }
 
 impl Lowerer<'_> {
-    /// Conversions of one element that AVX doesn't have. False if `name` isn't one.
     pub(super) fn convert_scalar(&mut self, instr: &Instr, name: &str) -> Result<bool, Diagnostic> {
         let Some((from, to)) = name
             .strip_prefix("cvt")
@@ -77,8 +76,8 @@ impl Lowerer<'_> {
         Ok(true)
     }
 
-    /// `vcvtne2ps2bf16`: the second source gives the low half.
     pub(super) fn narrow_two(&mut self, instr: &Instr) -> Result<(), Diagnostic> {
+        // The second source gives the low half.
         let ops = instr.operands;
         self.expect_operands(ops, &[3])?;
         let dst = self.vector_dst(&ops[0], instr.mnemonic)?;
@@ -90,7 +89,6 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    /// `vpmovwb` and its kind: what is past the last element is 0.
     pub(super) fn narrow_lanes(
         &mut self,
         instr: &Instr,
@@ -104,6 +102,7 @@ impl Lowerer<'_> {
         };
         let a = self.read(&ops[1], src.size)?;
         let lanes = 8 * src.size as usize / from as usize;
+        // What is past the last element is 0.
         self.evex.lanes = Some(lanes);
         let results = (lanes * to as usize).div_ceil(32);
         let f = format!("narrow{from}to{to}");

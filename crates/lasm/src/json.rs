@@ -1,6 +1,5 @@
 use std::fmt::Write;
 
-/// `text` as a JSON string.
 pub(crate) fn quote(text: &str) -> String {
     let mut out = String::from("\"");
     for c in text.chars() {
@@ -19,7 +18,6 @@ pub(crate) fn quote(text: &str) -> String {
     out
 }
 
-/// JSON strings joined into an array.
 pub(crate) fn strings<S: AsRef<str>>(items: &[S]) -> String {
     let quoted: Vec<String> = items.iter().map(|s| quote(s.as_ref())).collect();
     format!("[{}]", quoted.join(","))

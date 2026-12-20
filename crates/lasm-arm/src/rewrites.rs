@@ -1,5 +1,3 @@
-//! Finds programs that may run code they write: they ask Linux for memory they can execute.
-
 use lasm_asm::ItemKind;
 
 use crate::a32::native::Line;
@@ -32,7 +30,6 @@ pub(crate) fn rewrites(lines: &[Line], isa: Isa) -> bool {
     })
 }
 
-/// The register an instruction always puts a number in.
 fn constant(i: &Instruction, isa: Isa) -> Option<(u8, i64)> {
     match (base(i, isa), i.operands.as_slice()) {
         (("mov" | "movz" | "movw" | "ldr", true), [Operand::Reg(g), Operand::Imm(n)]) => {
@@ -42,7 +39,6 @@ fn constant(i: &Instruction, isa: Isa) -> Option<(u8, i64)> {
     }
 }
 
-/// The number in register `n` just before `at`, if the code right above puts one there.
 fn value(lines: &[Line], at: usize, n: u8, isa: Isa) -> Option<i64> {
     for line in lines[..at].iter().rev() {
         let i = match line.kind {

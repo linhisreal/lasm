@@ -3,7 +3,6 @@ use lasm_ir::{Block, Op, Reg, Value};
 use super::{X8, xlo};
 use crate::common::Isa;
 
-// The runtime's handlers read only their own arguments, so the rest need no sync.
 pub(crate) fn narrow_syscalls(block: &mut Block, isa: Isa) {
     // A32 Linux numbers its calls apart from A64, and keeps the number in r7.
     let (number_slot, write, exits): (Reg, u32, &[u32]) = match isa {
@@ -23,6 +22,7 @@ pub(crate) fn narrow_syscalls(block: &mut Block, isa: Isa) {
                 0x1002..=0x1004 => (4, false),
                 _ => continue,
             };
+            // The runtime's handlers read only their own arguments, so the rest need no sync.
             *reads = match isa {
                 Isa::A64 => (0..args)
                     .map(xlo)

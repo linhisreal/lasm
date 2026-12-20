@@ -6,7 +6,7 @@ use crate::flags;
 use crate::lower::{Instr, Lowerer, MXCSR};
 use crate::parser::{Mem, Operand, RegRef};
 
-/// Where the parser puts `st(0)` and `mm0`; neither is a slot, since the runtime keeps them.
+// The parser puts `st(0)` and `mm0` here; neither is a slot, since the runtime keeps them.
 pub(crate) const ST: u16 = 1000;
 pub(crate) const MM: u16 = 1010;
 
@@ -94,7 +94,7 @@ const OTHERS: [&str; 45] = [
     "emms",
 ];
 
-// `fnstenvs` and its kind keep the environment in 14 bytes, as 16-bit code does.
+// These keep the environment in 14 bytes, as 16-bit code does.
 const SHORT: [&str; 6] = [
     "fnstenvs", "fstenvs", "fldenvs", "fnsaves", "fsaves", "frstors",
 ];
@@ -124,7 +124,6 @@ pub(crate) fn handles(name: &str) -> bool {
         || mmx::handles(name)
 }
 
-/// `fcomi` and its kind, which set CF, ZF and PF.
 pub(crate) fn compares_to_flags(name: &str) -> bool {
     matches!(
         name,
@@ -132,7 +131,6 @@ pub(crate) fn compares_to_flags(name: &str) -> bool {
     )
 }
 
-/// Splits an AT&T name into the base name and the size its suffix gives.
 pub(crate) fn att(name: &str) -> Option<(&str, u8)> {
     let long =
         (name.strip_suffix("ll")).filter(|base| matches!(*base, "fild" | "fistp" | "fisttp"));
@@ -169,8 +167,8 @@ pub(crate) fn att(name: &str) -> Option<(&str, u8)> {
     (sized && (size != 10 || matches!(base, "fld" | "fstp"))).then_some((base, size))
 }
 
-/// AT&T syntax swaps `fsub` with `fsubr`, and `fdiv` with `fdivr`, when `st(i)` is written.
 pub(crate) fn att_swap(name: &str, operands: &[Operand]) -> Option<&'static str> {
+    // AT&T syntax swaps `fsub` with `fsubr`, and `fdiv` with `fdivr`, when `st(i)` is written.
     let swapped = match name {
         "fsub" => "fsubr",
         "fsubr" => "fsub",
@@ -232,7 +230,6 @@ fn st(operand: &Operand) -> Option<u32> {
     }
 }
 
-/// Whether the runtime's `Extended` module keeps this register.
 pub(crate) fn is_stacked(operand: &Operand) -> bool {
     matches!(operand, Operand::Reg(r) if r.slot >= ST && r.slot < MM + 8)
 }
@@ -292,7 +289,6 @@ impl Lowerer<'_> {
         }
     }
 
-    // A number in memory: the suffix of the calls that take it, and its words.
     fn number(&mut self, instr: &Instr, integer: bool) -> Result<(usize, Vec<Value>), Diagnostic> {
         let mem = self.memory(instr)?;
         let default = if integer { 2 } else { 4 };
@@ -323,7 +319,6 @@ impl Lowerer<'_> {
         })
     }
 
-    // `op st(i)` and `op st, st(i)` say the same; without operands it is st(1).
     fn other(&self, instr: &Instr) -> Result<u32, Diagnostic> {
         match instr.operands.len() {
             0 => Ok(1),
@@ -622,8 +617,8 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    // The addresses of the last instruction and its operand are given as 0.
     fn store_environment(&mut self, base: Reg, offset: i32, field: i32) {
+        // The addresses of the last instruction and its operand are given as 0.
         let upper = Value::Imm(0xFFFF);
         let zero = Value::Imm(0);
         for (i, call) in ["control", "status", "tags"].into_iter().enumerate() {
@@ -661,7 +656,6 @@ impl Lowerer<'_> {
     }
 }
 
-/// The register an x87 or MMX name means, without its `%`.
 pub(crate) fn register(name: &str) -> Option<RegRef> {
     let n: u16 = name.strip_prefix("mm")?.parse().ok().filter(|n| *n < 8)?;
     Some(RegRef {

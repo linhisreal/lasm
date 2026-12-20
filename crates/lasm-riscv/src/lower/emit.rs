@@ -15,20 +15,15 @@ use super::{Ctx, lower_instr, slots, touches_fcsr};
 use crate::ext::{self, SHADOW_STACK};
 use crate::parser::{Instruction, Item, ItemKind, Operand};
 
-/// Lowers the items one after another into the blocks and data of a program.
 pub(super) struct Emitter<'a> {
     items: &'a [Item],
-    /// How many items are the program's own; the prelude comes after them.
     user: usize,
     layout: &'a Layout,
     listing: Listing<'a>,
-    /// The program sets how floats round or reads the exceptions they raise.
     fcsr: bool,
-    /// The float registers the program writes doubles to.
     doubles: u32,
     guards: bool,
     counts: bool,
-    /// The instructions of the open block that the instret count doesn't have yet.
     pending: u32,
     pub(super) problems: Vec<Diagnostic>,
     image: Image,
@@ -221,7 +216,6 @@ impl<'a> Emitter<'a> {
     }
 }
 
-/// The memory an instruction names, for crash dumps.
 fn access(ctx: &Ctx, operands: &[Operand]) -> Option<Access> {
     let at = (operands.iter()).position(|o| matches!(o, Operand::Mem { .. }))?;
     let (base, offset) = ctx.mem(operands, at).ok()?;

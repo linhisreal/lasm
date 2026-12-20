@@ -115,8 +115,8 @@ fn csr_parts(
     }))
 }
 
-// A program that reads cycle or instret counts the instructions it runs; others skip it.
 pub(crate) fn reads_count(item: &Item) -> bool {
+    // Only a program that reads cycle or instret pays for counting.
     let ItemKind::Instr(Instruction {
         mnemonic, operands, ..
     }) = &item.kind

@@ -191,7 +191,6 @@ impl Lowerer<'_> {
         if left { [own, other] } else { [other, own] }
     }
 
-    /// The register after `r`, for the pair that `vp2intersect` writes.
     pub(super) fn mask_pair(r: RegRef) -> [RegRef; 2] {
         let even = K + (r.slot - K) / 4 * 4;
         [even, even + 2].map(|slot| RegRef { slot, ..r })

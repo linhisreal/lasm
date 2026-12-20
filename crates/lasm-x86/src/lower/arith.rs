@@ -276,13 +276,13 @@ impl Lowerer<'_> {
         [wide[0], wide[1]]
     }
 
-    // At byte width the product lands in ax, not rdx:rax.
     pub(crate) fn widening_mul(
         &mut self,
         signed: bool,
         src: &Operand,
         size: u8,
     ) -> Result<(), Diagnostic> {
+        // At byte width the product lands in ax, not rdx:rax.
         let b = self.read(src, size)?;
         let a = self.read_reg(gpr(RAX, size), size);
         if size <= 2 {
@@ -327,13 +327,13 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    // A quotient that doesn't fit the width traps, as #DE does.
     pub(crate) fn divide(
         &mut self,
         signed: bool,
         src: &Operand,
         size: u8,
     ) -> Result<(), Diagnostic> {
+        // A quotient that doesn't fit the width traps, as #DE does.
         let d = self.read(src, size)?;
         let d = if size == 8 {
             [d[0], d[1]]
@@ -461,7 +461,6 @@ impl Lowerer<'_> {
         self.write(&ops[0], size, &result)
     }
 
-    // A shift by zero keeps the flags, so the old ZF, SF and PF are folded into a stand-in result.
     fn keep_flags_if_zero(
         &mut self,
         cl: Value,
@@ -469,6 +468,7 @@ impl Lowerer<'_> {
         r: &[Value],
         size: u8,
     ) -> Result<Vec<Value>, Diagnostic> {
+        // A shift by zero keeps the flags, so the old ZF, SF and PF go into a stand-in result.
         let old = self.producer_flags(previous, false)?;
         let flag = |this: &mut Self, name: &str| -> Result<Value, Diagnostic> {
             let test = this.test(name, &old)?;

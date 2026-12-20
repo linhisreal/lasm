@@ -32,13 +32,13 @@ pub(crate) fn run(src: &str) -> Result<Machine, String> {
     plain
 }
 
-// Registers are compared only after a return to 0, where every one of them is live.
 fn same(a: &Result<Machine, String>, b: &Result<Machine, String>) -> Result<(), String> {
     let agree = match (a, b) {
         (Ok(a), Ok(b)) => {
             a.out == b.out
                 && a.exit == b.exit
                 && a.mem == b.mem
+                // Registers are compared only after a return to 0, where every one of them is live.
                 && (a.exit.is_some() || a.r[..170] == b.r[..170])
         }
         (Err(a), Err(b)) => a == b,

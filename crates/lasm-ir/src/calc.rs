@@ -1,9 +1,6 @@
-//! What the IR's conditions and binary operations work out to.
-
 use crate::{BinOp, Cond};
 
 impl Cond {
-    /// The condition that holds when this one doesn't.
     pub fn inverse(self) -> Cond {
         match self {
             Cond::Eq => Cond::Ne,

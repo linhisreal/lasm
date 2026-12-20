@@ -2,7 +2,6 @@ use lasm_ir::Diagnostic;
 
 use crate::{Item, ItemKind};
 
-/// Adds "did you mean" to an undefined-symbol diagnostic, from the labels in `items`.
 pub fn suggest_label<I>(mut d: Diagnostic, items: &[Item<I>]) -> Diagnostic {
     let Some(name) = d
         .message
@@ -31,7 +30,6 @@ pub fn suggest_label<I>(mut d: Diagnostic, items: &[Item<I>]) -> Diagnostic {
     d
 }
 
-/// The name closest to `name` by edit distance, if it is at most 2 edits and fewer than `name` has letters.
 pub fn nearest<'a>(name: &str, names: impl Iterator<Item = &'a str>) -> Option<&'a str> {
     let limit = 2.min(name.chars().count().saturating_sub(1));
     names

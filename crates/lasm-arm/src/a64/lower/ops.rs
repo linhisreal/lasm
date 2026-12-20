@@ -9,12 +9,11 @@ use super::{FIRST_TEMP, LAST_TEMP, SP, xlo};
 use crate::a64::parser::{Extend, Gpr, Instruction, Item, ItemKind, PC, Shift, ZR};
 use crate::common::Isa;
 
-/// A register value as its words, low first: one for a `w` register, two for an `x` register.
+// Low word first: one for a `w` register, two for an `x` register.
 pub(crate) type Words = Vec<Value>;
 
 pub(crate) const ZERO: Value = Value::Imm(0);
 
-/// Lowers one instruction into `ops`, using fresh temps from `FIRST_TEMP`.
 pub(crate) struct Lowerer<'a> {
     pub(crate) item: &'a Item,
     pub(crate) pc: Addr,
@@ -22,44 +21,34 @@ pub(crate) struct Lowerer<'a> {
     pub(crate) program: Traits,
     pub(crate) ops: Vec<Op>,
     next_temp: u16,
-    /// The flag producer an earlier instruction of this block left for fused readers.
     pub(crate) fusion: Option<Fusion>,
-    /// `Some` once this instruction writes the flags, holding what fused readers may use.
+    // `Some` once this instruction writes the flags, holding what fused readers may use.
     pub(crate) produced: Option<Option<Fusion>>,
     pub(crate) access: Option<Access>,
-    /// While set, register writes happen only where the test holds: an A32 conditional instruction.
+    // While set, register writes happen only where the test holds.
     pub(crate) guard: Option<Test>,
-    /// This instruction is Thumb, so `pc` reads 4 ahead instead of 8.
     pub(crate) thumb: bool,
-    /// The address after this instruction.
     pub(crate) next: Addr,
-    /// Where the literal this loads is, if the program may change it.
     pub(crate) pool: Option<Addr>,
-    /// What a call leaves in `lr`.
     pub(crate) link: Addr,
     pub(crate) float_mode: u32,
-    /// `Some` while the words a vector instruction writes go here and not to its register.
+    // While `Some`, a vector instruction's words go here and not to its register.
     pub(crate) caught: Option<Words>,
-    /// The same for the words of a whole SVE register.
+    // The same for the words of a whole SVE register.
     pub(crate) kept: Option<Words>,
-    /// Float results that aren't numbers become the default NaN and nothing is raised, as in `za`.
     pub(crate) one_nan: bool,
-    /// How many bytes of an SVE vector are being worked on: all, or one 128-bit half.
+    // Bytes of an SVE vector being worked on: all, or one 128-bit half.
     pub(crate) span: u8,
-    /// While that is a half, its bits of the predicates the instruction names.
     pub(crate) halves: Vec<(u8, Value)>,
-    /// The predicate, and the bytes of its lanes, that says which lanes' exceptions count.
+    // The predicate, and the bytes of its lanes, that says which lanes' exceptions count.
     pub(crate) raising: Option<(Value, u8)>,
-    /// The lane being worked out.
     pub(crate) at: u8,
-    /// Exceptions are collected: `program.tracks`, except inside `quietly`.
     pub(crate) tracks: bool,
-    /// A second block this instruction needs, at an address inside it.
     pub(crate) extra: Option<Block>,
 }
 
-/// The slot of a general register's low word; `None` for the zero register.
 pub(crate) fn slot(g: Gpr) -> Option<Reg> {
+    // The zero register has none.
     match g.n {
         ZR | PC => None,
         crate::a64::parser::SP => Some(Reg(SP)),
@@ -103,7 +92,6 @@ impl<'a> Lowerer<'a> {
         }
     }
 
-    /// The fused producer the next instruction sees: this one's, or the old one if nothing it reads changed.
     pub(crate) fn fusion_after(&mut self, ops: &[Op]) -> Option<Fusion> {
         if let Some(produced) = self.produced.take() {
             return produced;
@@ -149,13 +137,12 @@ impl<'a> Lowerer<'a> {
         t
     }
 
-    /// Where the next temp comes from, for `release`.
     pub(crate) fn mark(&self) -> u16 {
         self.next_temp
     }
 
-    /// Hands the temps taken since `mark` out again; nothing may read them after this.
     pub(crate) fn release(&mut self, mark: u16) {
+        // Nothing may read these temps after this.
         self.next_temp = mark;
     }
 
@@ -237,7 +224,6 @@ impl<'a> Lowerer<'a> {
         }
     }
 
-    /// Writes `words` to `g`; a `w` write clears the high word, and `xzr` drops it.
     pub(crate) fn write(&mut self, g: Gpr, words: &[Value]) {
         let Some(lo) = slot(g) else { return };
         // A32 registers are one word; their high slots are never read.
@@ -267,8 +253,6 @@ impl<'a> Lowerer<'a> {
             vec![Value::Imm(value as u32)]
         }
     }
-
-    // Integer arithmetic on one or two words.
 
     pub(crate) fn add(&mut self, a: &[Value], b: &[Value]) -> Words {
         let lo = self.bin(BinOp::Add, a[0], b[0]);
@@ -306,7 +290,6 @@ impl<'a> Lowerer<'a> {
         self.sub(&zero, a)
     }
 
-    /// `a` times `b`, keeping as many words as they have.
     pub(crate) fn mul(&mut self, a: &[Value], b: &[Value]) -> Words {
         let lo = self.bin(BinOp::Mul, a[0], b[0]);
         if a.len() == 1 {
@@ -320,7 +303,6 @@ impl<'a> Lowerer<'a> {
         vec![lo, hi]
     }
 
-    /// The high 64 bits of the 128-bit product of two 64-bit values.
     pub(crate) fn mul_high(&mut self, a: &[Value], b: &[Value], signed: bool) -> Words {
         let (a0, a1, b0, b1) = (a[0], a[1], b[0], b[1]);
         // Column 1: the high word of a0*b0 plus the low words of the cross products.
@@ -358,7 +340,6 @@ impl<'a> Lowerer<'a> {
         high
     }
 
-    /// `a` shifted by a constant; the amount is taken modulo the width.
     pub(crate) fn shift_const(&mut self, kind: Shift, a: &[Value], amount: u32) -> Words {
         if a.len() == 1 {
             let k = amount % 32;
@@ -434,9 +415,9 @@ impl<'a> Lowerer<'a> {
         }
     }
 
-    /// `a` shifted by a register amount, taken modulo the width as A64 does.
     pub(crate) fn shift_var(&mut self, kind: Shift, a: &[Value], amount: Value) -> Words {
         if a.len() == 1 {
+            // A64 takes the amount modulo the width.
             let s = self.bin(BinOp::And, amount, Value::Imm(31));
             let x = a[0];
             return vec![match kind {
@@ -462,7 +443,6 @@ impl<'a> Lowerer<'a> {
         self.wide(op, vec![a[0], a[1], s, Value::Imm(64)], 2)
     }
 
-    /// The low `bytes` of `a`, zero- or sign-extended to `words` words.
     pub(crate) fn extend(&mut self, a: &[Value], bytes: u8, signed: bool, words: usize) -> Words {
         let lo = match bytes {
             1 | 2 if signed => {
@@ -490,7 +470,6 @@ impl<'a> Lowerer<'a> {
         self.extend(a, bytes, signed, words)
     }
 
-    /// A 0 or 1 that says whether a one- or two-word value is zero.
     pub(crate) fn is_zero(&mut self, a: &[Value]) -> (IrCond, Value, Value) {
         if a.len() == 1 {
             return (IrCond::Eq, a[0], ZERO);

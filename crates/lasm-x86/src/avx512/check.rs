@@ -105,7 +105,6 @@ fn rounding(name: &str, scalar: bool) -> Rounding {
     }
 }
 
-/// `extracti32x4`: the bytes of the part, for names with one.
 fn part(name: &str) -> Option<u8> {
     let (lanes, count) = name.rsplit_once('x').and_then(|(stem, count)| {
         let bits: u8 = stem.get(stem.len().checked_sub(2)?..)?.parse().ok()?;
@@ -144,11 +143,9 @@ fn repeats(name: &str, bits: u8, ops: &[Operand]) -> bool {
     !whole && (bits >= 32 || bits == 16 && halves)
 }
 
-/// What the checks ask about an instruction.
 struct Form<'a> {
     name: &'a str,
     ops: &'a [Operand],
-    /// The width of a source element.
     bits: u8,
     decor: Decor,
     scalar: bool,
@@ -156,11 +153,8 @@ struct Form<'a> {
     to_mask: bool,
     to_memory: bool,
     src_size: Option<u8>,
-    /// The bytes a repeated element of memory fills.
     repeated: Option<usize>,
-    /// The bytes of the widest operand.
     widest: usize,
-    /// The last operand that isn't an immediate.
     last: usize,
 }
 
@@ -197,7 +191,6 @@ impl<'a> Form<'a> {
         }
     }
 
-    /// The bits of an element written and read, for instructions that change the size.
     fn ratio(&self) -> Option<(u8, u8)> {
         let &Form { name, bits, .. } = self;
         match names::narrow(name) {
@@ -231,7 +224,6 @@ impl Lowerer<'_> {
         Err(self.error_at(i, format!("this operand must be {what}")))
     }
 
-    /// The same for the AVX instructions that share their names with AVX-512's.
     pub(crate) fn check_avx(&self, instr: &Instr) -> Result<(), Diagnostic> {
         let Some((name, _, sized)) = crate::sse::names::base(instr.mnemonic) else {
             return Ok(());
@@ -247,7 +239,6 @@ impl Lowerer<'_> {
         self.check_form(instr, name)
     }
 
-    /// Refuses the sizes and extras that no encoding has.
     pub(super) fn check_form(&self, instr: &Instr, name: &str) -> Result<(), Diagnostic> {
         if instr.operands.len() < 2 {
             if name.ends_with("mxcsr") {
@@ -275,7 +266,6 @@ impl Lowerer<'_> {
         self.check_whole(form)
     }
 
-    /// Masks, rounding and repeated elements where no encoding takes them.
     fn check_extras(&self, form: &Form) -> Result<(), Diagnostic> {
         let &Form {
             name,
@@ -334,7 +324,6 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    /// What a memory operand may be called: the whole source, or the element it repeats.
     fn check_source(&self, form: &Form, i: usize, bytes: usize) -> Result<(), Diagnostic> {
         let &Form {
             ops,
@@ -387,7 +376,6 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    /// Instructions that move a 128 or 256-bit part of a vector.
     fn check_part(&self, form: &Form, bytes: usize) -> Result<(), Diagnostic> {
         let &Form {
             name,
@@ -449,7 +437,6 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    /// Conversions between elements of `from` and `to` bits.
     fn check_resize(&self, form: &Form, to: usize, from: usize) -> Result<(), Diagnostic> {
         let &Form {
             ops,

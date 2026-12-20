@@ -1,6 +1,3 @@
-//! SME: the two modes and `za`, as many rows as a vector has bytes,  kept in memory after the program's own data.
-//! Row `i` of tile `zaN.T` is row `N + size * i` of `za`.
-
 use lasm_ir::{Addr, BinOp, Cond as IrCond, FloatOp, Op, Reg, Value};
 
 use super::super::float::{NO_INEXACT, ZERO_WARD, fields};
@@ -12,7 +9,6 @@ use super::multi::ZT0;
 use super::{Governor, MORE_TEMPS, PREDICATES, Result, SHORT, SVCR, TPIDR2, UPPER};
 use crate::a64::parser::{Gpr, Item, ItemKind, Offset, Operand, Shift, Slice, Tile};
 
-/// The bytes a program that uses `za` has after its own: `za`, then `zt0`.
 pub(crate) fn hidden(vector: u32) -> u32 {
     vector * vector + ZT0
 }
@@ -28,7 +24,6 @@ pub(super) fn is_mode(name: &str) -> bool {
     )
 }
 
-/// Whether the program has to know its mode, and needs memory for `za`.
 pub(crate) fn uses_za(items: &[Item]) -> bool {
     items.iter().any(|item| match &item.kind {
         ItemKind::Instr(i) => {
@@ -44,24 +39,18 @@ pub(crate) fn uses_za(items: &[Item]) -> bool {
     })
 }
 
-/// An outer product's operation: what each pair of lanes adds to a tile's lane.
 #[derive(Clone, Copy)]
 enum Product {
     Float,
-    /// Two f16 pairs in each f32.
     Halves,
-    /// bf16
     Half,
-    /// Two bf16 pairs in each f32.
     Brain,
-    /// The number of bits that are the same.
     Bits,
-    /// Four pairs of integers, by the signs of each side.
+    // By the signs of each side.
     Integers(bool, bool),
 }
 
 impl Lowerer<'_> {
-    /// Where `za` is in memory.
     pub(crate) fn za(&self) -> Addr {
         self.program.za.expect("the program uses `za`")
     }
@@ -310,7 +299,6 @@ impl Lowerer<'_> {
         Ok(true)
     }
 
-    /// The f32 nearest to the sum of two products of f16 pairs, the last two values of each entry.
     pub(super) fn exact_halves(&mut self, pairs: &[Words]) -> Value {
         self.settled(1, |s| {
             let mut products = Words::new();
@@ -338,7 +326,6 @@ impl Lowerer<'_> {
         })[0]
     }
 
-    // An operation whose NaN the next one keeps.
     fn step(&mut self, op: FloatOp, bits: u8, args: Words, control: Option<u32>) -> Words {
         let (r, raised) = self.fop_raised(op, bits, args, control);
         if !self.one_nan {
@@ -347,7 +334,6 @@ impl Lowerer<'_> {
         r
     }
 
-    /// `x`, or the default NaN if it is any.
     pub(crate) fn with_one_nan(&mut self, x: &[Value], bits: u8) -> Words {
         let (sign, exponent, unit) = fields(bits);
         let top = x.len() - 1;
@@ -361,7 +347,6 @@ impl Lowerer<'_> {
         self.choose((IrCond::Gtu, size, Value::Imm(exponent)), &nan, x)
     }
 
-    // Changes the lanes of a tile whose row and column are both on.
     fn for_each_cell(
         &mut self,
         tile: Tile,
@@ -401,12 +386,10 @@ impl Lowerer<'_> {
         base
     }
 
-    /// Row `row` of `za`, from its start.
     pub(super) fn row_at(&self, row: u8) -> i32 {
         i32::from(row) * i32::from(self.span)
     }
 
-    /// The registers that entering or leaving streaming mode clears.
     fn streamed(&self) -> Vec<u16> {
         let more = if self.span > SHORT {
             UPPER..MORE_TEMPS
@@ -419,7 +402,6 @@ impl Lowerer<'_> {
             .collect()
     }
 
-    /// Where a slice starts, or for `za[w12, 1]` that row.
     fn slice_at(&mut self, tile: &Tile, i: usize) -> Result<Reg> {
         let Some(Slice {
             vertical,
@@ -493,7 +475,6 @@ impl Lowerer<'_> {
         }
     }
 
-    /// `msr` and `mrs` of SME's registers, if `name` is one.
     pub(crate) fn mode_register(
         &mut self,
         read: bool,
@@ -533,8 +514,8 @@ impl Lowerer<'_> {
         Ok(true)
     }
 
-    /// Linux ends streaming mode at a system call and keeps `za`.
     pub(crate) fn leave_streaming(&mut self) {
+        // Linux ends streaming mode at a system call and keeps `za`.
         if self.program.za.is_some() && self.program.interprets {
             self.run_leave();
         } else if self.program.za.is_some() {
@@ -542,13 +523,12 @@ impl Lowerer<'_> {
         }
     }
 
-    // Sets the `which` bits of SVCR to `on`. Entering or leaving streaming mode clears the vector
-    // registers, and turning `za` on clears it.
     fn enter(&mut self, which: u32, on: Value) {
         let old = Value::Reg(Reg(SVCR));
         let kept = self.bin(BinOp::And, old, Value::Imm(!which));
         let new = self.bin(BinOp::Or, kept, on);
         let changed = self.bin(BinOp::Xor, old, new);
+        // A change of streaming mode clears the vectors, and turning `za` on clears it.
         if which & STREAMING != 0 {
             let moved = self.bin(BinOp::And, changed, Value::Imm(STREAMING));
             let same = (IrCond::Eq, moved, ZERO);

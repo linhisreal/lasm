@@ -21,8 +21,8 @@ pub(crate) fn step(op: &Op, base: Reg) -> Option<i64> {
     }
 }
 
-// A load checked as a store traps at the same address, unless a syscall or exit comes between.
 pub(crate) fn stored_later(load: &Op, rest: &[Op]) -> bool {
+    // A load checked as a store traps at the same address, unless a syscall or exit comes between.
     let Op::Load {
         dst,
         base,
@@ -68,7 +68,6 @@ pub(crate) fn stored_later(load: &Op, rest: &[Op]) -> bool {
 }
 
 impl Emitter {
-    // `at` wraps base + offset itself, so a sum read only as the next address needs no wrap.
     pub(crate) fn address_sum(
         &mut self,
         o: &Op,
@@ -76,6 +75,7 @@ impl Emitter {
         term: &Terminator,
         later: &[Reg],
     ) -> Option<(Reg, String)> {
+        // `at` wraps base + offset itself, so a sum read only as the next address needs no wrap.
         let Op::Bin {
             op: op @ (BinOp::Add | BinOp::Sub),
             dst,
@@ -110,8 +110,8 @@ impl Emitter {
         })
     }
 
-    // If the shared check fails, each access's own check runs in order, so the first fault traps.
     pub(crate) fn span_guard(&mut self, o: &Op, rest: &[Op]) -> String {
+        // If the shared check fails, each access's own check runs in order, so the first fault traps.
         if self.debug {
             return String::new();
         }
@@ -198,8 +198,8 @@ impl Emitter {
         guard
     }
 
-    // A store into .rodata must trap, so a range checked for a load proves no store.
     pub(crate) fn address(&mut self, base: Reg, offset: i32, size: u8, store: bool) -> String {
+        // A store into .rodata must trap, so a range checked for a load proves no store.
         let store = store && self.rodata;
         if let Some((_, sum)) = self.fused.take_if(|(r, _)| *r == base) {
             if store {

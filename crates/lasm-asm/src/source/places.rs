@@ -1,5 +1,3 @@
-//! Sections and the sorts subsections in them, whose lines come in the order of the numbers.
-
 use std::collections::{BTreeMap, HashMap};
 
 use super::Line;
@@ -16,26 +14,20 @@ pub(super) struct Places {
     current: Place,
     previous: Place,
     stack: Vec<(Place, Place)>,
-    /// Each section's name, the directive that first went there and where it starts.
     sections: Vec<(String, String, usize)>,
-    /// Where each stretch of lines in one place starts.
     changes: Vec<(usize, Place)>,
-    /// Whether to put each section's lines together, as subsections and `.org` need.
     pub(super) sorts: bool,
 }
 
-/// The subsection that `.data 1` or `.subsection 1` goes to.
 fn part(text: &str) -> u32 {
     text.trim().parse().unwrap_or(0)
 }
 
-/// The section and the subsection that `.pushsection .data, 1` goes to.
 fn named(text: &str) -> (&str, u32) {
     let (section, rest) = text.split_once(',').unwrap_or((text, ""));
     (section.trim(), part(rest.split(',').next().unwrap_or("")))
 }
 
-/// Whether a line needs its section's lines in one piece.
 pub(super) fn sorts(parts: &Parts) -> bool {
     match parts.word.to_ascii_lowercase().as_str() {
         ".subsection" | ".org" => true,
@@ -61,7 +53,6 @@ impl Places {
         }
     }
 
-    /// The line the current section starts at: that of its directive if lines are to be sorted.
     pub(super) fn start(&self) -> usize {
         self.start_of(&self.current.section)
     }
@@ -75,7 +66,6 @@ impl Places {
         }
     }
 
-    /// Follows a directive on line `at` that goes to another section, and gives what to write.
     pub(super) fn go(&mut self, word: &str, text: &str, at: usize) -> Option<String> {
         let text = text.trim();
         let to = |section: &str, part: u32| Place {
@@ -121,7 +111,6 @@ impl Places {
         self.sorts.then_some(directive)
     }
 
-    /// The lines with those of a section together, in the order of its subsections.
     pub(super) fn sort(self, lines: Vec<Line>) -> Vec<Line> {
         if !self.sorts {
             return lines;
@@ -147,7 +136,6 @@ impl Places {
         self.renumber(groups.into_values().flatten().collect())
     }
 
-    /// Makes the marks in the text name the lines' new places.
     fn renumber(&self, lines: Vec<(usize, Line)>) -> Vec<Line> {
         let mut places = HashMap::new();
         let mut starts = HashMap::new();

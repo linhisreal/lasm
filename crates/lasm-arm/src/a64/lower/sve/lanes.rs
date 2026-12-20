@@ -1,5 +1,3 @@
-//! Instructions that work lane by lane: most are NEON's, and the rest are here.
-
 use lasm_ir::{BinOp, Cond as IrCond, FloatOp, Value, WideOp};
 
 use super::super::float::ZERO_WARD;
@@ -8,7 +6,6 @@ use super::super::ops::{Lowerer, Words, ZERO};
 use super::{Result, SHORT, plain, shifted, upper};
 use crate::a64::parser::{Extend, Form, Modifier, Offset, Operand, Shift, Vreg};
 
-/// Instructions that take their two operands the other way round.
 const REVERSED: &[(&str, &str)] = &[
     ("subr", "sub"),
     ("sdivr", "sdiv"),
@@ -30,7 +27,7 @@ const REVERSED: &[(&str, &str)] = &[
     ("uqrshlr", "uqrshl"),
 ];
 
-/// The multiply-adds: which operand is added, and whether the product and it are negated.
+// Whether the added operand is the destination, then what `Fma` negates.
 const FUSED: &[(&str, bool, u32)] = &[
     ("fmla", true, 0),
     ("fmls", true, 1),
@@ -81,7 +78,6 @@ impl Lowerer<'_> {
         Ok(true)
     }
 
-    /// What an instruction gives for every lane; `ops` has no predicate.
     fn lane_words(&mut self, name: &str, lane: u8, ops: &[Operand]) -> Result<Words> {
         let bits = 8 * u32::from(lane);
         if let Some((_, own, neg)) = FUSED.iter().find(|(n, ..)| *n == name) {
@@ -349,8 +345,6 @@ impl Lowerer<'_> {
         })
     }
 
-    /// Arithmetic on bf16, the upper half of an f32. Rounding a sum or a product twice is the same
-    /// as once, as an f32 has more than twice the bits.
     fn brain_lanes(&mut self, name: &str, lane: u8, ops: &[Operand]) -> Result<Words> {
         if lane != 2 || matches!(name, "mlalb" | "mlalt" | "mlslb" | "mlslt" | "mmla") {
             let from: Vec<Operand> = ops.iter().map(plain).collect();
@@ -361,6 +355,7 @@ impl Lowerer<'_> {
             if let "mla" | "mls" = name {
                 return s.brain_sum(&[x[1][0], x[2][0], x[0][0]], name == "mls");
             }
+            // Rounding twice is the same as once: an f32 has more than twice the bits of a bf16.
             let up: Vec<Words> = (x.iter())
                 .map(|x| vec![s.bin(BinOp::Sll, x[0], Value::Imm(16))])
                 .collect();
@@ -374,8 +369,6 @@ impl Lowerer<'_> {
         })
     }
 
-    /// `x * y + z` on bf16, or `z - x * y`, rounded once: first to odd, so that the second rounding
-    /// sees what the first one dropped.
     pub(super) fn brain_sum(&mut self, xyz: &[Value; 3], minus: bool) -> Words {
         let mut args: Words = (xyz.iter())
             .map(|&x| self.bin(BinOp::Sll, x, Value::Imm(16)))
@@ -383,6 +376,7 @@ impl Lowerer<'_> {
         args.push(Value::Imm(minus.into()));
         let (mut r, raised) = self.fop_raised(FloatOp::Fma, 32, args, Some(ZERO_WARD));
         let raised = raised.unwrap_or(ZERO);
+        // Rounded to odd first, so that the second rounding sees what the first one dropped.
         let dropped = self.bin(BinOp::Srl, raised, Value::Imm(5));
         let dropped = self.bin(BinOp::And, dropped, Value::Imm(1));
         r[0] = self.bin(BinOp::Or, r[0], dropped);
@@ -394,7 +388,6 @@ impl Lowerer<'_> {
         self.fop(FloatOp::Brain, 32, r, None)
     }
 
-    /// Each lane from the same lane of every operand.
     pub(super) fn each(
         &mut self,
         ops: &[Operand],
@@ -409,8 +402,6 @@ impl Lowerer<'_> {
         }))
     }
 
-    // Shifts by a number, by each lane of a register, or by its 64-bit lanes. All the bits of an
-    // amount count.
     fn shifted_lanes(&mut self, name: &str, lane: u8, ops: &[Operand]) -> Result<Words> {
         self.count(ops, &[3])?;
         let bits = 8 * u32::from(lane);
@@ -424,6 +415,7 @@ impl Lowerer<'_> {
             };
             return self.neon_words(neon, &by);
         }
+        // All the bits of an amount count.
         let by = self.zlane(ops, 2)?;
         let kind = match name {
             "asr" => Shift::Asr,
@@ -465,7 +457,6 @@ impl Lowerer<'_> {
         }
     }
 
-    /// `z` plus or minus the high half of twice the product, rounded and saturated once.
     pub(super) fn doubled_high_sum(
         &mut self,
         z: &[Value],
@@ -480,7 +471,6 @@ impl Lowerer<'_> {
         vec![self.doubled_high_lane(z[0], x[0], y[0], lane, minus)]
     }
 
-    /// The same on 64-bit lanes.
     fn doubled_high_wide(
         &mut self,
         z: &[Value],
@@ -523,7 +513,6 @@ impl Lowerer<'_> {
         ]
     }
 
-    /// `x + y`, or `x - y`, on any number of words.
     pub(super) fn long_add(&mut self, x: &[Value], y: &[Value], minus: bool) -> Words {
         let mut carry = Value::Imm(minus.into());
         let mut out = Vec::new();
@@ -574,7 +563,6 @@ impl Lowerer<'_> {
         r
     }
 
-    /// `words` with the pieces of each lane in the opposite order.
     pub(super) fn swapped(&mut self, words: &[Value], piece: u8, lane: u8) -> Words {
         let from = Source::Lanes(words.to_vec());
         let group = lane / piece;
@@ -588,7 +576,6 @@ impl Lowerer<'_> {
         })
     }
 
-    /// A number, a general or scalar register or one lane, in every lane.
     fn repeated(&mut self, ops: &[Operand], i: usize, lane: u8) -> Result<Words> {
         let value = match &ops[i] {
             Operand::Reg(g) => self.read(*g),
@@ -630,7 +617,6 @@ impl Lowerer<'_> {
         Ok(self.replicate(&value, lane, self.span))
     }
 
-    // `mov`, `dup`, `cpy`, `sel` and their kind.
     fn moved_lanes(&mut self, mnemonic: &str, d: Vreg, ops: &[Operand]) -> Result<bool> {
         if matches!(
             mnemonic,
@@ -670,7 +656,6 @@ impl Lowerer<'_> {
         Ok(true)
     }
 
-    // Instructions whose lanes come from other places than their own.
     fn rearranged(&mut self, mnemonic: &str, d: Vreg, ops: &[Operand]) -> Result<bool> {
         let Form::Lanes(_, lane) = d.form else {
             return Err(self.error_at(0, "expected lanes such as `z0.s`"));
@@ -840,7 +825,6 @@ impl Lowerer<'_> {
         Ok(true)
     }
 
-    /// An index after its `lsl #3` or `sxtw #2`.
     pub(super) fn scaled(&mut self, i: &[Value], by: Option<Modifier>) -> Words {
         match by {
             Some(Modifier::Shift(Shift::Lsl, by)) => self.shift_const(Shift::Lsl, i, by.into()),
@@ -860,7 +844,6 @@ impl Lowerer<'_> {
         }
     }
 
-    /// A 1 in each byte of `x` that is the same in `y`.
     pub(super) fn zero_bytes(&mut self, x: Value, y: Value) -> Value {
         let low = Value::Imm(0x7F7F_7F7F);
         let differ = self.bin(BinOp::Xor, x, y);
@@ -873,7 +856,6 @@ impl Lowerer<'_> {
         self.bin(BinOp::Xor, some, ones)
     }
 
-    /// From the first lane of `n` that is on to the last, then as much of `m` as fits.
     fn spliced(&mut self, p: Value, lane: u8, n: Vreg, m: Vreg) -> Words {
         let [first, count] = self.settled(2, |s| {
             let on = s.bin(BinOp::And, p, Value::Imm(s.every(lane)));
@@ -896,7 +878,6 @@ impl Lowerer<'_> {
         })
     }
 
-    /// Half the bytes of `table`, from number `first`.
     fn extracted(&mut self, table: &[Value], first: usize) -> Words {
         let (word, bits) = (first / 4, 8 * (first as u32 % 4));
         self.build(self.shape(4), |s, w| {
@@ -910,7 +891,6 @@ impl Lowerer<'_> {
         })
     }
 
-    /// The lanes that are on, moved to the front, then zeros.
     fn packed_lanes(&mut self, p: Value, lane: u8, from: &Source) -> Words {
         let count = self.span / lane;
         self.build(self.shape(lane), |s, k| {

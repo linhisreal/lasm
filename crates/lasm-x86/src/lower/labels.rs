@@ -5,8 +5,8 @@ use lasm_ir::{Addr, TEXT_BASE};
 use super::prelude::referenced_symbols;
 use crate::parser::{Instruction, Item, Operand};
 
-// A label named other than as a jump or call target may be reached through a register.
 pub(crate) fn taken(items: &[Item], symbols: &HashMap<String, Addr>) -> Vec<Addr> {
+    // A label named other than as a jump or call target may be reached through a register.
     let mut taken: Vec<Addr> = items
         .iter()
         .flat_map(|item| referenced_symbols(item, false))

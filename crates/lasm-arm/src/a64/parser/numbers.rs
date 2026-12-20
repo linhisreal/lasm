@@ -1,12 +1,9 @@
-//! Constant arithmetic in operands.
-
 use lasm_asm::lex::Tok;
 use lasm_ir::Diagnostic;
 
 use super::Parser;
 
 impl Parser<'_> {
-    // `+ 8`, `- 4` and the like after a symbol.
     pub(super) fn offset(&mut self) -> Result<i64, Diagnostic> {
         let mut total = 0;
         while matches!(self.at.peek().tok, Tok::Plus | Tok::Minus) {
@@ -15,8 +12,8 @@ impl Parser<'_> {
         Ok(total)
     }
 
-    // A constant expression; as in GNU `as`, `|`, `&` and `^` bind tighter than `+` and `-`.
     pub(super) fn number(&mut self) -> Result<i64, Diagnostic> {
+        // As in GNU `as`, `|`, `&` and `^` bind tighter than `+` and `-`.
         let mut value = self.bits()?;
         loop {
             match self.at.peek().tok {

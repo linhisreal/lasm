@@ -27,19 +27,14 @@ use crate::a64::parser::{Arg, Instruction, Item, ItemKind};
 use crate::common::Isa;
 use crate::encode;
 
-/// Where jumps may go in a .text that is part of the data image.
 pub(super) struct Entered {
-    /// The address of each instruction.
     code: HashSet<Addr>,
     pub(super) landings: Vec<Addr>,
-    /// A jump may land on any instruction.
     open: bool,
 }
 
-/// What is known of a .text that is part of the data image.
 pub(super) struct Native<'a> {
     entered: Entered,
-    /// The length of each item.
     sizes: Vec<u32>,
     encoded: encode::Image<'a>,
 }
@@ -97,10 +92,8 @@ impl<'a> Native<'a> {
     }
 }
 
-/// Lowers the items one after another into the blocks and data of a program.
 pub(super) struct Emitter<'a> {
     items: &'a [Item],
-    /// How many items are the program's own; the prelude comes after them.
     user: usize,
     traits: Traits,
     plan: &'a Plan,
@@ -110,17 +103,13 @@ pub(super) struct Emitter<'a> {
     pub(super) problems: Vec<Diagnostic>,
     image: Image,
     builder: BlockBuilder,
-    /// The blocks that instructions need besides their own.
     inside: Vec<Block>,
-    /// For each instruction a computed jump may land on inside a block, a block of just it.
     stubs: Vec<Block>,
     sources: Vec<Source>,
     labels: Vec<(Addr, String)>,
     fusion: Option<Fusion>,
-    /// The last instruction may go on to what follows it.
     falls: bool,
     thumb: bool,
-    /// Where a .text in the data image starts, and how much of the data nothing writes.
     text_start: Option<Addr>,
     read_only: usize,
 }
@@ -236,7 +225,6 @@ impl<'a> Emitter<'a> {
         Ok(())
     }
 
-    /// Adds a block that stands for something other than an instruction.
     fn block(&mut self, pc: Addr, ops: Vec<Op>, term: Terminator) {
         self.builder.split(pc);
         self.builder.push(pc, ops, Some(term));
@@ -308,7 +296,6 @@ impl<'a> Emitter<'a> {
         Ok(())
     }
 
-    /// Lowers one instruction, with every check the program needs around it.
     fn lowered(
         &self,
         index: usize,
@@ -362,7 +349,6 @@ impl<'a> Emitter<'a> {
         (lowerer, lowered)
     }
 
-    /// The entries of a program that reads or runs its own code: every place a jump may land.
     fn landings(&mut self, taken: &mut Vec<Addr>) {
         let Some(Native { entered, .. }) = &self.native else {
             return;
@@ -473,7 +459,6 @@ impl<'a> Emitter<'a> {
     }
 }
 
-/// Where the Thumb code is.
 fn odd_code(items: &[Item], addresses: &[Addr]) -> Vec<std::ops::Range<Addr>> {
     let mut out: Vec<std::ops::Range<Addr>> = Vec::new();
     let mut thumb = false;
@@ -490,7 +475,6 @@ fn odd_code(items: &[Item], addresses: &[Addr]) -> Vec<std::ops::Range<Addr>> {
     out
 }
 
-// Addresses the source names as a label plus a number.
 fn offsets<'a>(
     items: &'a [Item],
     symbols: &'a HashMap<String, Addr>,

@@ -42,7 +42,6 @@ fn diff(a: &[String], b: &[String]) -> Vec<(char, String)> {
 const AROUND: usize = 2;
 const BAR: usize = 20;
 
-/// Changed lines with old and new op numbers and up to two unchanged lines around each run.
 fn hunks(d: &Dump, lines: &[(char, String)]) -> String {
     let near = |i: usize| {
         let lo = i.saturating_sub(AROUND);
@@ -96,7 +95,6 @@ fn delta(n: i64) -> String {
     }
 }
 
-/// The lowered program, then each pass that changed it, with its name.
 fn steps<'a>(d: &Dump<'a>) -> Vec<(String, &'a Program)> {
     let mut steps: Vec<(String, &Program)> = vec![("lowered".to_string(), d.lowered)];
     let mut round = 0;
@@ -170,7 +168,6 @@ fn changes(d: &Dump, steps: &[(String, &Program)]) -> Vec<Change> {
     out
 }
 
-/// Each step's name, op count, block count and changed blocks as a JSON array.
 pub(crate) fn json(d: &Dump) -> String {
     use crate::json::quote;
     let steps = steps(d);
@@ -211,7 +208,6 @@ pub(crate) fn json(d: &Dump) -> String {
     format!("[{}]", rows.join(","))
 }
 
-/// Op and block counts after each pass that changed something, then what it changed per block.
 pub(crate) fn passes(d: &Dump) -> String {
     let steps = steps(d);
     let width = steps

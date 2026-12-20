@@ -9,8 +9,8 @@ use crate::parser::Operand;
 const NAN: u32 = 0x7E00;
 const BRAIN_NAN: u32 = 0x7FC0;
 
-// A half reads as the canonical NaN unless every bit above it is set.
 fn half(ctx: &Ctx, e: &mut Emit, f: u8, nan: u32) -> Value {
+    // A half reads as the canonical NaN unless every bit above it is set.
     let (lo, hi) = words(f);
     let mut above = e.bin(BinOp::Srl, Value::Reg(lo), Value::Imm(16));
     if ctx.doubles & 1 << f != 0 {
@@ -47,14 +47,13 @@ enum Word {
     Exact(Value),
 }
 
-/// The `.h` and `.bf16` instructions. Every f16 is an exact f32, so what f16 has no operation
-/// for runs on f32.
 pub(super) fn half_ops(
     ctx: &Ctx,
     e: &mut Emit,
     mnemonic: &str,
     ops: &[Operand],
 ) -> Result<bool, Diagnostic> {
+    // Every f16 is an exact f32, so what f16 has no operation for runs on f32.
     match mnemonic {
         "flh" => {
             ctx.expect_count(ops, &[2])?;

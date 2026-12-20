@@ -41,8 +41,8 @@ pub(crate) fn write_csr(e: &mut Emit, number: u32, new: Value) {
 }
 
 impl Emit {
-    // fflags in RISC-V order (NV DZ OF UF NX) from the x86 order the runtime raises them in.
     fn riscv_flags(&mut self, x86: Value) -> Value {
+        // fflags is NV DZ OF UF NX; the runtime raises them in x86 order.
         self.moved_bits(x86, [(1, 4), (4, 1), (8, -1), (16, -3), (32, -5)])
     }
 
@@ -50,7 +50,6 @@ impl Emit {
         self.moved_bits(riscv, [(16, -4), (8, -1), (4, 1), (2, 3), (1, 5)])
     }
 
-    /// Each of these bits of `from`, moved left by so many.
     fn moved_bits(&mut self, from: Value, moves: [(u32, i32); 5]) -> Value {
         let mut out = Value::Imm(0);
         for (bit, by) in moves {

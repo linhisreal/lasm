@@ -6,7 +6,6 @@ use crate::branch::left;
 use crate::emitter::Emitter;
 use crate::names::Helper;
 
-// Wraps the way StyLua does at 100 columns, counting a hanging type assertion as three.
 pub(crate) fn assign(
     depth: usize,
     limit: usize,
@@ -20,6 +19,7 @@ pub(crate) fn assign(
     if 4 * depth + head.len() + 1 + call.len() + tail.len() <= limit {
         format!("{head} {call}{tail}")
     } else if 4 * (depth + 1) + call.len() + tail.len().min(3) <= limit {
+        // StyLua wraps at 100 columns and counts a hanging type assertion as three.
         format!("{head}\n{}{call}{tail}", tabs(depth + 1))
     } else {
         let inline = 4 * depth + head.len() + 1 + function.len() < limit;
@@ -46,8 +46,8 @@ impl Emitter {
         format!("i32.{name}({}, {}) :: number", self.value(a), self.value(b))
     }
 
-    // The high word of a product, from 16-bit halves so no partial product passes 2^53.
     pub(crate) fn mul_high(&mut self, op: BinOp, dst: Reg, a: Value, b: Value) -> String {
+        // From 16-bit halves, so no partial product passes 2^53.
         let n = dst.0 as usize;
         if self.temp[n] && !self.read[n] {
             return String::new();
@@ -160,7 +160,6 @@ impl Emitter {
     }
 
     // Typed results keep Luau's solver from spending a constraint on each call stored in `r`.
-    /// A call that may be made only for what it does.
     pub(crate) fn effect(&mut self, dst: &[Reg], function: &str, args: &[Value]) -> String {
         if dst.is_empty() {
             let args: Vec<String> = args.iter().map(|&v| self.value(v)).collect();

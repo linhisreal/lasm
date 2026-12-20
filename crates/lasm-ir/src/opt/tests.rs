@@ -25,8 +25,8 @@ fn bin(op: BinOp, dst: Reg, a: Value, b: Value) -> Op {
     Op::Bin { op, dst, a, b }
 }
 
-// Tests watch register writes, so an unreachable block reads every register.
 fn program(mut blocks: Vec<Block>) -> Program {
+    // Tests watch register writes, so an unreachable block reads every register.
     let reads = (0..5).map(Reg).collect();
     let watch = Op::Syscall {
         reads,

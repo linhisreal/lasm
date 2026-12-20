@@ -129,14 +129,12 @@ enum Arch {
     Arm,
 }
 
-/// What the program is built for, past its architecture.
 #[derive(Default)]
 struct Machine {
     vector_bits: VectorBits,
     float_abi: Option<lasm_riscv::FloatAbi>,
     code_in_memory: bool,
     check_addresses: bool,
-    /// Keep what a crash dump shows.
     debug: bool,
 }
 
@@ -338,7 +336,6 @@ fn build(input: &Path, output: &Path, arch: Arch, switches: &Switches) -> Result
     Ok(())
 }
 
-// Prints a failed build's problems as `lasm build` does and returns the error that sets the exit code.
 fn failed(
     input: &Path,
     arch: Arch,

@@ -14,12 +14,10 @@ use live::sweep;
 pub use merge::{duplicate, landings, merge, skip};
 use std::collections::{HashMap, HashSet};
 
-/// Folds constants, forwards copies and drops writes nothing reads, until nothing changes.
 pub fn run(program: &mut Program) {
     run_observed(program, &mut |_, _| {});
 }
 
-/// `run`, calling `observe` with each pass's name and the program after it, in order.
 pub fn run_observed(program: &mut Program, observe: &mut dyn FnMut(&str, &Program)) {
     if skip(program) {
         observe("skip", program);
@@ -86,7 +84,6 @@ fn imms(values: impl IntoIterator<Item = Value>) -> impl Iterator<Item = Addr> {
     values.into_iter().filter_map(Value::imm)
 }
 
-/// Where each block is in the program.
 fn places(program: &Program) -> HashMap<Addr, usize> {
     (program.blocks.iter().enumerate())
         .map(|(i, b)| (b.addr, i))

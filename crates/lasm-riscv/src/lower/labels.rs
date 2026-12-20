@@ -27,7 +27,6 @@ pub(crate) fn instruction_symbols(instr: &mut Instruction) -> Vec<(usize, &mut S
         .collect()
 }
 
-/// The symbol an operand names, except where `%pcrel_lo` names an `auipc`.
 pub(crate) fn named(operand: &Operand) -> Option<(&String, i64)> {
     match operand {
         Operand::Sym(name, offset)
@@ -39,8 +38,8 @@ pub(crate) fn named(operand: &Operand) -> Option<(&String, i64)> {
     }
 }
 
-// A label named other than as a jump or branch target may be reached through a register.
 pub(crate) fn taken(items: &[Item], symbols: &HashMap<String, Addr>) -> Vec<Addr> {
+    // A label named other than as a jump or branch target may be reached through a register.
     let mut taken: Vec<Addr> = Vec::new();
     let mut take = |(name, offset): (&String, i64)| {
         let at = symbols.get(name).map(|at| at.wrapping_add(offset as u32));

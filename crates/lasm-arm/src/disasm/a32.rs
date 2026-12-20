@@ -14,7 +14,6 @@ pub(super) fn list(mask: u32) -> String {
     format!("{{{}}}", regs.join(", "))
 }
 
-/// The register in bits 0-3 with the shift of a data instruction.
 fn shifted(code: u32) -> String {
     let m = reg(bits(code, 0, 4));
     let kind = SHIFT[bits(code, 5, 2) as usize];
@@ -51,7 +50,6 @@ fn data(code: u32, c: &str) -> Option<String> {
     })
 }
 
-/// `[rn, by]` in the form the P, U and W bits give.
 fn address(code: u32, by: &str) -> String {
     let n = reg(bits(code, 16, 4));
     match (bits(code, 24, 1), bits(code, 21, 1)) {
@@ -61,7 +59,6 @@ fn address(code: u32, by: &str) -> String {
     }
 }
 
-/// The end of the names of loads and stores with a user's rights.
 fn unprivileged(code: u32) -> &'static str {
     match (bits(code, 24, 1), bits(code, 21, 1)) {
         (0, 1) => "t",
@@ -85,7 +82,6 @@ fn transfer(code: u32, c: &str) -> Option<String> {
     Some(format!("{load}{byte}{user}{c} {t}, {}", address(code, &by)))
 }
 
-/// Halfwords, signed bytes and doublewords.
 fn narrow_transfer(code: u32, c: &str) -> Option<String> {
     let name = match (bits(code, 20, 1), bits(code, 5, 2)) {
         (0, 1) => "strh",
@@ -324,7 +320,6 @@ fn media(code: u32, c: &str) -> Option<String> {
     }
 }
 
-/// The ones whose condition field is 15.
 fn unconditional(code: u32) -> Option<String> {
     if let Some(text) = neon::decode(code, "") {
         return Some(text);
@@ -356,7 +351,6 @@ fn unconditional(code: u32) -> Option<String> {
     })
 }
 
-/// `mcr` as a barrier, or `mrc` of the thread pointer.
 pub(super) fn barrier(code: u32, c: &str) -> Option<String> {
     if code & 0x0FFF_0FFF == 0x0E1D_0F70 {
         return Some(format!(

@@ -3,7 +3,6 @@ use lasm_ir::Diagnostic;
 use crate::lex::{Tok, Token};
 use crate::{Item, ItemKind};
 
-/// A place in a program's tokens, which end with [`Tok::End`].
 #[derive(Debug, Clone, Copy)]
 pub struct Cursor<'a> {
     tokens: &'a [Token],
@@ -27,12 +26,10 @@ impl<'a> Cursor<'a> {
         self.tokens.get(self.pos + offset).map(|t| &t.tok)
     }
 
-    /// The tokens from here on.
     pub fn rest(&self) -> &'a [Token] {
         &self.tokens[self.pos..]
     }
 
-    /// The tokens already taken.
     pub fn taken(&self) -> &'a [Token] {
         &self.tokens[..self.pos]
     }
@@ -53,7 +50,6 @@ impl<'a> Cursor<'a> {
         self.peek().error(message)
     }
 
-    /// Takes `tok`, or says that `what` was expected.
     pub fn expect(&mut self, tok: Tok, what: &str) -> Result<(), Diagnostic> {
         if self.eat(&tok) {
             Ok(())
@@ -62,7 +58,6 @@ impl<'a> Cursor<'a> {
         }
     }
 
-    /// Takes the labels a statement starts with.
     pub fn labels<I>(&mut self, items: &mut Vec<Item<I>>) {
         loop {
             let token = self.peek();
@@ -81,8 +76,6 @@ impl<'a> Cursor<'a> {
         }
     }
 
-    /// Takes the word that says what a statement is, a directive's in lower case, and none if the
-    /// statement is empty.
     pub fn word(&mut self) -> Result<Option<(&'a Token, String)>, Diagnostic> {
         let token = self.take();
         match &token.tok {

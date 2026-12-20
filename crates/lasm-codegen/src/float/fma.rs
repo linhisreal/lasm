@@ -4,7 +4,6 @@ use crate::emitter::Emitter;
 use crate::names::Helper;
 
 impl Emitter {
-    // a*b+c must round once, so only exactly representable double sums run inline.
     pub(crate) fn inline_fma(
         &mut self,
         bits: u8,
@@ -26,6 +25,7 @@ impl Emitter {
         }
         self.uses.add(Helper::Float);
         let fx = self.fx();
+        // a*b+c must round once, so only exactly representable double sums run inline.
         let ok = self.local_once("ok");
         let fallback = self.dirty_args(args);
         self.forget(dst, &mut lines);

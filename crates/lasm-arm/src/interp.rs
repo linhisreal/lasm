@@ -1,5 +1,3 @@
-//! A small interpreter of the integer IR, so ARM lowering bugs show up without Lune.
-
 use std::collections::HashMap;
 
 use crate::a64::lower::float::NEON;
@@ -13,7 +11,6 @@ pub(crate) struct Run {
     pub(crate) exit: i32,
 }
 
-/// Where a program keeps its stack pointer and its syscall number, and the calls it makes.
 pub(crate) struct Abi {
     pub(crate) sp: u16,
     pub(crate) number: usize,
@@ -50,7 +47,6 @@ fn flush(w: u32) -> u32 {
     }
 }
 
-// Rounded to f32, but kept under the smallest normal number when the exact value is.
 fn fused_before_rounding(a: f64, b: f64, c: f64) -> f64 {
     let least = f64::from(f32::MIN_POSITIVE);
     let r = f64::from((a as f32).mul_add(b as f32, c as f32));
@@ -62,7 +58,6 @@ fn fused_before_rounding(a: f64, b: f64, c: f64) -> f64 {
     }
 }
 
-// The architecture's 9-bit estimates of 1/x and 1/sqrt(x), from the top bits of `x`.
 fn estimate(x: f64, root: bool) -> f64 {
     if x == 0.0 || x.is_infinite() || x.is_nan() {
         return if root && x == 0.0 {
@@ -88,7 +83,6 @@ fn estimate(x: f64, root: bool) -> f64 {
     f64::from(b.div_ceil(2)) * 2f64.powi((-e).div_euclid(2) - 8)
 }
 
-// Floats as Rust does them, with AArch64's NaNs: the first NaN operand quieted, else positive.
 fn float(op: FloatOp, bits: u8, a: &[u32]) -> Vec<u32> {
     let neon = a.get(op.operands(bits)).is_some_and(|w| w & NEON == NEON);
     let flushed: Vec<u32>;

@@ -58,8 +58,8 @@ impl Lowerer<'_> {
         Ok((base, offset))
     }
 
-    // `%fs` is a constant and `%gs` is 0 unless the program sets them.
     fn segment(&mut self, segment: Segment, disp: &mut i64) -> Option<Value> {
+        // `%fs` is a constant and `%gs` is 0 unless the program sets them.
         let tls = self.tls_base;
         match segment {
             Segment::Fs if self.program.moves_fs => {
@@ -85,7 +85,6 @@ impl Lowerer<'_> {
         self.check_sum(mem.base.map(|b| b.slot), index, shift, offset, None);
     }
 
-    // Memory is at most 1 GiB, so only base + index * scale can put an access past 4 GiB.
     pub(crate) fn check_sum(
         &mut self,
         base: Option<u16>,
@@ -94,6 +93,7 @@ impl Lowerer<'_> {
         offset: i32,
         active: Option<Value>,
     ) {
+        // Memory is at most 1 GiB, so only base + index * scale can put an access past 4 GiB.
         let near = offset >= -(1 << 30);
         let words = |slot: u16| [reg(slot), reg(slot + 1)];
         let mut sum = match (base, near) {
@@ -148,8 +148,8 @@ impl Lowerer<'_> {
         });
     }
 
-    // Values narrower than 4 bytes come back zero-extended.
     pub(crate) fn read(&mut self, operand: &Operand, size: u8) -> Result<Vec<Value>, Diagnostic> {
+        // Values narrower than 4 bytes come back zero-extended.
         if let Operand::Mem(mem) = operand
             && let Some(words) = self.read_evex(mem, size)?
         {
@@ -218,13 +218,13 @@ impl Lowerer<'_> {
         }
     }
 
-    // A 4-byte register write clears the high half; narrower writes keep the rest.
     pub(crate) fn write(
         &mut self,
         operand: &Operand,
         size: u8,
         words: &[Value],
     ) -> Result<(), Diagnostic> {
+        // A 4-byte register write clears the high half; narrower writes keep the rest.
         match operand {
             Operand::Reg(r) => {
                 self.write_reg(*r, size, words);

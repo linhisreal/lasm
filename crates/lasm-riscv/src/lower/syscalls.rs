@@ -1,7 +1,7 @@
 use lasm_ir::{Block, Op, Reg, Value};
 
-// The runtime's handlers read only their own arguments, so the rest need no sync.
 pub(crate) fn narrow_syscalls(block: &mut Block) {
+    // The runtime's handlers read only their own arguments, so the rest need no sync.
     let mut number = None;
     for op in &mut block.ops {
         if let Op::Syscall { reads, writes } = op

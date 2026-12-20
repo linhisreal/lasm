@@ -1,8 +1,3 @@
-//! What an AArch64 program's `pc` arithmetic and inline data ask of the layout.
-//!
-//! Every instruction is 4 bytes in any layout, so only data in .text and jumps to addresses the
-//! program works out need .text laid out in the data image, as `a32::native` does it.
-
 use std::collections::HashSet;
 
 use lasm_asm::ItemKind;
@@ -17,7 +12,6 @@ use crate::rewrites::rewrites;
 
 const LR: u8 = 30;
 
-/// The size of the literal `ldr x0, =value` loads.
 pub(crate) fn literal_size(i: &Instruction) -> u8 {
     match i.operands.first() {
         Some(Operand::Vector(v)) => match v.form {
@@ -29,7 +23,6 @@ pub(crate) fn literal_size(i: &Instruction) -> u8 {
     }
 }
 
-/// Finds what in `items` depends on the byte layout of .text.
 pub(crate) fn plan(items: &[Item]) -> Plan {
     let lines = text(items);
     let Labels {
@@ -98,7 +91,6 @@ pub(crate) fn plan(items: &[Item]) -> Plan {
     plan
 }
 
-/// The labels functions start at, as far as calls, `.globl` and `.type` tell.
 fn functions<'a>(items: &'a [Item], lines: &[Line<'a>]) -> HashSet<&'a str> {
     let mut found = HashSet::new();
     for line in lines {
@@ -123,10 +115,8 @@ fn functions<'a>(items: &'a [Item], lines: &[Line<'a>]) -> HashSet<&'a str> {
     found
 }
 
-/// Where a register's value comes from.
 #[derive(Clone, Copy, PartialEq)]
 enum Origin<'a> {
-    /// The return address the function was called with.
     Link,
     Label(&'a str),
     Unknown,
@@ -139,7 +129,6 @@ struct Search<'a> {
 }
 
 impl<'a> Search<'a> {
-    /// Notes where the jump at `at` through `reg` can land.
     fn jump(&self, at: usize, reg: u8, plan: &mut Plan, skips: &mut HashSet<i64>) {
         let mut seen = HashSet::new();
         let mut left = vec![(at, reg)];
@@ -197,7 +186,6 @@ impl<'a> Search<'a> {
         }
     }
 
-    /// The nearest instruction before `at` in its function that writes `reg`.
     fn writer(&self, at: usize, reg: u8) -> Option<(usize, &'a Instruction)> {
         for (k, line) in self.lines[..at].iter().enumerate().rev() {
             match line.kind {

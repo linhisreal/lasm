@@ -1,5 +1,3 @@
-//! AArch64 scalar floating point and NEON.
-
 use super::a64::{named_cond, sf};
 use super::{unsigned, x};
 use crate::a64::parser::{Form, Gpr, Modifier, Offset, Operand, Shift, Vreg};
@@ -7,9 +5,9 @@ use Operand::{Float, Imm, List, Mem, Reg, Vector};
 
 const Q: u32 = 1 << 30;
 const U: u32 = 1 << 29;
-/// Set in the scalar forms of vector instructions, with `Q`.
+// Set in the scalar forms of vector instructions, with `Q`.
 pub(crate) const SCALAR: u32 = 1 << 28;
-/// The high size bit, which picks a second set of float operations.
+// The high size bit, which picks a second set of float operations.
 const ALT: u32 = 1 << 23;
 
 pub(crate) type Table = &'static [(&'static str, u32)];
@@ -25,7 +23,7 @@ const fn u(code: u32) -> u32 {
     code | U
 }
 
-/// Three registers of one shape, as bits 15 to 11.
+// Bits 15 to 11.
 pub(crate) const SAME: Table = &[
     ("shadd", 0),
     ("sqadd", 1 << 11),
@@ -112,7 +110,6 @@ pub(crate) const FLOAT_SAME: Table = &[
     ("fminp", u(ALT | 6 << 11)),
 ];
 
-/// Two operands half as wide as the result, or a result half as wide.
 pub(crate) const DIFFERENT: Table = &[
     ("saddl", 0),
     ("saddw", 1 << 12),
@@ -142,7 +139,6 @@ pub(crate) const DIFFERENT: Table = &[
     ("umull", u(12 << 12)),
 ];
 
-/// The last operand is one lane.
 pub(crate) const BY_ELEMENT: Table = &[
     ("fmla", 1 << 12),
     ("smlal", 2 << 12),
@@ -240,7 +236,6 @@ pub(crate) const FLOAT_UNARY: Table = &[
     ("fsqrt", u(ALT | 31 << 12)),
 ];
 
-/// All lanes into one scalar.
 pub(crate) const ACROSS: Table = &[
     ("saddlv", 3 << 12),
     ("smaxv", 10 << 12),
@@ -307,7 +302,6 @@ pub(crate) const PERMUTE: Table = &[
     ("zip2", 7 << 12),
 ];
 
-/// Scalar float operations with one source, then two.
 pub(crate) const ONE_SOURCE: Table = &[
     ("fmov", 0),
     ("fabs", 1 << 15),
@@ -345,7 +339,6 @@ pub(crate) const THREE_SOURCES: Table = &[
     ("fnmsub", 1 << 21 | 1 << 15),
 ];
 
-/// Between float and general registers: the rounding mode and the operation.
 pub(crate) const CONVERT: Table = &[
     ("fcvtns", 0),
     ("fcvtnu", 1 << 16),
@@ -385,12 +378,10 @@ fn is_scalar(v: &Vreg) -> bool {
     matches!(v.form, Form::Scalar(_))
 }
 
-/// The lane size as the two bits at 22.
 fn size(v: &Vreg) -> u32 {
     lane(v).trailing_zeros() << 22
 }
 
-/// `Q` for a whole register, and the bits that make an instruction scalar.
 fn shape(v: &Vreg) -> u32 {
     match v.form {
         Form::Scalar(_) => SCALAR | Q,
@@ -399,7 +390,6 @@ fn shape(v: &Vreg) -> u32 {
     }
 }
 
-/// `base` with the size bit of a float lane, or `half` for the half-precision encoding.
 fn float_size(v: &Vreg, base: u32, half: u32) -> Option<u32> {
     match lane(v) {
         2 => Some(half),
@@ -409,7 +399,6 @@ fn float_size(v: &Vreg, base: u32, half: u32) -> Option<u32> {
     }
 }
 
-/// The type field of a scalar float instruction.
 fn float_type(v: &Vreg) -> Option<u32> {
     if !is_scalar(v) {
         return None;
@@ -422,7 +411,6 @@ fn float_type(v: &Vreg) -> Option<u32> {
     }
 }
 
-/// A lane's size and index in the five bits of `dup` and `ins`.
 fn picked(v: &Vreg) -> Option<u32> {
     let Form::Element(bytes, index) = v.form else {
         return None;
@@ -430,7 +418,6 @@ fn picked(v: &Vreg) -> Option<u32> {
     Some((u32::from(index) << 1 | 1) << bytes.trailing_zeros())
 }
 
-/// The eight bits that stand for a float constant.
 pub(super) fn float_immediate(value: f64) -> Option<u32> {
     let bits = value.to_bits();
     let top = (bits >> 48) as u32;
@@ -438,7 +425,6 @@ pub(super) fn float_immediate(value: f64) -> Option<u32> {
     fits.then_some(top >> 8 & 0x80 | top & 0x7F)
 }
 
-/// The value of `mov`-style immediates, with the bits its eight are split into.
 fn split(byte: u32) -> u32 {
     byte >> 5 << 16 | (byte & 31) << 5
 }
@@ -493,7 +479,6 @@ fn immediate(name: &str, ops: &[Operand]) -> Option<u32> {
     Some(base | kind | mode << 12 | split(unsigned(*value, 8)?))
 }
 
-/// The two halves of a `...2` name.
 fn upper(name: &str, table: Table) -> Option<(&str, u32)> {
     if find(table, name).is_some() {
         return Some((name, 0));
@@ -656,7 +641,6 @@ fn two(name: &str, d: &Vreg, n: &Vreg) -> Option<u32> {
     Some(op | form | float_size(d, 0x0E20_0800, 0x0E78_0800)?)
 }
 
-/// `ld1` to `ld4`, their `r` forms, and the stores.
 fn structure(name: &str, ops: &[Operand]) -> Option<u32> {
     let [
         List(list),

@@ -1,5 +1,3 @@
-//! What register, shift, extension and relocation names stand for.
-
 use super::{Extend, Form, Gpr, PC, Reloc, SP, Shift, Vreg, ZR};
 
 pub fn register(name: &str) -> Option<Gpr> {
@@ -28,7 +26,6 @@ pub fn register(name: &str) -> Option<Gpr> {
     (n <= 30).then_some(Gpr { n, wide })
 }
 
-/// An A32 core register; `sp` and `pc` get [`SP`] and [`PC`].
 pub fn a32_register(name: &str) -> Option<Gpr> {
     let lower = name.to_ascii_lowercase();
     let n = match lower.as_str() {
@@ -67,7 +64,6 @@ pub(super) fn lane_bytes(letter: &str) -> Option<u8> {
     })
 }
 
-/// `q0`, `v1.4s` or `v2.d` (an element whose index the parser reads next).
 pub(super) fn vector_register(name: &str) -> Option<(u8, Option<Form>)> {
     let lower = name.to_ascii_lowercase();
     let (base, suffix) = match lower.split_once('.') {
@@ -97,7 +93,6 @@ pub(super) fn vector_register(name: &str) -> Option<(u8, Option<Form>)> {
     }
 }
 
-/// A32's `s0`-`s31`, `d0`-`d31` and `q0`-`q15`, as the parts of A64's `vN` they share.
 pub(super) fn a32_vector(name: &str) -> Option<Vreg> {
     let lower = name.to_ascii_lowercase();
     let (kind, digits) = lower.split_at_checked(1)?;
@@ -124,8 +119,8 @@ pub(super) fn looks_like_a32_register(name: &str) -> bool {
         && chars.all(|c| c.is_ascii_digit())
 }
 
-// A register-shaped name out of range (x31, w40) is a typo, not an undefined symbol.
 pub(super) fn looks_like_register(name: &str) -> bool {
+    // x31 or w40 is a typo, not an undefined symbol.
     let mut chars = name.chars();
     matches!(chars.next(), Some('x' | 'w' | 'X' | 'W'))
         && !chars.as_str().is_empty()
@@ -158,8 +153,7 @@ pub(super) fn extend_named(name: &str) -> Option<Extend> {
 
 pub(super) fn reloc_named(name: &str) -> Option<Reloc> {
     Some(match name.to_ascii_lowercase().as_str() {
-        // There is one thread, whose pointer starts at 0, so its variables are like any others and
-        // `__tls_get_addr` returns its argument.
+        // One thread, whose pointer is 0, so its variables are like any others.
         "lo12" | "tprel_lo12" | "tprel_lo12_nc" | "dtprel_lo12" | "dtprel_lo12_nc"
         | "tlsgd_lo12" | "tlsldm_lo12_nc" | "tlsdesc_lo12" => Reloc::Lo12,
         "tprel_hi12" | "dtprel_hi12" => Reloc::Hi12,

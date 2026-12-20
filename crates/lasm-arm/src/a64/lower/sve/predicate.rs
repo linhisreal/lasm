@@ -1,5 +1,3 @@
-//! What makes, combines and tests predicates.
-
 use lasm_ir::{BinOp, Cond as IrCond, FloatOp, Reg, Value};
 
 use super::super::NZCV;
@@ -78,7 +76,6 @@ impl Lowerer<'_> {
         }
     }
 
-    // `ptrue`, `ptest`, `cntp` and the others that take no lanes from vectors.
     fn predicate_tests(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<bool> {
         match mnemonic {
             "ptrue" | "ptrues" => {
@@ -151,7 +148,6 @@ impl Lowerer<'_> {
         Ok(true)
     }
 
-    /// How many lanes of a vector of `lanes` a pattern such as `vl4` or `mul3` takes.
     pub(super) fn pattern(&self, ops: &[Operand], i: usize, lanes: u8) -> Result<u32> {
         let name = match ops.get(i) {
             None => return Ok(lanes.into()),
@@ -181,7 +177,6 @@ impl Lowerer<'_> {
         })
     }
 
-    /// How many lanes are on.
     pub(super) fn lanes_on(&mut self, p: Value, lane: u8) -> Value {
         let on = self.bin(BinOp::And, p, Value::Imm(self.every(lane)));
         let bytes = self.bits_in_bytes(on);
@@ -194,7 +189,6 @@ impl Lowerer<'_> {
         self.bin(BinOp::And, sum, Value::Imm(31))
     }
 
-    // Operations with a predicate for every operand.
     fn between_predicates(&mut self, mnemonic: &str, d: Preg, ops: &[Operand]) -> Result<bool> {
         let (name, sets) = match mnemonic.strip_suffix('s') {
             Some(name) if LOGIC.contains(&name) || name.starts_with("brk") => (name, true),
@@ -326,7 +320,6 @@ impl Lowerer<'_> {
         Ok(true)
     }
 
-    // `count` groups of `size` bits, each from the place `from` names, `apart` bits apart.
     pub(super) fn laid_out(
         &mut self,
         count: u8,
@@ -354,8 +347,8 @@ impl Lowerer<'_> {
         Value::Reg(r)
     }
 
-    // `brka` keeps the lanes up to the first that is on, `brkb` those before it.
     fn breaks(&mut self, name: &str, sets: bool, d: Preg, ops: &[Operand]) -> Result<()> {
+        // `brka` keeps the lane it stops at, `brkb` doesn't.
         let Some(Governor { bits: g, zeroing }) = self.governor(ops, 1) else {
             return Err(self.error_at(1, "expected a predicate such as `p0/z`"));
         };
@@ -479,7 +472,6 @@ impl Lowerer<'_> {
         }))
     }
 
-    // Lanes equal to any lane of the other register.
     fn matched(&mut self, lane: u8, ops: &[Operand]) -> Result<Value> {
         self.count(ops, &[4])?;
         let a = self.source(ops, 2, lane)?;
@@ -507,7 +499,6 @@ impl Lowerer<'_> {
         }))
     }
 
-    // The `while` instructions: as many lanes as the counter has steps left.
     fn counting_up_to(&mut self, how: &str, lane: u8, ops: &[Operand]) -> Result<Value> {
         self.count(ops, &[3])?;
         if let "wr" | "rw" = how {
@@ -545,7 +536,6 @@ impl Lowerer<'_> {
         }
     }
 
-    /// How many of `lanes` lanes `whilelt` and its kind turn on, and whether those are the last.
     pub(super) fn lanes_until(
         &mut self,
         how: &str,
@@ -588,14 +578,12 @@ impl Lowerer<'_> {
         Ok((count, down))
     }
 
-    /// The lanes in the last `bytes` bytes.
     pub(super) fn last_bits(&mut self, bytes: Value, lane: u8) -> Value {
         let rest = self.bin(BinOp::Sub, Value::Imm(self.span.into()), bytes);
         let above = self.bits_from(rest);
         self.bin(BinOp::And, above, Value::Imm(self.every(lane)))
     }
 
-    /// The lanes in the first `bytes` bytes.
     pub(super) fn first_bits(&mut self, bytes: Value, lane: u8) -> Value {
         let above = self.bits_from(bytes);
         let below = self.bin(BinOp::Xor, above, Value::Imm(u32::MAX));
@@ -603,7 +591,6 @@ impl Lowerer<'_> {
     }
 }
 
-/// The number of 64-bit lanes and so on that `cntd` counts.
 pub(super) fn lanes_per(suffix: &str) -> Option<u8> {
     Some(match suffix {
         "b" => 1,

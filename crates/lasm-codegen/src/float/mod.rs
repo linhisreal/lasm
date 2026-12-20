@@ -159,8 +159,8 @@ impl Emitter {
         x.is_finite().then(|| format!("{x:?}"))
     }
 
-    // Each rounds once in a double, then to f32; a NaN result takes the runtime's x86 NaN rules.
     pub(crate) fn inline_float(&mut self, o: &Op) -> Option<Vec<String>> {
+        // Each rounds once in a double, then to f32; a NaN result takes the runtime's x86 NaN rules.
         let Op::Float {
             op,
             bits,
@@ -249,7 +249,6 @@ impl Emitter {
         dst.len() == w && dst.iter().all(|r| !self.temp[r.0 as usize])
     }
 
-    // Checks every operand before touching the cache, so a refusal leaves nothing half done.
     pub(crate) fn operands(
         &mut self,
         args: &[Value],
@@ -269,6 +268,7 @@ impl Emitter {
             let (before, now) = (args[..i * w].chunks(w), &args[i * w..(i + 1) * w]);
             before.into_iter().any(|c| c[0] == now[0] && c != now)
         };
+        // Every operand is checked before the cache is touched, so a refusal leaves nothing half done.
         let count = args.len() / w;
         let clashing = (0..count).filter(|&i| clashes(i)).count();
         let need = args.chunks(w).filter(|c| !named(&c[0])).count() + clashing + 2;
@@ -370,7 +370,6 @@ impl Emitter {
         fallback
     }
 
-    // A NaN in `fx` goes to the runtime for x86's NaN rules; the result lands in `dst` either way.
     fn nan_check(
         &mut self,
         function: &str,
@@ -379,6 +378,7 @@ impl Emitter {
         args: &[Value],
         lines: &mut Vec<String>,
     ) {
+        // A NaN in `fx` goes to the runtime for x86's NaN rules; the result lands in `dst` either way.
         self.fall_back("fx ~= fx", function, fallback, dst, args, lines);
     }
 
@@ -434,7 +434,6 @@ impl Emitter {
         ]
     }
 
-    // minsd/maxsd give the second operand unless the first is strictly smaller or larger: NaN, ±0.
     fn inline_pick(
         &mut self,
         min: bool,
@@ -448,6 +447,7 @@ impl Emitter {
         let fx = self.fx();
         self.forget(dst, &mut lines);
         let (a, b) = (&names[0], &names[1]);
+        // minsd/maxsd give the second operand unless the first is strictly smaller or larger: NaN, ±0.
         let test = if min {
             format!("{a} < {b}")
         } else {

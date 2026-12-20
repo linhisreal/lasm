@@ -102,8 +102,8 @@ impl Lowerer<'_> {
         self.write(&ops[0], size, &words)
     }
 
-    // bsr/bsf leave the destination alone for a zero source; lzcnt/tzcnt give the width.
     fn bit_scan(&mut self, instr: &Instr) -> Result<(), Diagnostic> {
+        // bsr/bsf leave the destination alone for a zero source; lzcnt/tzcnt give the width.
         let (ops, mnemonic) = (instr.operands, instr.mnemonic);
         self.expect_operands(ops, &[2])?;
         let size = self.size(instr)?;
@@ -255,8 +255,8 @@ impl Lowerer<'_> {
         self.write(&ops[0], size, &result)
     }
 
-    // A count of 0 leaves the destination and the flags alone.
     fn double_shift(&mut self, instr: &Instr) -> Result<(), Diagnostic> {
+        // A count of 0 leaves the destination and the flags alone.
         let (ops, mnemonic) = (instr.operands, instr.mnemonic);
         self.expect_operands(ops, &[2, 3])?;
         let size = self.size(instr)?;
@@ -320,7 +320,6 @@ impl Lowerer<'_> {
         self.write(&ops[0], size, &hi)
     }
 
-    // adcx adds with CF and sets only CF; adox does the same with OF.
     fn add_carry(&mut self, instr: &Instr) -> Result<(), Diagnostic> {
         let (ops, mnemonic) = (instr.operands, instr.mnemonic);
         self.expect_operands(ops, &[2])?;
@@ -328,6 +327,7 @@ impl Lowerer<'_> {
         let a = self.read(&ops[0], size)?;
         let b = self.read(&ops[1], size)?;
         let flags = self.flags()?;
+        // adcx adds with CF and sets only CF; adox does the same with OF.
         let flag = if mnemonic == "adcx" { "b" } else { "o" };
         let test = self.test(flag, &flags)?;
         let carry_in = self.set(test);
@@ -348,7 +348,6 @@ impl Lowerer<'_> {
         self.write(&ops[0], size, &total)
     }
 
-    // 1 when `r` is below `a` as an unsigned number, the carry out of an add.
     fn carried(&mut self, r: &[Value], a: &[Value]) -> Value {
         let top = r.len() - 1;
         let below = self.is(Cond::Ltu, r[top], a[top]);
@@ -373,7 +372,6 @@ impl Lowerer<'_> {
         out[..words.len()].to_vec()
     }
 
-    // The low `len` bits of `words`, or all of them once `len` reaches `bits`.
     fn low_bits(&mut self, words: &[Value], len: Value, bits: u32) -> Vec<Value> {
         let n = words.len();
         let one = split(1);
@@ -408,7 +406,6 @@ impl Lowerer<'_> {
         Value::Reg(dst)
     }
 
-    // ZF, SF and PF from the result, CF from `carry`, OF clear.
     fn result_flags(&mut self, r: &[Value], size: u8, carry: Value) -> Value {
         let f = Flags {
             kind: Kind::Logic,
@@ -421,7 +418,6 @@ impl Lowerer<'_> {
         self.zero_sign_parity(&f, carry)
     }
 
-    /// `word` with ZF, SF and PF of `f` in the bits they are saved in.
     pub(crate) fn zero_sign_parity(&mut self, f: &Flags, mut word: Value) -> Value {
         for (bit, name) in [(1, "e"), (2, "s"), (4, "p")] {
             let Ok(test) = self.test(name, f) else {

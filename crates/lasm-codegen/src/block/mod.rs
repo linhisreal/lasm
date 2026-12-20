@@ -12,11 +12,11 @@ use crate::float::{Double, Leaves, reread_later};
 use crate::loops::{LOOP_BUDGET, counted, loops};
 use crate::memory::{step, stored_later};
 
-// StyLua splits an if-expression assignment this way past `limit` columns.
 pub(crate) fn wrap_if(line: String, limit: usize) -> String {
     if 16 + line.len() <= limit {
         return line;
     }
+    // StyLua splits an if-expression assignment this way past `limit` columns.
     match line.split_once(" then ") {
         Some((test, rest)) if test.contains(" = if ") => {
             let (then, otherwise) = rest.split_once(" else ").expect("if has an else");
@@ -44,13 +44,13 @@ fn place(out: &mut String, pending: Option<(usize, String, String)>) {
     }
 }
 
-// The branch carries a codeless instruction's test, so its comment goes on the branch.
 fn closing(
     out: &mut String,
     pending: &mut Option<(usize, String, String)>,
     quiet: &mut Option<(usize, String, String)>,
     slot: (Addr, Addr),
 ) -> String {
+    // The branch carries a codeless instruction's test, so its comment goes on the branch.
     if quiet.is_none() || slot.0 != slot.1 || pending.as_ref().is_none_or(|p| p.0 != out.len()) {
         return String::new();
     }

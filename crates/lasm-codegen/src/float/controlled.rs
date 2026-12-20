@@ -5,13 +5,13 @@ use crate::emitter::Emitter;
 use crate::names::{Helper, float_name};
 
 impl Emitter {
-    // Far from subnormal and overflow under default rounding, FTZ and DAZ change nothing.
     pub(crate) fn inline_controlled(
         &mut self,
         op: FloatOp,
         dst: &[Reg],
         args: &[Value],
     ) -> Option<Vec<String>> {
+        // Far from subnormal and overflow under default rounding, FTZ and DAZ change nothing.
         let (&control, args) = args.split_last()?;
         let raised = dst[2];
         let n = raised.0 as usize;

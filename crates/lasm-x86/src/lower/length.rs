@@ -1,5 +1,3 @@
-//! How many bytes GNU `as` makes of each instruction, so that code addresses are the real ones.
-
 use std::collections::HashMap;
 
 use lasm_asm::place::{Length, Reach, Target};
@@ -9,8 +7,7 @@ use super::data::DIALECT;
 use crate::parser::registers::{HIGH_XMM, vector};
 use crate::parser::{Decor, Expr, Instruction, Item, Mem, Operand, RegRef, Segment};
 
-/// The opcodes of each mnemonic by their encoding: `op` is the whole length, `gp`, `sse` and
-/// `mmx` the bytes of prefix and opcode, `vex` and `evex` what an 8-bit displacement counts in.
+// `op` is the whole length, `gp`, `sse` and `mmx` prefix and opcode, `vex` and `evex` the disp8 unit.
 const TABLE: &str = include_str!("lengths.txt");
 
 #[derive(Clone, Copy)]
@@ -21,7 +18,6 @@ struct Form<'a> {
     imm: bool,
 }
 
-/// `movq` between vector registers and others.
 const MOVQ: Form = Form {
     kind: "mmx",
     unit: "3",
@@ -56,7 +52,6 @@ impl Lengths {
         Self(forms)
     }
 
-    /// The bytes of `i`, with a jump to a label in its long form.
     pub(crate) fn of(&self, i: &Instruction) -> u32 {
         i.prefixes as u32 + self.plain(i)
     }
@@ -122,7 +117,6 @@ fn constant(e: &Expr) -> Option<i64> {
     (e.sym.is_none() && e.minus.is_none()).then_some(e.offset)
 }
 
-/// An immediate as an operand of `size` bytes holds it, if it's known here.
 fn immediate(e: &Expr, size: u8) -> Option<i64> {
     constant(e).map(|v| match size {
         1 => v as i8 as i64,
@@ -132,7 +126,6 @@ fn immediate(e: &Expr, size: u8) -> Option<i64> {
     })
 }
 
-/// The prefixes an address needs besides REX.
 fn around(mem: &Mem) -> u32 {
     let narrow = [mem.base, mem.index].iter().flatten().any(|r| r.size == 4);
     mem.segment
@@ -145,7 +138,6 @@ fn high(mem: &Mem) -> (bool, bool) {
     (is(&mem.base), is(&mem.index))
 }
 
-/// ModRM, SIB and displacement, where an 8-bit displacement counts in `unit` bytes.
 fn address(mem: &Mem, unit: i64) -> u32 {
     if mem.rip {
         return 5;
@@ -163,7 +155,6 @@ fn address(mem: &Mem, unit: i64) -> u32 {
     1 + sib + disp
 }
 
-/// REX for the operands, unless nothing asks for one.
 fn rex(i: &Instruction, wide: bool) -> u32 {
     let needs = |op: &Operand| match op {
         Operand::Reg(r) => {
@@ -179,7 +170,6 @@ fn rex(i: &Instruction, wide: bool) -> u32 {
         })) as u32
 }
 
-/// ModRM and what follows it, with the prefixes the address asks for.
 fn operand(i: &Instruction, unit: i64) -> u32 {
     let memory = i.operands.iter().find_map(|op| match op {
         Operand::Mem(mem) => Some(mem),
@@ -209,7 +199,6 @@ fn operand_size(i: &Instruction) -> u8 {
     .unwrap_or(4)
 }
 
-/// Integer instructions whose length depends on more than their opcode.
 fn general(i: &Instruction) -> Option<u32> {
     let ops = i.operands.as_slice();
     let size = operand_size(i);
@@ -450,7 +439,6 @@ fn vex(i: &Instruction, form: &Form) -> u32 {
     (if three || far { 3 } else { 2 }) + body + operand(i, 1)
 }
 
-/// What an 8-bit displacement counts in with EVEX.
 fn unit(i: &Instruction, form: &Form, mem: &Mem, vector: Option<u8>) -> i64 {
     let vector = vector.unwrap_or(16) as i64;
     let whole = match form.unit {
@@ -476,7 +464,6 @@ fn unit(i: &Instruction, form: &Form, mem: &Mem, vector: Option<u8>) -> i64 {
     }
 }
 
-/// The forms of a jump within a section, whose target counts from the end of the instruction.
 const JUMP: [Reach; 2] = near(5);
 const BRANCH: [Reach; 2] = near(6);
 
@@ -498,7 +485,6 @@ fn target(e: &Expr) -> Target<'_> {
     Some((e.sym.as_deref().filter(|_| e.minus.is_none())?, e.offset))
 }
 
-/// The address of every item, and the end of the code last.
 pub(crate) fn place(items: &[Item]) -> Vec<Addr> {
     let lengths = Lengths::new();
     lasm_asm::place::place(&DIALECT, items, |_, i| Length {

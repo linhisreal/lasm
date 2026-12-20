@@ -38,7 +38,6 @@ fn owner(program: &Program, names: &Names, b: &Block) -> String {
     }
 }
 
-/// One cfg row: function, block, its lines, where it goes and why it was kept.
 pub(crate) struct Row {
     pub(crate) owner: String,
     pub(crate) at: Addr,
@@ -75,7 +74,6 @@ pub(crate) fn rows(d: &Dump) -> Vec<Row> {
         .collect()
 }
 
-/// The cfg rows as a JSON array.
 pub(crate) fn json(d: &Dump) -> String {
     use crate::json::{quote, strings};
     let rows: Vec<String> = (rows(d).iter())
@@ -93,7 +91,6 @@ pub(crate) fn json(d: &Dump) -> String {
     format!("[{}]", rows.join(","))
 }
 
-/// Blocks by function with where each goes and why it was kept, then the loop regions.
 pub(crate) fn cfg(d: &Dump) -> String {
     let program = d.program;
     let names = Names::new(program);
@@ -160,7 +157,6 @@ pub(crate) fn cfg(d: &Dump) -> String {
     out.trim_end().to_string() + "\n"
 }
 
-/// The control flow as Graphviz input, one node per block and edges in block order.
 pub(crate) fn dot(d: &Dump) -> String {
     let program = d.program;
     let names = Names::new(program);

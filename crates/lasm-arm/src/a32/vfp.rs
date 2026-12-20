@@ -1,6 +1,3 @@
-//! VFP on `s` and `d` registers. They share A64's vector slots: `sN` is word N of the bank and
-//! `dN` words 2N and 2N+1, so a write never touches a neighbour.
-
 use lasm_ir::{BinOp, Cond as IrCond, Diagnostic, FloatOp, Op, Reg, Value};
 
 use super::decode::Decoded;
@@ -15,9 +12,9 @@ use crate::common::cond::Cond;
 
 type Result<T> = std::result::Result<T, Diagnostic>;
 
-/// The last `vcmp`'s order, in the slot A64 uses for x0's high word, until `vmrs` reads it.
+// The last `vcmp`'s order, in the slot A64 uses for x0's high word, until `vmrs` reads it.
 pub(crate) const FPSCR: u16 = 1;
-/// `vmsr` leaves the NZCV it wrote there instead, plus this.
+// Added to an NZCV that `vmsr` wrote there instead.
 pub(crate) const WRITTEN: u32 = 4;
 
 fn float_bits(kind: &str) -> Option<u8> {
@@ -204,7 +201,6 @@ impl Lowerer<'_> {
         Ok(self.read_vector(v))
     }
 
-    /// The top or bottom half of an `s` register.
     fn vfp_half(&self, ops: &[Operand], i: usize, top: bool) -> Result<Vreg> {
         let v = self.vfp_register(ops, i, 32)?;
         let word = match v.form {
@@ -217,7 +213,6 @@ impl Lowerer<'_> {
         })
     }
 
-    /// `vcvtb` and `vcvtt`: between an f32 or f64 and one half of an `s` register.
     fn vfp_convert_half(&mut self, top: bool, types: &[&str], ops: &[Operand]) -> Result<()> {
         self.count(ops, &[2])?;
         match *types {
@@ -342,7 +337,6 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    // `vmov.32 d0[1], r0` and `vmov.u8 r0, d0[3]`.
     fn vfp_lane(&mut self, types: &[&str], ops: &[Operand]) -> Result<()> {
         let (bytes, signed) = match types {
             [] | ["32"] => (4u8, false),
@@ -494,7 +488,6 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    /// The flags as `mrs` and `vmrs` put them in a register: N in bit 31 down to V in bit 28.
     pub(crate) fn pack_nzcv(&mut self, flags: [Value; 4]) -> Value {
         let mut r = ZERO;
         for (n, flag) in flags.into_iter().enumerate() {
@@ -544,7 +537,6 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    /// `n` in every lane of `kind`, across `bytes` bytes.
     fn vector_immediate(&mut self, kind: &str, n: i64, bytes: u8) -> Result<Words> {
         let lane = match kind {
             "i8" => 1,
@@ -598,7 +590,6 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    /// Loads or stores `regs` one after another from `base + offset`.
     pub(crate) fn move_words(&mut self, load: bool, regs: &[Vreg], base: Reg, offset: i32) {
         let mut at = offset;
         let mut loaded = Vec::new();
@@ -654,7 +645,6 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    /// The prelude's 64-bit conversions, on r1:r0 or r0 as the run-time ABI passes them.
     pub(crate) fn convert64(&mut self, mnemonic: &str) -> bool {
         let r = |n| Value::Reg(xlo(n));
         let out = match mnemonic {
@@ -674,7 +664,6 @@ impl Lowerer<'_> {
         true
     }
 
-    /// The flags as four values, for `mrs`.
     pub(crate) fn nzcv(&self) -> [Value; 4] {
         std::array::from_fn(|n| Value::Reg(Reg(NZCV + n as u16)))
     }

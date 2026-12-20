@@ -16,7 +16,7 @@ pub use registers::{HIGH_XMM, K, RIP, SCRATCH, is_mask, register, vector};
 pub type Item = lasm_asm::Item<Instruction>;
 pub type ItemKind = lasm_asm::ItemKind<Instruction>;
 
-/// Operands are stored destination first, whichever syntax they were written in.
+// Operands are stored destination first, whichever syntax they were written in.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Instruction {
     pub mnemonic: String,
@@ -24,21 +24,18 @@ pub struct Instruction {
     pub size: Option<u8>,
     pub src_size: Option<u8>,
     pub operands: Vec<Operand>,
-    /// The bytes of prefixes that change nothing here, like `lock`.
     pub prefixes: u8,
-    /// Whether it was written with `{evex}` or `{vex}`.
     pub evex: Option<bool>,
 }
 
-/// What AVX-512 writes in braces.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Decor {
     pub mask: Option<RegRef>,
     pub zero: bool,
-    /// How often `{1toN}` repeats the element; 0 for Intel's `BCST`, which doesn't say.
+    // 0 for Intel's `BCST`, which doesn't say how often.
     pub broadcast: Option<u8>,
     pub sae: bool,
-    /// 0 nearest, 1 down, 2 up, 3 toward zero.
+    // 0 nearest, 1 down, 2 up, 3 toward zero.
     pub rounding: Option<u32>,
 }
 
@@ -143,16 +140,12 @@ pub(crate) fn parse_tokens(tokens: &[Token]) -> Result<Vec<Item>, Diagnostic> {
     Ok(items)
 }
 
-/// The name of the address `%fs` starts at.
 pub(crate) const THREAD: &str = "#fs";
 
-/// What a thread-local variable's name stood for last.
 #[derive(Clone, Copy, PartialEq)]
 enum Thread {
     None,
-    /// How far it is from the start of `%fs`.
     Offset,
-    /// The `call` that turns what `@tlsdesc` gives into that distance.
     Call,
 }
 
@@ -163,7 +156,6 @@ struct Parser<'a> {
     thread: Thread,
     decor: Decor,
     prefixes: u8,
-    /// Whether an operand reads the table of addresses, like `x@GOTPCREL(%rip)`.
     table: bool,
 }
 
@@ -274,8 +266,7 @@ impl Parser<'_> {
                 _ if self.thread == Thread::Call => "nop".to_string(),
                 _ => mnemonic,
             };
-            // These have a byte more than what stands for them here: `call *x@tlsdesc(%rax)`, and
-            // reads of the address table where the address itself has a shorter form.
+            // `call *x@tlsdesc(%rax)` and reads of the address table are a byte longer than what replaces them.
             let longer = self.thread == Thread::Call
                 || self.table
                     && (jump
@@ -336,8 +327,8 @@ impl Parser<'_> {
         Ok(())
     }
 
-    // `notrack`, `ds` and `lock` do nothing without threads or CET; `rep ret` is GCC's return.
     fn prefixed(&mut self, name: String) -> Result<String, Diagnostic> {
+        // `notrack`, `ds` and `lock` do nothing without threads or CET; `rep ret` is GCC's return.
         let lower = name.to_ascii_lowercase();
         let is_prefix = matches!(
             lower.as_str(),
@@ -423,7 +414,6 @@ impl Parser<'_> {
         Ok(())
     }
 
-    // What follows `st`: `(i)`, or nothing for the top of the stack.
     fn stack_register(&mut self) -> Result<RegRef, Diagnostic> {
         let mut n = 0;
         if self.at.eat(&Tok::LParen) {
@@ -488,8 +478,7 @@ impl Parser<'_> {
         let mut name = name.clone();
         self.at.pos += 1;
         self.thread = Thread::None;
-        // `@PLT` and `@GOTPCREL` say how to reach the symbol, and lasm has one way. There is one
-        // thread, whose variables lie with the others: `__tls_get_addr` returns its argument.
+        // lasm has one way to reach a symbol, whatever `@PLT` or `@GOTPCREL` says, and one thread.
         if self.at.peek().tok == Tok::At
             && let Some(Tok::Ident(suffix)) = self.at.peek_at(1)
         {

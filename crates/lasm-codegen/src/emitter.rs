@@ -17,7 +17,6 @@ pub(crate) struct Emitter {
     pub(crate) temp: [bool; MAX_SLOTS],
     pub(crate) declared: [bool; MAX_SLOTS],
     pub(crate) read: [bool; MAX_SLOTS],
-    /// Temps of the current block that stay in `r`, with the names of their locals.
     spilled: Vec<(usize, String)>,
     pub(crate) order: Vec<usize>,
     pub(crate) source: Option<String>,
@@ -39,7 +38,6 @@ pub(crate) struct Emitter {
     pub(crate) double_names: Vec<String>,
     pub(crate) carried: Vec<(Vec<Reg>, bool)>,
     pub(crate) debug: bool,
-    /// Write a `MARK` line at each source marker, for `emit_blocks`.
     pub(crate) marks: bool,
 }
 
@@ -131,10 +129,10 @@ impl Emitter {
         self.names[n].clone()
     }
 
-    // A temp the block never reads goes to `_`, so no unused local is declared.
     pub(crate) fn dst(&mut self, r: Reg) -> String {
         let n = r.0 as usize;
         if self.temp[n] && !self.read[n] {
+            // A temp the block never reads goes to `_`, so no unused local is declared.
             "local _".to_string()
         } else if self.temp[n] && !self.declared[n] {
             self.declared[n] = true;
@@ -152,8 +150,8 @@ impl Emitter {
         }
     }
 
-    // Flipping the sign bit orders signed words the way unsigned compares order them.
     pub(crate) fn signed(&mut self, v: Value) -> String {
+        // Flipping the sign bit orders signed words the way unsigned compares order them.
         match v {
             Value::Reg(r) => format!("bit32.bxor({}, 0x80000000) :: number", self.reg(r)),
             Value::Imm(i) => self.value(Value::Imm(i ^ 0x8000_0000)),
@@ -164,17 +162,16 @@ impl Emitter {
         if_then(test, self.limit).join("\n\t\t\t\t")
     }
 
-    // Untyped, each use in a comparison costs Luau's solver one of its 1,000 extra constraints.
     pub(crate) fn wrapped(&mut self, expr: String) -> String {
+        // Untyped, each use in a comparison costs Luau's solver one of its 1,000 extra constraints.
         self.wrap(expr) + " :: number"
     }
 
-    // bit32 wraps any integer below 2^53 to 32 bits, and is faster than `% 2^32` in native code.
     pub(crate) fn wrap(&mut self, expr: String) -> String {
+        // bit32 wraps any integer below 2^53 to 32 bits, and is faster than `% 2^32` in native code.
         format!("bit32.bor({expr}, 0)")
     }
 
-    // Luau allows 200 locals a function, so the temps of a block past `MAX_TEMPS` stay in `r`.
     pub(crate) fn spill(&mut self, b: &Block) {
         let mut seen = [false; MAX_SLOTS];
         let mut n = 0;
@@ -184,6 +181,7 @@ impl Emitter {
                 continue;
             }
             n += 1;
+            // Luau allows 200 locals a function, so temps past `MAX_TEMPS` stay in `r`.
             if n > MAX_TEMPS {
                 let name = std::mem::replace(&mut self.names[w], format!("r[{w}]"));
                 self.spilled.push((w, name));

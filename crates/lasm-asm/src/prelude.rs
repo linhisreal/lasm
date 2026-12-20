@@ -4,13 +4,11 @@ use lasm_ir::{Diagnostic, source_text};
 
 use crate::{Arg, Expr, Item, ItemKind};
 
-/// Prelude lines are numbered from here, so they never look like a line of the user's file.
+// Prelude lines are numbered from here, so they never look like a line of the user's file.
 pub const PRELUDE_LINE: u32 = 1 << 24;
 
-/// The functions an ISA's programs can use without defining them.
 pub struct Prelude {
     lines: Vec<&'static str>,
-    /// Each global label's text up to the next one, and the number of lines before it.
     chunks: HashMap<&'static str, (u32, &'static str)>,
 }
 
@@ -39,8 +37,6 @@ impl Prelude {
         Prelude { lines, chunks }
     }
 
-    /// Looks up functions by the global label each starts with, and parses only those. The first of
-    /// `name` plus a suffix that the prelude has stands in for `name`.
     pub fn finder<I>(
         &self,
         suffixes: Vec<&'static str>,
@@ -74,10 +70,9 @@ fn directive<I>(name: &str, args: Vec<Arg>) -> Item<I> {
     }
 }
 
-/// Chunks for programs that may set how numbers round or read exceptions; others get plain ones.
+// Chunks for programs that may set how numbers round or read exceptions.
 pub const ROUNDS: &str = ".rounds";
 
-/// Whether a function sets how the processor rounds, or has to do with exceptions.
 pub fn uses_fenv(name: &str) -> bool {
     let rest = name.strip_prefix("fe").unwrap_or("");
     [
@@ -92,7 +87,6 @@ pub fn uses_fenv(name: &str) -> bool {
         || rest.contains("except")
 }
 
-/// Appends the prelude chunks the program names but doesn't define, and those they name.
 pub fn link<I>(
     mut items: Vec<Item<I>>,
     mut find: impl FnMut(&str) -> Option<Vec<Item<I>>>,
@@ -159,14 +153,12 @@ pub fn link<I>(
     }
 }
 
-/// Gives an instruction only the prelude can name its real name: `.divu64` for `__lasm_divu64`.
 pub fn unhide(mnemonic: &mut String) {
     if let Some(name) = mnemonic.strip_prefix("__lasm_") {
         *mnemonic = format!(".{name}");
     }
 }
 
-/// The text of a program's lines and of its prelude's.
 pub struct Listing<'a> {
     program: Vec<&'a str>,
     prelude: &'a Prelude,
@@ -180,7 +172,6 @@ impl<'a> Listing<'a> {
         }
     }
 
-    /// The program's line number, 0 for one of the prelude's, and the line's text.
     pub fn line(&self, line: u32) -> (u32, String) {
         let text = |lines: &[&str], line: u32| {
             source_text(lines.get(line as usize - 1).copied().unwrap_or(""))
@@ -196,8 +187,8 @@ impl<'a> Listing<'a> {
     }
 }
 
-/// Moves a diagnostic on a prelude line to line 0, which the report shows as the built-in prelude.
 pub fn locate(mut d: Diagnostic) -> Diagnostic {
+    // The report shows line 0 as the built-in prelude.
     if d.line >= PRELUDE_LINE {
         d.line = 0;
         d.col = 0;

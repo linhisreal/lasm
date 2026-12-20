@@ -1,8 +1,3 @@
-//! The machine code of the instructions lasm runs, as GNU `as` writes it.
-//!
-//! lasm never runs these bytes. A program with .text in memory may read its own instructions,
-//! to check or copy them, so they hold what the assembler would put there.
-
 mod a32;
 mod a64;
 mod extension;
@@ -22,20 +17,16 @@ use crate::a64::parser::{Gpr, Instruction, Operand, PC, Reloc, SP, ZR};
 use crate::common::Isa;
 use crate::common::cond::Cond;
 
-/// What an encoding depends on besides the instruction.
 pub(crate) struct At<'a> {
     pub(crate) pc: Addr,
-    /// The bytes the layout gave the instruction.
     pub(crate) bytes: u32,
     pub(crate) thumb: bool,
     pub(crate) symbol: &'a dyn Fn(&str) -> Option<Addr>,
-    /// Where the literal of `ldr r0, =value` is; `None` if it needs none.
     pub(crate) pool: Option<Addr>,
-    /// The core predates the `nop` instruction.
+    // The core predates the `nop` instruction.
     pub(crate) old_nop: bool,
-    /// A `bl` to code in the other instruction set, which the linker makes a `blx`.
+    // A `bl` to code in the other instruction set, which the linker makes a `blx`.
     pub(crate) switches: bool,
-    /// An `it` gives the instruction its condition.
     pub(crate) in_it: bool,
 }
 
@@ -50,7 +41,6 @@ impl At<'_> {
     }
 }
 
-/// The instruction's bytes, or `None` for one this module doesn't know.
 pub(crate) fn encode(i: &Instruction, isa: Isa, at: &At) -> Option<Vec<u8>> {
     if isa == Isa::A64 {
         return Some(a64::encode(i, at)?.to_le_bytes().to_vec());
@@ -78,7 +68,6 @@ fn cond(c: Cond) -> u32 {
     c as u32
 }
 
-/// `value` as a `bits`-wide field, if it fits as a signed number.
 fn signed(value: i64, bits: u32) -> Option<u32> {
     let half = 1i64 << (bits - 1);
     (-half..half)
@@ -86,12 +75,10 @@ fn signed(value: i64, bits: u32) -> Option<u32> {
         .then_some(value as u32 & (u32::MAX >> (32 - bits)))
 }
 
-/// `value` as a `bits`-wide field, if it fits as an unsigned number.
 fn unsigned(value: i64, bits: u32) -> Option<u32> {
     (0..1i64 << bits).contains(&value).then_some(value as u32)
 }
 
-/// A32's number for a register.
 fn r(g: &Gpr) -> u32 {
     match g.n {
         SP => 13,
@@ -100,15 +87,14 @@ fn r(g: &Gpr) -> u32 {
     }
 }
 
-/// A64's number, where 31 is both `sp` and `xzr`.
 fn x(g: &Gpr) -> u32 {
+    // 31 is both `sp` and `xzr`.
     match g.n {
         SP | ZR => 31,
         n => n.into(),
     }
 }
 
-/// The option field of `dmb` and `dsb`.
 fn barrier(ops: &[Operand]) -> Option<u32> {
     let name = match ops {
         [] => return Some(15),

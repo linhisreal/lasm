@@ -7,7 +7,6 @@ use crate::parser::Operand;
 // SM4 works on big-endian words, so a RISC-V word goes in and out byte-swapped.
 const SM4_ZERO: u32 = 0xD6;
 
-/// Zbc, Zbkb, Zbkx, Zicond and the Zkn and Zks instructions.
 pub(crate) fn crypto(
     ctx: &Ctx,
     mnemonic: &str,
@@ -172,7 +171,6 @@ impl Emit {
         self.simd(SimdOp::ShuffleBytes, 8, args)
     }
 
-    // The xor of shifted words.
     fn mix(&mut self, terms: &[(BinOp, Value, u32)]) -> Value {
         let mut all = None;
         for &(op, word, by) in terms {
@@ -188,7 +186,6 @@ impl Emit {
         all.unwrap_or(Value::Imm(0))
     }
 
-    // The xor of `x` rotated left by each count.
     fn turns(&mut self, x: Value, counts: &[u32]) -> Value {
         let terms: Vec<_> = (counts.iter())
             .map(|&n| match n {
@@ -199,7 +196,6 @@ impl Emit {
         self.mix(&terms)
     }
 
-    // Each step swaps the bits under `mask` with those `by` above them.
     fn swaps(&mut self, mut x: Value, steps: &[(u32, u32)]) -> Value {
         for &(mask, by) in steps {
             let above = self.bin(BinOp::Srl, x, Value::Imm(by));
@@ -244,7 +240,6 @@ impl Emit {
         self.simd(columns, 8, vec![out, zero, zero, zero])[0]
     }
 
-    // One round of the cipher on the byte alone, without what the three zero bytes add.
     fn sm4(&mut self, byte: Value, key: bool) -> Value {
         let (op, turns): (_, &[u32]) = if key {
             (SimdOp::Sm4EKey, &[0, 13, 23])

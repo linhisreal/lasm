@@ -35,9 +35,8 @@ pub(crate) fn link_prelude(items: Vec<Item>, abi: Option<crate::FloatAbi>) -> Ve
     )
 }
 
-// Libm functions come in the program's ABI: ilp32d if it names a float register or has F or D,
-// and otherwise as the prelude's `name.ilp32`, which passes floats in integer registers.
 fn uses_float_registers(item: &Item) -> bool {
+    // Without float registers the libm functions are `name.ilp32`, which pass floats in integer ones.
     match &item.kind {
         ItemKind::Instr(Instruction { operands, .. }) => {
             operands.iter().any(|o| matches!(o, Operand::FReg(_)))

@@ -26,17 +26,14 @@ pub struct Instruction {
     pub operands: Vec<Operand>,
 }
 
-/// `xzr`/`wzr` and `sp`/`wsp` share encoding 31; lasm numbers them apart.
+// `xzr` and `sp` share encoding 31; lasm numbers them apart.
 pub const ZR: u8 = 31;
 pub const SP: u8 = 32;
-/// The A32 `pc`, which reads as the instruction's address plus 8.
+// Reads as the instruction's address plus 8.
 pub const PC: u8 = 33;
-/// The label of the global offset table, which A32's PIC code measures from.
 pub(crate) const GOT: &str = "_GLOBAL_OFFSET_TABLE_";
-/// What a symbol's name ends in when it stands for its slot in the GOT.
 pub(crate) const GOT_SLOT: &str = "(GOT)";
 
-/// A general register: `n` is 0 to 30, [`ZR`] or [`SP`]; `wide` for the `x` name.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Gpr {
     pub n: u8,
@@ -64,7 +61,6 @@ pub enum Extend {
 }
 
 impl Extend {
-    /// Bytes the extend keeps and whether it sign-extends.
     pub fn width(self) -> (u8, bool) {
         match self {
             Extend::Uxtb => (1, false),
@@ -79,37 +75,28 @@ impl Extend {
     }
 }
 
-/// A `:name:` relocation operator.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Reloc {
-    /// `:lo12:`, the low 12 bits of the address.
+    // `:lo12:`
     Lo12,
-    /// `:tprel_hi12:`, the 12 bits above those.
+    // `:tprel_hi12:`
     Hi12,
-    /// `:tlsgd:` and `:tlsdesc:` in `adrp`, the page of the symbol itself.
+    // `:tlsgd:` and `:tlsdesc:` in `adrp`
     Page,
-    /// `:got:`, the page of the symbol's GOT entry.
     Got,
-    /// `:got_lo12:`, the GOT entry's low 12 bits.
     GotLo12,
-    /// `:lower16:`, the low half of the address, for A32 `movw`.
     Lower16,
-    /// `:upper16:`, the high half, for A32 `movt`.
     Upper16,
 }
 
-/// What follows the register in `add x0, x1, x2, lsl #3` or `[x1, w2, sxtw #2]`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Modifier {
     Shift(Shift, u8),
     Extend(Extend, u8),
-    /// `msl #8`: a left shift that fills with ones, on vector immediates.
+    // `msl #8`: shifts in ones.
     Msl(u8),
-    /// A32 `lsl r3`: a shift by a register's low byte.
     ShiftReg(Shift, Gpr),
-    /// A32 `rrx`: a right rotate by one through the carry flag.
     Rrx,
-    /// SVE `mul #3` on a count of lanes.
     Mul(u8),
 }
 
@@ -118,41 +105,34 @@ pub enum Offset {
     Imm(i64),
     Reloc(Reloc, String, i64),
     Reg(Gpr, Option<Modifier>),
-    /// A32 `[r0, -r1]`: a subtracted index register.
     Sub(Gpr, Option<Modifier>),
-    /// A32 `[r0:64]`: a promise that the address is aligned, in bits.
     Aligned(u16),
-    /// SVE `#1, mul vl`: whole registers, not bytes.
     Vectors(i64),
-    /// SVE `z1.d, lsl #3`: an index for each lane.
     Lanes(Vreg, Option<Modifier>),
 }
 
-/// How an instruction names a SIMD and floating-point register.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Form {
-    /// `b0`, `h0`, `s0`, `d0`, `q0`: the low bytes as one scalar.
+    // `b0`, `h0`, `s0`, `d0`, `q0`
     Scalar(u8),
-    /// `v0.4s`: lanes and the bytes of each.
+    // `v0.4s`: lanes and the bytes of each.
     Lanes(u8, u8),
-    /// `v0.s[1]`: one lane, by its bytes and index.
+    // `v0.s[1]`: the lane's bytes and index.
     Element(u8, u8),
-    /// Every other lane from the first or second, by their bytes: what SVE's `b` and `t` read.
+    // Every other lane from the first or second, by their bytes.
     Alternate(u8, u8),
 }
 
-/// A SIMD and floating-point register `v0`–`v31` in one of its forms.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Vreg {
     pub n: u8,
     pub form: Form,
 }
 
-/// Set in `Vreg::n` for the upper half of a register, an odd A32 `dN` split into lanes.
+// Set in `Vreg::n` for the upper half of a register, an odd A32 `dN` split into lanes.
 pub(crate) const UPPER: u8 = 0x80;
 
 impl Vreg {
-    /// The bytes the form covers.
     pub fn bytes(self) -> u8 {
         match self.form {
             Form::Scalar(b) | Form::Element(b, _) => b,
@@ -171,41 +151,33 @@ pub enum Operand {
     Sym(String, i64),
     Reloc(Reloc, String, i64),
     Modifier(Modifier),
-    /// `[base, offset]`, with `!` for pre-index; a post-index offset is the next operand.
+    // A post-index offset is the next operand.
     Mem {
         base: Gpr,
         offset: Offset,
         pre: bool,
     },
-    /// `=value`, which `ldr` turns into a load of the constant.
     Literal(Box<Operand>),
-    /// `{ v0.4s, v1.4s }`, or `{ v0.s, v1.s }[1]` with each register an element.
     List(Vec<Vreg>),
-    /// A32's `d0[1]`: a lane whose size the mnemonic gives.
+    // `d0[1]`: the mnemonic gives the lane's size.
     Lane(Vreg, u8),
-    /// A32's `{d0[1], d1[1]}`, or `{d0[], d1[]}` for every lane.
+    // `{d0[1], d1[1]}`, or `None` for `{d0[], d1[]}`.
     LaneList(Vec<Vreg>, Option<u8>),
-    /// An A32 register list such as `{r4-r7, lr}`, in register order.
     Regs(Vec<Gpr>),
-    /// An A32 base register with `!`, which `ldm` and `stm` update.
+    // `r0!`
     Writeback(Gpr),
-    /// An A32 subtracted post-index register, `-r1`.
+    // `-r1`
     Neg(Gpr),
-    /// An SVE register: `z0.s`, `z0.s[1]` or, as a 16-byte scalar, `z0`. It is `v0`'s own bytes.
     Scalable(Vreg),
-    /// `{ z0.s - z3.s }`
     Scalables(Vec<Vreg>),
-    /// `z0[3]`: a part of a register whose size the instruction gives.
+    // `z0[3]`: the instruction gives the part's size.
     Part(u8, u8),
     Predicate(Preg),
-    /// `{ p0.s, p1.s }`
     Predicates([Preg; 2]),
     Counter(Counter),
     Table(Table),
-    /// `[z0.d, #8]`: an address for each lane.
     Scattered(Vreg, Offset),
     Tile(Tile),
-    /// `{ za0.s, za1.s }`, or one slice of a tile.
     Tiles(Vec<Tile>),
     Str(Vec<u8>),
 }
@@ -245,7 +217,6 @@ pub(super) fn dialect(isa: Isa) -> &'static Dialect {
     }
 }
 
-/// The program, and whether it counts on its code being laid out as an assembler would.
 pub(crate) fn parse_sized(src: &str, isa: Isa) -> Result<(Vec<Item>, bool), Diagnostic> {
     let dialect = dialect(isa);
     match parse_source(src, isa, dialect) {
@@ -269,7 +240,6 @@ fn parse_source(src: &str, isa: Isa, dialect: &Dialect) -> Result<(Vec<Item>, bo
     Ok((parse_tokens(&tokens, isa)?, sized))
 }
 
-/// A directive whose size isn't a number yet.
 fn needs_size(item: &Item) -> bool {
     let ItemKind::Directive { name, args } = &item.kind else {
         return false;
@@ -300,7 +270,6 @@ pub(crate) fn parse_tokens(tokens: &[Token], isa: Isa) -> Result<Vec<Item>, Diag
     crate::disasm::expand(items, isa)
 }
 
-/// Where the offsets of a module's thread-local variables count from, which is 0 here.
 const MODULE: &str = "_TLS_MODULE_BASE_";
 
 fn module_base() -> Item {
@@ -321,7 +290,6 @@ fn module_base() -> Item {
     }
 }
 
-/// The value of a whole constant expression.
 pub(crate) fn number(mut tokens: Vec<Token>, isa: Isa) -> Option<i64> {
     let last = tokens.last()?.clone();
     tokens.push(Token {
@@ -394,9 +362,7 @@ fn takes_symbol(mnemonic: &str) -> bool {
 struct Parser<'a> {
     at: Cursor<'a>,
     isa: Isa,
-    /// The instruction takes a symbol, so `z0` alone may be one.
     named: bool,
-    /// The operand is a part of a TLS descriptor.
     descriptor: bool,
 }
 
@@ -537,7 +503,6 @@ impl Parser<'_> {
         }
     }
 
-    // A directive argument: a string, a float, or `sym - minus + offset` in any order of terms.
     fn arg(&mut self) -> Result<Arg, Diagnostic> {
         match &self.at.peek().tok {
             Tok::Str(bytes) => {
@@ -568,7 +533,6 @@ impl Parser<'_> {
         Ok(Arg::Expr(expr))
     }
 
-    // `sym - minus + offset`, or that in parentheses and shifted right.
     fn symbolic(&mut self) -> Result<Expr, Diagnostic> {
         let start = self.at.peek().clone();
         let bad = || {
@@ -657,7 +621,6 @@ impl Parser<'_> {
         Ok(expr)
     }
 
-    // What follows `name` in `name(GOT)`: an A32 relocation, as an expression on the GOT's labels.
     fn relocated(&mut self, expr: &mut Expr) -> Result<(), Diagnostic> {
         let (at, name) = (self.at.pos + 1, expr.sym.clone().unwrap_or_default());
         let kind = match self.at.peek_at(1) {
@@ -740,8 +703,8 @@ impl Parser<'_> {
         }
     }
 
-    // GNU `as` also takes A64's `b.ne` as `bne`; `bic` and the rest are not conditions.
     fn mnemonic(&self, name: &str) -> String {
+        // GNU `as` also takes `b.ne` as `bne`; `bic` and the rest are not conditions.
         let name = name.to_ascii_lowercase();
         match name.strip_prefix('b') {
             Some(cond) if self.isa == Isa::A64 && Cond::parse(cond).is_some() => {

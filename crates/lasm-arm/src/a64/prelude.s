@@ -1,6 +1,3 @@
-// lasm's AArch64 prelude: what a program calls and doesn't define is linked from here.
-// Copies and fills move 8 bytes a turn, then finish byte by byte.
-
 memcpy:
     mov x3, x0
     cmp x2, #8

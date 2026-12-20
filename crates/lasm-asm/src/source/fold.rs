@@ -1,5 +1,3 @@
-//! Puts numbers in place of arithmetic, and of the names `.set`, `.equ` and `=` give one.
-
 use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap};
 
@@ -9,12 +7,10 @@ use super::{Dialect, Line};
 
 const MARK: &str = ".Llasm.";
 
-/// The label that stands for the place a line starts at.
 pub(super) fn mark(at: usize) -> String {
     format!("{MARK}{at}")
 }
 
-/// `text` with each mark on the line that `new` gives for it.
 pub(super) fn renumber(text: &str, new: &dyn Fn(usize) -> usize) -> String {
     let mut parts = text.split(MARK);
     let mut out = parts.next().unwrap_or("").to_string();
@@ -32,7 +28,6 @@ pub(super) fn renumber(text: &str, new: &dyn Fn(usize) -> usize) -> String {
 
 pub(super) type Values = HashMap<String, Value>;
 
-/// The name and the value of a `.set name, value` or `name = value`.
 pub(super) fn definition<'a>(parts: &Parts<'a>) -> Option<(&'a str, &'a str)> {
     if matches!(
         parts.word.to_ascii_lowercase().as_str(),
@@ -45,7 +40,6 @@ pub(super) fn definition<'a>(parts: &Parts<'a>) -> Option<(&'a str, &'a str)> {
     (!parts.word.is_empty()).then(|| (parts.word, value.strip_prefix('=').unwrap_or(value)))
 }
 
-/// The lines each numeric label is on.
 fn numeric(lines: &[Line], dialect: &Dialect) -> HashMap<String, Vec<usize>> {
     let mut found: HashMap<String, Vec<usize>> = HashMap::new();
     for (at, line) in lines.iter().enumerate() {
@@ -61,20 +55,16 @@ fn numeric(lines: &[Line], dialect: &Dialect) -> HashMap<String, Vec<usize>> {
     found
 }
 
-/// Works out expressions, noting the lines whose place they need.
 pub(super) struct Context<'a> {
     pub(super) dialect: &'a Dialect,
     pub(super) numeric: &'a HashMap<String, Vec<usize>>,
     pub(super) labels: Option<Labels>,
     pub(super) marks: RefCell<BTreeSet<usize>>,
-    /// More of the program follows, so a label may be missing.
     partial: bool,
 }
 
-/// An expression in a text.
 pub(super) struct Found {
     pub(super) value: Value,
-    /// The piece after it.
     next: usize,
     folded: bool,
     pub(super) open: bool,
@@ -91,7 +81,6 @@ impl<'a> Context<'a> {
         }
     }
 
-    /// The label that `.`, `1b` or `1f` is on line `at`.
     fn place(&self, word: &str, at: usize) -> Option<String> {
         let line = if word == "." {
             at
@@ -108,8 +97,6 @@ impl<'a> Context<'a> {
         Some(mark(line))
     }
 
-    /// The expression that starts at piece `from`. `whole` works out a distance even where the
-    /// parser takes two labels.
     pub(super) fn evaluate(
         &self,
         text: &str,
@@ -151,7 +138,6 @@ impl<'a> Context<'a> {
         })
     }
 
-    /// The value of all of `text`.
     pub(super) fn whole(
         &self,
         text: &str,
@@ -163,8 +149,6 @@ impl<'a> Context<'a> {
         (found.next == pieces.len()).then_some(found)
     }
 
-    /// `text` with a value in place of each expression that needs one, and whether one depends on
-    /// where labels are.
     fn operands(
         &self,
         text: &str,
@@ -214,7 +198,6 @@ impl<'a> Context<'a> {
     }
 }
 
-/// The lines as text, with a label at each place that needs one.
 fn text<'a>(lines: impl Iterator<Item = &'a str>, marks: &BTreeSet<usize>) -> String {
     let mut out = String::new();
     let mut count = 0;
@@ -232,7 +215,6 @@ fn text<'a>(lines: impl Iterator<Item = &'a str>, marks: &BTreeSet<usize>) -> St
     out
 }
 
-/// Where the labels of a program are, with its sections in two places.
 fn measure<'a>(
     lines: impl Iterator<Item = &'a str>,
     marks: &BTreeSet<usize>,
@@ -254,7 +236,6 @@ fn measure<'a>(
         .collect()
 }
 
-/// Whether a directive's arguments are numbers or addresses, and whether each has to be a number.
 fn takes_values(word: &str) -> Option<bool> {
     let word = word.to_ascii_lowercase();
     match word.strip_prefix('.') {
@@ -271,19 +252,14 @@ fn takes_values(word: &str) -> Option<bool> {
     }
 }
 
-/// What each line has besides its labels.
 struct Shape {
-    /// Where the word after the labels ends.
     head: usize,
     defines: Option<(String, String)>,
-    /// It has a word such as `.set` rather than `=`.
     set: bool,
-    /// `None` leaves the line alone.
     whole: Option<bool>,
 }
 
 impl Shape {
-    /// The line already is a `.set` of `value`.
     fn is(&self, value: &Value) -> bool {
         (self.defines.as_ref()).is_some_and(|(_, v)| self.set && v.trim() == value.text())
     }
@@ -301,7 +277,6 @@ fn shape(line: &Line, dialect: &Dialect) -> Shape {
     }
 }
 
-/// The first value of each name, which uses before its definition get.
 fn first_values(shapes: &[Shape], context: &Context) -> Values {
     let mut known = Values::new();
     if shapes.iter().all(|s| s.defines.is_none()) {
@@ -327,7 +302,6 @@ fn first_values(shapes: &[Shape], context: &Context) -> Values {
     known
 }
 
-/// Gives a line's name its value, and whether that waits for the layout.
 fn define(shape: &Shape, at: usize, context: &Context, now: &mut Values, first: &Values) -> bool {
     let Some((name, text)) = &shape.defines else {
         return false;
@@ -350,7 +324,6 @@ fn define(shape: &Shape, at: usize, context: &Context, now: &mut Values, first: 
     }
 }
 
-/// Every line's new text, or `None` where it stays, and whether a number is still missing.
 fn pass(lines: &[Line], shapes: &[Shape], context: &Context) -> (Vec<Option<String>>, bool) {
     let first = first_values(shapes, context);
     let mut count: HashMap<&str, usize> = HashMap::new();
@@ -405,7 +378,6 @@ fn labels_end(line: &Line, dialect: &Dialect) -> usize {
     parts(&line.text, dialect).labels.len()
 }
 
-/// The new texts, after laying the program out if a number depends on it.
 fn settle(lines: &[Line], context: &mut Context, always: bool) -> Vec<Option<String>> {
     let shapes: Vec<Shape> = lines.iter().map(|l| shape(l, context.dialect)).collect();
     let (mut new, open) = pass(lines, &shapes, context);
@@ -425,7 +397,6 @@ fn settle(lines: &[Line], context: &mut Context, always: bool) -> Vec<Option<Str
     pass(lines, &shapes, context).0
 }
 
-/// Where the labels are in the lines so far, and where the places of `context` are.
 pub(super) fn locate(lines: &[Line], context: &mut Context) {
     if context.dialect.folds {
         context.partial = true;
@@ -438,7 +409,6 @@ pub(super) fn locate(lines: &[Line], context: &mut Context) {
     }
 }
 
-/// If anything changed, whether that took laying the program out.
 pub(super) fn fold(lines: &mut Vec<Line>, dialect: &Dialect) -> Option<bool> {
     let numeric = numeric(lines, dialect);
     let mut context = Context::new(dialect, &numeric);

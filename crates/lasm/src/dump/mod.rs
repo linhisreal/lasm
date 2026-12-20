@@ -27,17 +27,13 @@ pub(crate) enum View {
     Data,
 }
 
-/// What every view reads: the program as shown and how it was built.
 pub(crate) struct Dump<'a> {
     pub(crate) file: &'a str,
     pub(crate) lines: usize,
     pub(crate) optimized: bool,
     pub(crate) program: &'a Program,
-    /// The program as the frontend lowered it, before any pass.
     pub(crate) lowered: &'a Program,
-    /// Each optimizer pass's name and the program after it, in order.
     pub(crate) passes: &'a [(String, Program)],
-    /// With `--only`, the blocks to show.
     pub(crate) only: Option<HashSet<Addr>>,
     pub(crate) color: bool,
 }
@@ -92,7 +88,6 @@ pub(crate) fn headline(d: &Dump) -> String {
     )
 }
 
-/// The views in the order given, after one headline, separated by a blank line.
 pub(crate) fn render(d: &Dump, views: &[View]) -> String {
     // Graphviz reads `//` lines as comments, so a dot-only dump stays valid input.
     let mut out = if views == [View::CfgDot] {
@@ -117,7 +112,6 @@ pub(crate) fn render(d: &Dump, views: &[View]) -> String {
     out
 }
 
-/// The views as one JSON object, under keys named like the text sections.
 pub(crate) fn render_json(d: &Dump, views: &[View]) -> String {
     let mut parts = Vec::new();
     for view in views {
@@ -152,7 +146,6 @@ fn local(name: &str) -> bool {
     name.starts_with(".L") || name.chars().all(|c| c.is_ascii_digit())
 }
 
-/// Names blocks the way a reader of the source would: by function and place in it.
 pub(crate) struct Names {
     starts: Vec<(Addr, String)>,
     exact: HashMap<Addr, String>,
@@ -202,7 +195,6 @@ impl Names {
         names
     }
 
-    /// The function a text address belongs to, and where it starts.
     pub(crate) fn owner(&self, at: Addr) -> (&str, Addr) {
         match self.starts.iter().rev().find(|(start, _)| *start <= at) {
             Some((start, name)) => (name, *start),
@@ -210,12 +202,10 @@ impl Names {
         }
     }
 
-    /// The block's number in its function and the function's block count.
     pub(crate) fn place(&self, at: Addr) -> (usize, usize) {
         self.index.get(&at).copied().unwrap_or((0, 0))
     }
 
-    /// A jump target as seen from the block at `from`.
     pub(crate) fn target(&self, at: Addr, from: Addr) -> String {
         let (owner, start) = self.owner(at);
         if let Some(name) = self.exact.get(&at) {
@@ -239,7 +229,6 @@ impl Names {
     }
 }
 
-/// The source indices of a block, in order.
 pub(crate) fn sources(ops: &[Op]) -> Vec<u32> {
     ops.iter()
         .filter_map(|o| match o {
@@ -251,19 +240,16 @@ pub(crate) fn sources(ops: &[Op]) -> Vec<u32> {
 
 pub(crate) const GUARD: &str = "end of .text";
 
-/// Whether a block is only the guard that stops execution running past the end of the code.
 pub(crate) fn guard(program: &Program, ops: &[Op]) -> bool {
     let shown = sources(ops);
     !shown.is_empty()
         && (shown.iter()).all(|&i| program.sources[i as usize].text == "prelude: end of .text")
 }
 
-/// Whether a block is lasm's code (the prelude, or startup code with no source) rather than the user's.
 pub(crate) fn prelude(program: &Program, ops: &[Op]) -> bool {
     (sources(ops).iter()).all(|&i| program.sources[i as usize].line == 0)
 }
 
-/// The blocks from `label` up to the next label (a function runs past its local labels), and every block of a loop one of them is in.
 pub(crate) fn select(program: &Program, label: &str) -> Result<HashSet<Addr>, String> {
     let Some(&(start, _)) = program.labels.iter().find(|(_, n)| n == label) else {
         if program.data_labels.iter().any(|(_, n)| n == label) {

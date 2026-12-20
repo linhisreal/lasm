@@ -1,5 +1,3 @@
-//! AArch32 VFP arithmetic and NEON. The codes are A32's; Thumb moves a few of the top bits.
-
 use super::simd::{Table, find, float_immediate};
 use super::{r, unsigned};
 use crate::a32::decode::Decoded;
@@ -9,10 +7,10 @@ use Operand::{Float, Imm, Lane, LaneList, List, Mem, Reg, Vector};
 const NEON: u32 = 0xF200_0000;
 pub(crate) const U: u32 = 1 << 24;
 const Q: u32 = 1 << 6;
-/// The high size bit, which picks a second set of float operations.
+// The high size bit, which picks a second set of float operations.
 pub(crate) const ALT: u32 = 1 << 21;
 
-/// VFP arithmetic on three registers; the ones that start with `F` take no condition.
+// The ones that start with `F` take no condition.
 pub(crate) const VFP_THREE: Table = &[
     ("vmla", 0x0E00_0000),
     ("vmls", 0x0E00_0040),
@@ -51,7 +49,6 @@ pub(crate) const VFP_TWO: Table = &[
     ("vrintm", 0xFEBB_0040),
 ];
 
-/// Three registers of one shape.
 pub(crate) const SAME: Table = &[
     ("vhadd", 0x000),
     ("vqadd", 0x010),
@@ -155,7 +152,7 @@ pub(crate) const BY_LANE: Table = &[
     ("vqrdmlsh", 0xF00),
 ];
 
-/// Two registers: bits 17 and 16, then 10 to 6.
+// Bits 17 and 16, then 10 to 6.
 pub(crate) const TWO: Table = &[
     ("vrev64", 0x000),
     ("vrev32", 0x080),
@@ -211,7 +208,6 @@ pub(crate) const SHIFTS: Table = &[
     ("vshll", 0xA00),
 ];
 
-/// The register's number counted in its own size, where `q` counts as two `d`.
 fn number(v: &Vreg) -> Option<u32> {
     let n = u32::from(v.n);
     match v.form {
@@ -222,7 +218,6 @@ fn number(v: &Vreg) -> Option<u32> {
     }
 }
 
-/// The four-bit field and the bit that goes with it.
 fn parts(v: &Vreg) -> Option<(u32, u32)> {
     let n = number(v)?;
     Some(if v.bytes() == 4 {
@@ -248,7 +243,6 @@ fn quad(v: &Vreg) -> u32 {
     if v.bytes() == 16 { Q } else { 0 }
 }
 
-/// A type such as `s16`: its letter and its bits.
 fn split(kind: &str) -> Option<(char, u32)> {
     let digits = kind.trim_start_matches(|c: char| c.is_ascii_alphabetic());
     let letter = kind.chars().next().filter(char::is_ascii_alphabetic);
@@ -259,7 +253,6 @@ fn log(bits: u32) -> u32 {
     bits.trailing_zeros().saturating_sub(3)
 }
 
-/// The coprocessor number that tells the float sizes apart.
 fn float_size(bits: u32) -> Option<u32> {
     match bits {
         16 => Some(0x900),
@@ -269,7 +262,6 @@ fn float_size(bits: u32) -> Option<u32> {
     }
 }
 
-/// Whether signed and unsigned are one instruction, whatever the type says.
 fn either_sign(base: &str) -> bool {
     base.ends_with("hn") || {
         [
@@ -279,7 +271,6 @@ fn either_sign(base: &str) -> bool {
     }
 }
 
-/// `value`, `bits` wide, as the shift mode and byte of a vector immediate.
 fn spread(value: u64, bits: u32, logic: bool) -> Option<(u32, u32)> {
     let low = value as u32;
     if bits == 64 {
@@ -355,12 +346,10 @@ fn immediate(base: &str, kind: &str, d: &Vreg, value: i64) -> Option<u32> {
     Some(NEON | 0x0080_0010 | quad(d) | rd(d)? | op << 5 | (mode & 15) << 8 | eight(byte))
 }
 
-/// Eight bits split over the instruction as NEON immediates are.
 fn eight(byte: u32) -> u32 {
     (byte >> 7) << 24 | (byte >> 4 & 7) << 16 | byte & 15
 }
 
-/// `register` for lane instructions, whose number shares its bits with the index.
 fn lane_register(v: &Vreg, index: u8, bits: u32) -> Option<u32> {
     let (n, index) = (number(v)?, u32::from(index));
     Some(if bits == 16 {
@@ -494,7 +483,6 @@ fn two(base: &str, types: &[&str], d: &Vreg, m: &Vreg) -> Option<u32> {
     Some(code | find(TWO, base)? | log(size) << 18 | unsigned | float | whole)
 }
 
-/// `vfmal` and `vfmsl`, whose sources are `s` registers for a `d` result.
 fn multiply_halves(base: &str, d: &Vreg, n: &Vreg, m: &Operand) -> Option<u32> {
     let minus = base == "vfmsl";
     let start = rd(d)? | rn(n)? | quad(d);
@@ -646,7 +634,6 @@ fn convert(base: &str, types: &[&str], ops: &[Operand]) -> Option<u32> {
     })
 }
 
-/// The `vmov` GAS writes for `vldr d0, =value` if there is one.
 pub(crate) fn constant_move(i: &Instruction) -> Option<Instruction> {
     let rest = i.mnemonic.strip_prefix("vldr")?;
     let [Vector(d), Operand::Literal(value)] = &i.operands[..] else {
@@ -671,7 +658,6 @@ pub(crate) fn constant_move(i: &Instruction) -> Option<Instruction> {
     })
 }
 
-/// A move between core and float registers, or of a constant.
 fn mov(types: &[&str], ops: &[Operand]) -> Option<u32> {
     let kind = types.first().copied().unwrap_or("32");
     let (letter, bits) = split(kind)?;
@@ -758,7 +744,7 @@ pub(crate) const CRYPTO: Table = &[
     ("vusmmla", 0xFCA0_0C40),
 ];
 
-/// By vector, then by lane.
+// By vector, then by lane.
 pub(crate) const DOT: &[(&str, u32, u32)] = &[
     ("vdot", 0xFC00_0D00, 0xFE00_0D00),
     ("vsdot", 0xFC20_0D00, 0xFE20_0D00),
@@ -767,7 +753,6 @@ pub(crate) const DOT: &[(&str, u32, u32)] = &[
     ("vsudot", 0, 0xFE80_0D10),
 ];
 
-/// The A32 code; its condition is left at zero for an instruction that takes one.
 pub(super) fn encode(d: &Decoded, mnemonic: &str, ops: &[Operand]) -> Option<u32> {
     let types: Vec<&str> = mnemonic.split('.').skip(1).collect();
     let types = types.as_slice();
@@ -1006,7 +991,6 @@ fn status(to: &Operand) -> u32 {
     0x0EF1_0A10 | to << 12
 }
 
-/// The Thumb code of an A32 one without its condition.
 pub(super) fn thumb(code: u32) -> u32 {
     match code >> 24 {
         0xF2 | 0xF3 => 0xEF00_0000 | (code & U) << 4 | code & 0x00FF_FFFF,

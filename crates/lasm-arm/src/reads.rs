@@ -1,12 +1,3 @@
-//! Finds where a program loads from its own instructions.
-//!
-//! Code normally isn't in memory, so such a program needs .text laid out in the data image with
-//! the real machine code in it.
-//!
-//! From each load this walks back to where the address came from: through registers, the stack,
-//! arguments and results of calls, and memory, which holds what the data directives put there and
-//! what the program's own stores and copies do.
-
 mod copies;
 mod frame;
 mod memory;
@@ -30,13 +21,12 @@ pub(crate) use copies::copies;
 use memory::Memory;
 use transfer::{Transfer, pair, pieces, transfer};
 
-/// A load from a code label: how far past it, or `None` if that changes as the program runs.
+// How far past the label it loads, or `None` if that changes as the program runs.
 pub(crate) type Read = (String, Option<i64>);
 
-/// Where A32 `bl` leaves the return address.
+// Where A32 `bl` leaves the return address.
 const LR: u8 = 14;
 
-/// Library functions that copy memory to their first argument from their second.
 const COPIES: [&str; 6] = [
     "memcpy",
     "memmove",
@@ -45,31 +35,27 @@ const COPIES: [&str; 6] = [
     "__aeabi_memcpy4",
     "__aeabi_memcpy8",
 ];
-/// Others that read what their first two arguments point to.
 const READERS: [&str; 2] = ["memcmp", "write"];
 
-/// The most loads followed one by one, as in `a->b->c`. Longer paths stand for any with the same
-/// start and end.
+// Longer paths, as in `a->b->c`, stand for any with the same start and end.
 const DEPTH: usize = 4;
-/// The most offsets followed at one place before taking the offset for one that changes.
+// Past this many offsets at one place, the offset counts as one that changes.
 const OFFSETS: usize = 4;
 
-/// Something that holds an address: a register, or eight bytes of a vector register.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 enum Place {
     Reg(u8),
     Vec(u8, i64),
 }
 
-/// What happens to a value before the program reads through it: each link adds its number, with a
-/// load between one and the next. The first link is never one of `many`.
+// Each link adds its number, with a load between one and the next.
 type Chain = Vec<Link>;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 struct Link {
-    /// `None` stands for any number.
+    // `None` stands for any number.
     by: Option<i64>,
-    /// Whether this stands for one or more such links, as in a loop over a list.
+    // One or more such links, as in a loop over a list.
     many: bool,
 }
 
@@ -77,34 +63,27 @@ fn link(by: Option<i64>) -> Link {
     Link { by, many: false }
 }
 
-/// Where an address starts from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 enum Root<'a> {
     Label(&'a str),
-    /// What the call at a line returned.
     Call(usize),
-    /// `sp` when the function at a line was entered.
     Frame(usize),
 }
 
 enum Todo<'a> {
-    /// The value of a place just before a line.
     Walk(usize, Place, Chain),
     Reach(Root<'a>, Chain),
-    /// The value of a register at every indirect call, and at every return from one.
     Passed(u8, Chain),
     Returned(u8, Chain),
 }
 
 type Roots<'a> = HashSet<(Root<'a>, Option<i64>)>;
 
-/// An instruction with what the walk asks about it over and over.
 struct Step<'a> {
     ops: &'a [Operand],
     name: &'a str,
-    /// Whether it runs whatever the flags are.
     always: bool,
-    /// The registers it names, vector ones from bit 33.
+    // Vector registers from bit 33.
     named: u64,
     transfer: Option<Transfer>,
 }
@@ -132,7 +111,6 @@ impl<'a> Step<'a> {
     }
 }
 
-/// What roots must have in common to be in the same thing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 enum Home {
     Section(Option<usize>),
@@ -140,7 +118,6 @@ enum Home {
     Frame(usize),
 }
 
-/// A store of a register or a copy, by where its address starts.
 struct Store<'a> {
     at: usize,
     root: Root<'a>,
@@ -154,33 +131,22 @@ struct Search<'a> {
     isa: Isa,
     memory: Memory<'a>,
     functions: HashSet<&'a str>,
-    /// Where each label is called from, and where it is jumped to from.
     calls: HashMap<&'a str, Vec<usize>>,
     jumps: HashMap<&'a str, Vec<usize>>,
-    /// The labels whose address is in a table.
     tabled: HashSet<&'a str>,
     labels: HashMap<&'a str, usize>,
-    /// The functions whose address the program takes, and the calls and jumps that may go there.
     taken: Vec<&'a str>,
     indirect: Vec<usize>,
-    /// Where each function called so far returns.
     ends: RefCell<HashMap<&'a str, Rc<[usize]>>>,
     stores: Vec<Store<'a>>,
-    /// The stores to each root, with those to labels under the section.
     stored: HashMap<Home, Vec<usize>>,
-    /// Where what indirect calls pass and return starts, which many walks come to.
     shared: RefCell<HashMap<(bool, u8, Chain), Rc<Roots<'a>>>>,
-    /// The stores and copies to an address a fixed distance from some function's `sp`.
     framed: HashMap<usize, (usize, i64)>,
-    /// The functions that may go through their arguments in memory.
     variadic: HashSet<usize>,
-    /// Whether the walk came to memory whose stores it doesn't know.
     asked: Cell<bool>,
-    /// Whether it came to memory nothing it knows of writes.
     lost: Cell<bool>,
 }
 
-/// The name without condition and width, and whether the instruction always runs.
 pub(crate) fn base(i: &Instruction, isa: Isa) -> (&str, bool) {
     if isa == Isa::A64 {
         return (plain(&i.mnemonic), true);
@@ -199,8 +165,6 @@ fn is_jump(name: &str) -> bool {
     matches!(name, "b" | "cbz" | "cbnz" | "tbz" | "tbnz") || name.starts_with("b.")
 }
 
-/// The registers with the target and the source of a copy: a call, or the first of the `cpy`
-/// instructions, before which both are where the copy starts.
 fn copied(step: &Step) -> Option<(u8, u8)> {
     if is_call(step.name) {
         let named =
@@ -228,7 +192,6 @@ fn to_pc(o: &Operand) -> bool {
     }
 }
 
-/// Whether this jumps to an address from a table or worked out.
 fn computes(step: &Step) -> bool {
     match step.name {
         "br" | "tbb" | "tbh" => true,
@@ -237,12 +200,10 @@ fn computes(step: &Step) -> bool {
     }
 }
 
-/// Whether nothing runs on into the next line.
 fn leaves(step: &Step) -> bool {
     step.always && (step.name == "b" || returns(step) || computes(step))
 }
 
-/// Whether this goes back to the caller.
 fn returns(step: &Step) -> bool {
     match (step.name, step.ops) {
         ("ret" | "bx", _) => true,
@@ -254,12 +215,10 @@ fn returns(step: &Step) -> bool {
     }
 }
 
-/// Whether the result is a number that no address can be worked out from.
 fn is_number(name: &str) -> bool {
     matches!(name, "clz" | "cls" | "cset" | "mrs")
 }
 
-/// Whether this goes to a function by its address.
 fn is_indirect(step: &Step) -> bool {
     match (step.name, step.ops) {
         ("blr" | "blx" | "br", [Operand::Reg(_)]) => true,
@@ -268,7 +227,6 @@ fn is_indirect(step: &Step) -> bool {
     }
 }
 
-/// The register `[x1, x2]` adds to the base, when either may be the address.
 fn index(ops: &[Operand]) -> Option<u8> {
     ops.iter().find_map(|o| match o {
         Operand::Mem {
@@ -279,7 +237,6 @@ fn index(ops: &[Operand]) -> Option<u8> {
     })
 }
 
-/// Every register an instruction names.
 fn registers(ops: &[Operand]) -> u64 {
     let vector = |n: u8| 1u64 << (33 + (n & 31).min(30));
     let general = |n: u8| if n > SP { 0 } else { 1u64 << n };
@@ -312,13 +269,11 @@ impl Place {
     }
 }
 
-/// `chain` with `by` added to the value it starts from.
 fn plus(mut chain: Chain, by: Option<i64>) -> Chain {
     chain[0].by = chain[0].by.zip(by).map(|(a, b)| a + b);
     chain
 }
 
-/// The chain of an address that a value with this `chain` is loaded from.
 fn loaded(offset: Option<i64>, chain: &Chain) -> Chain {
     let mut out = Vec::with_capacity(chain.len() + 1);
     if let [a, b, ..] = chain[..]
@@ -341,7 +296,6 @@ fn loaded(offset: Option<i64>, chain: &Chain) -> Chain {
     out
 }
 
-/// What is left of a chain after its first load.
 fn rest(chain: &Chain) -> Vec<Chain> {
     let mut once = chain[1..].to_vec();
     let Some(next) = once.first_mut().filter(|l| l.many) else {
@@ -353,13 +307,13 @@ fn rest(chain: &Chain) -> Vec<Chain> {
     vec![once, again]
 }
 
-/// The loads in `lines` that may read one of the `code` labels' instructions.
 pub(crate) fn reads<'a>(
     items: &'a [Item],
     lines: &'a [Line<'a>],
     code: &'a HashSet<&'a str>,
     isa: Isa,
 ) -> Vec<Read> {
+    // Code normally isn't in memory, so a program that loads its own needs the real layout.
     let steps: Vec<Option<Step>> = (lines.iter())
         .map(|line| match line.kind {
             ItemKind::Instr(i) => Some(Step::new(i, isa)),
@@ -467,7 +421,6 @@ fn tabled(items: &[Item]) -> HashSet<&str> {
     found
 }
 
-/// The labels said to be functions.
 fn functions(items: &[Item]) -> HashSet<&str> {
     let mut found = HashSet::new();
     for item in items {
@@ -503,7 +456,6 @@ impl<'a> Search<'a> {
         found
     }
 
-    /// The addresses `step` reads from.
     fn starts(&self, at: usize, step: &Step<'a>, left: &mut Vec<Todo<'a>>) {
         let mut reg = |n: u8, offset| {
             if n < SP {
@@ -545,7 +497,6 @@ impl<'a> Search<'a> {
         }
     }
 
-    /// The number of the system call at a line, if it was just set.
     fn number(&self, at: usize) -> Option<i64> {
         let holds = if self.isa == Isa::A64 { 8 } else { 7 };
         for at in (0..at).rev() {
@@ -567,7 +518,6 @@ impl<'a> Search<'a> {
         None
     }
 
-    /// The code addresses that the stores at some lines may put in memory.
     fn stored_code(&self, at: &[usize]) -> Vec<Read> {
         let mut left = Vec::new();
         for &at in at {
@@ -592,8 +542,6 @@ impl<'a> Search<'a> {
         labels.collect()
     }
 
-    /// Where the address of each store and copy starts. Those that start nowhere known go in
-    /// `strays`.
     fn stores(&self, strays: &mut Vec<usize>) -> Vec<Store<'a>> {
         let mut out = Vec::new();
         strays.clear();
@@ -637,7 +585,6 @@ impl<'a> Search<'a> {
         out
     }
 
-    /// Follows each value back to where it starts.
     fn roots(&self, mut left: Vec<Todo<'a>>, share: bool) -> Roots<'a> {
         let mut found = HashSet::new();
         let mut reached = HashSet::new();
@@ -701,7 +648,6 @@ impl<'a> Search<'a> {
         found
     }
 
-    /// Goes on from what memory may hold at `root` plus the first number of `chain`.
     fn load(&self, root: Root<'a>, chain: Chain, left: &mut Vec<Todo<'a>>) {
         let offset = chain[0].by;
         let before = left.len();
@@ -761,7 +707,6 @@ impl<'a> Search<'a> {
         }
     }
 
-    /// Goes on from register `n` at the calls that may go to a function.
     fn callers(&self, name: &str, n: u8, chain: &Chain, left: &mut Vec<Todo<'a>>) {
         let direct = self.calls.get(name).map_or(&[][..], Vec::as_slice);
         left.extend((direct.iter()).map(|&at| Todo::Walk(at, Place::Reg(n), chain.clone())));
@@ -770,9 +715,8 @@ impl<'a> Search<'a> {
         }
     }
 
-    /// How far one address is past another, if they may be in the same thing: `None` inside is
-    /// any distance.
     fn past(&self, a: (Root<'a>, Option<i64>), b: (Root<'a>, Option<i64>)) -> Option<Option<i64>> {
+        // `None` inside is any distance.
         match (a.0, b.0) {
             (Root::Label(x), Root::Label(y)) if x != y => self.memory.past((x, a.1), (y, b.1)),
             (x, y) => (x == y).then(|| a.1.zip(b.1).map(|(m, n)| m - n)),
@@ -819,7 +763,6 @@ impl<'a> Search<'a> {
         }
     }
 
-    /// Goes on to where the label at `at` is reached from, and reports whether that's all of it.
     fn enter(
         &self,
         at: usize,
@@ -856,8 +799,6 @@ impl<'a> Search<'a> {
         function || !jumps.is_empty() || !tables.is_empty()
     }
 
-    /// Goes on from where `step` got register `n` from, changing `chain` for what it adds to it.
-    /// Reports whether the value before `step` is of no more interest.
     fn register(
         &self,
         at: usize,
@@ -968,7 +909,6 @@ impl<'a> Search<'a> {
         true
     }
 
-    /// Whether functions leave register `n` as it was.
     fn kept(&self, n: u8) -> bool {
         if self.isa == Isa::A64 {
             (19..30).contains(&n)
@@ -977,7 +917,6 @@ impl<'a> Search<'a> {
         }
     }
 
-    /// The computed jumps in the function around `at`.
     fn computed(&self, at: usize) -> Vec<usize> {
         let starts = |&k: &usize| matches!(self.lines[k].kind, ItemKind::Label(name) if self.functions.contains(name.as_str()));
         let start = (0..at).rev().find(starts).unwrap_or(0);
@@ -987,15 +926,12 @@ impl<'a> Search<'a> {
             .collect()
     }
 
-    /// Whether the label at `at` is only reached by jumps and calls.
     fn cut(&self, at: usize, name: &str) -> bool {
         let mut above = (0..at).rev().filter_map(|k| self.steps[k].as_ref());
         above.next().is_none_or(leaves)
             && (self.functions.contains(name) || self.jumps.contains_key(name))
     }
 
-    /// Where a function returns, also from others it jumps to; for no name, any with its address
-    /// taken.
     fn ends(&self, name: &'a str) -> Rc<[usize]> {
         if let Some(known) = self.ends.borrow().get(name) {
             return known.clone();
@@ -1037,8 +973,6 @@ impl<'a> Search<'a> {
         ends
     }
 
-    /// Goes on from where `step` got part of a vector register from, and reports whether the value
-    /// before `step` is of no more interest.
     fn vector(
         &self,
         at: usize,
@@ -1093,14 +1027,12 @@ impl<'a> Search<'a> {
     }
 }
 
-/// Every part of the vector registers an operand names.
 fn places(o: &Operand) -> Vec<Place> {
     let mut all = Vec::new();
     pieces(o, &mut all, &mut 0);
     transfer::at(&all, None)
 }
 
-/// Goes on from the address `step` loads `place` from.
 fn load<'a>(
     at: usize,
     step: &Step<'a>,
@@ -1156,17 +1088,16 @@ fn load<'a>(
     }
 }
 
-/// The offsets already followed from each place and what is loaded after them.
 #[derive(Default)]
 struct Seen(HashMap<(usize, Place, Chain), Vec<Option<i64>>>);
 
 impl Seen {
-    /// Whether this is new. An offset that keeps changing, as in a loop, becomes `None`.
     fn first(&mut self, at: usize, place: Place, chain: &mut Chain) -> bool {
         let offsets = self.0.entry((at, place, chain[1..].to_vec())).or_default();
         if offsets.contains(&None) || offsets.contains(&chain[0].by) {
             return false;
         }
+        // An offset that keeps changing, as in a loop, becomes `None`.
         if offsets.len() == OFFSETS {
             chain[0].by = None;
         }

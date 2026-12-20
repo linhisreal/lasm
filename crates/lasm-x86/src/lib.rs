@@ -12,12 +12,10 @@ mod tests;
 mod tiles;
 mod x87;
 
-/// Compiles x86-64 assembly, in AT&T or Intel syntax, to lasm IR.
 pub fn compile(src: &str) -> Result<lasm_ir::Program, lasm_ir::Diagnostic> {
     compile_with(src, false)
 }
 
-/// Like `compile`; with `check_addresses`, an address past 4 GiB traps instead of wrapping.
 pub fn compile_with(
     src: &str,
     check_addresses: bool,
@@ -25,8 +23,6 @@ pub fn compile_with(
     compile_report(src, check_addresses, false).map_err(|mut problems| problems.swap_remove(0))
 }
 
-/// Like `compile_with`, reporting every instruction that fails, up to `lasm_ir::MAX_PROBLEMS`.
-/// With `debug`, every flag producer keeps its flags in the saved-flags slot for crash dumps.
 pub fn compile_report(
     src: &str,
     check_addresses: bool,
@@ -40,7 +36,6 @@ pub fn compile_report(
     )
 }
 
-/// How many directives in `src` do nothing, for the build-error footer; 0 if it doesn't parse.
 pub fn ignored_directives(src: &str) -> usize {
     parser::parse(src).map_or(0, |items| lower::ignored(&items))
 }

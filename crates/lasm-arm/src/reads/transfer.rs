@@ -1,10 +1,7 @@
-//! Which registers a load or store moves, and to where in memory.
-
 use super::Place;
 use crate::a64::parser::{Form, Offset, Operand, SP, Vreg};
 use crate::common::Isa;
 
-/// `size` bytes of a register, at `at` bytes past the first address of the instruction.
 pub(super) struct Piece {
     pub(super) place: Place,
     at: i64,
@@ -13,17 +10,15 @@ pub(super) struct Piece {
 
 pub(super) struct Transfer {
     pub(super) store: bool,
-    /// `u8::MAX` when the address comes from a symbol, not a register.
+    // `u8::MAX` when the address comes from a symbol, not a register.
     pub(super) base: u8,
-    /// The first address, counted from `base` as it was before the instruction.
+    // Counted from `base` as it was before the instruction.
     pub(super) offset: Option<i64>,
-    /// What the instruction adds to `base`, if it changes it.
     pub(super) change: Option<Option<i64>>,
     pub(super) pieces: Vec<Piece>,
 }
 
 impl Piece {
-    /// How far past the first address what `place` holds is, if it is in this piece.
     pub(super) fn holds(&self, place: Place) -> Option<i64> {
         match (self.place, place) {
             (Place::Reg(a), Place::Reg(b)) => (a == b).then_some(self.at),
@@ -41,7 +36,6 @@ impl Transfer {
         self.pieces.iter().map(|p| p.size as u32).sum()
     }
 
-    /// The places with the value `past` bytes from the first address; all of them for `None`.
     pub(super) fn at(&self, past: Option<i64>) -> Vec<Place> {
         at(&self.pieces, past)
     }
@@ -76,7 +70,6 @@ fn of_vector(v: Vreg) -> (Place, i64) {
     (Place::Vec(v.n & 31, from), v.bytes() as i64)
 }
 
-/// The registers an operand names, one after another in memory.
 pub(super) fn pieces(o: &Operand, out: &mut Vec<Piece>, at: &mut i64) {
     let mut add = |place, size| {
         out.push(Piece {
@@ -107,7 +100,6 @@ pub(super) fn pieces(o: &Operand, out: &mut Vec<Piece>, at: &mut i64) {
     }
 }
 
-/// The second register of an A32 pair that names only the first.
 pub(super) fn pair(name: &str, ops: &[Operand], isa: Isa) -> Option<u8> {
     match ops {
         [Operand::Reg(g), rest @ ..]

@@ -1,6 +1,3 @@
-//! Conversions between lanes of different sizes. The larger size sets how many there are; a
-//! smaller operand or result sits in the low part of its lane, and the rest is filled.
-
 use lasm_ir::{BinOp, Cond as IrCond, FloatOp, Value};
 
 use super::super::float::{IE, IEEE, SIGN, fields};
@@ -83,7 +80,6 @@ impl Lowerer<'_> {
         }
     }
 
-    // The exponent of a float as an integer.
     fn exponent_of(&mut self, x: &[Value], bits: u8) -> Words {
         let x = self.flushed(x, bits);
         let top = x.len() - 1;

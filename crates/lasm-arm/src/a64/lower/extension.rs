@@ -1,6 +1,3 @@
-//! The optional extensions: checksums, ciphers and hashes, dot products, complex numbers, and
-//! the small ones of Armv8.3 to Armv8.5.
-
 use lasm_ir::{BinOp, Cond as IrCond, Diagnostic, FloatOp, Op, SimdOp, Value};
 
 use super::NZCV;
@@ -11,11 +8,8 @@ use crate::a64::parser::{Form, Operand, Shift, Vreg};
 
 type Result<T> = std::result::Result<T, Diagnostic>;
 
-/// The invalid-operation flag in the runtime's order.
 const INVALID: u32 = 1;
 
-/// Instructions the runtime does whole: the lane size, and the operands in the order it takes
-/// them.
 const WHOLE: &[(&str, SimdOp, u8, &[usize])] = &[
     ("aesmc", SimdOp::AesMc, 8, &[1]),
     ("aesimc", SimdOp::AesImc, 8, &[1]),
@@ -35,7 +29,6 @@ const WHOLE: &[(&str, SimdOp, u8, &[usize])] = &[
 ];
 
 impl Lowerer<'_> {
-    /// Lowers `mnemonic` if it is a vector instruction of an extension, and says whether it was.
     pub(crate) fn extension(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<bool> {
         if let Some((_, op, bits, order)) = WHOLE.iter().find(|(name, ..)| *name == mnemonic) {
             let count = 1 + *order.iter().max().unwrap_or(&0);
@@ -227,7 +220,6 @@ impl Lowerer<'_> {
         Ok(true)
     }
 
-    /// The same for the ones on general registers.
     pub(crate) fn general_extension(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<bool> {
         match mnemonic {
             "cfinv" | "axflag" | "xaflag" => {
@@ -368,7 +360,6 @@ impl Lowerer<'_> {
         Ok(true)
     }
 
-    /// How many bits are set in each byte of `x`.
     pub(crate) fn bits_in_bytes(&mut self, x: Value) -> Value {
         let half = self.bin(BinOp::Srl, x, Value::Imm(1));
         let half = self.bin(BinOp::And, half, Value::Imm(0x5555_5555));
@@ -411,8 +402,8 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    // For words that may name registers the write itself changes.
     fn write_settled(&mut self, ops: &[Operand], words: Words) -> Result<()> {
+        // The words may name registers the write itself changes.
         let words = self.settled(4, |_| words);
         self.write_whole(ops, &words)
     }
@@ -457,7 +448,6 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    /// `smmla`: two rows of eight bytes times two columns, added to a 2 by 2 matrix.
     fn matrix(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
         self.count(ops, &[3])?;
         let (d, shape) = self.arranged(ops, 0)?;
@@ -483,9 +473,8 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    /// `bfdot`: two bf16 products added to each lane; `bfmmla` multiplies 2 by 2 matrices of
-    /// pairs. Neither looks at the control register or raises anything.
     fn brain_dot(&mut self, matrix: bool, ops: &[Operand]) -> Result<()> {
+        // Neither instruction looks at the control register or raises anything.
         self.count(ops, &[3])?;
         let (d, shape) = self.arranged(ops, 0)?;
         if shape.lane != 4 || matrix && shape.count != 4 {
@@ -534,12 +523,10 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    /// The register's words, each a pair of halves.
     fn pairs(&mut self, ops: &[Operand], i: usize) -> Result<Source> {
         Ok(Source::Lanes(whole(self.arranged(ops, i)?.0)))
     }
 
-    /// `fcmla` and `fcadd` on pairs of lanes, real part first, turned by a multiple of 90 degrees.
     fn complex(&mut self, multiply: bool, ops: &[Operand]) -> Result<()> {
         self.count(ops, &[4])?;
         let (d, shape) = self.arranged(ops, 0)?;
@@ -597,7 +584,6 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    /// `frint32z` and its family: what doesn't fit the integer gives its lowest value.
     fn round_within(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
         self.count(ops, &[2])?;
         let (d, shape) = self.arranged(ops, 0)?;
@@ -631,7 +617,6 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    /// JavaScript's conversion to 32 bits, modulo 2^32, and whether it was exact.
     pub(crate) fn convert_js(&mut self, x: &[Value]) -> (Value, Value) {
         // The ordinary conversion raises the same exceptions.
         if self.tracks {
@@ -657,7 +642,6 @@ impl Lowerer<'_> {
     }
 }
 
-/// The same instruction without its signature check or weaker ordering.
 pub(crate) fn plain(mnemonic: &str) -> &str {
     match mnemonic {
         "retaa" | "retab" => "ret",

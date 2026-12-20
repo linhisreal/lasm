@@ -1,5 +1,3 @@
-//! SVE and SME, by the table of forms the runtime decodes with.
-
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
@@ -12,11 +10,10 @@ use crate::a64::parser::{
 
 const LANES: &[u8; 5] = b"bhsdq";
 
-/// A number in the text of a form.
 #[derive(Debug)]
 pub(crate) struct Hole {
     kind: Kind,
-    /// Where each run of bits starts, `None` for zeros, and its length.
+    // Where each run of bits starts, `None` for zeros, and its length.
     runs: Vec<(Option<u32>, u32)>,
 }
 
@@ -28,14 +25,13 @@ enum Kind {
         signed: bool,
         not_31: bool,
     },
-    /// One of two floats.
     Either(f64, f64),
     Float,
-    /// 8 bits and whether they are 256 times as much.
+    // 8 bits and whether they are 256 times as much.
     Wide {
         signed: bool,
     },
-    /// The N, immr and imms of a repeated run of ones.
+    // N, immr and imms.
     Mask,
     Zero,
 }
@@ -44,7 +40,6 @@ enum Kind {
 enum Piece {
     Text(&'static str),
     Hole(Hole),
-    /// The letter of a lane this many sizes above the one in bits 23:22.
     Lane(i32),
 }
 
@@ -156,7 +151,6 @@ static ROWS: LazyLock<HashMap<&'static str, Vec<Row>>> = LazyLock::new(|| {
 });
 
 impl Hole {
-    /// The bits of `text`'s first number, and what follows it.
     fn encode<'a>(&self, text: &'a str) -> Option<(u32, &'a str)> {
         let digit = |b: u8| b.is_ascii_digit() || b == b'.' || b == b'-';
         let number = !matches!(self.kind, Kind::Number { .. });
@@ -217,7 +211,6 @@ impl Hole {
         Some((code, rest))
     }
 
-    /// The number `code` has here, or `None` if it can't be.
     fn decode(&self, code: u32) -> Option<String> {
         let (mut at, mut field) = (0, 0);
         for &(low, count) in &self.runs {
@@ -342,7 +335,6 @@ impl Row {
     }
 }
 
-/// The text of the form `code` has, in the table's own spelling.
 pub(crate) fn decode(code: u32) -> Option<String> {
     let rows = ROWS.values().flatten();
     // The narrowest form is the one that says most.
@@ -350,7 +342,6 @@ pub(crate) fn decode(code: u32) -> Option<String> {
     fits.max().map(|(_, text)| text)
 }
 
-/// The number of a pattern such as `vl4`.
 fn pattern_code(name: &str) -> Option<u32> {
     let name = name.to_ascii_lowercase();
     PATTERNS
@@ -372,7 +363,6 @@ pub(crate) const PATTERNS: [(u32, &str); 9] = [
     (31, "all"),
 ];
 
-/// The number of a prefetch such as `pldl1keep`.
 fn prefetch_code(name: &str) -> Option<u32> {
     let name = name.to_ascii_lowercase();
     let (kind, rest) = name.split_at_checked(3)?;
@@ -381,7 +371,6 @@ fn prefetch_code(name: &str) -> Option<u32> {
     Some(kind + ways.iter().position(|w| *w == rest)? as u32)
 }
 
-/// Whether the number of an operand like `vl4` may stand for it.
 fn has_pattern(name: &str) -> bool {
     matches!(name, "ptrue" | "ptrues") || {
         let (stem, lane) = name.split_at(name.len() - 1);
@@ -536,7 +525,6 @@ fn operand(name: &str, o: &Operand) -> Option<String> {
     })
 }
 
-/// A 64-bit copy of what an immediate repeats in each lane.
 fn spread(n: i64, lane: u8) -> i64 {
     if lane == 8 {
         return n;
@@ -546,7 +534,6 @@ fn spread(n: i64, lane: u8) -> i64 {
     (0..64 / bits).fold(0, |v, k| v | one << (k * bits)) as i64
 }
 
-/// The name and operands of what `name` stands for, if it is an alias the table leaves out.
 fn plain(name: &str, ops: &[Operand]) -> Option<(&'static str, Vec<Operand>)> {
     let predicate = |p: &Preg, form| Operand::Predicate(Preg { n: p.n, form });
     let lanes = |z: &Vreg, lane: u8| {
@@ -666,7 +653,6 @@ fn plain(name: &str, ops: &[Operand]) -> Option<(&'static str, Vec<Operand>)> {
     })
 }
 
-/// `za.s[w8, 0]` next to a list with the `vgx2` or `vgx4` it may leave out.
 fn grouped(ops: &[Operand]) -> Vec<Operand> {
     let count = ops.iter().find_map(|o| match o {
         Operand::Scalables(all) => Some(all.len() as u8),
@@ -715,7 +701,6 @@ fn find(name: &str, ops: &[Operand]) -> Option<u32> {
     (spellings.iter()).find_map(|text| rows.iter().find_map(|row| row.encode(text)))
 }
 
-/// `mov z0.h, #0xffa0` with its number as the lane reads it, -96.
 fn negative(name: &str, ops: &[Operand]) -> Option<Vec<Operand>> {
     let (
         "mov" | "dup" | "cpy",

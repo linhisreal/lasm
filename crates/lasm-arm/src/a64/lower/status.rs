@@ -1,6 +1,3 @@
-//! FPCR and FPSR, which AArch32 calls FPSCR. Only a program that names them passes the control word
-//! to its float instructions and collects the exceptions they raise.
-
 use lasm_ir::{BinOp, Cond as IrCond, Diagnostic, Op, Reg, Value};
 
 use super::ops::{Lowerer, ZERO};
@@ -10,17 +7,14 @@ use crate::a64::parser::{Item, ItemKind, Operand};
 
 type Result<T> = std::result::Result<T, Diagnostic>;
 
-/// Bits of FPCR and FPSR.
 const DEFAULT_NAN: u32 = 1 << 25;
 const FLUSH: u32 = 1 << 24;
 const SATURATED: u32 = 1 << 27;
 const FLUSH_16: u32 = 1 << 19;
 const ALTERNATIVE_16: u32 = 1 << 26;
-/// In the control word: f16 as numbers all the way up, without infinities and NaNs, and f16
-/// denormals as zero.
 pub(crate) const ALTERNATIVE: u32 = 1 << 15;
 pub(crate) const FLUSH_HALF: u32 = 1 << 16;
-/// In the control word: the flags are read back, so none may be skipped.
+// The flags are read back, so none may be skipped.
 pub(crate) const TRACKED: u32 = 1 << 17;
 
 pub(crate) fn tracks(items: &[Item]) -> bool {
@@ -41,9 +35,8 @@ pub(crate) fn tracks(items: &[Item]) -> bool {
     })
 }
 
-/// Whether `tpidr_el0` may be other than 0 where the source reads it. Code the program writes may
-/// set it too.
 pub(crate) fn sets_thread(items: &[Item], rewrites: bool) -> bool {
+    // Code the program writes may set it too.
     items.iter().any(|item| match &item.kind {
         ItemKind::Instr(i) if i.mnemonic == "msr" || rewrites && i.mnemonic == "mrs" => {
             (i.operands.iter())
@@ -54,7 +47,6 @@ pub(crate) fn sets_thread(items: &[Item], rewrites: bool) -> bool {
 }
 
 impl Lowerer<'_> {
-    /// Adds exceptions, in the runtime's order, to the ones already collected.
     pub(crate) fn raise(&mut self, flags: Value) {
         if self.tracks && flags != ZERO {
             let flags = self.counted_flags(flags);
@@ -63,7 +55,6 @@ impl Lowerer<'_> {
         }
     }
 
-    /// `flags` if the lane being worked out is on.
     pub(crate) fn counted_flags(&mut self, flags: Value) -> Value {
         let Some((on, lane)) = self.raising else {
             return flags;
@@ -72,7 +63,6 @@ impl Lowerer<'_> {
         self.select((IrCond::Ne, bit, ZERO), flags, ZERO)
     }
 
-    /// Sets QC where `test` holds.
     pub(crate) fn saturates(&mut self, (cond, a, b): (IrCond, Value, Value)) {
         if self.tracks {
             let hit = self.set(cond, a, b);
@@ -81,7 +71,6 @@ impl Lowerer<'_> {
         }
     }
 
-    /// Lowers what `f` does without its exceptions.
     pub(crate) fn quietly<T>(&mut self, f: impl FnOnce(&mut Self) -> T) -> T {
         let tracks = std::mem::replace(&mut self.tracks, false);
         let r = f(self);
@@ -89,7 +78,6 @@ impl Lowerer<'_> {
         r
     }
 
-    // Bits `from` of `v`, moved to `to`.
     fn moved(&mut self, v: Value, from: u32, to: u32) -> Value {
         let bits = self.bin(BinOp::And, v, Value::Imm(from));
         let (a, b) = (from.trailing_zeros(), to.trailing_zeros());
@@ -112,8 +100,8 @@ impl Lowerer<'_> {
         gathered[0]
     }
 
-    /// FPCR from the control word: rounding up is 1 and down 2 there, the other way round here.
     pub(crate) fn read_fpcr(&mut self) -> Value {
+        // Rounding up is 1 and down 2 in FPCR, the other way round in the control word.
         let moves = [
             (1, 2 << 22),
             (2, 1 << 22),
@@ -139,8 +127,8 @@ impl Lowerer<'_> {
         self.mov(Reg(FPCR), word);
     }
 
-    /// FPSR from the runtime's IE DE ZE OE UE PE: IOC DZC OFC UFC IXC, and IDC in bit 7.
     pub(crate) fn read_fpsr(&mut self) -> Value {
+        // IE DE ZE OE UE PE here is IOC, IDC (bit 7), DZC, OFC, UFC and IXC there.
         let moves = [(1, 1), (0x3C, 0x1E), (2, 0x80), (SATURATED, SATURATED)];
         self.gathered(Value::Reg(Reg(FPSR)), &moves, 0)
     }
@@ -151,7 +139,6 @@ impl Lowerer<'_> {
         self.mov(Reg(FPSR), flags);
     }
 
-    /// `mrs` and `msr` of the registers a program can use without an operating system.
     pub(crate) fn system_register(&mut self, read: bool, ops: &[Operand]) -> Result<()> {
         self.count(ops, &[2])?;
         if let ([Operand::Sym(name, 0), Operand::Imm(by)], false) = (ops, read)

@@ -2,8 +2,8 @@ use lasm_ir::{BinOp, Cond, FloatOp, Op, Reg, Terminator, Value};
 
 use crate::emitter::Emitter;
 
-// `x :: number < y` would parse as a generic type.
 pub(crate) fn left(operand: String) -> String {
+    // `x :: number < y` would parse as a generic type.
     if operand.contains("::") {
         format!("({operand})")
     } else {
@@ -11,7 +11,6 @@ pub(crate) fn left(operand: String) -> String {
     }
 }
 
-// StyLua breaks a condition before its comparison operator outside parentheses.
 pub(crate) fn comparison(test: &str) -> Option<usize> {
     let mut depth = 0i32;
     let bytes = test.as_bytes();
@@ -20,6 +19,7 @@ pub(crate) fn comparison(test: &str) -> Option<usize> {
             b'(' => depth += 1,
             b')' => depth -= 1,
             b' ' if depth == 0 => {
+                // StyLua breaks a condition before its comparison operator outside parentheses.
                 let rest = &test[i + 1..];
                 if ["== ", "~= ", "< ", "> ", "<= ", ">= "]
                     .iter()
@@ -88,8 +88,8 @@ pub(crate) struct Fused {
 }
 
 impl Fused {
-    // Codes are 0 greater, 1 less, 2 equal, 3 unordered, so every test is false for NaN.
     fn test(&self, c: Cond, a: Value, b: Value) -> Option<String> {
+        // Codes are 0 greater, 1 less, 2 equal, 3 unordered, so every test is false for NaN.
         let (x, y) = (&self.x, &self.y);
         let Value::Reg(r) = a else { return None };
         let test = match (Some(r) == self.bit, r == self.code, c, b) {
@@ -104,7 +104,6 @@ impl Fused {
         Some(test)
     }
 
-    /// Whether `o` puts something else in the compare's temps.
     pub(crate) fn replaced_by(&self, o: &Op) -> bool {
         let own = matches!(*o, Op::Bin { op: BinOp::And, dst, a, b: Value::Imm(1) }
             if Some(dst) == self.bit && a == Value::Reg(self.code));
@@ -129,7 +128,6 @@ pub(crate) fn negate(test: &str) -> String {
     }
 }
 
-/// The lines of `if test then`, split as StyLua does past `limit` columns.
 pub(crate) fn if_then(test: &str, limit: usize) -> Vec<String> {
     if 16 + "if  then".len() + test.len() <= limit {
         return vec![format!("if {test} then")];

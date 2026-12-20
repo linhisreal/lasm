@@ -1,5 +1,4 @@
 --!strict
--- RISC-V gives the canonical NaN, and min and max return the other operand for one NaN with -0 below +0.
 local Float = require("./Float")
 
 local IE, OE, UE, PE = 1, 8, 16, 32
@@ -86,8 +85,8 @@ local function pick32(less: boolean)
 	end
 end
 
--- Infinity times zero is invalid even when a quiet NaN is added to it.
 local function product(flags: number, of: number): number
+	-- Infinity times zero is invalid even when a quiet NaN is added to it.
 	return bit32.bor(flags, bit32.band(of, IE))
 end
 
@@ -126,7 +125,6 @@ local function fma16(a: number, b: number, c: number, neg: number, word: number?
 	return QUIET16, if word then product(flags, (select(2, Float.mul16(a, b, word)))) else flags
 end
 
--- An f16 is an exact f32.
 local function widen16(w: number, word: number?): (number, number)
 	local size = bit32.band(w, 0x7FFF)
 	local sign = (w - size) * 0x10000
@@ -143,8 +141,8 @@ local function widen16(w: number, word: number?): (number, number)
 	return sign + (top + 103) * 0x800000 + (size - 2 ^ top) * 2 ^ (23 - top), 0
 end
 
--- f32 to bf16, the top half of an f32. Underflow is judged after rounding.
 local function brain32(w: number, given: number?): (number, number)
+	-- Underflow is judged after rounding.
 	local size, word = bit32.band(w, 0x7FFFFFFF), given or 0
 	if size > 0x7F800000 then
 		return 0x7FC0, if given and not bit32.btest(w, 0x400000) then IE else 0

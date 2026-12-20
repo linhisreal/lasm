@@ -1,6 +1,4 @@
 --!strict
--- The AVX-512 operations generated code doesn't do inline. State is only in the caller's words:
--- vectors come as 32-bit words, low first, and masks as two words.
 local Avx512Float = require("./Avx512Float")
 local Float = require("./Float")
 local Int64 = require("./Int64")
@@ -8,8 +6,7 @@ local Int64 = require("./Int64")
 type Lane = Avx512Float.Lane
 type Method = (...number) -> ...number
 
---- Methods by name. Operations by lane take the number of lanes, an immediate and a control word,
---- then their sources, and return the result's words and the exceptions raised.
+-- Lane operations take the number of lanes, an immediate and a control word, then their sources.
 export type Avx512 = { [string]: Method }
 
 local TWO_32 = 4294967296
@@ -19,8 +16,8 @@ local MAX = 0xFFFFFFFF
 local band, bor, bxor, btest = bit32.band, bit32.bor, bit32.bxor, bit32.btest
 local extract, lshift, rshift = bit32.extract, bit32.lshift, bit32.rshift
 
--- Element `i` of the vector whose words start at `t[from + 1]`.
 local function get(t: { number }, from: number, bits: number, i: number): (number, number)
+	-- The vector's words start at `t[from + 1]`.
 	if bits == 32 then
 		return t[from + i + 1], 0
 	elseif bits == 64 then
@@ -50,7 +47,6 @@ local function bitOf(lo: number, hi: number, i: number): boolean
 	return if i < 32 then btest(lo, lshift(1, i)) else btest(hi, lshift(1, i - 32))
 end
 
--- Runs `f` on each lane of up to three sources of the given widths.
 local function lanewise(f: Lane, sources: { number }, to: number): Method
 	local a, b, c = sources[1], sources[2] or 0, sources[3] or 0
 	return function(n: number, imm: number, word: number, ...: number): ...number
@@ -78,7 +74,6 @@ local function lanewise(f: Lane, sources: { number }, to: number): Method
 	end
 end
 
--- Gives a mask instead: one bit a lane.
 local function testing(f: Lane, bits: number): Method
 	return function(n: number, imm: number, word: number, ...: number): ...number
 		local t = { ... }
@@ -117,7 +112,6 @@ local function signed(x: number, bits: number): number
 	return if x >= 2 ^ (bits - 1) then x - 2 ^ bits else x
 end
 
--- Shifts `hi:lo`, two elements of `bits` bits, and keeps one: the top for a left shift.
 local function funnel(
 	left: boolean,
 	bits: number,
@@ -125,6 +119,7 @@ local function funnel(
 	second: { number },
 	by: number
 ): (number, number)
+	-- A left shift keeps the top element.
 	by %= bits
 	if by == 0 then
 		return first[1], first[2]
@@ -147,7 +142,6 @@ end
 
 local LIMB = 2 ^ 26
 
--- The low or high 52 bits of the product of two 52-bit numbers, added to 64 bits.
 local function madd52(high: boolean): Lane
 	return function(_, _, slo, shi, alo, ahi, blo, bhi)
 		local a, b = band(ahi, 0xFFFFF) * TWO_32 + alo, band(bhi, 0xFFFFF) * TWO_32 + blo
@@ -262,7 +256,6 @@ binary("sar", 64, function(alo, ahi, blo, bhi)
 	return sar64(alo, ahi, if bhi > 0 then 64 else blo)
 end)
 
---- `vpsraq` by one count for every lane.
 function METHODS.sarall64(n: number, lo: number, hi: number, ...: number): ...number
 	local t = { ... }
 	local by = if hi > 0 then 64 else lo
@@ -376,7 +369,6 @@ for _, bits in { 8, 16, 32, 64 } do
 	end
 end
 
---- `vpshufbitqmb`: the bits of each quadword that eight bytes name.
 METHODS.bits = function(n: number, _: number, _: number, ...: number): ...number
 	local t = { ... }
 	local masks = { 0, 0 }
@@ -390,8 +382,8 @@ METHODS.bits = function(n: number, _: number, _: number, ...: number): ...number
 end
 
 for _, bits in { 32, 64 } do
-	--- For each lane, which lanes below it are equal to it.
 	METHODS["conflict" .. bits] = function(n: number, _: number, _: number, ...: number): ...number
+		-- For each lane, which lanes below it are equal to it.
 		local t = { ... }
 		local out = table.create(16, 0)
 		for i = 0, n - 1 do
@@ -407,8 +399,8 @@ for _, bits in { 32, 64 } do
 		end
 		return table.unpack(out, 1, wordsOf(n, bits))
 	end
-	--- Which lanes of each source are anywhere in the other.
 	METHODS["intersect" .. bits] = function(n: number, _: number, _: number, ...: number): ...number
+		-- Which lanes of each source are anywhere in the other.
 		local t = { ... }
 		local first, second = 0, 0
 		for i = 0, n - 1 do
@@ -426,7 +418,6 @@ for _, bits in { 32, 64 } do
 end
 
 for _, bits in { 8, 16, 32, 64 } do
-	--- Picks elements of a table of one or two vectors by index.
 	METHODS["permute" .. bits] = function(n: number, _: number, _: number, ...: number): ...number
 		local t = { ... }
 		local words = wordsOf(n, bits)
@@ -459,8 +450,6 @@ for _, from in { 16, 32, 64 } do
 	end
 end
 
---- `vdbpsadbw`: sums of differences between four bytes of the first source and bytes at two
---- offsets of a shuffled second one, `n` 128-bit lanes.
 METHODS.sad = function(n: number, imm: number, _: number, ...: number): ...number
 	local t = { ... }
 	local out = table.create(16, 0)
@@ -519,13 +508,12 @@ function METHODS.expand(bits: number, klo: number, khi: number, n: number, ...: 
 	return table.unpack(out, 1, words)
 end
 
---- The operations of a program, with those that touch memory. A lane that is off reads and
---- writes nothing, so it can't fault.
 local function new(
 	mem: buffer,
 	at: (number, number, number) -> number,
 	atStore: (number, number, number) -> number
 ): Avx512
+	-- A lane that is off reads and writes nothing, so it can't fault.
 	local unit = table.clone(METHODS)
 
 	local function read(where: number, size: number): (number, number)
@@ -552,7 +540,6 @@ local function new(
 		end
 	end
 
-	-- Whether each of a mask's `n` bits is on, for one access of all lanes.
 	local function whole(klo: number, khi: number, n: number): boolean
 		if n > 32 then
 			return klo == MAX and band(khi, 2 ^ (n - 32) - 1) == 2 ^ (n - 32) - 1
@@ -560,7 +547,6 @@ local function new(
 		return band(klo, 2 ^ n - 1) == 2 ^ n - 1
 	end
 
-	--- `bytes` bytes in elements of `size`, with 0 for those that are off.
 	function unit.load(
 		base: number,
 		offset: number,
@@ -569,6 +555,7 @@ local function new(
 		khi: number,
 		bytes: number
 	): ...number
+		-- Elements that are off give 0.
 		local n = bytes // size
 		local out = table.create(16, 0)
 		if whole(klo, khi, n) then
@@ -656,7 +643,6 @@ local function new(
 		return table.unpack(out, 1, wordsOf(n, bits))
 	end
 
-	-- Adds a signed index to a 64-bit base. `pc` is 0 for programs that don't check addresses.
 	local function address(
 		blo: number,
 		bhi: number,
@@ -665,6 +651,7 @@ local function new(
 		ihi: number,
 		pc: number
 	): number
+		-- `pc` is 0 for programs that don't check addresses.
 		local lo = blo + ilo * scale
 		if pc ~= 0 then
 			local hi = (bhi + ihi * scale + lo // TWO_32) % TWO_32
@@ -698,10 +685,6 @@ local function new(
 		end
 	end
 
-	--- Four turns on `n` lanes, each with the next register and the next of four elements of
-	--- memory. The words are the sum, then the four registers. `own` is the register that is also
-	--- the sum, if one is, for the integer kinds, whose turns see it change. Kind 0 is a fused
-	--- multiply-add, 1 a dot product of halves and 2 one that saturates.
 	function unit.four(
 		kind: number,
 		n: number,
@@ -715,6 +698,7 @@ local function new(
 		m3: number,
 		...: number
 	): ...number
+		-- Kind 0 is a fused multiply-add, 1 a dot product of halves and 2 one that saturates.
 		local t = { ... }
 		local by = { m0, m1, m2, m3 }
 		local out = table.move(t, 1, n, 1, table.create(n + 1, 0))
@@ -744,7 +728,6 @@ local function new(
 		return table.unpack(out, 1, n + 1)
 	end
 
-	--- The sources are the indexes, then the destination's old elements.
 	function unit.gather(
 		blo: number,
 		bhi: number,
@@ -757,6 +740,7 @@ local function new(
 		pc: number,
 		...: number
 	): ...number
+		-- The sources are the indexes, then the destination's old elements.
 		local t = { ... }
 		local out = table.move(t, wordsOf(n, index) + 1, #t, 1, table.create(16, 0))
 		each(function(i, where)

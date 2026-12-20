@@ -6,11 +6,10 @@ local Tags = require("./Tags")
 local TWO_32 = 4294967296
 local SIGN, ONES = 0x80000000, 0xFFFFFFFF
 
---- One decoded instruction: runs it and returns where it jumps to, or nil to go on.
+-- Returns where it jumps to, or nil to go on.
 export type Step = () -> number?
 
---- What an interpreted instruction works on. Registers are in the slots compiled code uses, with
---- a zero register at `ZERO` and one to write to at `NONE`.
+-- Registers are in compiled code's slots, plus a zero one at `ZERO` and one to write to at `NONE`.
 export type Cpu = {
 	r: { [number]: number },
 	m: buffer,
@@ -20,9 +19,7 @@ export type Cpu = {
 	simd: any,
 	sys: () -> boolean,
 	clock: () -> (number, number),
-	-- In a program that uses memory tags.
 	tags: Tags.Tags?,
-	-- Whether the program signs pointers.
 	signed: boolean?,
 	-- Whether all of `size` bytes at an address can be read.
 	span: (base: number, offset: number, size: number) -> boolean,
@@ -30,7 +27,6 @@ export type Cpu = {
 	stores: ((base: number, offset: number, size: number) -> boolean)?,
 	-- The bytes of SVE's vectors if they aren't 16.
 	lengths: { normal: number, streaming: number, longest: number }?,
-	-- Where the program keeps SME's `za`, if it does.
 	za: number?,
 	-- Sets the upper word whose tag the next accesses are checked with.
 	expect: ((high: number?) -> ())?,
@@ -44,15 +40,14 @@ local ArmState = {
 	FPCR = 74,
 	FPSR = 75,
 	VECTORS = 76,
-	--- AArch32's GE flags, as a mask of whole bytes, and its Q flag.
+	-- AArch32's GE flags, as a mask of whole bytes, and its Q flag.
 	GREATER = 3,
 	STICKY = 5,
-	--- AArch32's `pc` as an instruction reads it, where one that writes it leaves the value, and
-	--- the state of a Thumb `it` block.
+	-- `pc` as an instruction reads it, as one writes it, and the state of a Thumb `it` block.
 	PC = 260,
 	NEXT = 261,
 	IT = 262,
-	--- What a step returns when the program has ended.
+	-- What a step returns when the program has ended.
 	ENDED = -1,
 }
 
@@ -69,7 +64,6 @@ local function gather(word: number, moves: { { number } }, back: boolean): numbe
 	return out
 end
 
---- The slot of AArch32's register `n`.
 function ArmState.core(n: number): number
 	return if n == 13 then ArmState.SP else 2 * n
 end
@@ -92,7 +86,6 @@ function ArmState.writeStatus(r: { [number]: number }, value: number)
 	r[ArmState.FPSR] = gather(value, STATUS, false)
 end
 
---- N, Z, C and V in bits 31 to 28.
 function ArmState.packFlags(r: { [number]: number }): number
 	local word = 0
 	for k = 0, 3 do
@@ -107,14 +100,12 @@ function ArmState.unpackFlags(r: { [number]: number }, word: number)
 	end
 end
 
---- Stops as compiled code does at the same instruction.
 function ArmState.trap(name: string, operand: number): Step
 	return function(): number?
 		error(string.format("lasm: `%s #0x%x` reached", name, operand), 0)
 	end
 end
 
---- Bits `low` to `low + count - 1` of `value` as a signed number.
 function ArmState.signed(value: number, low: number, count: number): number
 	local field = bit32.extract(value, low, count)
 	return if field >= 2 ^ (count - 1) then field - 2 ^ count else field
@@ -135,7 +126,6 @@ function ArmState.mul(alo: number, ahi: number, blo: number, bhi: number): (numb
 	return Int32.mul(alo, blo), high % TWO_32
 end
 
---- A 64-bit quotient, 0 for a division by zero.
 function ArmState.divide(
 	nlo: number,
 	nhi: number,
@@ -205,7 +195,6 @@ function ArmState.sar(lo: number, hi: number, by: number): (number, number)
 	return bit32.bor(bit32.rshift(lo, by), bit32.lshift(hi, 32 - by)), bit32.arshift(hi, by)
 end
 
---- `a + b + carry` in 32 or 64 bits, its carry out and its signed overflow, each 0 or 1.
 function ArmState.addCarry(
 	alo: number,
 	ahi: number,
@@ -227,7 +216,6 @@ function ArmState.addCarry(
 	return lo, hi, sum // TWO_32, both // SIGN
 end
 
---- The test a condition code stands for, on N, Z, C and V.
 function ArmState.condition(r: { [number]: number }, code: number): () -> boolean
 	local n, z, c, v = 64, 65, 66, 67
 	local tests: { [number]: () -> boolean } = {
@@ -279,7 +267,6 @@ function ArmState.condition(r: { [number]: number }, code: number): () -> boolea
 	end
 end
 
---- Reads `size` bytes at an address as two words, extended to 64 bits.
 function ArmState.loader(
 	cpu: Cpu,
 	size: number,
@@ -306,7 +293,6 @@ function ArmState.loader(
 	end
 end
 
---- Writes the low `size` bytes of two words.
 function ArmState.storer(cpu: Cpu, size: number): (number, number, number, number) -> ()
 	local m, at = cpu.m, cpu.atStore
 	if size == 8 then

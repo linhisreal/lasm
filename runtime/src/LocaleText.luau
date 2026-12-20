@@ -1,5 +1,4 @@
 --!strict
--- The text of the locales of glibc 2.39, made by tools/locales/build.py. Its authors claim no copyright.
 return {
 	locales = {
 		["aa_DJ.utf8"] = "1 1 1 1 1 1 1 1 1 1 1",

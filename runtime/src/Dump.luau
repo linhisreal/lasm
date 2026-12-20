@@ -1,5 +1,4 @@
 --!strict
--- Crash text for people: what happened, where, and how to learn more. See docs/dumps.md.
 
 export type Kind =
 	"outOfBounds"
@@ -26,14 +25,13 @@ export type Trap = {
 	divisor: string?,
 	signed: boolean?,
 	bits: number?,
-	-- The unmasked float exceptions raised, as IE DE ZE OE UE PE.
+	-- As IE DE ZE OE UE PE.
 	exceptions: { string }?,
 	message: string,
 }
 
 export type Access = { base: number?, index: number?, scale: number?, offset: number, set: number? }
 
--- Where each block's code came from; debug builds add the rest.
 export type Debug = {
 	file: string,
 	lines: { [number]: { number } },
@@ -54,8 +52,7 @@ export type Debug = {
 	flags: { any }?,
 }
 
--- Calls from one caller to one function in a row: the call's line, how many, the first call's
--- 1st argument and the last return value.
+-- `arg` is of the first call and `ret` of the last.
 export type Call = {
 	label: string,
 	caller: string,
@@ -99,7 +96,7 @@ local RED, BOLD_RED, YELLOW, DIM, BOLD, RESET =
 	"\27[31m", "\27[1;31m", "\27[33m", "\27[2m", "\27[1m", "\27[0m"
 local GREEN, BLUE, CYAN = "\27[32m", "\27[34m", "\27[36m"
 
--- Wraps text in a color code, or returns it as is for plain output.
+-- Plain output gets the text as it is.
 type Tint = (code: string, text: string) -> string
 
 local function hex(n: number): string
@@ -124,19 +121,19 @@ local EXCEPTIONS: { [string]: { name: string, bit: number } } = {
 	PE = { name = "inexact result", bit = 12 },
 }
 
--- The read-only part of memory, by what it holds: for RISC-V only a shadow stack.
 local function readOnlyPart(program: Program): string
+	-- RISC-V has only a shadow stack there.
 	return if program.arch == "riscv32" then "the shadow stack" else "read-only data"
 end
 
--- ARM programs that count bytes from pc have .text in memory, as the read-only part.
 local function codeIsReadOnly(program: Program): boolean
+	-- ARM programs that count bytes from pc have .text in memory.
 	local ro, entry = program.rodata, program.entry
 	return ro ~= nil and entry >= ro.base and entry < ro.base + ro.size
 end
 
--- Code at run time is below the program's own if that isn't in memory.
 local function isWritten(program: Program, block: number): boolean
+	-- Code at run time is below the program's own if that isn't in memory.
 	local debug = program.debug
 	return debug ~= nil
 		and debug.lines[block] == nil
@@ -193,9 +190,8 @@ local function local_(name: string): boolean
 	return string.sub(name, 1, 2) == ".L" or string.find(name, "^%d+$") ~= nil
 end
 
--- The function a block belongs to and its address: the nearest label at or before it,
--- skipping `.L` and numeric labels when another exists.
 local function label(debug: Debug, block: number): (string?, number)
+	-- Skips `.L` and numeric labels when another exists.
 	local best, name, any, anyName = -1, nil, -1, nil
 	for at, text in debug.labels do
 		if at <= block then
@@ -220,8 +216,8 @@ local function span(first: number, last: number): string
 	return `lines {first}–{last}`
 end
 
--- Width in characters, or in bytes for text that isn't valid UTF-8.
 local function width(text: string): number
+	-- Text that isn't valid UTF-8 counts in bytes.
 	return utf8.len(text) or #text
 end
 
@@ -239,7 +235,6 @@ local function widest(rows: { { string } }, column: number): number
 	return most
 end
 
--- Columns padded to the widest cell plus a gap (`first` after the first column), the last left as is.
 local function columns(
 	rows: { { string } },
 	first: number,
@@ -445,7 +440,6 @@ local function why(
 	local terms: { { sign: string, value: number, what: string, formula: string, full: string? } } =
 		{}
 	local wide = false
-	-- The register's value times scale: its low 32 bits, and all 64 in hex when the high half isn't 0.
 	local function value(slot: number, scale: number): (number, string?)
 		local lo = state.regs[slot] * scale
 		local hi = if slot < (PAIRED[program.arch] or 0) then state.regs[slot + 1] or 0 else 0
@@ -626,8 +620,8 @@ local function inCode(program: Program, addr: number): boolean
 	return before and after
 end
 
--- The hint for the first rule that matches, or nil; no hint beats a wrong one.
 local function hint(trap: Trap, state: State?, program: Program, memorySize: number): string?
+	-- No hint beats a wrong one.
 	local kind, addr = trap.kind, trap.addr or 0
 	local debug = program.debug
 	local access = debug and debug.accesses and state and state.pos and debug.accesses[state.pos]
@@ -724,8 +718,8 @@ local function hint(trap: Trap, state: State?, program: Program, memorySize: num
 	return nil
 end
 
--- The calls as a tree: returned calls are leaves, the ones still running nest.
 local function path(debug: Debug, block: number, state: State, tint: Tint): { string }
+	-- Returned calls are leaves; the ones still running nest.
 	local nodes: { { depth: number, text: string, line: string, status: string } } = {}
 	local stack: { { label: string, node: number } } = {}
 	local function root(name: string)
@@ -823,8 +817,8 @@ local function f32(word: number): string
 	return tostring(value)
 end
 
--- The call that returns to `value`, which has bit 0 set in Thumb code.
 local function callBefore(program: Program, debug: Debug, value: number): number?
+	-- Bit 0 is set in Thumb code.
 	local back = if program.arch == "arm" then value - value % 2 else value
 	for at, after in debug.calls or {} do
 		if after == back then
@@ -1145,7 +1139,6 @@ end
 
 local ESCAPES = { ["\\"] = "\\\\", ['"'] = '\\"', ["\n"] = "\\n", ["\t"] = "\\t", ["\r"] = "\\r" }
 
--- Up to 24 characters of memory as a quoted string, or nil if it isn't all in memory.
 local function quoted(mem: buffer, ptr: number, len: number?): string?
 	local limit = len or 25
 	local ok, raw = pcall(buffer.readstring, mem, ptr, math.min(limit, 25))
@@ -1285,9 +1278,8 @@ end
 
 local Dump = {}
 
---- The location to add to a short error: `fib.s:32-35, print_u64`, or nil without a debug table.
---- A debug build passes `pos`, the running instruction, for the exact line.
 function Dump.where(program: Program, block: number, pos: number?): string?
+	-- A debug build passes `pos`, the running instruction, for the exact line.
 	local debug = program.debug
 	if not debug then
 		return nil
@@ -1306,7 +1298,6 @@ function Dump.where(program: Program, block: number, pos: number?): string?
 	return if name then `{place}, {name}` else place
 end
 
---- The function a block belongs to and its address, for the debug call ring.
 function Dump.owner(program: Program, block: number): (string?, number)
 	local debug = program.debug
 	if not debug then
@@ -1315,7 +1306,6 @@ function Dump.owner(program: Program, block: number): (string?, number)
 	return label(debug, block)
 end
 
---- One line of the system call log: where it was made, the call as a sentence, and the result.
 function Dump.syscall(
 	program: Program,
 	block: number,
@@ -1356,7 +1346,6 @@ function Dump.syscall(
 	return line
 end
 
---- The summary printed after a run that finished: exit code, where it ended, and totals.
 function Dump.exit(
 	program: Program,
 	result: { exitCode: number, turns: number, yields: number, written: number },
@@ -1392,8 +1381,6 @@ function Dump.exit(
 	}, "\n")
 end
 
---- The full crash text for a trap in `block`. A debug build passes `state` for the exact line and the rest.
--- Words from the stack pointer up, with return addresses and data labels named.
 local function stack(program: Program, state: State, memorySize: number, tint: Tint): { string }?
 	local debug = program.debug :: Debug
 	local mem = state.memory
@@ -1562,8 +1549,8 @@ function Dump.crash(
 	return if color then Dump.paint(text) else text
 end
 
---- Colors a crash dump for a terminal, the way `lasm build` colors build errors.
 function Dump.paint(text: string): string
+	-- The colors are those `lasm build` gives build errors.
 	local out = {}
 	for i, line in string.split(text, "\n") do
 		if i == 1 then

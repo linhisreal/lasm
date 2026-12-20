@@ -1,5 +1,4 @@
 --!strict
--- The hash, cipher and checksum instructions of ARM's crypto extensions, on words, low first.
 
 type Op = (...number) -> ...number
 type Word = number
@@ -29,8 +28,8 @@ local function majority(x: Word, y: Word, z: Word): Word
 	return bxor(band(x, y), band(x, z), band(y, z))
 end
 
--- `[state.., e, w..]`.
 local function sha1(f: (Word, Word, Word) -> Word): Op
+	-- `[state.., e, w..]`.
 	return function(a, b, c, d, e, ...)
 		for i = 1, 4 do
 			local t = add(rol(a, 5), f(b, c, d), e, (select(i, ...)))
@@ -49,8 +48,8 @@ Crypto.sha1su132 = function(d0, d1, d2, d3, _, n1, n2, n3)
 	return rol(t0, 1), rol(bxor(d1, n2), 1), rol(bxor(d2, n3), 1), bxor(rol(d3, 1), rol(t0, 2))
 end
 
--- `[abcd.., efgh.., w..]` to the new `abcd` or `efgh`.
 local function sha256(first: boolean): Op
+	-- `[abcd.., efgh.., w..]`
 	return function(a, b, c, d, e, f, g, h, ...)
 		for i = 1, 4 do
 			local s1 = bxor(ror(e, 6), ror(e, 11), ror(e, 25))
@@ -86,8 +85,6 @@ Crypto.sha256su132 = function(d0, d1, d2, d3, _, n1, n2, n3, m0, _, m2, m3)
 	return r0, r1, add(d2, n3, small1(r0)), add(d3, m0, small1(r1))
 end
 
--- 64-bit words as low and high halves.
-
 local function add64(...: Word): (Word, Word)
 	local lo, hi = 0, 0
 	for i = 1, select("#", ...), 2 do
@@ -118,7 +115,6 @@ local function turns(lo: Word, hi: Word, a: number, b: number, c: number): (Word
 	return bxor(a0, b0, c0), bxor(a1, b1, c1)
 end
 
--- Two rotations and a shift.
 local function mixed(lo: Word, hi: Word, a: number, b: number, shift: number): (Word, Word)
 	local a0, a1 = ror64(lo, hi, a)
 	local b0, b1 = ror64(lo, hi, b)
@@ -126,8 +122,8 @@ local function mixed(lo: Word, hi: Word, a: number, b: number, shift: number): (
 	return bxor(a0, b0, c0), bxor(a1, b1, rshift(hi, shift))
 end
 
--- `[d.., n.., m..]`, as the other three-register ops below.
 Crypto.sha512h64 = function(w0, w1, w2, w3, x0, x1, x2, x3, y0, y1, y2, y3)
+	-- `[d.., n.., m..]`
 	local s0, s1 = turns(y2, y3, 14, 18, 41)
 	local h0, h1 = add64(choose(y2, x0, x2), choose(y3, x1, x3), s0, s1, w2, w3)
 	local t0, t1 = add64(h0, h1, y0, y1)
@@ -177,8 +173,8 @@ Crypto.sm3partw232 = function(d0, d1, d2, d3, n0, n1, n2, n3, m0, m1, m2, m3)
 		bxor(d3, n3, rol(m3, 7), spread(rol(t0, 15)))
 end
 
--- `[d.., n3, w]`: one round, with the boolean function of rounds 0-15 or of the later ones.
 local function sm3tt1(f: (Word, Word, Word) -> Word): Op
+	-- `[d.., n3, w]`
 	return function(d0, d1, d2, d3, n3, w)
 		local ss2 = bxor(n3, rol(d3, 12))
 		return d1, rol(d2, 9), d3, add(f(d3, d2, d1), d0, ss2, w)
@@ -197,7 +193,7 @@ Crypto.sm3tt1b32 = sm3tt1(majority)
 Crypto.sm3tt2a32 = sm3tt2(parity)
 Crypto.sm3tt2b32 = sm3tt2(choose)
 
--- SM4's box: an affine map, the inverse in GF(2^8) modulo 0x1F5, and the map again.
+-- An affine map, the inverse in GF(2^8) modulo 0x1F5, and the map again.
 local SM4 = {}
 do
 	local function affine(x: number): number

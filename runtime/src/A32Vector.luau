@@ -1,5 +1,4 @@
 --!strict
--- AArch32's VFP and NEON instructions, by their A32 codes; Thumb's differ only in the top bits.
 local Arm32 = require("./Arm32")
 local ArmExtension = require("./ArmExtension")
 local ArmState = require("./ArmState")
@@ -61,7 +60,6 @@ local FORMS: { [number]: { number } } = {
 
 local A32Vector = {}
 
--- The slot of a register whose number has four bits at `low` and one at `bit`.
 local function place(code: number, low: number, bit: number, isDouble: boolean): number
 	local four, one = extract(code, low, 4), extract(code, bit)
 	return VECTORS + (if isDouble then 2 * (four + 16 * one) else 2 * four + one)
@@ -78,7 +76,6 @@ function A32Vector.new(cpu: ArmState.Cpu, core: Arm32.Core): Decoder
 	local unit = vector.unit
 	local extension = ArmExtension.new(cpu, vector)
 
-	-- The low `bits` of a register.
 	local function read(at: number, bits: number): (number, number)
 		if bits == 64 then
 			return r[at], r[at + 1]
@@ -100,7 +97,6 @@ function A32Vector.new(cpu: ArmState.Cpu, core: Arm32.Core): Decoder
 		end
 	end
 
-	-- `vmla` and the rest round twice, unlike `vfma`; `negates` is for the register added to.
 	local function accumulate(
 		bits: number,
 		name: string,
@@ -110,6 +106,7 @@ function A32Vector.new(cpu: ArmState.Cpu, core: Arm32.Core): Decoder
 		n: number,
 		m: number
 	): Step
+		-- `vmla` and the rest round twice, unlike `vfma`.
 		local multiply, sum, negate =
 			plain.two("mul", bits), plain.two("add", bits), plain.neg(bits)
 		return function()
@@ -139,7 +136,6 @@ function A32Vector.new(cpu: ArmState.Cpu, core: Arm32.Core): Decoder
 		end
 	end
 
-	-- The halves of an `s` register: `vcvtb` and `vcvtt`.
 	local function halves(code: number, bits: number): Step
 		local top, narrows = 16 * extract(code, 7), extract(code, 16) == 1
 		local other = bits == 64
@@ -161,7 +157,6 @@ function A32Vector.new(cpu: ArmState.Cpu, core: Arm32.Core): Decoder
 		end
 	end
 
-	-- A fixed-point number held in the register it is converted in.
 	local function fixedPoint(code: number, bits: number): Step?
 		local unsigned, out = extract(code, 16) == 1, extract(code, 18) == 1
 		local size = if extract(code, 7) == 1 then 32 else 16
@@ -285,7 +280,6 @@ function A32Vector.new(cpu: ArmState.Cpu, core: Arm32.Core): Decoder
 		end
 	end
 
-	-- The ones that run whatever the condition: `vsel`, `vmaxnm`, `vrinta`, `vcvta`, `vmovx`.
 	local function unconditional(code: number): Step?
 		local bits = FLOATS[extract(code, 8, 4)]
 		if not bits then
@@ -334,7 +328,6 @@ function A32Vector.new(cpu: ArmState.Cpu, core: Arm32.Core): Decoder
 		return if order < WRITTEN then FLAGS[order] else order - WRITTEN
 	end
 
-	-- Between core registers and floats, or one lane.
 	local function transfer(code: number): Step?
 		local kind, op = extract(code, 8, 4), extract(code, 21, 3)
 		local out = extract(code, 20) == 1
@@ -413,7 +406,6 @@ function A32Vector.new(cpu: ArmState.Cpu, core: Arm32.Core): Decoder
 		end
 	end
 
-	-- `vldr`, `vldm`, `vmov` of two registers and what goes with them.
 	local function memory(code: number): Step?
 		local kind = extract(code, 8, 4)
 		local bits = FLOATS[kind]
@@ -489,7 +481,6 @@ function A32Vector.new(cpu: ArmState.Cpu, core: Arm32.Core): Decoder
 		end
 	end
 
-	-- `vld1` to `vld4` and their stores.
 	local function structure(code: number): Step?
 		local loads, n = extract(code, 21) == 1, ArmState.core(extract(code, 16, 4))
 		local first = extract(code, 12, 4) + 16 * extract(code, 22)
@@ -713,7 +704,6 @@ function A32Vector.new(cpu: ArmState.Cpu, core: Arm32.Core): Decoder
 		return vector.shift(u, 2 * op, bits, bytes, false, d, m, if op <= 4 then right else left)
 	end
 
-	-- `vtrn`, `vuzp` and `vzip` change both registers.
 	local function permute(kind: number, bits: number, bytes: number, d: number, m: number): Step?
 		if bits == 64 or kind ~= 2 and bits == 32 and bytes == 8 then
 			return nil

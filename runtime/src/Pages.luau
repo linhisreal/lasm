@@ -1,5 +1,4 @@
 --!strict
--- The memory between a program's data and its stack, as `brk`, `mmap` and their kind hand it out.
 
 local Rights = require("./Rights")
 
@@ -12,7 +11,6 @@ local MAYMOVE, FIXED, KEEP = 1, 2, 4
 local STACK = 0x10000
 
 export type Pages = {
-	-- Moves the end of the heap, and gives where it is now.
 	brk: (addr: number) -> number,
 	-- `right` limits what the new pages allow.
 	map: (addr: number, size: number, flags: number, right: Rights.Right?) -> number,
@@ -31,9 +29,8 @@ end
 
 local Pages = {}
 
---- `free` is where the program's own data ends, and `stack` gives how low its stack is.
---- `rights` is told what the pages allow.
 function Pages.new(mem: buffer, free: number, stack: () -> number, rights: Rights.Rights?): Pages
+	-- `stack` gives how low the stack is, and `rights` is told what the pages allow.
 	local first = up(free)
 	local heap = first
 	-- By page number, what `map` handed out.
@@ -76,8 +73,8 @@ function Pages.new(mem: buffer, free: number, stack: () -> number, rights: Right
 		end
 	end
 
-	-- The upper half first, so the heap can grow.
 	local function find(size: number): number?
+		-- The upper half first, so the heap can grow.
 		local from = up(heap)
 		local middle = up((from + last()) / 2)
 		for _, start in { middle, from } do

@@ -1,7 +1,4 @@
 --!strict
--- The interpreter's vector instructions, shared by AArch64 and AArch32. Registers are given by
--- their first word's slot. Elements are pairs of words, extended to 64 bits as the operation reads
--- them. Opcodes are the encodings' own numbers, which the two instruction sets have in common.
 local ArmState = require("./ArmState")
 local ArmUnit = require("./ArmUnit")
 
@@ -20,7 +17,6 @@ local below, less = ArmState.below, ArmState.less
 
 local ArmVector = {}
 
---- `bytes` is the size of a result, and with `clear` the rest of its register becomes zero.
 function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 	local r = cpu.r
 	local unit = ArmUnit.new(cpu, neon)
@@ -30,7 +26,6 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		r[ArmState.FPSR] = bit32.bor(r[ArmState.FPSR], SATURATED)
 	end
 
-	--- Element `first + i` of the register at `at`.
 	local function lane(at: number, bits: number, signed: boolean, first: number?): Lane
 		local from = first or 0
 		if bits == 64 then
@@ -57,7 +52,6 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		end
 	end
 
-	--- The same element whatever `i` is.
 	local function each(at: number, bits: number, signed: boolean, index: number): Lane
 		local get = lane(at, bits, signed)
 		return function()
@@ -65,7 +59,6 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		end
 	end
 
-	-- Writes `bytes` of `out`, and zeros up to 16 bytes with `clear`.
 	local function write(d: number, bytes: number, clear: boolean)
 		local words = bytes // 4
 		for w = 0, words - 1 do
@@ -81,7 +74,6 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		end
 	end
 
-	--- Builds a register from the elements `f` gives; `first` leaves the ones before it alone.
 	local function build(d: number, bits: number, bytes: number, clear: boolean, f: Lane): Step
 		local count = math.max(bytes * 8 // bits, 1)
 		local per = 32 // bits
@@ -113,12 +105,10 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		end
 	end
 
-	--- A result half as wide as its source, in the low or the high half of a register.
 	local function narrowed(d: number, bits: number, high: boolean, clear: boolean, f: Lane): Step
 		return build(if high then d + 2 else d, bits, 8, clear and not high, f)
 	end
 
-	-- `value` in `bits` bits, or the nearest that is.
 	local function saturate(
 		lo: number,
 		hi: number,
@@ -155,7 +145,6 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		return lo, hi
 	end
 
-	-- What overflows 64 bits goes to the far end the operands were heading for.
 	local function saturatingAdd(
 		alo: number,
 		ahi: number,
@@ -165,6 +154,7 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		signed: boolean,
 		minus: boolean
 	): (number, number)
+		-- What overflows 64 bits goes to the far end the operands were heading for.
 		local f = if minus then sub else add
 		local lo, hi = f(alo, ahi, blo, bhi)
 		if bits < 64 then
@@ -189,7 +179,6 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		return lo, hi
 	end
 
-	-- `by` is the signed low byte of the second operand; right when it is negative.
 	local function shiftBy(
 		lo: number,
 		hi: number,
@@ -200,6 +189,7 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		saturates: boolean,
 		to: boolean
 	): (number, number)
+		-- `by` is the signed low byte of the second operand; negative shifts right.
 		local back = if signed then sar else shr
 		if by < 0 then
 			local rlo, rhi = back(lo, hi, -by)
@@ -264,7 +254,6 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		return sub(alo, ahi, blo, bhi)
 	end
 
-	-- Without carries, in up to 128 bits.
 	local function polynomial(
 		alo: number,
 		ahi: number,
@@ -287,7 +276,6 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		return w0, w1, w2, w3
 	end
 
-	-- `2ab`, or its top half with the operands' own size, plus `c`.
 	local function doubledHigh(
 		alo: number,
 		ahi: number,
@@ -322,7 +310,6 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		polynomial = polynomial,
 	}
 
-	-- Whether an operation on three registers of one shape takes signed elements.
 	local function isSigned(u: boolean, op: number): boolean
 		if op == 22 then
 			return true
@@ -332,7 +319,6 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		return not u
 	end
 
-	--- What such an operation does, by opcode; `u` is the encoding's U bit.
 	function vector.element(u: boolean, op: number, bits: number): Element?
 		local signed = isSigned(u, op)
 		if op == 0 or op == 2 or op == 4 then
@@ -406,7 +392,6 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		return nil
 	end
 
-	--- Three registers of one shape; opcodes 20, 21 and 23 work on adjacent pairs.
 	function vector.same(
 		u: boolean,
 		op: number,
@@ -417,6 +402,7 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		n: number,
 		m: number
 	): Step?
+		-- Opcodes 20, 21 and 23 work on adjacent pairs.
 		local f, signed = vector.element(u, op, bits), isSigned(u, op)
 		if not f or (op == 23 and u) then
 			return nil
@@ -440,7 +426,6 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		end)
 	end
 
-	--- `and`, `bic`, `orr`, `orn`, then with `u` `eor`, `bsl`, `bit`, `bif`.
 	function vector.bitwise(
 		u: boolean,
 		op: number,
@@ -450,6 +435,7 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		n: number,
 		m: number
 	): Step
+		-- `and`, `bic`, `orr`, `orn`, then with `u` `eor`, `bsl`, `bit`, `bif`.
 		return build(d, 32, bytes, clear, function(i)
 			local a, b, c = r[n + i], r[m + i], r[d + i]
 			if u then
@@ -468,7 +454,6 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		end)
 	end
 
-	-- `2ab` added to or taken from `c`, each step saturated to twice `bits`.
 	local function doubled(
 		alo: number,
 		ahi: number,
@@ -480,8 +465,6 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		return saturatingAdd(lo, hi, lo, hi, wide, true, false)
 	end
 
-	--- Two operands half as wide as the result, or a result half as wide. `b` replaces the second
-	--- operand's elements, as one lane does.
 	function vector.different(
 		u: boolean,
 		op: number,
@@ -494,6 +477,7 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		index: number?,
 		scalar: boolean?
 	): Step?
+		-- `b` replaces the second operand's elements, as one lane does.
 		local signed = not u and op ~= 14
 		local wide = 2 * bits
 		if op == 14 then
@@ -561,7 +545,6 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		end)
 	end
 
-	--- `mla`, `mls`, `mul`, `sqdmulh` and `sqrdmulh` with one lane, by the opcode `same` has.
 	function vector.byElement(
 		u: boolean,
 		op: number,
@@ -586,7 +569,6 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		end)
 	end
 
-	--- `sqrdmlah` and `sqrdmlsh`.
 	function vector.doubledAdd(
 		minus: boolean,
 		bits: number,
@@ -620,7 +602,6 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		return bit32.countlz(lo) - 32 + bits
 	end
 
-	--- One source register, by AArch64's opcode.
 	function vector.unary(
 		u: boolean,
 		op: number,
@@ -682,8 +663,8 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		local other = lane(n, bits, u)
 		local f: Lane?
 		if op == 3 then
-			-- `suqadd` and `usqadd`: the operands differ in sign.
 			f = function(i)
+				-- The operands differ in sign.
 				local alo, ahi = other(i)
 				local dlo, dhi = c(i)
 				local lo, hi = add(alo, ahi, dlo, dhi)
@@ -751,7 +732,6 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		return build(d, bits, bytes, clear, f)
 	end
 
-	--- `xtn`, `sqxtn`, `uqxtn` and `sqxtun` by whether the source and the result are signed.
 	function vector.narrow(
 		bits: number,
 		high: boolean,
@@ -777,7 +757,6 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		return narrowed(d, bits, high, clear, f)
 	end
 
-	--- `sshll` and `ushll`.
 	function vector.long(
 		signed: boolean,
 		bits: number,
@@ -794,8 +773,6 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		end)
 	end
 
-	--- Shifts by a constant, by AArch64's opcode: `sshr` 0, `ssra` 2, `srshr` 4, `srsra` 6,
-	--- `sri` 8, `shl` and `sli` 10, `sqshlu` 12, `sqshl` 14.
 	function vector.shift(
 		u: boolean,
 		op: number,
@@ -806,6 +783,7 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		n: number,
 		by: number
 	): Step?
+		-- `sshr` 0, `ssra` 2, `srshr` 4, `srsra` 6, `sri` 8, `sli` 10, `sqshlu` 12, `sqshl` 14.
 		local signed = not u or op == 12
 		local a, c = lane(n, bits, signed), lane(d, bits, false)
 		local f: Lane
@@ -854,7 +832,6 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		return build(d, bits, bytes, clear, f)
 	end
 
-	--- `shrn` 16 and 17 rounded, with `u` `sqshrun`; `sqshrn` and `uqshrn` 18 and 19.
 	function vector.shiftNarrow(
 		u: boolean,
 		op: number,
@@ -866,6 +843,7 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		by: number,
 		scalar: boolean?
 	): Step
+		-- `shrn` is 16 and 17 rounded, with `u` `sqshrun`; `sqshrn` and `uqshrn` are 18 and 19.
 		local saturates = u or op >= 18
 		local from = if op >= 18 then not u else true
 		local to = op >= 18 and not u
@@ -885,7 +863,6 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		return narrowed(d, bits, high, clear, f)
 	end
 
-	--- `addv`, `saddlv`, `smaxv` and the rest: 0 adds, 1 is the maximum, 2 the minimum.
 	function vector.across(
 		kind: number,
 		signed: boolean,
@@ -895,6 +872,7 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		d: number,
 		n: number
 	): Step
+		-- 0 adds, 1 is the maximum and 2 the minimum.
 		local a = lane(n, bits, signed)
 		local count = bytes * 8 // bits
 		return build(d, to, to // 8, true, function()
@@ -911,7 +889,6 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		end)
 	end
 
-	--- `uzp`, `trn` and `zip`, as 1, 2 and 3; `second` gives the `2` forms.
 	function vector.permuted(
 		kind: number,
 		second: boolean,
@@ -920,6 +897,7 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		n: number,
 		m: number
 	): Lane
+		-- 1 is `uzp`, 2 `trn` and 3 `zip`; `second` gives the `2` forms.
 		local a, b = lane(n, bits, false), lane(m, bits, false)
 		local count = bytes * 8 // bits
 		local half, more = count // 2, if second then 1 else 0
@@ -933,7 +911,6 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		end
 	end
 
-	--- Bytes from `n` on, then from `m`.
 	function vector.extract(
 		bytes: number,
 		clear: boolean,
@@ -952,7 +929,6 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		end)
 	end
 
-	--- Table lookup in `size` bytes starting at each of `tables`, 16 or 8 bytes apiece.
 	function vector.tables(
 		bytes: number,
 		clear: boolean,
@@ -976,14 +952,12 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		end)
 	end
 
-	--- `value` in every element.
 	function vector.fill(d: number, bits: number, bytes: number, clear: boolean, value: Lane): Step
 		return build(d, bits, bytes, clear, function()
 			return value(0)
 		end)
 	end
 
-	--- Writes element `index` and leaves the others.
 	function vector.insert(d: number, bits: number, index: number, lo: number, hi: number)
 		if bits == 64 then
 			r[d + 2 * index], r[d + 2 * index + 1] = lo, hi
@@ -996,7 +970,6 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 			else bit32.replace(r[w], lo % 2 ^ bits, index % per * bits, bits)
 	end
 
-	--- `movi`, `mvni`, `orr`, `bic` and `fmov`, from the encoding's `cmode` and 8 bits.
 	function vector.immediate(
 		inverts: boolean,
 		cmode: number,
@@ -1043,8 +1016,6 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		end)
 	end
 
-	--- Moves whole registers, `groups` of them at a time with their elements interleaved.
-	--- Returns what does so at an address.
 	function vector.structures(
 		loads: boolean,
 		groups: { { number } },
@@ -1077,7 +1048,6 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		end
 	end
 
-	--- Moves one element of each register, or with no `index` loads it into every one.
 	function vector.oneLane(
 		loads: boolean,
 		registers: { number },
@@ -1106,8 +1076,6 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 			end
 		end
 	end
-
-	-- Floats.
 
 	local comparisons: { [string]: (number) -> boolean } = {
 		eq = function(order)
@@ -1139,7 +1107,6 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		end
 	end
 
-	--- What an instruction with two float operands does to a pair of elements.
 	function vector.floatTwo(name: string, bits: number): ArmUnit.Two?
 		if name == "maxnm" or name == "minnm" then
 			return unit.two(string.sub(name, 1, 3), bits, ArmUnit.NUMBER)
@@ -1190,7 +1157,6 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		end)
 	end
 
-	--- `fmlal` and `fmlsl`: f16 products added to f32, from the low or the high half.
 	function vector.floatHalves(
 		minus: boolean,
 		high: boolean,
@@ -1211,7 +1177,6 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		end)
 	end
 
-	--- `bfmlalb` and `bfmlalt`, on every second half from `first`.
 	function vector.brainLong(
 		d: number,
 		n: number,
@@ -1229,14 +1194,12 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		end)
 	end
 
-	--- `bfcvtn` and `bfcvtn2`.
 	function vector.brainNarrow(high: boolean, clear: boolean, d: number, n: number): Step
 		return narrowed(d, 16, high, clear, function(i)
 			return unit.brain(r[n + i])
 		end)
 	end
 
-	--- `faddp` and the like on whole registers.
 	function vector.floatPairs(
 		name: string,
 		bits: number,
@@ -1261,7 +1224,6 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		end)
 	end
 
-	--- All of a register into one float, in pairs as the hardware goes.
 	function vector.floatAcross(
 		name: string,
 		bits: number,
@@ -1269,6 +1231,7 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		d: number,
 		n: number
 	): Step?
+		-- In pairs, as the hardware goes.
 		local f = vector.floatTwo(name, bits)
 		if not f then
 			return nil
@@ -1288,7 +1251,6 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		end)
 	end
 
-	--- Applies `f` to each element of `from` bits, giving ones of `bits`.
 	function vector.each1(
 		d: number,
 		bits: number,
@@ -1304,7 +1266,6 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		end)
 	end
 
-	--- A comparison with zero.
 	function vector.floatZero(
 		kind: string,
 		bits: number,
@@ -1319,7 +1280,6 @@ function ArmVector.new(cpu: ArmState.Cpu, neon: boolean)
 		end)
 	end
 
-	--- `fcvtl` and `fcvtn`, and `fcvtxn` with `odd`.
 	function vector.floatLong(
 		from: number,
 		high: boolean,

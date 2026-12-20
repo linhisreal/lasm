@@ -1,5 +1,4 @@
 --!strict
--- Runs what the compiler didn't see: code a program wrote, and its own code once changed.
 local ArmCode = require("./ArmCode")
 local ArmState = require("./ArmState")
 local ScalableState = require("./ScalableState")
@@ -12,14 +11,12 @@ export type Rewrites = {
 	code: { [number]: { number } },
 }
 export type Unseen = {
-	-- What to run at an address no block starts at, or nil if there is no code there. `from` is
-	-- the block that jumped.
+	-- Nil if there is no code there; `from` is the block that jumped.
 	block: (pc: number, from: number) -> Block?,
 	-- The block of the program that the instruction being interpreted is from, or its own address.
 	at: () -> number?,
 	protect: (addr: number, size: number, write: boolean) -> (),
-	-- Called when a copy starts, `by` past its original, which runs the blocks of the original from `base` on, and
-	-- when it is stored to.
+	-- Called when a copy starts, `by` past its original, and when it is stored to.
 	copied: (by: number, base: number, size: number) -> (),
 	changed: () -> (),
 	-- Whether a store to the program's code is allowed; retires the blocks it changes.
@@ -31,8 +28,6 @@ local LINE = 64
 
 local Unseen = {}
 
---- `data` is what memory held at `base` when the program was compiled. `rt` may hold `save` and
---- `load`, which move registers between the blocks' locals and `cpu.r`.
 function Unseen.new(
 	arm: boolean,
 	data: string,
@@ -42,6 +37,7 @@ function Unseen.new(
 	cpu: ArmState.Cpu,
 	rt: any
 ): Unseen
+	-- `data` is what memory held at `base` when the program was compiled.
 	local mem = cpu.m
 	local writable: { [number]: boolean } = {}
 	local retired: { [number]: Block } = {}
@@ -60,9 +56,8 @@ function Unseen.new(
 		return false
 	end
 
-	-- Thumb code gets here at an odd address, even with a `b` to A32 code, for which a linker
-	-- would put in a change of mode.
 	local function set(entry: number, block: Block?)
+		-- A `b` from Thumb to A32 code comes with an odd address; a linker would have it change mode.
 		blocks[entry] = block
 		if arm then
 			blocks[entry + 1] = block
@@ -84,7 +79,6 @@ function Unseen.new(
 		end
 	end
 
-	-- Brings a block back once its bytes are what it was compiled from.
 	local function revive(pc: number): Block?
 		local entry = if arm then pc - pc % 2 else pc
 		local block = retired[entry]
@@ -108,8 +102,7 @@ function Unseen.new(
 		return block
 	end
 
-	-- The copy that ran last. Once it changes, `aside` has the blocks it ran and `by` gives its own
-	-- addresses from theirs.
+	-- Once it changes, `aside` has the blocks it ran, and `by` gives its addresses from theirs.
 	local copy: { base: number, past: number, by: number, aside: { [number]: Block }? }? = nil
 
 	local function inCopy(pc: number): boolean
@@ -148,8 +141,8 @@ function Unseen.new(
 		return inCopy(pc) or (blocks[pc] or revive(pc)) ~= nil
 	end, if arm then isThumb else nil)
 
-	-- The blocks don't check the mode, so while it's on the interpreter, which does, runs them.
 	local function follow()
+		-- The blocks don't check the mode, so while it's on the interpreter, which does, runs them.
 		local now = not arm and not cpu.za and (cpu.r[ScalableState.SVCR] or 0) % 2 == 1
 		if now == streaming then
 			return

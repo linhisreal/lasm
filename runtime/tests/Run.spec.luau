@@ -34,9 +34,8 @@ local function capture(): ({ string }, (string) -> ())
 	end
 end
 
--- A function of eight bytes at 0x1000 that adds one to x0, and a copy of it at 0x1010 that
--- `change` may write to before the jump there.
 local function copied(change: (m: buffer) -> ()): Runtime.RunResult
+	-- The function at 0x1000 adds one to x0; `change` may write to its copy at 0x1010 first.
 	local p = aarch64(function(r, m)
 		return {
 			[ENTRY] = function(): number?
@@ -59,7 +58,6 @@ local function copied(change: (m: buffer) -> ()): Runtime.RunResult
 	return Runtime.run(p)
 end
 
--- What mmap returns in x0 for a length and flags, twice over.
 local function mapped(length: number, flags: number, memorySize: number?): (number, number)
 	local first, second = 0, 0
 	Runtime.run(

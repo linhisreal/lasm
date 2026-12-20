@@ -16,8 +16,8 @@ local function code(...: number): string
 	return buffer.tostring(out)
 end
 
--- Runs `patch`, then the function at `to`, which the block at ADD was compiled from.
 local function run(to: number, patch: (m: buffer, store: any, sys: any, r: any) -> ()): number
+	-- The block at ADD was compiled from the function at `to`.
 	return Runtime.run({
 		arch = "aarch64",
 		entry = PATCH,
@@ -49,8 +49,8 @@ local function run(to: number, patch: (m: buffer, store: any, sys: any, r: any) 
 					r[0] = x0
 					return 0
 				end,
-				-- Off by a hundred, to tell it from the interpreter.
 				[ADD] = function(): number?
+					-- Off by a hundred, to tell it from the interpreter.
 					x0 += 101
 					return x30
 				end,

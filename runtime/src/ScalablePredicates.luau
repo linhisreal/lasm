@@ -1,5 +1,4 @@
 --!strict
--- SVE's interpreted instructions that make, combine, test and count predicates.
 local ArmState = require("./ArmState")
 local ScalableCode = require("./ScalableCode")
 local ScalableState = require("./ScalableState")
@@ -39,7 +38,6 @@ local LOGIC: { [string]: (number, number) -> number } = {
 
 local ScalablePredicates = {}
 
---- How many of `lanes` a pattern takes.
 local function pattern(op: Operand?, lanes: number): number
 	local n = if op then op.value else 31
 	if n == 0 or n == 31 then
@@ -113,8 +111,8 @@ function ScalablePredicates.new(state: ScalableState.State)
 		return nil
 	end
 
-	-- `brka` keeps the lanes up to the first that is on, `brkb` those before it.
 	local function breaks(name: string, sets: boolean, ops: { Operand }): Step
+		-- `brka` keeps the lane it stops at, `brkb` doesn't.
 		local to, p, n = slot(ops[1]), slot(ops[2]), slot(ops[3])
 		local m = if ops[4] then slot(ops[4]) else n
 		local kind, zeroes = string.sub(name, 4, 4), ops[2].how == "z"
@@ -152,7 +150,6 @@ function ScalablePredicates.new(state: ScalableState.State)
 		end, if not sets then nil elseif kind == "n" then all else on)
 	end
 
-	-- `f` picks the lane each lane comes from and the register.
 	local function arranged(d: Operand, bits: number, f: (number) -> (number, number)): Step
 		local size = bits // 8
 		return mask(slot(d), function(w)
@@ -265,9 +262,8 @@ function ScalablePredicates.new(state: ScalableState.State)
 		end)
 	end
 
-	-- How many of `lanes` lanes a `while` instruction turns on, one for each step the counter has
-	-- left, and whether those are the last ones.
 	local function steps(how: string, ops: { Operand }, lanes: number): (() -> number, boolean)
+		-- One for each step the counter has left, and whether those are the last ones.
 		local a, b, wide, size = slot(ops[2]), slot(ops[3]), ops[2].bits == 64, ops[1].bits // 8
 		local signed = how == "lt" or how == "le" or how == "gt" or how == "ge"
 		local down = how == "gt" or how == "ge" or how == "hi" or how == "hs"
@@ -371,7 +367,6 @@ function ScalablePredicates.new(state: ScalableState.State)
 		end)
 	end
 
-	-- Lanes equal to any lane of the other register, or to none.
 	local function matched(ops: { Operand }, wants: boolean): Step
 		local bits = ops[1].bits
 		local a, b = state.lanes(ops[3], bits, false), state.lanes(ops[4], bits, false)
@@ -387,7 +382,6 @@ function ScalablePredicates.new(state: ScalableState.State)
 		end)
 	end
 
-	-- `cntb`, `incd`, `sqdecp` and `addvl`.
 	local function counted(name: string, ops: { Operand }): Step?
 		local d, n = ops[1], ops[2]
 		local size = string.match(name, "([vp]l)$")
@@ -461,7 +455,6 @@ function ScalablePredicates.new(state: ScalableState.State)
 		end)
 	end
 
-	-- The step for an instruction about predicates or counts, if it is one.
 	local function decode(name: string, ops: { Operand }): Step?
 		local step = tests(name, ops) or counted(name, ops)
 		local d, last = ops[1], ops[#ops]

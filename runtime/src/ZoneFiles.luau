@@ -1,5 +1,4 @@
 --!strict
--- The files of /usr/share/zoneinfo, unpacked from Zones.luau when a program opens one.
 local Packed = require("./Packed")
 local reader, signed = Packed.reader, Packed.signed
 
@@ -35,7 +34,6 @@ local function unpacked(text: string, steps: { number }): string
 	})
 end
 
---- What gives each file's bytes, by its path in the folder.
 local function files(): { [string]: () -> string }
 	local Zones = require("./Zones")
 	local steps: { number } = {}

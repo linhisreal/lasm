@@ -1,7 +1,4 @@
 --!strict
--- The RISC-V vector unit: 32 registers in a buffer, with `vl` and `vtype`. Generated code calls a
--- method per instruction, `vadd.vv` as `vadd_vv`, with register numbers and the scalar operands.
--- `vm` is 0 for a masked instruction. Elements that are off or past `vl` keep their value.
 local VectorCrypto = require("./VectorCrypto")
 local VectorFloat = require("./VectorFloat")
 local VectorInt = require("./VectorInt")
@@ -23,7 +20,6 @@ local function illegal(why: string): never
 	error(`lasm: illegal vector instruction: {why}`, 0)
 end
 
--- Extends an element of `n` bits to `to` bits, at most 32.
 local function extend(x: number, n: number, to: number): number
 	return if x >= 2 ^ (n - 1) then x + 2 ^ to - 2 ^ n else x
 end
@@ -56,7 +52,6 @@ BINARY["vnsra.w"] = shape("sra", 2, 1, 1, false, false)
 BINARY["vnclipu.w"] = shape("clipu", 2, 1, 1, false, false)
 BINARY["vnclip.w"] = shape("clip", 2, 1, 1, false, false)
 
--- How a multiply-add combines `vd`, `vs2` and the other source.
 type Triple = { wide: boolean, negate: boolean, onto: boolean, signedA: boolean, signedB: boolean }
 
 local function triple(
@@ -116,7 +111,6 @@ for _, op in { "and", "or", "xor", "minu", "min", "maxu", "max" } do
 end
 REDUCTIONS["vredsum"] = { op = "add", wide = false, signed = false }
 
---- A vector unit with registers of `bytes` bytes. `at`, `atStore` and `span` check addresses.
 local function new(
 	bytes: number,
 	mem: buffer,
@@ -136,14 +130,13 @@ local function new(
 		end
 	end
 
-	-- For what can't go on from an element in the middle.
 	local function fromFirst()
+		-- For what can't go on from an element in the middle.
 		if vstart ~= 0 then
 			illegal(`it can't start at element {vstart}`)
 		end
 	end
 
-	-- Checks a register that holds elements of `n` bits, and gives where its bytes start.
 	local function group(reg: number, n: number): number
 		ready()
 		local size = lmul * n / sew
@@ -159,9 +152,8 @@ local function new(
 		return reg * bytes
 	end
 
-	-- A result may share registers with a source of another width only where no element is written
-	-- before it is read. A mask has elements of one bit.
 	local function apart(vd: number, nd: number, vs: number, ns: number)
+		-- Registers overlap only where no element is written before it is read.
 		if nd == ns then
 			return
 		end
@@ -199,7 +191,6 @@ local function new(
 		end
 	end
 
-	-- An element of `n` bits as 64 bits.
 	local function pair(n: number, base: number, i: number, signed: boolean): (number, number)
 		if n == 64 then
 			return readu32(v, base + 8 * i), readu32(v, base + 8 * i + 4)
@@ -226,8 +217,8 @@ local function new(
 		writeu8(v, byte, if value then bor(old, bit) else old - band(old, bit))
 	end
 
-	-- A scalar operand as an element of `n` bits: sign-extended to 64, or cut.
 	local function scalar(x: number, n: number): (number, number)
+		-- Sign-extended to 64 bits, or cut.
 		if n == 64 then
 			return x, if x >= TWO_31 then MAX else 0
 		end
@@ -240,8 +231,8 @@ local function new(
 		end
 	end
 
-	-- `b` is a register number, or a scalar if `x`.
 	local function binary(s: Shape, x: boolean): Method
+		-- `b` is a register number, or a scalar if `x`.
 		local narrow, wide = VectorInt.narrow[s.op], VectorInt.wide[s.op]
 		return function(vd: number, vs2: number, src: number, vm: number)
 			local na, nb, nd = s.a * sew, s.b * sew, s.d * sew
@@ -408,7 +399,6 @@ local function new(
 		end
 	end
 
-	-- Add or subtract with the carry in v0, giving the result or the carry out of it.
 	local function carry(subtract: boolean, out: boolean, x: boolean, takes: boolean): Method
 		return function(vd: number, vs2: number, src: number)
 			local n, a = sew, group(vs2, sew)
@@ -452,7 +442,6 @@ local function new(
 		end
 	end
 
-	-- Copies elements on or off by v0: `vmerge`, or a move if `always`.
 	local function merge(x: boolean, always: boolean): Method
 		return function(vd: number, vs2: number, src: number)
 			local n = sew
@@ -528,13 +517,13 @@ local function new(
 		end
 	end
 
-	-- Every load and store of elements at an address each. `index` is a register, `stride` a step.
 	local function transfer(
 		store: boolean,
 		width: number,
 		fields: number,
 		first: boolean
 	): (number, number, number, number, number, number) -> ()
+		-- `index` is a register, `stride` a step.
 		local check = if store then atStore else at
 		return function(vd, base, vm, stride, index, wide)
 			local n = if width == 0 then sew else width
@@ -619,8 +608,8 @@ local function new(
 		end
 	end
 
-	-- `pick` gives which element of `vs2` goes to `i`, or nil for a zero.
 	local function gathered(vd: number, vs2: number, vm: number, pick: (number) -> number?)
+		-- `pick` gives nil for a zero.
 		local n = sew
 		local a, d = group(vs2, n), group(vd, n)
 		masked(vd, vm)
@@ -646,8 +635,8 @@ local function new(
 		return -1
 	end
 
-	-- `vmsbf`, `vmsif` and `vmsof`: the bits before the first set one, up to it, or only it.
 	local function around(before: boolean, itself: boolean): Method
+		-- `vmsbf`, `vmsif` and `vmsof`: the bits before the first set one, up to it, or only it.
 		return function(vd: number, vs2: number, vm: number)
 			ready()
 			fromFirst()
@@ -953,8 +942,8 @@ local function new(
 		bytes = bytes,
 	})
 
-	-- Most programs use few of the instructions, so each is made when it is first called.
 	local function build(name: string): Method?
+		-- Most programs use few of the instructions, so each is made when it is first called.
 		local base, form = string.match(name, "^(%w+)_(%w+)$")
 		if not base or not form then
 			return nil
@@ -989,8 +978,8 @@ local function new(
 		return if found then binary(found, x) else nil
 	end
 
-	-- `load_32_2_f`: elements of 32 bits in segments of 2, stopping early at a fault.
 	local function access(name: string): Method?
+		-- `load_32_2_f`: elements of 32 bits in segments of 2, stopping early at a fault.
 		local kind, bits, fields, rest = string.match(name, "^(%l+)_(%d+)_(%d+)(_?f?)$")
 		if not kind then
 			return nil
@@ -1014,8 +1003,8 @@ local function new(
 		end,
 	}
 
-	-- Until an instruction has run, every method goes back to element 0 after it.
 	function resume()
+		-- Until an instruction has run, every method goes back to element 0 after it.
 		local methods = table.clone(unit)
 		table.clear(unit)
 		unit.read = methods.read

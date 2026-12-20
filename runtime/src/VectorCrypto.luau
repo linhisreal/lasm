@@ -1,5 +1,4 @@
 --!strict
--- The RISC-V vector unit's cryptography, on groups of four or eight elements.
 local Crypto = require("./Crypto")
 local Int64 = require("./Int64")
 local Simd = require("./Simd")
@@ -28,7 +27,6 @@ local function aes(name: string, d: Words, key: Words): Words
 	return { simd[name](d[1], d[2], d[3], d[4], key[1], key[2], key[3], key[4]) }
 end
 
--- `SubWord` of a word, rotated by a byte first if `turn`.
 local function substitute(w: number, turn: boolean): number
 	local plain, turned = simd.aeskeygen8(0, w, 0, 0, 0)
 	return if turn then turned else plain
@@ -82,7 +80,6 @@ local function sum(w: number, a: number, b: number, c: number): number
 	return bxor(rrotate(w, a), rrotate(w, b), rrotate(w, c))
 end
 
--- SHA-512's functions on a pair of words: two rotations and a third, or a shift.
 local function mixed(
 	lo: number,
 	hi: number,
@@ -225,7 +222,6 @@ local function compress(state: Words, words: Words, round: number): Words
 	return swapped({ a, b, c, d, e, f, g, h })
 end
 
---- Adds the instructions to a unit's methods.
 local function install(unit: { [string]: any }, r: File)
 	local file = r.file
 
@@ -237,7 +233,6 @@ local function install(unit: { [string]: any }, r: File)
 		return out
 	end
 
-	-- Checks the settings, and gives how many groups of `size` elements there are.
 	local function groups(size: number, wide: boolean): number
 		local sew, vl = r.sew(), r.vl()
 		if sew ~= 32 and not (wide and sew == 64) then
@@ -252,7 +247,6 @@ local function install(unit: { [string]: any }, r: File)
 		return vl / size
 	end
 
-	-- `f` gets the words of `vd`, `vs2` and `vs1` for each group. `one` uses only the first of `vs2`.
 	local function each(
 		size: number,
 		wide: boolean,
@@ -262,6 +256,7 @@ local function install(unit: { [string]: any }, r: File)
 		one: boolean,
 		f: (Words, Words, Words) -> Words
 	)
+		-- `one` uses only the first group of `vs2`.
 		local n = r.sew()
 		local d = r.group(vd, n)
 		local count = groups(size, wide)

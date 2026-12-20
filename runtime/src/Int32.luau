@@ -8,8 +8,8 @@ function Int32.signed(x: number): number
 	return if x >= TWO_31 then x - TWO_32 else x
 end
 
--- Products of 32-bit values pass 2^53, so these multiply 16-bit halves.
 function Int32.mul(a: number, b: number): number
+	-- Products of 32-bit values pass 2^53, so this multiplies 16-bit halves.
 	local aLow, aHigh = a % 65536, a // 65536
 	return (aLow * b + ((aHigh * b) % 65536) * 65536) % TWO_32
 end
@@ -40,8 +40,8 @@ function Int32.mulhsu(a: number, b: number): number
 	return high % TWO_32
 end
 
--- Float division can land one off for large operands, so fix the quotient up from the remainder.
 local function divmod(a: number, b: number): (number, number)
+	-- Float division can land one off for large operands, so fix the quotient up from the remainder.
 	local q = a // b
 	local r = a - q * b
 	if r < 0 then
@@ -69,8 +69,8 @@ function Int32.remu(a: number, b: number): number
 	return r
 end
 
--- RISC-V doesn't trap: x / 0 is all ones, INT_MIN / -1 is INT_MIN remainder 0.
 function Int32.div(a: number, b: number): number
+	-- RISC-V doesn't trap: x / 0 is all ones, INT_MIN / -1 is INT_MIN remainder 0.
 	if b == 0 then
 		return 0xFFFFFFFF
 	end

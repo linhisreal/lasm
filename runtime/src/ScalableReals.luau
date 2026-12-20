@@ -1,7 +1,4 @@
 --!strict
--- SVE's arithmetic on floats of 32 and 64 bits in long vectors, done to all of a vector at once.
--- Luau's own numbers give the result and whether it is exact unless a lane is unusual, which then
--- goes through the exact functions alone.
 local ArmState = require("./ArmState")
 local ArmUnit = require("./ArmUnit")
 local ScalableCode = require("./ScalableCode")
@@ -41,20 +38,18 @@ local THREE: { [string]: { own: boolean, neg: number } } = {
 
 local ScalableReals = {}
 
---- Gives the step for an instruction, or nil if it isn't such arithmetic; `general` does the same
---- when FPCR isn't zero.
 function ScalableReals.new(
 	state: ScalableState.State
 ): (name: string, ops: { Operand }, general: Step) -> Step?
+	-- `general` does the same when FPCR isn't zero.
 	local r, words, slot, SIZE = state.r, state.words, state.slot, state.size
 	local unit, vector, full = state.unit, state.vector, state.full
 	local scratch = buffer.create(8)
 	local left: Numbers, right: Numbers, third: Numbers = {}, {}, {}
 	local low: Numbers, high: Numbers = {}, {}
 
-	-- What fills a table with an operand's lanes, and those as words. An index is one of each 128
-	-- bits.
 	local function reading(op: Operand, bits: number): (((to: Numbers) -> ())?, ScalableState.Lane)
+		-- An index is one of each 128 bits.
 		local lanes, per = 8 * SIZE // bits, 128 // bits
 		if op.kind == "imm" then
 			local lo, hi = ArmUnit.float(op.value, bits)
@@ -136,7 +131,6 @@ function ScalableReals.new(
 		local to, on, zeroes = slot(d), if p then slot(p) else 0, p ~= nil and p.how == "z"
 		local lanes, slots, at = 8 * SIZE // bits, state.spots[bits].slots, state.spots[bits].at
 
-		-- An unusual lane.
 		local function one(i: number)
 			local alo, ahi = aLane(i - 1)
 			local blo, bhi = bLane(i - 1)
@@ -144,7 +138,6 @@ function ScalableReals.new(
 			low[i], high[i] = exactly(alo, ahi, blo, bhi, clo, chi)
 		end
 
-		-- One of the operands as it is.
 		local function pick(i: number, lane: ScalableState.Lane)
 			low[i], high[i] = lane(i - 1)
 		end
@@ -158,8 +151,7 @@ function ScalableReals.new(
 				v = product + z
 				exact = v - product == z and v - z == product
 				if not exact then
-					-- A sum just off the middle of two floats could round to it first, and then the
-					-- wrong way.
+					-- A sum just off the middle of two floats could round to it first, and then the wrong way.
 					buffer.writef64(scratch, 0, v)
 					if buffer.readu32(scratch, 0) % 0x20000000 == 0x10000000 then
 						return one(i)

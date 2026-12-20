@@ -1,8 +1,4 @@
 --!strict
--- The files of /usr/lib/locale, made from LocaleText.luau and LocaleTimes.luau when a program
--- opens one. They have glibc's layout, without the copies of each text in wide characters, and
--- with only the name of the character set in LC_CTYPE, LC_COLLATE and LC_IDENTIFICATION.
--- What kind each item has: text, a byte or a word. The items after them stay empty.
 type Category = { file: string, code: number, items: number, charset: number, kinds: string }
 
 local CATEGORIES: { Category } = {
@@ -23,8 +19,8 @@ local EMPTY: { Category } = {
 }
 local MAGIC: { [number]: number } = { [0] = 0x20090720, [3] = 0x20051017 }
 
--- The items of a LC_TIME file from the texts tools/locales/build.py keeps.
 local function times(index: number): { [number]: string }
+	-- The texts are as tools/locales/build.py keeps them.
 	local texts = string.split(require("./LocaleTimes")[index], "<")
 	local items = {}
 	for i = 0, 49 do
@@ -96,15 +92,14 @@ local function fill(category: Category, index: number): string
 	return file(category, items)
 end
 
--- The names a locale has: `de_DE.utf8`, or `hi_IN` and `hi_IN.utf8` where UTF-8 is the only choice.
 local function names(name: string): { string }
+	-- `hi_IN` comes without a suffix too where UTF-8 is the only choice.
 	if string.find(name, ".utf8", 1, true) then
 		return { name }
 	end
 	return { name, (string.gsub(name, "^([^@]+)", "%1.utf8")) }
 end
 
---- What gives each file's bytes, by its path in the folder.
 local function files(): { [string]: () -> string }
 	local all = {}
 	local LocaleText = require("./LocaleText")
@@ -131,9 +126,8 @@ local function files(): { [string]: () -> string }
 	return all
 end
 
---- The place in Collations of the order a locale sorts in, or nil if there is no such locale. The
---- name is as a program gave it, so `de_DE.UTF-8` is `de_DE.utf8`.
 local function order(name: string): number?
+	-- `name` is as a program gave it, so `de_DE.UTF-8` is `de_DE.utf8`.
 	local locales = require("./LocaleText").locales :: { [string]: string }
 	local place, rest = string.match(name, "^([^.@]*)%.?[^@]*(@?.*)$")
 	if not place then

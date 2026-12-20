@@ -1,6 +1,4 @@
 --!strict
--- The check of an address's upper bits that programs with signed pointers make, one instruction at
--- a time.
 local ArmState = require("./ArmState")
 local Sign = require("./Sign")
 
@@ -17,7 +15,6 @@ local function name(n: number): string
 	return if n == SP then "sp" else "x" .. n
 end
 
--- Checks the address a load or store makes with its base register; nil if it has none to check.
 local function access(r: { number }, code: number): (() -> ())?
 	if extract(code, 27) == 0 or extract(code, 25) == 1 then
 		return nil
@@ -68,7 +65,6 @@ local function access(r: { number }, code: number): (() -> ())?
 	end
 end
 
--- Whether an instruction puts another register in `sp`.
 local function stacks(code: number): boolean
 	if extract(code, 0, 5) ~= SP or extract(code, 31) == 0 then
 		return false
@@ -80,7 +76,6 @@ local function stacks(code: number): boolean
 	return bit32.band(code, 0x3FE00000) == 0x0B200000
 end
 
---- `decode` with the checks in front of its steps.
 function A64Pointers.new(
 	r: { number },
 	decode: (code: number, pc: number) -> Step?

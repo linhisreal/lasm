@@ -1,6 +1,4 @@
 --!strict
--- Floating point for the RISC-V vector unit. A method takes the control word last, only from
--- programs that track fcsr, and gives the exceptions raised.
 local RiscvFloat = require("./RiscvFloat")
 
 local fp: { [string]: any } = RiscvFloat :: any
@@ -54,7 +52,6 @@ local function bothFlags(a: number, b: number): number
 	return bor(a, b)
 end
 
--- One operation of `RiscvFloat` with its results as two words and the exceptions.
 local function run(name: string): Binary
 	return function(n, al, ah, bl, bh, word)
 		if n == 64 then
@@ -65,8 +62,8 @@ local function run(name: string): Binary
 	end
 end
 
--- An f16 has no compare or minimum of its own, but it is an exact f32.
 local function picked(name: string): Binary
+	-- An f16 has no compare or minimum of its own, but it is an exact f32.
 	local direct = run(name)
 	return function(n, al, ah, bl, bh, word)
 		local given = word or 0
@@ -204,7 +201,6 @@ local function compare(
 	return order, bor(fa, fb, flags)
 end
 
--- The value of a number that isn't a NaN.
 local function double(n: number, lo: number, hi: number): number
 	if n == 64 then
 		buffer.writeu32(scratch, 0, lo)
@@ -234,7 +230,6 @@ local function toInteger(x: number, word: number): number
 	return if x < 0 then math.ceil(x) else down
 end
 
--- Out of range gives the nearest integer, and a NaN the largest.
 local function convertOut(
 	from: number,
 	lo: number,
@@ -243,6 +238,7 @@ local function convertOut(
 	signed: boolean,
 	word: number
 ): (number, number, number)
+	-- Out of range gives the nearest integer, and a NaN the largest.
 	local least = if signed then -2 ^ (to - 1) else 0
 	local past = if signed then 2 ^ (to - 1) else 2 ^ to
 	local nan = isNan(from, lo, hi)
@@ -309,8 +305,8 @@ local function classify(n: number, lo: number, hi: number): number
 	return if negative then 2 else 64
 end
 
--- Sign, exponent and fraction; a subnormal comes back normalized.
 local function parts(n: number, lo: number, hi: number): (number, number, number)
+	-- A subnormal comes back normalized.
 	local f = FRACTION[n]
 	local neg, exp, frac
 	if n == 64 then
@@ -329,8 +325,8 @@ local function parts(n: number, lo: number, hi: number): (number, number, number
 	return neg, exp, frac
 end
 
--- `seven` is a fraction of 7 bits. An exponent of 0 or -1 gives a subnormal.
 local function assemble(n: number, neg: number, exp: number, seven: number): (number, number)
+	-- `seven` is a fraction of 7 bits. An exponent of 0 or -1 gives a subnormal.
 	local f = if n == 64 then 20 else FRACTION[n]
 	local frac = seven * 2 ^ (f - 7)
 	if exp <= 0 then
@@ -442,7 +438,6 @@ local function fused(
 	return r, 0, flags
 end
 
---- Adds the instructions to a unit's methods.
 local function install(unit: { [string]: any }, r: File)
 	local group, pair, put, on, masked = r.group, r.pair, r.put, r.on, r.masked
 	local apart = r.apart
@@ -454,8 +449,8 @@ local function install(unit: { [string]: any }, r: File)
 		end
 	end
 
-	-- A scalar operand, which is a NaN unless the register is boxed for its width.
 	local function boxed(n: number, lo: number, hi: number, nan: number?): (number, number)
+		-- A NaN unless the register is boxed for the width.
 		if n == 64 then
 			return lo, hi
 		elseif hi ~= MAX or (n == 16 and lo < 0xFFFF0000) then
@@ -467,13 +462,13 @@ local function install(unit: { [string]: any }, r: File)
 		return if n == 16 then lo % 65536 else lo, 0
 	end
 
-	-- `f` reads elements of `from` bits and gives ones of `to` bits, counted in SEW.
 	local function unary(
 		from: number,
 		to: number,
 		least: number,
 		f: (number, number, number, number, number?) -> (number, number, number)
 	)
+		-- `f` reads elements of `from` bits and gives ones of `to` bits, counted in SEW.
 		return function(vd: number, vs2: number, vm: number, word: number?): number
 			local n = r.sew()
 			local a, d = group(vs2, from * n), group(vd, to * n)
@@ -493,8 +488,8 @@ local function install(unit: { [string]: any }, r: File)
 		end
 	end
 
-	-- `wideA` says `vs2` has elements of the result's width already.
 	local function binary(op: string, scalar: boolean, wide: boolean, wideA: boolean)
+		-- `wideA` says `vs2` has elements of the result's width already.
 		local f, plain = BINARY[op], PLAIN[op]
 		local function apply(
 			vd: number,

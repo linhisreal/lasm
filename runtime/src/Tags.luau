@@ -1,5 +1,4 @@
 --!strict
--- Memory tags: four bits for every 16 bytes, in memory that was mapped to have them.
 
 local GRANULE = 16
 local PLAIN = 0
@@ -8,8 +7,7 @@ export type Tags = {
 	check: (base: number, offset: number, high: number, size: number) -> (),
 	-- 1 if `check` would go on and 0 if it would stop the program.
 	matches: (base: number, offset: number, high: number, size: number) -> number,
-	-- Whether a system call may read there: Linux checks tags in its synchronous mode only, and
-	-- whatever `tco` says.
+	-- Linux checks tags in its synchronous mode only, and whatever `tco` says.
 	reaches: (addr: number, high: number, size: number) -> boolean,
 	get: (addr: number) -> number,
 	set: (addr: number, tag: number, bytes: number) -> (),
@@ -19,14 +17,12 @@ export type Tags = {
 	mask: (off: number) -> (),
 	-- Memory from `mmap` or `mprotect`: whether it has tags, and whether it is new.
 	map: (addr: number, size: number, tagged: boolean, fresh: boolean) -> (),
-	-- What `prctl` sets: bit 0 allows tagged addresses, 1-2 turn checks on, 3-18 are the tags `irg`
-	-- may pick.
+	-- Bit 0 allows tagged addresses, 1-2 turn checks on, 3-18 are the tags `irg` may pick.
 	control: (word: number?) -> number,
 }
 
 local Tags = {}
 
---- `at` and `atStore` turn an address, an offset and a size into the address, or trap.
 function Tags.new(
 	size: number,
 	at: (number, number, number) -> number,
@@ -67,7 +63,6 @@ function Tags.new(
 		return nil
 	end
 
-	-- The address and tag of an access, and the tag the memory has if that is another one.
 	local function tested(
 		base: number,
 		offset: number,

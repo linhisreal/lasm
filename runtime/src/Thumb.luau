@@ -1,5 +1,4 @@
 --!strict
--- Thumb and Thumb-2 machine code, decoded into closures the interpreter runs.
 local A32Vector = require("./A32Vector")
 local Arm32 = require("./Arm32")
 local ArmState = require("./ArmState")
@@ -52,13 +51,12 @@ local PARALLEL: { [number]: string } = {
 
 local Thumb = {}
 
---- Returns `decode(code, pc, state)`, which gives nil for what isn't an instruction it knows. A
---- 32-bit code has its first half on top, and `state` is that of an `it` block, or 0.
 function Thumb.new(
 	cpu: ArmState.Cpu,
 	core: Arm32.Core,
 	vector: A32Vector.Decoder
 ): (number, number, number) -> Step?
+	-- A 32-bit code has its first half on top; `state` is that of an `it` block, or 0.
 	local r = cpu.r
 
 	local function fixed(by: number): () -> number
@@ -206,7 +204,6 @@ function Thumb.new(
 		return extract(code, 26) * 0x800 + extract(code, 12, 3) * 0x100 + extract(code, 0, 8)
 	end
 
-	-- A modified constant, with its carry if it is a turned one.
 	local function constant(code: number): Arm32.Operand
 		local value = field(code)
 		local byte, kind = value % 256, value // 256

@@ -28,8 +28,8 @@ if not path then
 	return
 end
 
--- Lune can't ask whether stderr is a terminal, so on Linux look where fd 2 points.
 local function colored(): boolean
+	-- Lune can't ask whether stderr is a terminal, so on Linux look where fd 2 points.
 	local env = process.env
 	if env.NO_COLOR then
 		return false

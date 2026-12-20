@@ -1,5 +1,4 @@
 --!strict
--- What AArch32 instructions do, for the A32 and the Thumb decoder. Registers are given by number.
 local ArmState = require("./ArmState")
 local Int32 = require("./Int32")
 
@@ -9,7 +8,7 @@ local N, Z, C, V = ArmState.NZCV, ArmState.NZCV + 1, ArmState.NZCV + 2, ArmState
 local PC, NEXT, NONE = ArmState.PC, ArmState.NEXT, ArmState.NONE
 
 type Step = ArmState.Step
---- The last operand of a data instruction, and the carry its shift gives, if it does.
+-- The last operand of a data instruction, and the carry its shift gives, if it does.
 export type Operand = () -> (number, number?)
 
 local extract = bit32.extract
@@ -37,7 +36,6 @@ local LOGIC: { [number]: (number, number) -> number } = {
 
 local Arm32 = {}
 
--- `lsl`, `lsr`, `asr` and `ror` by 1 to 255, with the last bit shifted out.
 local function shift(kind: number, value: number, by: number): (number, number)
 	if kind == 3 then
 		value = bit32.rrotate(value, by % 32)
@@ -69,14 +67,12 @@ function Arm32.new(cpu: ArmState.Cpu)
 
 	local core = {}
 
-	--- Starts on the instruction at `at`.
 	function core.begin(at: number, isThumb: boolean)
 		pc, thumb, ahead = at, isThumb, if isThumb then 4 else 8
 		readsPc, writesPc, stays = false, false, false
 		value = at + ahead
 	end
 
-	--- The slot of a register that is read; `aligned` rounds `pc` down to a word.
 	function core.source(n: number, aligned: boolean?): number
 		if n ~= 15 then
 			return ArmState.core(n)
@@ -89,7 +85,6 @@ function Arm32.new(cpu: ArmState.Cpu)
 		return PC
 	end
 
-	--- The slot of a register that is written.
 	function core.target(n: number): number
 		if n ~= 15 then
 			return ArmState.core(n)
@@ -98,7 +93,6 @@ function Arm32.new(cpu: ArmState.Cpu)
 		return NEXT
 	end
 
-	--- Gives `step` the `pc` it reads and jumps to the one it writes.
 	function core.finish(step: Step): Step
 		if not readsPc and not writesPc then
 			return step
@@ -112,7 +106,6 @@ function Arm32.new(cpu: ArmState.Cpu)
 		end
 	end
 
-	--- The address after this instruction of `bytes` bytes, as a link register holds it.
 	function core.link(bytes: number): number
 		return pc + bytes + (if thumb then 1 else 0)
 	end
@@ -125,7 +118,6 @@ function Arm32.new(cpu: ArmState.Cpu)
 		end
 	end
 
-	--- A register shifted by the 5 bits an instruction has for it.
 	function core.shifted(m: number, kind: number, by: number): Operand
 		local at = source(m)
 		if kind == 0 and by == 0 then
@@ -144,7 +136,6 @@ function Arm32.new(cpu: ArmState.Cpu)
 		end
 	end
 
-	--- A register shifted by the low byte of another.
 	function core.shiftedBy(m: number, kind: number, s: number): Operand
 		local at, from = source(m), source(s)
 		return function()
@@ -161,7 +152,6 @@ function Arm32.new(cpu: ArmState.Cpu)
 		r[Z] = if result == 0 then 1 else 0
 	end
 
-	--- A data instruction by A32's opcode.
 	function core.data(
 		op: number,
 		sets: boolean,
@@ -222,7 +212,6 @@ function Arm32.new(cpu: ArmState.Cpu)
 		end
 	end
 
-	--- `movt`
 	function core.moveTop(rd: number, constant: number): Step
 		local d = target(rd)
 		return function()
@@ -231,7 +220,6 @@ function Arm32.new(cpu: ArmState.Cpu)
 		end
 	end
 
-	--- A load or store of one register. `by` is added to the base, before the access or after.
 	function core.transfer(
 		loads: boolean,
 		bytes: number,
@@ -267,7 +255,6 @@ function Arm32.new(cpu: ArmState.Cpu)
 		end
 	end
 
-	--- `ldrd` and `strd`, and the exclusive ones with a `status` register.
 	function core.pair(
 		loads: boolean,
 		rt: number,
@@ -301,8 +288,8 @@ function Arm32.new(cpu: ArmState.Cpu)
 		end
 	end
 
-	--- An exclusive access. With one thread the store always succeeds.
 	function core.exclusive(access: Step?, rd: number?): Step?
+		-- With one thread the store always succeeds.
 		if not access or not rd then
 			return access
 		end
@@ -314,7 +301,6 @@ function Arm32.new(cpu: ArmState.Cpu)
 		end
 	end
 
-	--- `ldm` and `stm` with the registers in the bits of `list`.
 	function core.multiple(
 		loads: boolean,
 		list: number,
@@ -358,7 +344,6 @@ function Arm32.new(cpu: ArmState.Cpu)
 		end
 	end
 
-	--- `mul`, and with a fourth register `mla` or `mls`.
 	function core.multiply(
 		sets: boolean,
 		rd: number,
@@ -381,7 +366,6 @@ function Arm32.new(cpu: ArmState.Cpu)
 		end
 	end
 
-	--- `umull`, `smull`, `umlal` and `smlal`; with `both`, `umaal`.
 	function core.multiplyLong(
 		sets: boolean,
 		signed: boolean,
@@ -412,7 +396,6 @@ function Arm32.new(cpu: ArmState.Cpu)
 		end
 	end
 
-	--- `smmul`, `smmla` and `smmls`: the high word of the product, rounded or not.
 	function core.multiplyHigh(
 		rounds: boolean,
 		rd: number,
@@ -441,13 +424,11 @@ function Arm32.new(cpu: ArmState.Cpu)
 		end
 	end
 
-	-- `word`, any whole number, at the limit of `bits` signed bits it passed.
 	local function limited(word: number, bits: number): number
 		local most = 2 ^ (bits - 1)
 		return math.clamp(word, -most, most - 1)
 	end
 
-	--- `smulbt` and its kind, `smulwb` with `first` nil, each with a fourth register to add.
 	function core.multiplyHalves(
 		first: boolean?,
 		second: boolean,
@@ -473,7 +454,6 @@ function Arm32.new(cpu: ArmState.Cpu)
 		end
 	end
 
-	--- `smlalbt` and its kind.
 	function core.addHalvesLong(
 		first: boolean,
 		second: boolean,
@@ -505,7 +485,6 @@ function Arm32.new(cpu: ArmState.Cpu)
 		end
 	end
 
-	--- `uxtb`, `sxtah` and the rest, where 15 for `rn` adds nothing.
 	function core.extend(
 		signed: boolean,
 		bits: number,
@@ -514,6 +493,7 @@ function Arm32.new(cpu: ArmState.Cpu)
 		rm: number,
 		turn: number
 	): Step
+		-- 15 for `rn` adds nothing.
 		local d, m = target(rd), source(rm)
 		local n = if rn == 15 then ArmState.ZERO else source(rn)
 		return function()
@@ -526,7 +506,6 @@ function Arm32.new(cpu: ArmState.Cpu)
 		end
 	end
 
-	--- `ubfx` and `sbfx`.
 	function core.field(signed: boolean, rd: number, rn: number, low: number, count: number): Step?
 		if low + count > 32 then
 			return nil
@@ -542,7 +521,6 @@ function Arm32.new(cpu: ArmState.Cpu)
 		end
 	end
 
-	--- `bfi`, and `bfc` with 15 for `rn`.
 	function core.insert(rd: number, rn: number, low: number, last: number): Step?
 		if last < low then
 			return nil
@@ -569,7 +547,6 @@ function Arm32.new(cpu: ArmState.Cpu)
 		end
 	end
 
-	--- `ssat16` and `usat16`.
 	function core.saturateHalves(signed: boolean, bits: number, rd: number, rn: number): Step
 		local d, n = target(rd), source(rn)
 		local least = if signed then -(2 ^ (bits - 1)) else 0
@@ -587,8 +564,6 @@ function Arm32.new(cpu: ArmState.Cpu)
 		end
 	end
 
-	--- `sadd8`, `uqasx` and the rest: `kind` wraps at 0, saturates at 1 and halves at 2. The halves
-	--- of the second source trade places in `asx`, which subtracts the low ones, and `sax`.
 	function core.parallel(
 		signed: boolean,
 		kind: number,
@@ -597,6 +572,7 @@ function Arm32.new(cpu: ArmState.Cpu)
 		rn: number,
 		rm: number
 	): Step
+		-- `kind` wraps at 0, saturates at 1 and halves at 2; `asx` subtracts the low halves.
 		local d, n, m = target(rd), source(rn), source(rm)
 		local bits = if name == "add8" or name == "sub8" then 8 else 16
 		local crosses = name == "asx" or name == "sax"
@@ -633,7 +609,6 @@ function Arm32.new(cpu: ArmState.Cpu)
 		end
 	end
 
-	--- `qadd`, `qsub`, `qdadd` and `qdsub`, whose first source is the one written first.
 	function core.addSaturating(
 		doubles: boolean,
 		minus: boolean,
@@ -666,7 +641,6 @@ function Arm32.new(cpu: ArmState.Cpu)
 		end
 	end
 
-	--- `pkhbt`, and `pkhtb` with `topFirst`.
 	function core.pack(topFirst: boolean, rd: number, rn: number, second: Operand): Step
 		local d, n = target(rd), source(rn)
 		return function()
@@ -677,7 +651,6 @@ function Arm32.new(cpu: ArmState.Cpu)
 		end
 	end
 
-	--- `sxtb16`, `uxtab16` and the like, where 15 for `rn` adds nothing.
 	function core.extendHalves(
 		signed: boolean,
 		rd: number,
@@ -698,7 +671,6 @@ function Arm32.new(cpu: ArmState.Cpu)
 		end
 	end
 
-	--- `usad8`, and `usada8` with a register to add.
 	function core.distance(rd: number, rn: number, rm: number, ra: number?): Step
 		local d, n, m, a = target(rd), source(rn), source(rm), if ra then source(ra) else nil
 		return function()
@@ -711,7 +683,6 @@ function Arm32.new(cpu: ArmState.Cpu)
 		end
 	end
 
-	-- The products of the two pairs of halves, added or subtracted.
 	local function products(a: number, b: number, crossed: boolean, minus: boolean): number
 		b = if crossed then bit32.rrotate(b, 16) else b
 		local low = ArmState.signed(a, 0, 16) * ArmState.signed(b, 0, 16)
@@ -719,7 +690,6 @@ function Arm32.new(cpu: ArmState.Cpu)
 		return if minus then low - top else low + top
 	end
 
-	--- `smuad` and `smusd`, and `smlad` and `smlsd` with a register to add.
 	function core.multiplyBoth(
 		crossed: boolean,
 		minus: boolean,
@@ -738,7 +708,6 @@ function Arm32.new(cpu: ArmState.Cpu)
 		end
 	end
 
-	--- `smlald` and `smlsld`.
 	function core.addBothLong(
 		crossed: boolean,
 		minus: boolean,
@@ -755,7 +724,6 @@ function Arm32.new(cpu: ArmState.Cpu)
 		end
 	end
 
-	--- `clz`, `rbit`, `rev`, `rev16` and `revsh`.
 	function core.turned(name: string, rd: number, rm: number): Step
 		local d, m = target(rd), source(rm)
 		return function()
@@ -781,7 +749,6 @@ function Arm32.new(cpu: ArmState.Cpu)
 		end
 	end
 
-	--- `crc32b` to `crc32cw`.
 	function core.checksum(
 		size: number,
 		castagnoli: boolean,
@@ -800,7 +767,6 @@ function Arm32.new(cpu: ArmState.Cpu)
 		end
 	end
 
-	--- A jump, which leaves the address after it in `lr` with `links`.
 	function core.jump(to: number, links: number?): Step
 		to %= TWO_32
 		return function()
@@ -834,15 +800,14 @@ function Arm32.new(cpu: ArmState.Cpu)
 		end
 	end
 
-	--- `isb`, after which the code may be new and is looked up again.
 	function core.refetch(): Step
+		-- The code may be new after `isb`, so it is looked up again.
 		local to = core.link(4)
 		return function()
 			return to
 		end
 	end
 
-	--- `mrs` of the flags.
 	function core.flags(rd: number): Step
 		local d = target(rd)
 		return function()
@@ -855,14 +820,14 @@ function Arm32.new(cpu: ArmState.Cpu)
 		end
 	end
 
-	--- Whether this is `mcr` as a barrier from before Armv7.
 	function core.isBarrier(code: number): boolean
+		-- `mcr` was a barrier before Armv7.
 		local kind = bit32.band(code, 0xFFF0FFF)
 		return kind == 0xE070F9A or kind == 0xE070FBA or kind == 0xE070F95
 	end
 
-	--- `mrc` of the thread pointer, which is 0: there is one thread.
 	function core.readsThread(code: number): Step?
+		-- The thread pointer is 0, as there is one thread.
 		if bit32.band(code, 0xFFF0FFF) ~= 0xE1D0F70 then
 			return nil
 		end
@@ -873,8 +838,8 @@ function Arm32.new(cpu: ArmState.Cpu)
 		end
 	end
 
-	--- `msr`, where bit 0 of `fields` is for the GE flags and bit 1 for the others.
 	function core.setFlags(fields: number, second: Operand): Step
+		-- Bit 0 of `fields` is for the GE flags and bit 1 for the others.
 		return function()
 			local word = (second())
 			if fields >= 2 then

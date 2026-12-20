@@ -72,8 +72,8 @@ local function decode16(w: number): number
 	return if w >= 0x8000 then -x else x
 end
 
--- Rounds once to 11 bits, ties to even.
 local function encode16(x: number): number
+	-- Rounds once to 11 bits, ties to even.
 	if x ~= x then
 		return 0xFE00
 	end
@@ -108,8 +108,8 @@ local function split(x: number): (number, number)
 	return hi, x - hi
 end
 
--- Dekker's product: a * b == p + e exactly.
 local function twoProduct(a: number, b: number): (number, number)
+	-- Dekker's product: a * b == p + e exactly.
 	local p = a * b
 	local ah, al = split(a)
 	local bh, bl = split(b)
@@ -281,7 +281,6 @@ local function decode(f: Format, lo: number, hi: number, daz: boolean): Num
 	}
 end
 
--- The encoding `field * 2^(p - 1) + q`, so a `q` with its leading bit carries into `field`.
 local function pack(f: Format, neg: boolean, field: number, q: number): (number, number)
 	if f.bits == 32 then
 		local w = field * 0x800000 + q
@@ -483,8 +482,8 @@ local function round(
 	return pack(f, neg, qe - f.emin, q)
 end
 
--- Limbs of `r * 4` plus the sign of the error: rounds to 53 bits or fewer as the exact value does.
 local function nearest(r: number, err: number, e: number): ({ number }, number)
+	-- Limbs of `r * 4` plus the sign of the error round to 53 bits or fewer as the exact value does.
 	local fr, ex = math.frexp(r)
 	local sum = shifted(limbs(fr * 2 ^ 53), 2)
 	if err > 0 then
@@ -519,8 +518,8 @@ local function denormals(ops: { Num }, c: Control)
 	end
 end
 
--- Rounds `x * y + z` once; bit 0 of `neg` negates the product and bit 1 negates `z`.
 local function fused(f: Format, x: Num, y: Num, z: Num, neg: number, c: Control): (number, number)
+	-- Bit 0 of `neg` negates the product and bit 1 `z`.
 	local sp = (x.neg ~= y.neg) ~= bit32.btest(neg, 1)
 	local sz = z.neg ~= bit32.btest(neg, 2)
 	if x.inf or y.inf then
@@ -743,9 +742,8 @@ local function convert(from: Format, to: Format, n: Num, c: Control): (number, n
 	return round(to, n.neg, limbs(n.m), n.e, c)
 end
 
--- Whether a control word asks for rounding to nearest with nothing flushed or unmasked, which
--- doubles do by themselves for ordinary numbers.
 local function plain(word: number): boolean
+	-- Doubles round like this by themselves for ordinary numbers.
 	return bit32.band(word, 0x3FAF) == 0
 end
 
@@ -753,14 +751,13 @@ local function ordinary(x: number, least: number): boolean
 	return x == 0 or math.abs(x) >= least and math.abs(x) <= 1e299
 end
 
--- The exact error of `a + b == s`.
 local function sumError(a: number, b: number, s: number): number
 	local bb = s - a
 	return (a - (s - bb)) + (b - bb)
 end
 
--- A result and the exceptions it raises, or -1 for those if it takes the exact way.
 local function quick64(kind: number, a: number, b: number): (number, number)
+	-- The exceptions are -1 if it has to take the exact way.
 	if not (ordinary(a, 1e-290) and ordinary(b, 1e-290)) then
 		return 0, -1
 	end
@@ -803,13 +800,11 @@ local function quick32(kind: number, a: number, b: number): (number, number)
 	return word, if kind == MUL or w * b == a then 0 else PE
 end
 
--- Whether an f16 is zero or a normal number.
 local function ordinary16(w: number): boolean
 	local size = w % 0x8000
 	return size == 0 or size >= 0x400 and size < 0x7C00
 end
 
--- The f16 nearest to `x`, and its exceptions or -1 as above.
 local function quickRound16(x: number): (number, number)
 	local size = math.abs(x)
 	if x ~= 0 and not (size >= 2 ^ -14 and size < 65520) then
@@ -828,7 +823,6 @@ local function quickRound32(x: number): (number, number)
 	return buffer.readu32(scratch, 0), if w == x then 0 else PE
 end
 
--- `x`, an ordinary number, as a whole one, and whether nothing unmasked keeps it from being used.
 local function quickIntegral(
 	x: number,
 	least: number,
@@ -900,17 +894,12 @@ local function binary(kind: number)
 	end
 end
 
---- IEEE add, subtract, multiply and divide. The 64-bit forms take and return two words, low
---- first; the 32-bit forms one. Each function here takes an optional control word last, and
---- returns the exceptions it raised after its result: 0 without a control word, which rounds
---- to nearest with every exception masked. A NaN operand comes back quieted, the first one if
---- both are NaN; an invalid operation gives the default NaN.
+-- Results come low word first, then the exceptions raised, 0 without a control word.
 Float.add64, Float.add32 = binary(ADD)
 Float.sub64, Float.sub32 = binary(SUB)
 Float.mul64, Float.mul32 = binary(MUL)
 Float.div64, Float.div32 = binary(DIV)
 
---- `a < b ? a : b`, returning the chosen operand's bits unchanged.
 function Float.min64(
 	alo: number,
 	ahi: number,
@@ -918,6 +907,7 @@ function Float.min64(
 	bhi: number,
 	word: number?
 ): (number, number, number)
+	-- The chosen operand's bits come back unchanged.
 	if word then
 		local c = control(word)
 		local lo, hi = pick(decode(F64, alo, ahi, c.daz), decode(F64, blo, bhi, c.daz), c, true)
@@ -937,7 +927,6 @@ function Float.min32(a: number, b: number, word: number?): (number, number)
 	return if decode32(a) < decode32(b) then a else b, 0
 end
 
---- `a > b ? a : b`, returning the chosen operand's bits unchanged.
 function Float.max64(
 	alo: number,
 	ahi: number,
@@ -945,6 +934,7 @@ function Float.max64(
 	bhi: number,
 	word: number?
 ): (number, number, number)
+	-- The chosen operand's bits come back unchanged.
 	if word then
 		local c = control(word)
 		local lo, hi = pick(decode(F64, alo, ahi, c.daz), decode(F64, blo, bhi, c.daz), c, false)
@@ -1043,18 +1033,16 @@ local function approximate(w: number, root: boolean): number
 	return sign + biased * 0x800000 + (q - 4096) * 0x800
 end
 
---- `rcpss`: ignores the control word and raises nothing.
 function Float.rcp32(w: number, _word: number?): (number, number)
+	-- Ignores the control word and raises nothing.
 	return approximate(w, false), 0
 end
 
---- `rsqrtss`: ignores the control word and raises nothing.
 function Float.rsqrt32(w: number, _word: number?): (number, number)
+	-- Ignores the control word and raises nothing.
 	return approximate(w, true), 0
 end
 
---- 0 when a > b, 1 when a < b, 2 when equal, 3 when unordered. Bit 4 of the control word makes
---- a quiet NaN raise invalid too.
 function Float.compare64(
 	alo: number,
 	ahi: number,
@@ -1062,6 +1050,7 @@ function Float.compare64(
 	bhi: number,
 	word: number?
 ): (number, number)
+	-- 0 greater, 1 less, 2 equal, 3 unordered; bit 4 makes a quiet NaN raise invalid too.
 	if word then
 		local x, y = decode64(alo, ahi), decode64(blo, bhi)
 		if ordinary(x, 1e-290) and ordinary(y, 1e-290) then
@@ -1086,7 +1075,6 @@ function Float.compare32(a: number, b: number, word: number?): (number, number)
 	return compare(decode32(a), decode32(b)), 0
 end
 
---- Converts the signed integer `[lo, hi]` of width `bits` (32 or 64) to a float.
 function Float.fromInt64(
 	lo: number,
 	hi: number,
@@ -1123,15 +1111,13 @@ function Float.fromInt32(lo: number, hi: number, bits: number, word: number?): (
 	return encode32(if neg then -x else x), 0
 end
 
---- Converts to a signed integer of width `bits`, toward zero, or by the control word's rounding
---- (nearest even without one). Returns two words, zero-extended from that width, then the
---- exceptions; NaN or out of range gives the width's minimum.
 function Float.truncate64(
 	lo: number,
 	hi: number,
 	bits: number,
 	word: number?
 ): (number, number, number)
+	-- NaN or out of range gives the width's minimum.
 	if word then
 		local x = decode64(lo, hi)
 		local q, quick = quickIntegral(x, 1e-290, word, 3)
@@ -1200,9 +1186,8 @@ function Float.round32(w: number, bits: number, word: number?): (number, number,
 	return rlo, rhi, 0
 end
 
---- Rounds to an integral float by the control word's rounding, keeping the sign of zero; bit 5
---- of the word keeps it from raising inexact.
 function Float.integral64(lo: number, hi: number, word: number): (number, number, number)
+	-- Bit 5 of the control word keeps it from raising inexact.
 	local x = decode64(lo, hi)
 	local q, quick = quickIntegral(x, 1e-290, word, modeOf(word))
 	if quick then
@@ -1224,8 +1209,8 @@ function Float.integral32(w: number, word: number): (number, number)
 	return (integralExact(F32, decode(F32, w, 0, c.daz), c)), raised(c)
 end
 
---- An f16 is an exact f32. A NaN keeps its sign and payload, quieted.
 function Float.widen16(w: number, word: number?): (number, number)
+	-- A NaN keeps its sign and payload, quieted.
 	local size = bit32.band(w, 0x7FFF)
 	local sign = (w - size) * 0x10000
 	if size > 0x7C00 then
@@ -1245,8 +1230,8 @@ function Float.widen16(w: number, word: number?): (number, number)
 	return sign + (top + 103) * 0x800000 + (size - 2 ^ top) * 2 ^ (23 - top), 0
 end
 
---- Converts between widths. A NaN keeps its sign and the top of its payload, quieted.
 function Float.widen32(w: number, word: number?): (number, number, number)
+	-- A NaN keeps its sign and the top of its payload, quieted.
 	if word then
 		local x = decode32(w)
 		if ordinary(x, LEAST32) then
@@ -1292,7 +1277,6 @@ local function fma(f: Format, x: Num, y: Num, z: Num, neg: number, c: Control): 
 	return fused(f, x, y, z, neg, c)
 end
 
--- `a * b + c` rounded once and the exceptions it raises, or -1 for those.
 local function quickFused64(a: number, b: number, c: number): (number, number)
 	local p = a * b
 	if
@@ -1367,7 +1351,6 @@ local function quickFused32(a: number, b: number, c: number): (number, number)
 	return buffer.readu32(scratch, 0), if err == 0 and tail == 0 then 0 else PE
 end
 
---- Rounds `a * b + c` once; bit 0 of `neg` negates the product and bit 1 negates `c`.
 function Float.fma64(
 	alo: number,
 	ahi: number,
@@ -1378,6 +1361,7 @@ function Float.fma64(
 	neg: number,
 	word: number?
 ): (number, number, number)
+	-- Bit 0 of `neg` negates the product and bit 1 `c`.
 	if not word or plain(word) then
 		local a, z = decode64(alo, ahi), decode64(clo, chi)
 		local r, flags = quickFused64(
@@ -1410,9 +1394,8 @@ function Float.fma32(a: number, b: number, z: number, neg: number, word: number?
 	return (fma(F32, x, y, decode(F32, z, 0, c.daz), neg, c)), raised(c)
 end
 
---- Arithmetic on f16, held in the low half of a word. A double keeps every sum, product, quotient
---- and root exact enough to round once.
 local function binary16(kind: number)
+	-- A double keeps every result exact enough to round once.
 	return function(a: number, b: number, word: number?): (number, number)
 		if word and plain(word) and ordinary16(a) and ordinary16(b) then
 			local y = decode16(b)
@@ -1480,8 +1463,8 @@ function Float.fma16(a: number, b: number, z: number, neg: number, word: number?
 	return (fma(F16, x, y, decode(F16, z, 0, c.daz), neg, c)), raised(c)
 end
 
---- `bits` also holds 256 times the number of fraction bits, as one rounding has to do both.
 function Float.fromInt16(lo: number, hi: number, bits: number, word: number?): (number, number)
+	-- `bits` also holds 256 times the fraction bits, as one rounding has to do both.
 	local neg, mlo, mhi = magnitude(lo, hi, bits % 256)
 	if mlo == 0 and mhi == 0 then
 		return 0, 0
@@ -1500,8 +1483,8 @@ function Float.fromInt16(lo: number, hi: number, bits: number, word: number?): (
 	return (round(F16, neg, sum, -(bits // 256), c)), raised(c)
 end
 
--- With bit 15 of the word the result is ARM's alternative half, where what doesn't fit is invalid.
 local function halve(from: Format, n: Num, c: Control, alternative: boolean): number
+	-- Bit 15 asks for ARM's alternative half, where what doesn't fit is invalid.
 	if not alternative then
 		return (convert(from, F16, n, c))
 	end
@@ -1518,7 +1501,6 @@ local function halve(from: Format, n: Num, c: Control, alternative: boolean): nu
 	return w
 end
 
---- Converts an f32 or f64 to f16.
 function Float.halve32(w: number, word: number?): (number, number)
 	if not word and not isNan32(w) then
 		return encode16(decode32(w)), 0
@@ -1547,7 +1529,7 @@ function Float.halve64(lo: number, hi: number, word: number?): (number, number)
 	return halve(F64, decode(F64, lo, hi, c.daz), c, bit32.btest(word or 0, 0x8000)), raised(c)
 end
 
---- The parts of exact arithmetic, for the files that build other operations from them.
+-- For the files that build other operations from them.
 Float.exact = {
 	control = control,
 	raise = raise,

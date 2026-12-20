@@ -1,13 +1,11 @@
 --!strict
--- Reads SVE and SME machine code with the table of forms.
 local FORMS = require("./ScalableForms")
 
 local LANES = { "b", "h", "s", "d", "q" }
 local BITS: { [string]: number } = { b = 8, h = 16, s = 32, d = 64, q = 128 }
 local UPS: { [string]: number } = { T = 0, N = -1, O = -2, P = -3, W = 1, X = 2 }
 
---- An operand. `kind` says which fields it has: `z` and `p` registers, `r` and `f` ones, `v`
---- for a NEON register, `imm`, `mem` with a `base`, `za` and `zt`.
+-- `kind` is `z`, `p`, `r`, `f`, `v` for a NEON register, `imm`, `mem`, `za` or `zt`.
 export type Operand = {
 	kind: string,
 	n: number,
@@ -44,7 +42,6 @@ local function shown(x: number): string
 	return string.format("%.17g", x)
 end
 
--- The 64-bit pattern `N:immr:imms` stands for.
 local function pattern(field: number): string?
 	local n, turn, size = extract(field, 12), extract(field, 6, 6), extract(field, 0, 6)
 	local top = 31 - bit32.countlz(n * 64 + 63 - size)
@@ -102,7 +99,6 @@ local SPECIAL: { [string]: (code: number) -> string? } = {
 
 local WIDTHS: { [string]: number } = { zero = 0, float5 = 8, wide5 = 9, swide5 = 9, mask5 = 13 }
 
--- A number in a form, and the bits it takes.
 local function hole(text: string): (Hole, number)
 	local special = SPECIAL[text]
 	if special then
@@ -258,7 +254,6 @@ local function tile(text: string): Operand
 	return op
 end
 
--- One operand from its text.
 function operand(text: string): Operand
 	local first = string.sub(text, 1, 1)
 	if first == "{" then
@@ -316,8 +311,8 @@ function operand(text: string): Operand
 	return op
 end
 
---- `add z<1>.s, p<0>/m, ...` taken apart; commas in brackets don't count.
 local function split(text: string): (string, { Operand })
+	-- Commas in brackets don't separate.
 	local name, rest = string.match(text, "^(%w+) ?(.*)$")
 	local ops: { Operand } = {}
 	local depth, from = 0, 1
@@ -339,8 +334,6 @@ local function split(text: string): (string, { Operand })
 	return name :: string, ops
 end
 
---- Gives a function that takes an instruction apart: its name and operands, or nil if the table
---- doesn't have it.
 function ScalableCode.new(): (code: number) -> (string?, { Operand })
 	-- By the top byte, which every form has whole.
 	local lines: { [string]: { string } } = {}

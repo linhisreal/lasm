@@ -9,10 +9,7 @@ local Rights = require("./Rights")
 local ScalableState = require("./ScalableState")
 local Tags = require("./Tags")
 
---- A syscall implementation. `args` holds the six argument registers as 32-bit values; only
---- the ones the syscall takes are current, since RISC-V programs sync just those.
---- `store(addr, size)` checks that the program may write there and returns `addr`. Returns
---- whether the program keeps running, and the result to write back (nil leaves it).
+-- Only the arguments a syscall takes are current, since RISC-V programs sync just those.
 export type Handler = (
 	args: { number },
 	mem: buffer,
@@ -26,12 +23,9 @@ export type SyscallOptions = {
 	store: (addr: number, size: number) -> number,
 	-- Called when the program sets whether it may write to a part of its memory.
 	protect: ((addr: number, size: number, write: boolean) -> ())?,
-	-- What each page allows.
 	rights: Rights.Rights?,
-	-- Memory tags, in a program that uses them.
 	tags: Tags.Tags?,
 	guards: Guards.Guards?,
-	-- The bytes of SVE's vectors, on AArch64, and whether the program can change them.
 	lengths: ScalableState.Lengths?,
 	resizes: boolean?,
 	-- Where memory the program doesn't use starts, and where its stack has come down to.
@@ -39,7 +33,7 @@ export type SyscallOptions = {
 	stack: (() -> number)?,
 	-- Seconds since the program started.
 	clock: () -> number,
-	-- Called after each call with its number, argument words, result and whether lasm has it.
+	-- The last argument is whether lasm has the call.
 	log: ((number: number, args: { number }, result: number?, handled: boolean) -> ())?,
 }
 
@@ -369,8 +363,8 @@ local function linux(
 		pages = made
 		return made
 	end
-	-- Whether argument `i` is 4 GiB or more, which is more than there is.
 	local function huge(i: number): boolean
+		-- 4 GiB or more is more memory than there is.
 		return abi.resultHigh ~= nil and regs[abi.args[i] + 1] ~= 0
 	end
 	handlers[abi.brk] = function(args, mem)
@@ -434,7 +428,6 @@ local function linux(
 		orders = made
 		return made
 	end
-	-- The characters of a text, of `size` bytes each, or of UTF-8 for 1.
 	local function characters(mem: buffer, at: number, size: number): { number }?
 		local chars = {}
 		if size == 1 then
@@ -501,8 +494,8 @@ local function linux(
 	end
 	type Call = (args: { number }, mem: buffer, store: (number, number) -> number) -> number
 	local calls: { [string]: Call } = {}
-	-- A call on a path and the `-at` form, whose first argument is the folder it starts in.
 	local function pair(name: string, act: (string, { number }, number?) -> number)
+		-- The `-at` form's first argument is the folder the path starts in.
 		calls[name] = function(args, mem)
 			return named(mem, args[1], function(text)
 				return act(text, args, nil)
@@ -607,7 +600,6 @@ local function linux(
 		local size = args[3]
 		return files.read(args[1], mem, if size > 0 then store(args[2], size) else 0, size)
 	end
-	-- A signed argument that is a whole register wide.
 	local function long(args: { number }, i: number): number
 		local high = if abi.resultHigh then regs[abi.args[i] + 1] else nil
 		return if high then Int32.signed(high) * 4294967296 + args[i] else Int32.signed(args[i])
@@ -626,8 +618,8 @@ local function linux(
 		buffer.writeu32(mem, at + 4, 0)
 		return 0
 	end
-	-- RISC-V has only the call with a length of two words.
 	local function length(args: { number }): number
+		-- RISC-V has only the call with a length of two words.
 		return if arch == "riscv32"
 			then Int32.signed(args[3]) * 4294967296 + args[2]
 			else long(args, 2)

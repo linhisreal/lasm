@@ -1,6 +1,4 @@
 --!strict
--- SME's interpreted instructions on `za`: as many rows as a vector has bytes, where row `i` of tile `zaN.T` is row
--- `N + size * i`.
 local ArmState = require("./ArmState")
 local ScalableCode = require("./ScalableCode")
 local ScalableMemory = require("./ScalableMemory")
@@ -16,13 +14,13 @@ local ZT0 = 64
 
 local ScalableTiles = {}
 
---- `m` holds `za` from `za` on, then `zt0`.
 function ScalableTiles.new(
 	state: ScalableState.State,
 	memory: ScalableMemory.Memory,
 	m: buffer,
 	za: number
 )
+	-- `m` holds `za` from `za` on, then `zt0`.
 	local r = state.r
 	local slot, lanes = state.slot, state.lanes
 	local SIZE = state.size
@@ -31,9 +29,8 @@ function ScalableTiles.new(
 
 	local tiles = { m = m, za = za }
 
-	--- Sets the `which` bits of SVCR to `on`. Entering or leaving streaming mode clears the vector
-	--- registers, and turning `za` on clears it.
 	function tiles.enter(which: number, on: number)
+		-- A change of streaming mode clears the vectors, and turning `za` on clears it.
 		local old = r[SVCR]
 		local new = bit32.bor(bit32.band(old, bit32.bnot(which)), on)
 		local changed = bit32.bxor(old, new)
@@ -70,7 +67,6 @@ function ScalableTiles.new(
 
 	local read, write = tiles.read, tiles.write
 
-	--- Where a slice starts, or number `nth` of a group, and how far apart its lanes are.
 	function tiles.slice(tile: Operand, nth: number?): (() -> number, number)
 		local size = math.max(tile.bits // 8, 1)
 		local vertical = tile.how == "v"
@@ -85,7 +81,6 @@ function ScalableTiles.new(
 
 	local slice = tiles.slice
 
-	-- Between a vector and a slice.
 	local function moved(ops: { Operand }): Step
 		local out = ops[1].kind == "z"
 		local z, p, tile = if out then ops[1] else ops[3], ops[2], if out then ops[3] else ops[1]
@@ -130,7 +125,6 @@ function ScalableTiles.new(
 		end
 	end
 
-	-- `ldr za[w12, 1], [x0, #1, mul vl]`, or a slice's lanes under a predicate.
 	local function transfer(name: string, ops: { Operand }): Step?
 		local tile, mem = ops[1], ops[#ops]
 		local loads = string.sub(name, 1, 2) == "ld"
@@ -189,7 +183,6 @@ function ScalableTiles.new(
 
 	type Cell = (row: number, column: number, lo: number, hi: number) -> (number, number)
 
-	-- Changes each lane of a tile.
 	local function cells(tile: Operand, f: Cell): Step
 		local bits = tile.bits
 		local size = bits // 8
@@ -209,7 +202,6 @@ function ScalableTiles.new(
 
 	local product = ScalableProducts.new(state, m, za)
 
-	--- The step for an instruction on `za`, if it is one.
 	function tiles.step(name: string, ops: { Operand }): Step?
 		local first = ops[1]
 		if not first then

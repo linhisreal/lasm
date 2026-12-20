@@ -1,5 +1,4 @@
 # exit: 63
-# Each check that passes sets one bit of the exit code.
 main:
     xorl %eax, %eax
 

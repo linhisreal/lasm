@@ -1,8 +1,4 @@
 #!/usr/bin/env python3
-"""Compiles the C files here into each architecture's libc.s, one chunk per function.
-
-Needs clang. What a hand-written prelude.s already has is left out.
-"""
 import re
 import subprocess
 from pathlib import Path
@@ -34,7 +30,6 @@ def compiled(name, options):
 
 
 def units(text, comment):
-    """The functions, the global data and the local data of one compiled file."""
     functions, data, private = {}, {}, {}
     in_text, align, current = True, 1, None
     for line in text.splitlines():
@@ -75,7 +70,6 @@ def units(text, comment):
 
 
 def packed(lines):
-    """Joins numbers of one size, eight to a line."""
     out, count = [], 0
     for line in lines:
         match = re.fullmatch(r"    (\.(?:byte|short|hword|half|word|long|quad|xword)) (\S+)", line)
@@ -89,7 +83,7 @@ def packed(lines):
 
 
 def chunk(name, body, private, serial):
-    """A function with its own copy of the constants it uses, under names no program has."""
+    # Each function gets its own copy of the constants it uses, under names no program has.
     lines, seen, queue = [f"{name}:"], [], list(body)
     while queue:
         line = queue.pop(0)
@@ -117,7 +111,7 @@ def chunk(name, body, private, serial):
 
 
 def library(files, options, comment, other=None):
-    """`other` is the suffix and the options for programs that pass floats as integers."""
+    # `other` is the suffix and the options for programs that pass floats as integers.
     out, serial = [], 0
     for file in files:
         functions, data, private = units(compiled(file, options), comment)
@@ -137,7 +131,7 @@ def library(files, options, comment, other=None):
 
 
 def outline_atomics():
-    """What `gcc -moutline-atomics`, the default, calls on AArch64."""
+    # `gcc -moutline-atomics`, the default, calls these.
     out = []
     for order, suffix in ("relax", ""), ("acq", "a"), ("rel", "l"), ("acq_rel", "al"):
         for size, letter, reg in (1, "b", "w"), (2, "h", "w"), (4, "", "w"), (8, "", "x"):

@@ -63,9 +63,9 @@ __attribute__((noinline)) void __lasm_raise(big *b, int by)
     b->n += words + (b->w[b->n + words] != 0);
 }
 
-// Takes `b` from `a` if it is no more than that, then doubles `a`. Both have room for `n` words.
 INLINE int step(big *a, const big *b, int n)
 {
+    // Both have room for `n` words.
     int i = n - 1;
     while (i > 0 && a->w[i] == b->w[i])
         i--;
@@ -84,18 +84,18 @@ INLINE int step(big *a, const big *b, int n)
     return fits;
 }
 
-// Raises the processor's exceptions as the arithmetic would: inexact, and overflow or underflow.
 INLINE void raise_with(float a, float b)
 {
+    // Raises the processor's exceptions as the arithmetic would: inexact, and overflow or underflow.
     volatile float x = a, y = b;
     x = x * y;
 }
 #define HUGE 0x1p127f
 #define TINY 0x1p-126f
 
-// For what is too large: infinity, or the largest number when rounding goes the other way.
 INLINE int too_large(const format *f, u32 *m, int lean)
 {
+    // Infinity, or the largest number when rounding goes the other way.
     __lasm_errno = 34;
     raise_with(HUGE, HUGE);
     if (lean >= 0)
@@ -106,7 +106,6 @@ INLINE int too_large(const format *f, u32 *m, int lean)
     }
     return f->most;
 }
-// For what is less than half of the smallest number.
 INLINE int too_small(const format *f, u32 *m, int lean)
 {
     __lasm_errno = 34;
@@ -115,9 +114,9 @@ INLINE int too_small(const format *f, u32 *m, int lean)
     return f->least;
 }
 
-// `a / b * 2^e` rounded: the mantissa in `m`, and its exponent or `ENDLESS`.
 __attribute__((noinline)) int __lasm_round(big *a, big *b, int e, const format *f, u32 *m, int lean)
 {
+    // The mantissa goes to `m`, and its exponent or `ENDLESS` comes back.
     int apart = length(a) - length(b);
     if (apart < 0)
         __lasm_raise(a, -apart);
@@ -204,7 +203,6 @@ INLINE int digit_of(int c, int hex)
     return hex && lower(c) - 'a' < 6u ? lower(c) - 'a' + 10 : -1;
 }
 
-// The number in `nan(...)` as `strtoull` reads it, or 0 if it isn't one.
 INLINE void payload(const char *s, const char *stop, u32 *m)
 {
     u64 n = 0;
@@ -230,7 +228,6 @@ INLINE void payload(const char *s, const char *stop, u32 *m)
     m[1] = n >> 32;
 }
 
-// The bytes of `text` if they are next, or 0.
 __attribute__((noinline)) int __lasm_next_is(const char *p, const char *stop, const char *text)
 {
     int n = 0;
@@ -239,7 +236,6 @@ __attribute__((noinline)) int __lasm_next_is(const char *p, const char *stop, co
     return text[n] ? 0 : n;
 }
 
-// Reads a number that ends before `stop`, or at the first character that can't be in one.
 __attribute__((noinline)) void __lasm_read(const char *s, const char *stop, const format *f, number *r)
 {
     const char *p = s, *point = point_text();
@@ -483,8 +479,7 @@ INLINE void put(void *to, u64 n, int size)
         *(u8 *)to = n;
 }
 
-// What is read from: a string, or a stream whose characters are kept as they come. At most one
-// character past what is used is ever taken from a stream.
+// At most one character past what is used is ever taken from a stream.
 typedef __WCHAR_TYPE__ wchar;
 size_t mbrtowc(wchar *to, const char *s, size_t n, void *state);
 typedef struct source source;
@@ -513,16 +508,15 @@ INLINE void blanks(source *s)
         s->at++;
 }
 
-// The next character in lower case, or 0 when `left` says that there may be no more.
 INLINE int near(source *s, size_t left)
 {
+    // 0 when `left` says that there may be no more.
     int c = left ? peek(s) : 0;
     return c < 0 ? 0 : lower(c);
 }
 
 #define TAKE() (left--, ++s->at)
 
-// Takes the bytes of what the locale has between digits, if it is next.
 __attribute__((noinline)) int __lasm_gap(source *s, size_t *left, const char *text)
 {
     size_t start = s->at;
@@ -540,7 +534,6 @@ __attribute__((noinline)) int __lasm_gap(source *s, size_t *left, const char *te
     return !*text;
 }
 
-// Takes one of the locale's own digits.
 __attribute__((noinline)) int __lasm_own_digit(source *s, size_t *left)
 {
     for (int d = 0; d < 10; d++)
@@ -548,7 +541,6 @@ __attribute__((noinline)) int __lasm_own_digit(source *s, size_t *left)
             return 1;
     return 0;
 }
-// Copies text with the locale's own digits as ASCII ones. Returns where the copy ends.
 __attribute__((noinline)) char *__lasm_plain(char *to, const char *from, const char *stop)
 {
     while (from < stop) {
@@ -561,10 +553,9 @@ __attribute__((noinline)) char *__lasm_plain(char *to, const char *from, const c
     return to;
 }
 
-// Copies the digits of a number without what is between them, as far as the locale could have
-// written them so. Returns their count.
 __attribute__((noinline)) size_t __lasm_ungroup(char *to, const char *from, const char *stop, int checked)
 {
+    // Stops where the locale wouldn't have written them so.
     const char *between = between_text(), *sizes = groups_text();
     long more = 0;
     while (between[more])
@@ -617,11 +608,10 @@ __attribute__((noinline)) size_t __lasm_ungroup(char *to, const char *from, cons
     return n;
 }
 
-// Reads the digits of an integer that may be in groups or the locale's own. Returns 4, with 1 if
-// there are any and 2 if they are more than `most`.
 __attribute__((noinline)) int __lasm_apart(source *s, size_t left, const char *between, int own, u64 most,
     u64 *value)
 {
+    // 4, with 1 if there are any digits and 2 if they are more than `most`.
     size_t from = s->at;
     // The first digit says whether they are the locale's own.
     own = own && digit_of(near(s, left), 0) < 0;
@@ -645,7 +635,6 @@ __attribute__((noinline)) int __lasm_apart(source *s, size_t left, const char *b
     return result;
 }
 
-// Reads an integer as `strtol` does. Returns whether there is one.
 INLINE int whole(source *s, size_t left, int c, int size, int binary, const char *between, int own, u64 *value)
 {
     int is_signed = c == 'd' || c == 'i', minus = near(s, left) == '-', some = 0, over = 0;
@@ -701,16 +690,14 @@ INLINE size_t match(source *s, size_t left, const char *name)
     return *name ? 0 : left + 1;
 }
 
-// Takes what may be among the digits of a float in this locale.
 __attribute__((noinline)) int __lasm_among(source *s, size_t *left, const char *between, int own)
 {
     return __lasm_gap(s, left, between) ? 1 : own && __lasm_own_digit(s, left) ? 2 : 0;
 }
 
-// Takes the characters of a float, with an exponent that may lack its digits. Returns whether
-// they make a number.
 __attribute__((noinline)) int __lasm_float_text(source *s, size_t left, const char *between, int own, size_t *whole)
 {
+    // The exponent may lack its digits.
     int c = near(s, left);
     *whole = s->at;
     if (c == '-' || c == '+') {
@@ -764,7 +751,6 @@ __attribute__((noinline)) int __lasm_float_text(source *s, size_t left, const ch
     return some;
 }
 
-// Reads a float whose digits up to `whole` may be in groups.
 __attribute__((noinline)) void __lasm_ungrouped(const char *from, const char *whole, const char *end, const format *f, number *r)
 {
     char text[end - from + 1], plain[end - from + 1];
@@ -793,9 +779,9 @@ __attribute__((noinline)) void __lasm_ungrouped(const char *from, const char *wh
     __lasm_read(text, text + n, f, r);
 }
 
-// Whether `c` is in the set that starts at `f`, after its bracket.
 INLINE int in_set(const char *f, const char *end, int c)
 {
+    // `f` is after the set's bracket.
     int not = *f == '^';
     f += not;
     for (const char *start = f; f < end; f++) {
@@ -970,7 +956,6 @@ void free(void *p);
 int fgetc(void *file);
 int ungetc(int c, void *file);
 
-// Takes one more character from a stream.
 int __lasm_more(source *s)
 {
     int c = fgetc(s->file);

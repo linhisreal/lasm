@@ -1,5 +1,4 @@
 # exit: 39
-# (1.5 - 2.25 + 0.5 + 10) * 4, with every constant from .double and .float.
 main:
     movsd x(%rip), %xmm0
     addsd x+8(%rip), %xmm0

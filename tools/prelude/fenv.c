@@ -35,9 +35,9 @@ INLINE u32 raised(void)
     __asm__ volatile("fnstsw %0" : "=m"(word));
     return word | mxcsr();
 }
-// Turns flags off and on in the x87 status word, which can only be loaded with all the rest.
 INLINE void change(int off, int on)
 {
+    // The x87 status word can only be loaded with all the rest.
     environment all;
     __asm__ volatile("fnstenv %0" : "=m"(all));
     all.status = all.status & ~off | on;
@@ -276,8 +276,7 @@ int feupdateenv(const environment *from)
     return feraiseexcept(before);
 }
 
-// 0 nearest, 1 down, 2 up, 3 to zero. A program that names nothing of <fenv.h> gets this one,
-// which leaves its floats untracked, and the others get `.rounds`.
+// 0 nearest, 1 down, 2 up, 3 to zero; programs that use <fenv.h> get `.rounds` instead.
 int __lasm_rounding(void) { return 0; }
 int rounding(void) __asm__("__lasm_rounding.rounds");
 int rounding(void)
@@ -292,7 +291,6 @@ int rounding(void)
 #endif
 }
 
-// Raises exceptions of binary128, which `quad.h` numbers.
 void __lasm_flag(int which) { }
 void flag(int which) __asm__("__lasm_flag.rounds");
 void flag(int which)

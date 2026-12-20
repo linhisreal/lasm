@@ -1,8 +1,7 @@
 #include "base.h"
 #include "tables.h"
 
-// Every function here works in pairs of doubles, a number and the rest of it, so the only
-// rounding that counts is the last one.
+// A number and the rest of it, so that only the last rounding counts.
 typedef struct {
     double hi, lo;
 } two;
@@ -129,9 +128,9 @@ double scalbln(double x, long n)
 float scalbnf(float x, int n) { return (float)scalbn(x, n); }
 float ldexpf(float x, int n) { return (float)scalbn(x, n); }
 
-// 2^(k / 32 + ...) as a pair to be scaled by 2^n, for |a| < 750.
 INLINE two exp_parts(two a, int *n)
 {
+    // 2^(k / 32 + ...) as a pair to be scaled by 2^n, for |a| < 750.
     double k = __builtin_floor(a.hi * (32 * INVERSE_LN2_HIGH) + 0.5);
     int i = (int)k;
     two r = sum(a.hi - k * LN2_STEP_0, -k * LN2_STEP_1);
@@ -219,7 +218,6 @@ double expm1(double x)
     return __lasm_expm1(x).hi;
 }
 
-// The logarithm of hi + lo, for a positive finite `hi`.
 __attribute__((noinline)) two __lasm_log(double hi, double lo)
 {
     int e = 0;
@@ -330,7 +328,6 @@ double cbrt(double x)
     return sign_of(__lasm_exp(p.hi, p.lo), x);
 }
 
-// e^x / 2, which can be a number where e^x isn't.
 double __lasm_half_exp(double x)
 {
     int n;
@@ -430,9 +427,9 @@ double atanh(double x)
     return sign_of(__lasm_log(q.hi, q.lo).hi / 2, x);
 }
 
-// The angle less a whole number of quarter turns, whose last two bits come back.
 __attribute__((noinline)) int __lasm_quarters(double x, two *r)
 {
+    // The last two bits of the whole quarter turns come back.
     double a = size(x);
     if (a <= 0.7853981633974483) {
         *r = (two) { x, 0 };
@@ -568,9 +565,9 @@ double tan(double x)
     return k & 1 ? -over(c, s).hi : over(s, c).hi;
 }
 
-// The angle whose tangent is q, from 0 to a quarter turn.
 __attribute__((noinline)) two __lasm_atan(two q)
 {
+    // The angle whose tangent is q, from 0 to a quarter turn.
     int inverse = q.hi > 1;
     if (inverse)
         q = over((two) { 1, 0 }, q);
@@ -902,9 +899,9 @@ float __powisf2(float x, int n)
     return n < 0 ? 1 / r : r;
 }
 
-// The trapezoid rule for erfc's integral, with steps of a half. Exact to a double from 1/2 on.
 __attribute__((noinline)) double __lasm_erfc(double x)
 {
+    // The trapezoid rule with steps of a half is exact to a double from 1/2 on.
     two square = product(x, x);
     double rest = 0;
     for (int n = 11; n >= 0; n--)
@@ -921,9 +918,9 @@ __attribute__((noinline)) double __lasm_erfc(double x)
     return sum(all.hi * scale, -2 / (turn - 1)).hi + all.lo * scale;
 }
 
-// For |x| < 1.
 __attribute__((noinline)) two __lasm_erf(double x)
 {
+    // For |x| < 1.
     double z = x * x, term = 1, rest = 0;
     double power[19];
     for (int n = 1; n < 19; n++) {
@@ -958,9 +955,9 @@ double erfc(double x)
     return x > 0 ? __lasm_erfc(x) : x < -6 ? 2 : 2 - __lasm_erfc(-x);
 }
 
-// Stirling's series for the logarithm of gamma, from 15 on.
 __attribute__((noinline)) two __lasm_stirling(two x)
 {
+    // Stirling's series, from 15 on.
     double y = 1 / x.hi, z = y * y;
     double tail = y * z * (-1.0 / 360 + z * (1.0 / 1260 + z * (-1.0 / 1680 + z * (1.0 / 1188
         + z * (-691.0 / 360360 + z * (1.0 / 156 + z * (-3617.0 / 122400)))))));
@@ -971,9 +968,9 @@ __attribute__((noinline)) two __lasm_stirling(two x)
     return plus(all, plus(first, (two) { tail, 0 }));
 }
 
-// x (x + 1) (x + 2) ... up to 15, which `x` becomes.
 INLINE two climb(two *x)
 {
+    // x (x + 1) (x + 2) ... up to 15, which `x` becomes.
     two all = { 1, 0 };
     while (x->hi < 15) {
         all = times(all, *x);
@@ -982,7 +979,6 @@ INLINE two climb(two *x)
     return all;
 }
 
-// The sine of pi x, for an `x` that isn't whole.
 INLINE double sine_of_turns(double x)
 {
     double whole = rint(x), part = x - whole, a = size(part);
@@ -1069,10 +1065,9 @@ double lgamma(double x) { return lgamma_r(x, &signgam); }
 
 INLINE two divided(two a, double by) { return over(a, (two) { by, 0 }); }
 
-// J of order 0 or 1, or Y if `second`, for x > 0. Pairs leave enough digits where the series'
-// terms cancel, and from 25 on the asymptotic series is exact to a double.
 __attribute__((noinline)) double __lasm_bessel(double x, int order, int second)
 {
+    // Pairs leave enough digits where terms cancel; from 25 on the asymptotic series is exact.
     if (x < 25) {
         two half = { x / 2, 0 }, square = product(half.hi, half.hi);
         two term = order ? half : (two) { 1, 0 }, all = term, other = { 0, 0 }, turns = { 0, 0 };

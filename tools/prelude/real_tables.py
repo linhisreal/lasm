@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Writes real_tables.h: the constants of long.c, to 224 bits."""
 from fractions import Fraction
 from decimal import Decimal as D, getcontext, ROUND_FLOOR
 
@@ -9,7 +8,6 @@ getcontext().Emin = -(10**6)
 
 
 def arctan(n):
-    """atan(1/n)."""
     total, term, k = D(0), D(1) / n, 1
     while term > D(10) ** -5180:
         total += term / k if k % 4 == 1 else -term / k
@@ -19,7 +17,7 @@ def arctan(n):
 
 
 def zeta(n, bernoulli):
-    """Euler and Maclaurin's sum."""
+    # Euler and Maclaurin's sum.
     N = 60
     total = sum(D(1) / D(k) ** n for k in range(1, N))
     total += D(N) ** (1 - n) / (n - 1) + D(N) ** -n / 2
@@ -82,7 +80,6 @@ constants = {
     "ZETA_4": zeta(4, b) / 4,
     "ZETA_5": zeta(5, b) / 5,
 }
-print("// Written by real_tables.py.\n")
 print("enum { " + ", ".join(constants) + " };")
 print(f"const u32 __lasm_real_constants[{len(constants)}][9] = {{")
 for x in constants.values():

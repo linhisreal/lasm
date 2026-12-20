@@ -106,9 +106,9 @@ long __readlinkat_chk(int folder, const char *path, char *to, size_t size, size_
 
 enum { LONGEST = 4096, MOST_LINKS = 40 };
 
-// What is left of the path stands at the end of `rest`, so that a link's own path fits before it.
 char *realpath(const char *path, char *to)
 {
+    // What is left of the path stands at the end of `rest`, so that a link's own path fits before it.
     char made[LONGEST], rest[LONGEST], link[LONGEST];
     size_t used = 0, at, length;
     int links = 0;
@@ -481,7 +481,6 @@ int scandir(const char *path, entry ***to, int (*keep)(const entry *), int (*ord
 #endif
 
 u32 __lasm_name_seed;
-// Fills in the six X at the end of a name, or before `after` more characters.
 __attribute__((noinline)) char *__lasm_unique(char *name, int after)
 {
     long n = strlen(name) - after;

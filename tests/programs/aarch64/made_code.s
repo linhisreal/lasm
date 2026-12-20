@@ -1,5 +1,4 @@
 # exit: 5
-// A program that writes code of its own, calls it, and changes the code it was built with.
 .text
 .global _start
 _start:

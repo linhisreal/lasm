@@ -1,5 +1,4 @@
 # exit: 0
-# Code that counts bytes from pc; pc.out comes from qemu-arm.
     .syntax unified
     .arch armv7ve
     .fpu neon-vfpv4

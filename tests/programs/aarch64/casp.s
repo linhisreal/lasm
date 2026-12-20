@@ -1,4 +1,3 @@
-// `casp` as it was assembled, and the same words written at run time.
 .arch armv8.1-a
 .data
 .balign 16

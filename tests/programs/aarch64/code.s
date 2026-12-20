@@ -1,5 +1,4 @@
 # exit: 0
-# Reads its own instructions; code.out comes from qemu-aarch64.
     .text
     .global main
 main:

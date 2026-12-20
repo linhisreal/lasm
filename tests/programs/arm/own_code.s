@@ -1,5 +1,4 @@
 # exit: 0
-@ A program that checksums its own VFP and NEON code, in A32 and Thumb, then runs it.
 .syntax unified
 .arch armv8-a
 .fpu neon-fp-armv8

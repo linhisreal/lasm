@@ -60,9 +60,9 @@ INLINE int is_whole(long double x) { return biased(x) >= 16383 + BITS || truncl(
 INLINE int is_odd(long double x) { return biased(x) < 16383 + BITS && !is_whole(x / 2); }
 #define INFINITY __builtin_infl()
 
-// Puts 32-bit words of a mantissa and an exponent together: `m` has its last bit at 2^(e - BITS + 1).
 INLINE long double joined(int minus, int e, const u32 *m)
 {
+    // `m` has its last bit at 2^(e - BITS + 1).
     shape v;
     u32 top;
 #if BITS == 64
@@ -82,7 +82,6 @@ INLINE long double joined(int minus, int e, const u32 *m)
 
 INLINE int is_zero(const real *a) { return !a->m[N - 1]; }
 
-// Moves the mantissa up until its top bit is set.
 KEEP void __lasm_real_settle(real *r)
 {
     int words = 0;
@@ -148,7 +147,6 @@ INLINE double approx(const real *a)
     double d = (a->m[N - 1] * 0x1p32 + a->m[N - 2]) * 0x1p-64;
     return a->minus ? -d : d;
 }
-// The nearest double or so of a number that is in a double's range.
 INLINE double near(const real *a)
 {
     double d = approx(a);
@@ -221,9 +219,9 @@ KEEP void __lasm_real_add(real *r, const real *a, const real *b, int flip)
 #define add(r, a, b) __lasm_real_add(r, a, b, 0)
 #define sub(r, a, b) __lasm_real_add(r, a, b, 1)
 
-// The words below the result's last but one are left out.
 KEEP void __lasm_real_mul(real *r, const real *a, const real *b)
 {
+    // The words below the result's last but one are left out.
     u32 out[N + 2];
     u64 low = 0, high = 0;
     int minus = a->minus ^ b->minus, e = a->e + b->e;
@@ -276,7 +274,6 @@ KEEP void __lasm_real_times(real *r, const real *a, u32 n)
 }
 #define times __lasm_real_times
 
-// `n` is less than 2^31.
 KEEP void __lasm_real_part(real *r, const real *a, u32 n)
 {
     u32 rest = 0;
@@ -413,16 +410,14 @@ large:
         return a->minus ? -INFINITY : INFINITY;
     return a->minus ? -__LDBL_MAX__ : __LDBL_MAX__;
 }
-// Rounds to a `long double`. What is a hair from one is that one: the hair is only what the
-// arithmetic lost.
+// What is a hair from one is that one: the hair is only what the arithmetic lost.
 long double __lasm_real_take(const real *a) { return __lasm_real_round(a, 1); }
-// The same for a number that has all its bits.
 long double __lasm_real_exact(const real *a) { return __lasm_real_round(a, 0); }
 #define take __lasm_real_take
 
-// The logarithm of `1 + t` for a small `t`: twice the inverse hyperbolic tangent of t / (2 + t).
 KEEP void __lasm_real_log_near(real *r, const real *t)
 {
+    // Twice the inverse hyperbolic tangent of t / (2 + t).
     real s, square, power, term;
     whole(&s, 2);
     add(&s, &s, t);
@@ -440,9 +435,9 @@ KEEP void __lasm_real_log_near(real *r, const real *t)
     *r = s;
 }
 
-// e^y is `(1 + r) * 2^k`.
 KEEP int __lasm_real_grow(real *r, const real *y)
 {
+    // e^y is `(1 + r) * 2^k`.
     real t, term;
     double times_ln2 = near(y) * 1.4426950408889634;
     int k = times_ln2 < 0 ? (int)(times_ln2 - 0.5) : (int)(times_ln2 + 0.5);
@@ -498,9 +493,9 @@ KEEP void __lasm_real_exp_less(real *r, const real *y)
 }
 #define expm1_ __lasm_real_exp_less
 
-// A positive number is e^r * 2^k.
 KEEP int __lasm_real_log_parts(real *r, const real *x)
 {
+    // A positive number is e^r * 2^k.
     real m = *x, d, one, e;
     int k = x->e;
     m.e = 0;
@@ -547,9 +542,9 @@ KEEP void __lasm_real_log_more(real *r, const real *t)
 }
 #define log1p_ __lasm_real_log_more
 
-// Sine if `n` is 1 and cosine if it is 0, for an angle under a quarter of pi or so.
 KEEP void __lasm_real_wave(real *r, const real *t, int n)
 {
+    // Sine if `n` is 1 and cosine if it is 0, for an angle under a quarter of pi or so.
     real square, term, sum;
     if (n)
         term = *t;
@@ -616,7 +611,6 @@ KEEP void __lasm_real_atan(real *r, const real *x)
 }
 #define atan_ __lasm_real_atan
 
-// The angle left after taking whole quarter turns, and how many of those there were.
 KEEP int __lasm_real_turns(real *t, long double x)
 {
     enum { M = 4, L = N + 9 };
@@ -889,9 +883,9 @@ long double atan2l(long double y, long double x)
     return take(&r);
 }
 #endif
-// Halves of the angle whose tangent is the root of (1 - x) / (1 + x).
 INLINE void ends(real *less, real *more, long double x)
 {
+    // Halves of the angle whose tangent is the root of (1 - x) / (1 + x).
     real one, t;
     of(&t, x);
     whole(&one, 1);
@@ -939,9 +933,9 @@ long double acosl(long double x)
     return take(&a);
 }
 
-// `s` is e^|x| - 1, and `t` its reverse, 1 - e^-|x|.
 INLINE void growth(real *s, real *t, long double x)
 {
+    // `s` is e^|x| - 1, and `t` its reverse, 1 - e^-|x|.
     real one;
     of(s, fabsl(x));
     if (s->e > 15)
@@ -1113,9 +1107,9 @@ long double hypotl(long double x, long double y)
     return take(&a);
 }
 
-// 1 minus the error function for `x` over 6: e^(-x^2) / sqrt(pi) over a continued fraction.
 INLINE void tail(real *r, const real *x)
 {
+    // e^(-x^2) / sqrt(pi) over a continued fraction, for `x` over 6.
     real p0, p1, q0, q1, t;
     whole(&p0, 0);
     whole(&p1, 1);
@@ -1135,7 +1129,6 @@ INLINE void tail(real *r, const real *x)
     }
     div(r, &p1, &q1);
 }
-// The error function, or 1 less it, of a number that isn't negative.
 KEEP void __lasm_real_erf(real *r, const real *x, int rest)
 {
     real square, sum, term, scale;
@@ -1204,9 +1197,9 @@ long double erfcl(long double x)
     return take(&r);
 }
 
-// The logarithm of the gamma function of a positive number, by Stirling's series from 40 up.
 KEEP void __lasm_real_gamma(real *r, const real *x)
 {
+    // Stirling's series, from 40 up.
     real z = *x, down, one, two, t, square, sum;
     whole(&one, 1);
     whole(&two, 2);
@@ -1266,7 +1259,6 @@ KEEP void __lasm_real_gamma(real *r, const real *x)
     }
     *r = sum;
 }
-// The sine of `x` half turns, for a number that isn't whole.
 INLINE void sine_of_turns(real *r, long double x)
 {
     real t, pi;
@@ -1278,7 +1270,6 @@ INLINE void sine_of_turns(real *r, long double x)
     wave(r, &t, 1);
     r->minus ^= is_odd(turns);
 }
-// log |gamma| of a negative number that isn't whole, and the sign of gamma.
 INLINE int mirrored(real *r, long double x)
 {
     real s, t, one;
@@ -1348,10 +1339,9 @@ long double tgammal(long double x)
     return take(&r);
 }
 
-// J and Y of a whole order for a positive number: `out` gets orders 0 and 1.
-// A series while its terms leave enough of the bits, and Hankel's expansion after it.
 KEEP void __lasm_real_bessel(real *out, const real *x, int second)
 {
+    // A series while its terms leave enough of the bits, and Hankel's expansion after it.
     real t, sum, term, square, one;
     whole(&one, 1);
     if (x->e < 7 && near(x) < (N > 6 ? 56 : 40)) {
@@ -1365,8 +1355,7 @@ KEEP void __lasm_real_bessel(real *out, const real *x, int second)
             add(&logs, &logs, &t);
         }
         for (int order = 0; order < 2; order++) {
-            // J is the sum of (-x^2/4)^k / (k! (k + n)!) * (x/2)^n. Y weighs each term with
-            // 2 (log(x/2) + gamma) less the harmonic numbers of k and k + n, over pi.
+            // Y's terms also have the factor (2 (log(x/2) + gamma) - H(k) - H(k + n)) / pi.
             real other, harmonic, weighed;
             whole(&sum, 0);
             whole(&other, 0);
@@ -1543,7 +1532,6 @@ long double ynl(int n, long double x)
 long double y0l(long double x) { return ynl(0, x); }
 long double y1l(long double x) { return ynl(1, x); }
 
-// `x * 2^n`, rounded once.
 KEEP long double __lasm_scaled(long double x, long n)
 {
     real r;
@@ -1600,10 +1588,9 @@ long double modfl(long double x, long double *more)
 }
 long double fdiml(long double x, long double y) { return __builtin_islessequal(x, y) ? 0 : x - y; }
 
-// |x| less whole times |y|, the last bits of how many times, and whether half of `y` is less than,
-// equal to (0) or more than (-1) what is left. Both are finite, and `y` not 0.
 KEEP long double __lasm_left(long double x, long double y, u32 *times, int *half)
 {
+    // Gives whether half of `y` is less than, equal to (0) or more than (-1) what is left.
     real a, b;
     u64 high, low, by_high, by_low;
     of(&a, x);
@@ -1698,7 +1685,6 @@ long double remainderl(long double x, long double y)
 }
 long double dreml(long double x, long double y) { return remainderl(x, y); }
 
-// The next number after `x` on the way up, or down if `down` is set. Neither end is `x` itself.
 KEEP long double __lasm_step(long double x, int down)
 {
     shape v = { x };
@@ -1761,7 +1747,6 @@ float nexttowardf(float x, long double y)
     return x == y ? (float)y : nextafterf(x, x < y ? __builtin_inff() : -__builtin_inff());
 }
 
-// To the nearest whole number, or the way the processor rounds if `by_mode` is set.
 KEEP long double __lasm_whole(long double x, int by_mode)
 {
     if (biased(x) >= 16383 + BITS || x == 0)
@@ -1789,9 +1774,9 @@ long double fminl(long double x, long double y) { return is_nan(x) || y < x ? y 
 long double fmaxl(long double x, long double y) { return is_nan(x) || y > x ? y : x; }
 #endif
 
-// `x * y + z` rounded once. The product has two mantissas' bits, and the sum up to three.
 long double fmal(long double x, long double y, long double z)
 {
+    // The product has two mantissas' bits, and the sum up to three.
     enum { W = 12, HALF = 4 };
     real a, b, c;
     if (SPECIAL(x) || SPECIAL(y) || x == 0 || y == 0)

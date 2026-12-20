@@ -1,7 +1,5 @@
 #include "base.h"
 
-// The compilers' own helpers, as libgcc names them.
-
 #define NAN_(x) ((x) != (x))
 #define INFINITE_(x) (!NAN_(x) && NAN_((x) - (x)))
 
@@ -579,9 +577,9 @@ float __lasm_from_half(u32 h)
     return sign ? -r : r;
 }
 
-// Rounds a double to `bits` bits of fraction, with exponents of the width that `top` ends.
 u32 __lasm_narrow(u64 u, int bits, int top)
 {
+    // `top` ends the exponents.
     u32 sign = (u32)(u >> 63) << 15;
     int e = (int)(u >> 52 & 0x7FF), bias = top >> 1;
     u64 m = u & 0xFFFFFFFFFFFFFULL;
@@ -665,7 +663,6 @@ const unsigned short **__ctype_b_loc(void)
     return &__lasm_class_at;
 }
 int __lasm_own_case[2][384];
-// The table, or one where the i that Turkish keeps stays as it is.
 INLINE const int *cased(const int *table, int own)
 {
     if (__lasm_alphabet != 1)

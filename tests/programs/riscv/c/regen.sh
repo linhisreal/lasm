@@ -1,8 +1,4 @@
 #!/bin/sh
-# Regenerates the clang output next to each .c file, soft-float and with F and D, and with V
-# if it says `// vector: yes`. Needs clang.
-# With qemu-riscv32 and ld.lld on PATH it also runs every build against qemu/ref.c and
-# rewrites each .out, failing if the builds disagree or exit with another code.
 set -e
 cd "$(dirname "$0")"
 qemu=

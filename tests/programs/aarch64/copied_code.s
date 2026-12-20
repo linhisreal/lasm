@@ -1,5 +1,4 @@
 # exit: 0
-// Copies functions into memory and calls the copies.
 .text
 .global _start
 _start:

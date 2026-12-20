@@ -1,5 +1,4 @@
 # exit: 7
-# Literal pools, returns that skip words and jumps through computed addresses; from qemu-aarch64.
     .text
     .global main
     .type main, %function

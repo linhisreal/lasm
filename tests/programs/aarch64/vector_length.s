@@ -1,5 +1,4 @@
 # exit: 0
-// `prctl` asks for vector lengths, and prints what it and `cntb` say after each.
 .arch armv9-a+sve
 .text
 .global _start

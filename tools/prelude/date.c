@@ -28,9 +28,9 @@ date __lasm_date;
 
 INLINE int leap(int year) { return !(year & 3) && (year % 100 || !(year & 15)); }
 
-// Days from 1970 to the first of March of `year`, which starts the year here.
 INLINE i64 days_before(i64 year)
 {
+    // The year starts in March here.
     i64 era = (year >= 0 ? year : year - 399) / 400;
     int of_era = year - era * 400;
     return era * 146097 + of_era * 365 + of_era / 4 - of_era / 100 - 719468;
@@ -75,8 +75,7 @@ __attribute__((noinline)) date *__lasm_split(i64 time, date *t)
     return t;
 }
 
-// When a zone changes its time: `kind` is `J`, `M` or 0, for days counted without February 29th,
-// a weekday of a month, and days counted with it.
+// `J` counts days without February 29th, `M` weekdays of a month, and 0 days with it.
 typedef struct {
     char kind;
     short month, week, day;
@@ -107,7 +106,6 @@ INLINE int digits(const char **s, int most)
     return n > most ? -1 : n;
 }
 
-// `[+-]hh[:mm[:ss]]` in seconds, or a number no time can be.
 __attribute__((noinline)) int __lasm_zone_time(const char **s)
 {
     int minus = **s == '-', total = 0, unit = 3600;
@@ -182,9 +180,9 @@ INLINE int zone_change(const char **s, change *c)
     return 1;
 }
 
-// Reads a zone as POSIX writes them. Anything else is UTC.
 __attribute__((noinline)) void __lasm_zone_read(const char *s, zone *z)
 {
+    // Anything but a zone as POSIX writes them is UTC.
     static const change usual[2] = { { 'M', 3, 2, 0, 7200 }, { 'M', 11, 1, 0, 7200 } };
     z->offset[0] = z->offset[1] = z->summer = 0;
     if (*s == ':')
@@ -216,15 +214,13 @@ __attribute__((noinline)) void __lasm_zone_read(const char *s, zone *z)
     }
 }
 
-// A zone's file: the times it changes at, `width` bytes each and the highest first, the kind of
-// time each one starts, and the kinds, whose names stay when the zone changes.
+// Highest first, `width` bytes each; the names of kinds stay when the zone changes.
 typedef struct {
     u8 *data;
     const u8 *times, *used, *kinds;
     const char *names;
     int changes, count, width;
-    // The offset of standard time, whether summer time ever has another, and whether
-    // `__lasm_zone` goes on after the last change.
+    // `ruled` is whether `__lasm_zone` goes on after the last change.
     int usual, summer, ruled;
 } zone_file;
 zone_file __lasm_zone_file;
@@ -250,7 +246,6 @@ enum {
     HERE = -100
 };
 
-// All of a file, with its size in `size`, or 0.
 __attribute__((noinline)) u8 *__lasm_whole_file(const char *path, long *size)
 {
     int kept = __lasm_errno, fd = __lasm_openat(HERE, path, 0, 0);
@@ -273,9 +268,9 @@ __attribute__((noinline)) u8 *__lasm_whole_file(const char *path, long *size)
     return data;
 }
 
-// Takes a file apart, as tzfile(5) describes it. The part with 64-bit times is the second one.
 __attribute__((noinline)) int __lasm_zone_parse(u8 *data, long size, zone_file *f)
 {
+    // The part with 64-bit times is the second one.
     const u8 *p = data, *end = data + size;
     f->width = 4;
     for (;; f->width = 8) {
@@ -324,7 +319,6 @@ __attribute__((noinline)) int __lasm_zone_parse(u8 *data, long size, zone_file *
     return 1;
 }
 
-// The first kind of time in the file that is summer time or not, or 0.
 INLINE const u8 *first_kind(const zone_file *f, int summer)
 {
     for (int i = 0; i < f->count; i++)
@@ -347,7 +341,6 @@ INLINE void name_rule(void)
     daylight = __lasm_zone.offset[0] != __lasm_zone.offset[1];
 }
 
-// Reads the file of the zone `name`, 0 for the one the machine is in.
 INLINE int zone_from_file(const char *name)
 {
     zone_file *f = &__lasm_zone_file;
@@ -418,9 +411,9 @@ void tzset(void)
 // How far the last local time found is from UTC, for a `struct tm` that doesn't say.
 long __lasm_offset;
 
-// The second of a year at which a change comes, in the time that was kept before it.
 INLINE i64 changes_at(const change *c, i64 year)
 {
+    // In the time that was kept before the change.
     i64 first = days_before(year - 1) + 306, day;
     int long_year = leap(year % 400);
     if (c->kind == 'J') {
@@ -449,9 +442,9 @@ INLINE int is_summer(i64 time, i64 year, const zone *z)
     return on > off ? time < off || time >= on : time >= on && time < off;
 }
 
-// The kind of time a zone's file has at `time`, or 0 where its rule says.
 __attribute__((noinline)) const u8 *__lasm_zone_kind(i64 time)
 {
+    // 0 where the file's rule says.
     const zone_file *f = &__lasm_zone_file;
     int low = 0, high = f->changes;
     while (low < high) {
@@ -521,9 +514,9 @@ date *localtime_r(const seconds *time, date *t)
 date *gmtime(const seconds *time) { return gmtime_r(time, &__lasm_date); }
 date *localtime(const seconds *time) { return localtime_r(time, &__lasm_date); }
 
-// Any field may be out of its range, and comes back in it.
 __attribute__((noinline)) i64 __lasm_join(date *t)
 {
+    // Any field may be out of its range, and comes back in it.
     int month = t->month % 12, over = t->month / 12;
     if (month < 0) {
         month += 12;
@@ -539,10 +532,9 @@ __attribute__((noinline)) i64 __lasm_join(date *t)
 // How far the last local date was from UTC, which the search for the next one starts with.
 i64 __lasm_guess;
 
-// The time of a local date. `dst` says which time it is in, or below 0 that it isn't known. This
-// searches as glibc does, so dates that come twice or never have the same answers.
 __attribute__((noinline)) i64 __lasm_join_local(date *t)
 {
+    // Searches as glibc does, so dates that come twice or never have the same answers.
     tzset();
     date asked = *t, found;
     int wanted = t->dst, second = t->sec, summer = 0, probes = 6;
@@ -644,7 +636,6 @@ INLINE const char *text_of(const out *o, int item)
     return o->plain || !__lasm_rules[LC_TIME] ? __lasm_c_time_text(item) : __lasm_time_text(item);
 }
 
-// The ISO 8601 week, and in `year` the year it belongs to.
 INLINE int iso_week(const date *t, i64 *year)
 {
     int from = t->yearday - (t->weekday + 6) % 7 + 3;
@@ -673,9 +664,9 @@ INLINE const char *number(const char *s, i64 *n)
         *n = -*n;
     return s;
 }
-// A date as one number, or one before or after all for `-*` and `+*`.
 INLINE const char *era_date(const char *s, i64 *year, i64 *all)
 {
+    // `-*` and `+*` stand before and after all dates.
     if (s[1] == '*') {
         *all = *s == '-' ? -1LL << 62 : 1LL << 62;
         return s + 2;
@@ -688,7 +679,6 @@ INLINE const char *era_date(const char *s, i64 *year, i64 *all)
     *all = *year * 512 + month * 32 + day;
     return s;
 }
-// Finds the era a date is in, and the year of it.
 __attribute__((noinline)) int __lasm_era(const date *t, era *e)
 {
     i64 year = (i64)t->year + 1900, now = year * 512 + (t->month + 1) * 32 + t->day;
@@ -985,9 +975,9 @@ char *ctime_r(const seconds *time, char *to)
 char *ctime(const seconds *time) { return ctime_r(time, __lasm_date_line); }
 
 #ifdef __arm__
-// What a compiler with 64-bit times calls.
 date *__gmtime64_r(const i64 *time, date *t)
 {
+    // What a compiler with 64-bit times calls.
     name_zone(t, "GMT", 0);
     return __lasm_split(*time, t);
 }

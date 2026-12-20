@@ -1,5 +1,4 @@
 # exit: 5
-@ A32 and Thumb code a program writes, calls and changes, and its own code changed.
 .syntax unified
 .arch armv7-a
 .fpu vfpv3

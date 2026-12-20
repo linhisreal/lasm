@@ -1,5 +1,4 @@
 # exit: 0
-@ VFP, NEON and `it` blocks given as numbers, from C clang compiled for A32 and Thumb.
 .syntax unified
 .arch armv7ve
 .fpu neon-vfpv4

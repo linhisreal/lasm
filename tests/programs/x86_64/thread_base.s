@@ -1,5 +1,4 @@
 # exit: 9
-# arch_prctl moves %fs and %gs and reads them back; `int 0x80` has the memory calls too.
 .intel_syntax noprefix
 .data
 .balign 16

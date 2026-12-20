@@ -347,7 +347,6 @@ extern int __lasm_utf8;
 INLINE int is_digit(wint c) { return c - '0' < 10u; }
 INLINE int is_letter(wint c) { return (c | 32) - 'a' < 26u; }
 
-// Whether an odd number of the `n` edges are at or before the character.
 __attribute__((noinline)) int __lasm_in_class(wint c, const u32 *edges, int n)
 {
     int from = 0;
@@ -380,9 +379,9 @@ __attribute__((noinline)) wint __lasm_other_case(wint c, const u32 *runs, int n)
 #define IN(c, table) __lasm_in_class(c, table, sizeof table / sizeof *table)
 #define OTHER(c, table) __lasm_other_case(c, table, sizeof table / (4 * sizeof *table))
 
-// The capital i of Turkish has a dot too, and its small I has none.
 wint towlower(wint c)
 {
+    // The capital i of Turkish has a dot too, and its small I has none.
     if (c >= 128)
         return OTHER(c, __lasm_to_lower);
     return c - 'A' >= 26u ? c : c == 'I' && __lasm_alphabet == 1 ? 0x131 : c + 32;
@@ -399,9 +398,9 @@ int iswdigit(wint c) { return is_digit(c); }
 int iswalpha(wint c) { return c < 128 ? is_letter(c) : IN(c, __lasm_wide_alpha); }
 int iswalnum(wint c) { return is_digit(c) || iswalpha(c); }
 int iswxdigit(wint c) { return is_digit(c) || (c | 32) - 'a' < 6u; }
-// What ends a word: spaces, and in Ethiopic a mark of two dots, which is no blank.
 int iswspace(wint c)
 {
+    // What ends a word: spaces, and in Ethiopic a mark of two dots, which is no blank.
     if (c < 128 || !__lasm_utf8)
         return c == ' ' || c - 9 < 5u;
     return c == 0x1680 || c - 0x2000 < 11u && c != 0x2007 || c - 0x2028 < 2u || c == 0x205F || c == 0x3000
@@ -477,14 +476,13 @@ int wcscasecmp(const wchar *a, const wchar *b)
     }
 }
 
-// What a number can be made of, as bytes, for the functions that read one.
 INLINE int numeric(wchar c)
 {
     return c < 128 && (is_digit(c) || is_letter(c)) || iswspace(c) || c == '+' || c == '-' || c == '.' || c == '(' || c == ')' || c == '_';
 }
-// The bytes of the locale's decimal point if this is it and not one of the characters above.
 INLINE size_t is_point(wchar c)
 {
+    // The bytes of the locale's decimal point if this is it and not one of the characters above.
     wchar point = 0;
     if (!__lasm_rules[LC_NUMERIC] || c <= 0)
         return 0;

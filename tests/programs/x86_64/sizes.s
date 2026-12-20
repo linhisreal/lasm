@@ -1,5 +1,4 @@
 # exit: 0
-# Prints how long pieces of code are, as data, constants and differences of addresses.
         .text
         .globl  main
 short:  xorl    %eax, %eax

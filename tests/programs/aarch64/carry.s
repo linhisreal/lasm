@@ -1,5 +1,4 @@
 # exit: 0
-// The carry instructions, bit counts and exclusive pairs.
 .text
 .global _start
 _start:

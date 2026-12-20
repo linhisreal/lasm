@@ -109,10 +109,10 @@ int puts(const char *s)
 
 enum { LEFT = 1, PLUS = 2, SPACE = 4, HASH = 8, ZERO = 16, UPPER = 32, GROUPS = 64, OWN = 128 };
 
-// sign or 0x, zeros, digits
 __attribute__((noinline)) void __lasm_field(out *o, int flags, long width, const char *before,
     long zeros, const char *digits, long n)
 {
+    // sign or 0x, zeros, digits
     long lead = strlen(before), blank = width - lead - zeros - n;
     if (o->wide)
         for (long i = 0; i < n; i++)
@@ -126,8 +126,6 @@ __attribute__((noinline)) void __lasm_field(out *o, int flags, long width, const
         __lasm_repeat(o, ' ', blank);
 }
 
-// Writes digits, as the locale's own for `own`, with what it puts between groups of them. Returns
-// the bytes.
 __attribute__((noinline)) long __lasm_grouped(char *to, const char *digits, long n, const char *sizes,
     const char *between, int own)
 {
@@ -223,9 +221,9 @@ INLINE int scale(u32 *big, int n, u32 by, u32 plus)
     return n;
 }
 
-// Every digit of the value. Returns how many, and in `point` how many stand before the point.
 __attribute__((noinline)) int __lasm_digits(const value *v, char *text, int *point)
 {
+    // `point` gets how many stand before the point.
     u32 big[WORDS];
     u32 m[4] = { v->m[0], v->m[1], v->m[2], v->m[3] };
     int n = 0, e = v->e;
@@ -278,7 +276,6 @@ __attribute__((noinline)) int __lasm_digits(const value *v, char *text, int *poi
     return digits;
 }
 
-// Rounds to `keep` digits. Returns how many there are now.
 INLINE int cut(char *text, int n, int keep, int *point, int lean)
 {
     if (keep >= n)
@@ -312,7 +309,6 @@ INLINE int cut(char *text, int n, int keep, int *point, int lean)
     return keep + 1;
 }
 
-// How many gaps the locale puts in `n` digits.
 __attribute__((noinline)) long __lasm_gaps(const char *sizes, long n)
 {
     long gaps = 0;
@@ -320,7 +316,6 @@ __attribute__((noinline)) long __lasm_gaps(const char *sizes, long n)
         gaps += splits(sizes, n);
     return gaps;
 }
-// Writes the `point` digits before the point in groups, with zeros after the first `n`.
 __attribute__((noinline)) void __lasm_put_apart(out *o, const char *text, int n, int point, const char *sizes)
 {
     const char *between = between_text();
@@ -499,7 +494,6 @@ __attribute__((noinline)) void __lasm_hexfloat(out *o, const value *v, int flags
         __lasm_repeat(o, ' ', blank);
 }
 
-// The bytes of the first `most` characters of `s`, or all of them.
 INLINE long characters(const char *s, long most)
 {
     long n = 0;
@@ -534,7 +528,6 @@ __attribute__((noinline)) void __lasm_wide_text(out *o, int flags, long width, l
         __lasm_repeat(o, ' ', width - shown);
 }
 
-// An integer with `'` or `I`.
 __attribute__((noinline)) void __lasm_print_apart(out *o, int flags, long width, long precision,
     const char *before, const char *digits, long n, int shift)
 {
@@ -553,7 +546,6 @@ __attribute__((noinline)) void __lasm_print_apart(out *o, int flags, long width,
     __lasm_field(o, flags, width, before, zeros > 0 ? zeros : 0, text, bytes);
 }
 
-// A float in the locale's own digits.
 __attribute__((noinline)) void __lasm_own_float(out *o, const value *v, int kind, int flags, long width,
     long precision)
 {
@@ -577,9 +569,9 @@ typedef struct {
     va_list args;
 } list;
 
-// The size letters before a conversion, as the number of bytes; 16 is `L`.
 __attribute__((noinline)) void __lasm_print(out *o, const char *f, list *l)
 {
+    // 16 stands for `L`.
     for (;;) {
         const char *from = f;
         while (*f && *f != '%')

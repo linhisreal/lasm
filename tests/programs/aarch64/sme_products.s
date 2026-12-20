@@ -1,5 +1,4 @@
 # exit: 0
-// The output is worked out by hand: qemu 8.2 gets the byte products and the cleared columns wrong.
     .arch armv9-a+sme+sme-i16i64
     .text
     .global _start

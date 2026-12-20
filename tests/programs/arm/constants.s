@@ -1,5 +1,4 @@
 # exit: 41
-@ Constants from .equ, .set and `=`, and lengths counted from `.`.
 .syntax unified
 .arch armv7-a
 .equ SYS_write, 4

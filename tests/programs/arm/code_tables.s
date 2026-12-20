@@ -1,5 +1,4 @@
 # exit: 0
-@ Reads machine code through addresses kept in tables, lists and structures.
 .syntax unified
 .arch armv7ve
 .fpu neon-vfpv4

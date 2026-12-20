@@ -1,5 +1,3 @@
-// IEEE binary128 on integers: `long double` on AArch64 and RISC-V, and
-// `__float128` on x86-64.
 #ifdef __x86_64__
 typedef __float128 quad;
 #else
@@ -48,9 +46,9 @@ INLINE pair shl(pair a, int n)
     return (pair) { a.hi << n | a.lo >> (64 - n), a.lo << n };
 }
 
-// What falls off the end stays as a last bit that is set.
 INLINE pair shr_sticky(pair a, int n)
 {
+    // What falls off the end stays as a last bit that is set.
     if (n == 0)
         return a;
     if (n >= 128)
@@ -107,23 +105,22 @@ int __lasm_rounding(void);
 void __lasm_flag(int which);
 enum { WRONG = 1, BY_ZERO = 2, OVERFLOW = 4, UNDERFLOW = 8, INEXACT = 16 };
 
-// 1 for away from zero, -1 for to it, 0 for the nearest.
 INLINE int leaning(int minus)
 {
+    // 1 for away from zero, -1 for to it, 0 for the nearest.
     int way = __lasm_rounding();
     return !way ? 0 : way == 3 || (way == 1) != !!minus ? -1 : 1;
 }
 
-// Whether what is cut off `m` rounds it up. `rest` is out of `2 * half`.
 INLINE int rounds_up(int lean, u64 rest, u64 half, u64 m)
 {
+    // `rest` is out of `2 * half`.
     return lean ? lean > 0 && rest : rest > half || (rest == half && m & 1);
 }
 
-// Raises what goes with a cut number, which is tiny if its exponent field was 0 before rounding.
-// x86 and RISC-V ask whether it is still tiny when rounded with all its bits.
 INLINE void cut(int tiny, u64 rest)
 {
+    // x86 and RISC-V ask whether it is still tiny when rounded with all its bits.
     if (rest)
         __lasm_flag(tiny ? UNDERFLOW | INEXACT : INEXACT);
 }
@@ -133,9 +130,9 @@ INLINE void cut(int tiny, u64 rest)
 #define STILL_TINY(small, lean, rest, half) (!(small) || !rounds_up(lean, rest, half, 1))
 #endif
 
-// `m` has its leading one at bit 127 (or is 0) and stands for `m * 2^(e - BIAS - 127)`.
 __attribute__((noinline)) quad __lasm_quad_pack(u64 sign, int e, pair m)
 {
+    // `m` has its leading one at bit 127 (or is 0) and stands for `m * 2^(e - BIAS - 127)`.
     if (!(m.hi | m.lo))
         return quad_of(sign, 0);
     int lean = leaning(sign != 0), tiny = e <= 0;
@@ -176,9 +173,9 @@ typedef struct {
     pair m;
 } parts;
 
-// A finite number's exponent and its significand with the leading one at bit 127.
 INLINE parts unpack(pair a)
 {
+    // The significand has its leading one at bit 127.
     parts p = { a.hi & TOP, (int)(a.hi >> 48 & SPECIAL), { a.hi & (HIDDEN - 1), a.lo } };
     if (p.e) {
         p.m.hi |= HIDDEN;
@@ -232,9 +229,9 @@ INLINE quad quiet(pair a)
 #endif
 }
 
-// Each target's libgcc has its own rule for which of two NaNs comes back.
 INLINE quad either_nan(pair a, pair b)
 {
+    // Each target's libgcc has its own rule for which of two NaNs comes back.
     if (signals(a) || signals(b))
         __lasm_flag(WRONG);
     if (!not_a_number(b))

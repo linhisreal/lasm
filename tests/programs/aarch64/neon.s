@@ -1,5 +1,3 @@
-// Each case loads v0-v2 from one of the input blocks, runs the instructions and prints v0
-// as 32 hex digits, high half first. The expected output is from qemu-aarch64.
     .data
     .balign 16
 ints:

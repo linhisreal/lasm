@@ -1,5 +1,4 @@
 # exit: 0
-// Instructions given as numbers.
 .equ NOP, 0xD503201F
 .text
 .global _start

@@ -1,6 +1,6 @@
 #include "base.h"
 
-// There is one process and no shell, so these answer as glibc does on a system without /bin/sh.
+// There is no shell, so these answer as glibc does on a system without /bin/sh.
 extern int __lasm_errno;
 int access(const char *path, int wanted);
 int fclose(void *file);
@@ -33,9 +33,9 @@ void *popen(const char *command, const char *mode)
     return 0;
 }
 int pclose(void *file) { return fclose(file); }
-// The shell's status for a command it can't find, 127.
 int system(const char *command)
 {
+    // The shell's status for a command it can't find, 127.
     failed(ENOENT);
     return command ? 127 << 8 : 0;
 }
@@ -56,9 +56,9 @@ int execve(const char *path, char *const *arguments, char *const *variables)
 }
 int execv(const char *path, char *const *arguments) { return execve(path, arguments, 0); }
 
-// Tries each folder of PATH. A file that isn't a program is a script, for `shell` to run.
 __attribute__((noinline)) int __lasm_search(const char *name, int shell)
 {
+    // A file that isn't a program is a script, for `shell` to run.
     char path[4096];
     size_t length = strlen(name);
     if (!length)

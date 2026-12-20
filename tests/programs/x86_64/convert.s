@@ -1,5 +1,4 @@
 # exit: 0
-# cvtsd2ss and cvtss2sd over rounding, overflow, subnormal and NaN inputs; exits with the wrong count.
 .data
 narrows:
     .quad 0x3FF0000000000000, 0x3F800000

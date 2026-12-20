@@ -1,6 +1,4 @@
 #!/bin/sh
-# Assembles the instruction on each line of the .txt files again and rewrites the code before it.
-# Needs GNU as for aarch64-linux-gnu and arm-linux-gnueabihf.
 set -eu
 cd "$(dirname "$0")"
 work=$(mktemp -d)

@@ -1,5 +1,4 @@
 # exit: 0
-# Writes how long pieces of code are, as data, constants and differences of addresses.
         .attribute 5, "rv32i2p1_m2p0_a2p1_f2p2_d2p2_c2p0"
         .option norelax
         .text

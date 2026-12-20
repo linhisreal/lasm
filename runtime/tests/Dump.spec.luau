@@ -92,7 +92,6 @@ local function debugState(): Dump.State
 	return {
 		pos = 0x80000058,
 		regs = regs,
-		ran = 41,
 		cut = false,
 		ring = {
 			{

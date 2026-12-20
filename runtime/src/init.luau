@@ -7,12 +7,13 @@ local RobloxBridge = require("@self/system/RobloxBridge")
 local Run = require("@self/run/Run")
 local Simd = require("@self/math/Simd")
 local Syscalls = require("@self/system/Syscalls")
+local Types = require("@self/run/Types")
 
 export type BridgeEnv = RobloxBridge.BridgeEnv
-export type Handler = Run.Handler
-export type Program = Run.Program
-export type RunOptions = Run.RunOptions
-export type RunResult = Run.RunResult
+export type Handler = Types.Handler
+export type Program = Types.Program
+export type RunOptions = Types.RunOptions
+export type RunResult = Types.RunResult
 
 return {
 	Float = Float,

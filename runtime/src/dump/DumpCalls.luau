@@ -1,4 +1,5 @@
 --!strict
+local Errno = require("../system/Errno")
 local Int32 = require("../math/Int32")
 local DumpProgram = require("./DumpProgram")
 local DumpText = require("./DumpText")
@@ -181,25 +182,10 @@ local BRIDGE: { [number]: string } = {
 	[0x1004] = "setvec3",
 }
 
-local ERRNO: { [number]: string } = {
-	[2] = "ENOENT",
-	[9] = "EBADF",
-	[12] = "ENOMEM",
-	[13] = "EACCES",
-	[14] = "EFAULT",
-	[16] = "EBUSY",
-	[17] = "EEXIST",
-	[20] = "ENOTDIR",
-	[21] = "EISDIR",
-	[22] = "EINVAL",
-	[24] = "EMFILE",
-	[27] = "EFBIG",
-	[28] = "ENOSPC",
-	[29] = "ESPIPE",
-	[34] = "ERANGE",
-	[38] = "ENOSYS",
-	[39] = "ENOTEMPTY",
-}
+local ERRNO: { [number]: string } = {}
+for name, number in Errno :: { [string]: number } do
+	ERRNO[-number] = name
+end
 
 local ESCAPES = { ["\\"] = "\\\\", ['"'] = '\\"', ["\n"] = "\\n", ["\t"] = "\\t", ["\r"] = "\\r" }
 

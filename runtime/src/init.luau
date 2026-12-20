@@ -1,12 +1,12 @@
 --!strict
-local Float = require("@self/Float")
-local Int32 = require("@self/Int32")
-local Int64 = require("@self/Int64")
-local Memory = require("@self/Memory")
-local RobloxBridge = require("@self/RobloxBridge")
-local Run = require("@self/Run")
-local Simd = require("@self/Simd")
-local Syscalls = require("@self/Syscalls")
+local Float = require("@self/math/Float")
+local Int32 = require("@self/math/Int32")
+local Int64 = require("@self/math/Int64")
+local Memory = require("@self/system/Memory")
+local RobloxBridge = require("@self/system/RobloxBridge")
+local Run = require("@self/run/Run")
+local Simd = require("@self/math/Simd")
+local Syscalls = require("@self/system/Syscalls")
 
 export type BridgeEnv = RobloxBridge.BridgeEnv
 export type Handler = Run.Handler

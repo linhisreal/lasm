@@ -1,5 +1,5 @@
 --!strict
-local Tags = require("../src/Tags")
+local Tags = require("../src/arm/Tags")
 local expect = require("./expect")
 
 local function at(base: number, offset: number): number

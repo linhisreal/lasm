@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 
 SOURCE = "/usr/share/zoneinfo/tzdata.zi"
-OUT = pathlib.Path(__file__).parents[2] / "runtime/src/Zones.luau"
+OUT = pathlib.Path(__file__).parents[2] / "runtime/src/system/data/Zones.luau"
 DIGITS = [chr(c) for c in range(33, 127) if chr(c) not in '"\\`{']
 assert len(DIGITS) == 90
 

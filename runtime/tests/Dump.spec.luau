@@ -1,5 +1,5 @@
 --!strict
-local Dump = require("../src/Dump")
+local Dump = require("../src/dump/Dump")
 local Runtime = require("../src")
 local expect = require("./expect")
 

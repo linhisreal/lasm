@@ -1,6 +1,6 @@
 --!strict
-local Collate = require("../src/Collate")
-local Locales = require("../src/Locales")
+local Collate = require("../src/system/Collate")
+local Locales = require("../src/system/Locales")
 local expect = require("./expect")
 
 local function chars(text: string): { number }

@@ -4,7 +4,7 @@ local luau = require("@lune/luau")
 local process = require("@lune/process")
 local stdio = require("@lune/stdio")
 
-local Dump = require("../src/Dump")
+local Dump = require("../src/dump/Dump")
 local Runtime = require("../src")
 
 local path: string?, profile: { [number]: number }? = nil, nil

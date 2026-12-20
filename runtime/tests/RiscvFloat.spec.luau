@@ -1,5 +1,5 @@
 --!strict
-local RiscvFloat = require("../src/RiscvFloat")
+local RiscvFloat = require("../src/riscv/RiscvFloat")
 local expect = require("./expect")
 
 local function words(label: string, expected: { number }, ...: number)

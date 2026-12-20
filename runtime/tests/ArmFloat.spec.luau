@@ -1,5 +1,5 @@
 --!strict
-local ArmFloat = require("../src/ArmFloat")
+local ArmFloat = require("../src/arm/ArmFloat")
 local expect = require("./expect")
 
 local function words(label: string, expected: { number }, ...: number)

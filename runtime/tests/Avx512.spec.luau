@@ -1,5 +1,5 @@
 --!strict
-local Avx512 = require("../src/Avx512")
+local Avx512 = require("../src/x86/Avx512")
 local expect = require("./expect")
 
 local BASE = 0x1000

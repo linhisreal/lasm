@@ -1,6 +1,6 @@
 --!strict
-local Pages = require("../src/Pages")
-local Rights = require("../src/Rights")
+local Pages = require("../src/system/Pages")
+local Rights = require("../src/system/Rights")
 local expect = require("./expect")
 
 local PAGE = 4096

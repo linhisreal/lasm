@@ -237,6 +237,7 @@ pub(crate) fn columns(d: &Dump, code: &dyn Fn(&Block) -> lasm_codegen::Lines) ->
     let blank = " ".repeat(width);
     let mut user = String::new();
     let mut built_in = String::new();
+    let gutter = d.paint(super::DIM, "        │");
     for b in &blocks {
         let out = if b.built_in { &mut built_in } else { &mut user };
         let why = format!("{} · starts here because {}", b.place, b.reason);
@@ -247,7 +248,7 @@ pub(crate) fn columns(d: &Dump, code: &dyn Fn(&Block) -> lasm_codegen::Lines) ->
             d.paint(super::DIM, &why)
         );
         for line in &b.preamble {
-            let _ = writeln!(out, "        │ {blank} │ {line}");
+            let _ = writeln!(out, "{gutter} {blank} │ {line}");
         }
         for (line, text, code) in &b.rows {
             let number = if *line == 0 {
@@ -257,14 +258,15 @@ pub(crate) fn columns(d: &Dump, code: &dyn Fn(&Block) -> lasm_codegen::Lines) ->
             };
             let source = format!("{:width$}", cut(text, width));
             let first = code.first().map_or("", String::as_str);
-            let row = format!("{number:>7} │ {source} │ {first}");
+            let number = d.paint(super::DIM, &format!("{number:>7} │"));
+            let row = format!("{number} {source} │ {first}");
             let _ = writeln!(out, "{}", row.trim_end());
             for more in code.iter().skip(1) {
-                let _ = writeln!(out, "        │ {blank} │ {more}");
+                let _ = writeln!(out, "{gutter} {blank} │ {more}");
             }
         }
         for line in &b.closing {
-            let _ = writeln!(out, "        │ {blank} │ {line}");
+            let _ = writeln!(out, "{gutter} {blank} │ {line}");
         }
         let _ = writeln!(
             out,
@@ -414,6 +416,47 @@ pub(crate) mod tests {
             "{:?}",
             last.closing
         );
+    }
+
+    fn plain(text: &str) -> String {
+        let mut out = String::new();
+        let mut rest = text;
+        while let Some(i) = rest.find('\x1b') {
+            out.push_str(&rest[..i]);
+            rest = &rest[i + rest[i..].find('m').unwrap() + 1..];
+        }
+        out + rest
+    }
+
+    #[test]
+    fn color_only_adds_escapes() {
+        let mut program = lasm_x86::compile(FIB).unwrap();
+        lasm_ir::opt::run(&mut program);
+        let d = dump(&program);
+        let lit = Dump {
+            color: true,
+            ..dump(&program)
+        };
+        for (name, lit_text, text) in [
+            ("listing", listing(&lit), listing(&d)),
+            (
+                "cfg",
+                super::super::cfg::cfg(&lit),
+                super::super::cfg::cfg(&d),
+            ),
+            (
+                "data",
+                super::super::data::data(&lit),
+                super::super::data::data(&d),
+            ),
+        ] {
+            assert_eq!(plain(&lit_text), text, "{name}");
+        }
+        let text = listing(&lit);
+        assert!(text.contains("\x1b[2m      9 │\x1b[0m"), "{text}");
+        let text = super::super::cfg::cfg(&lit);
+        assert!(text.contains("\x1b[36m0x80000000\x1b[0m"), "{text}");
+        assert!(text.contains("\x1b[32m→ fib"), "{text}");
     }
 
     #[test]

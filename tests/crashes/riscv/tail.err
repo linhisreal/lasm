@@ -15,10 +15,9 @@ cause
   hint: zero is 0, a null pointer
 
 backtrace
-  main   line 5    f(5)
-  f                returned 106
-  main   line 6    h(106)
-  h      line 17   crashed
+  main
+  ├─ f(5)     line 5   returned 106
+  └─ h(106)   line 6   crashed at line 17
 
 registers (nonzero)
   ra  0x80000014         return address
@@ -26,7 +25,4 @@ registers (nonzero)
   a0  0x6a         106   return value / 1st argument
 
 stack
-  sp+0   0x0
-  sp+4   0x0
-  sp+8   0x0
-  sp+12  0x0
+  sp+0  … 4 zero words

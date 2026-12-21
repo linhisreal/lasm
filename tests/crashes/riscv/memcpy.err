@@ -10,12 +10,12 @@ error: 4-byte write at 0x00200000, past the end of memory (0x00100000)
 cause
   address = t0 = 0x200000, 1 MiB past the end of memory
 
-  memory  0x000000 █░░░░░░░░░░░░░░░░░██ 0x100000   ✕ 0x200000
-                   ^ data            ^ stack       ^ here
+  memory  0x000000 █░░░░░░░░░░░░░░░░░██ 0x100000 ┄┄┄ ✕ 0x200000
+                   ^ data            ^ stack         ^ here
 
 backtrace
-  main     line 7   memcpy(0x200000)
-  memcpy            crashed
+  main
+  └─ memcpy(0x200000)   line 7   crashed
 
 registers (nonzero)
   ra  0x80000018         return address
@@ -28,7 +28,4 @@ registers (nonzero)
   a2  0x8          8     3rd argument
 
 stack
-  sp+0   0x0
-  sp+4   0x0
-  sp+8   0x0
-  sp+12  0x0
+  sp+0  … 4 zero words

@@ -10,12 +10,12 @@ error: 4-byte write at 0x00200000, past the end of memory (0x00100000)
 cause
   address = rdi = 0x200000, 1 MiB past the end of memory
 
-  memory  0x000000 █░░░░░░░░░░░░░░░░░██ 0x100000   ✕ 0x200000
-                   ^ data            ^ stack       ^ here
+  memory  0x000000 █░░░░░░░░░░░░░░░░░██ 0x100000 ┄┄┄ ✕ 0x200000
+                   ^ data            ^ stack         ^ here
 
 backtrace
-  main     line 6   memcpy(0x200000)
-  memcpy            crashed
+  main
+  └─ memcpy(0x200000)   line 6   crashed
 
 registers (nonzero)
   rax  0x200000         return value
@@ -24,9 +24,8 @@ registers (nonzero)
   rsp  0xfffe8          stack
   rsi  0x1000     src   2nd argument
   rdi  0x200000         1st argument
-  flags  ZF PF
+  flags  cf ZF sf of PF
 
 stack
-  rsp+0   0x80000014   return to main after line 6
-  rsp+8   0x0
-  rsp+16  0x0
+  rsp+0  0x80000014   return to main after line 6
+  rsp+8  … 2 zero words

@@ -80,6 +80,13 @@ type Program = {
 
 local ARCH: { [string]: string } = { riscv32 = "riscv32", x86_64 = "x86-64" }
 
+local RED, BOLD_RED, YELLOW, DIM, BOLD, RESET =
+	"\27[31m", "\27[1;31m", "\27[33m", "\27[2m", "\27[1m", "\27[0m"
+local GREEN, BLUE, CYAN = "\27[32m", "\27[34m", "\27[36m"
+
+-- Wraps text in a color code, or returns it as is for plain output.
+type Tint = (code: string, text: string) -> string
+
 local function hex(n: number): string
 	return string.format("0x%08x", n)
 end
@@ -180,19 +187,29 @@ end
 local function widest(rows: { { string } }, column: number): number
 	local most = 0
 	for _, row in rows do
-		most = math.max(most, width(row[column]))
+		if column < #row then
+			most = math.max(most, width(row[column]))
+		end
 	end
 	return most
 end
 
 -- Columns padded to the widest cell plus a gap (`first` after the first column), the last left as is.
-local function columns(rows: { { string } }, first: number, gap: number): { string }
+local function columns(
+	rows: { { string } },
+	first: number,
+	gap: number,
+	tints: { [number]: (string) -> string }?
+): { string }
 	local out = {}
 	for _, row in rows do
 		local line = "  "
 		for c, cell in row do
 			local space = if c == 1 then first else gap
-			line ..= if c == #row then cell else pad(cell, widest(rows, c) + space)
+			local tinted = if tints and tints[c] and cell ~= "" then tints[c](cell) else cell
+			line ..= if c == #row
+				then tinted
+				else tinted .. string.rep(" ", widest(rows, c) + space - width(cell))
 		end
 		table.insert(out, (string.gsub(line, "%s+$", "")))
 	end
@@ -239,7 +256,14 @@ local function sorted(map: { [number]: any }): { number }
 	return keys
 end
 
-local function source(debug: Debug, add: (string) -> (), first: number, last: number, mark: number?)
+local function source(
+	debug: Debug,
+	add: (string) -> (),
+	first: number,
+	last: number,
+	mark: number?,
+	tint: Tint
+)
 	local text = debug.text
 	if not text then
 		return
@@ -253,8 +277,14 @@ local function source(debug: Debug, add: (string) -> (), first: number, last: nu
 				add("")
 				shown = true
 			end
-			local arrow = if at == mark then "▶" else " "
-			add(`  {arrow}  {string.rep(" ", digits - #tostring(at))}{at} │ {code}`)
+			local number = `{string.rep(" ", digits - #tostring(at))}{at} │`
+			if at == mark then
+				add(`  {tint(RED, "▶")}  {tint(DIM, number)} {tint(BOLD, code)}`)
+			elseif mark then
+				add(tint(DIM, `     {number} {code}`))
+			else
+				add(`     {tint(DIM, number)} {code}`)
+			end
 		end
 	end
 end
@@ -338,7 +368,13 @@ local function floatWhy(program: Program, trap: Trap, state: State): { string }?
 	return out
 end
 
-local function why(program: Program, trap: Trap, state: State, memorySize: number): { string }?
+local function why(
+	program: Program,
+	trap: Trap,
+	state: State,
+	memorySize: number,
+	tint: Tint
+): { string }?
 	local debug = program.debug :: Debug
 	local kind = trap.kind
 	if kind == "divide" then
@@ -462,7 +498,7 @@ local function why(program: Program, trap: Trap, state: State, memorySize: numbe
 	local cells = 20
 	local dataEnd = program.dataBase + #program.data + program.bssSize
 	local stack = memorySize - 65536
-	local bar, dataCell, stackCell = {}, nil, nil
+	local bar, tinted, dataCell, stackCell = {}, {}, nil, nil
 	for c = 0, cells - 1 do
 		local lo, hi = c * memorySize / cells, (c + 1) * memorySize / cells
 		local data = lo < dataEnd and hi > program.dataBase
@@ -474,15 +510,21 @@ local function why(program: Program, trap: Trap, state: State, memorySize: numbe
 			stackCell = c
 		end
 		table.insert(bar, if data or top then "█" else "░")
+		table.insert(
+			tinted,
+			if data then tint(BLUE, "█") elseif top then tint(GREEN, "█") else tint(DIM, "░")
+		)
 	end
 	local start = `  memory  {string.format("0x%06x", 0)} `
-	local line = `{start}{table.concat(bar)} {string.format("0x%06x", memorySize)}`
+	local finish = ` {string.format("0x%06x", memorySize)}`
+	local line = `{start}{table.concat(bar)}{finish}`
+	local shown = `{start}{table.concat(tinted)}{finish}`
 	local here = nil
 	if addr >= memorySize then
-		here = utf8.len(line) :: number + 3
-		line ..= `   ✕ {string.format("0x%06x", addr)}`
+		here = utf8.len(line) :: number + 5
+		shown ..= ` {tint(DIM, "┄┄┄")} {tint(RED, `✕ {string.format("0x%06x", addr)}`)}`
 	end
-	table.insert(out, line)
+	table.insert(out, shown)
 	local caption = ""
 	local function mark(col: number?, text: string)
 		if col and col >= #caption + (if caption == "" then 0 else 1) then
@@ -493,6 +535,9 @@ local function why(program: Program, trap: Trap, state: State, memorySize: numbe
 	mark(stackCell and #start + stackCell, "^ stack")
 	mark(here, "^ here")
 	if caption ~= "" then
+		caption = string.gsub(caption, "%^ data", tint(BLUE, "^ data"))
+		caption = string.gsub(caption, "%^ stack", tint(GREEN, "^ stack"))
+		caption = string.gsub(caption, "%^ here", tint(RED, "^ here"))
 		table.insert(out, caption)
 	end
 	return out
@@ -608,26 +653,87 @@ local function hint(trap: Trap, state: State?, program: Program, memorySize: num
 	return nil
 end
 
-local function path(debug: Debug, block: number, state: State): { string }
-	local rows = {}
-	if state.cut then
-		table.insert(rows, { "…", "", "older calls dropped" })
+-- The calls as a tree: returned calls are leaves, the ones still running nest.
+local function path(debug: Debug, block: number, state: State, tint: Tint): { string }
+	local nodes: { { depth: number, text: string, line: string, status: string } } = {}
+	local stack: { { label: string, node: number } } = {}
+	local function root(name: string)
+		table.insert(nodes, { depth = 0, text = name, line = "", status = "" })
+		stack = { { label = name, node = #nodes } }
 	end
 	for _, call in state.ring do
-		local at = if call.line > 0 then `line {call.line}` else ""
-		table.insert(rows, { call.caller, at, `{call.label}({plain(call.arg)})` })
+		while #stack > 1 and stack[#stack].label ~= call.caller do
+			table.remove(stack)
+		end
+		if #stack == 0 or stack[#stack].label ~= call.caller then
+			root(call.caller)
+		end
+		local status = ""
 		if call.returned then
 			local returned = `returned {plain(call.ret or 0)}`
-			local what = if call.turns > 1
+			status = if call.turns > 1
 				then `{returned} ({thousands(call.turns)} calls)`
 				else returned
-			table.insert(rows, { call.label, "", what })
+		end
+		table.insert(nodes, {
+			depth = #stack,
+			text = `{call.label}({plain(call.arg)})`,
+			line = if call.line > 0 then `line {call.line}` else "",
+			status = status,
+		})
+		if not call.returned then
+			table.insert(stack, { label = call.label, node = #nodes })
 		end
 	end
+	local name = label(debug, block) or "?"
 	local line = state.pos and debug.source and debug.source[state.pos]
-	local name = label(debug, block)
-	table.insert(rows, { name or "?", if line and line > 0 then `line {line}` else "", "crashed" })
-	return columns(rows, 3, 3)
+	local crashed = if line and line > 0 then `crashed at line {line}` else "crashed"
+	local top = stack[#stack]
+	if not top then
+		root(name)
+		nodes[#nodes].status = crashed
+	elseif top.label == name or line == 0 then
+		nodes[top.node].status = crashed
+	else
+		table.insert(nodes, { depth = #stack, text = name, line = "", status = crashed })
+	end
+	local rows = {}
+	if state.cut then
+		table.insert(rows, { "… older calls dropped", "", "" })
+	end
+	local open: { boolean } = {}
+	for k, node in nodes do
+		local last = true
+		for later = k + 1, #nodes do
+			if nodes[later].depth < node.depth then
+				break
+			elseif nodes[later].depth == node.depth then
+				last = false
+				break
+			end
+		end
+		local tree = ""
+		for level = 1, node.depth - 1 do
+			tree ..= if open[level] then "│  " else "   "
+		end
+		if node.depth > 0 then
+			tree ..= if last then "└─ " else "├─ "
+			open[node.depth] = not last
+		end
+		table.insert(rows, { tree .. node.text, node.line, node.status })
+	end
+	return columns(rows, 3, 3, {
+		function(cell)
+			local tree, rest = string.match(cell, "^([│├└─ ]*)(.*)$")
+			return tint(DIM, tree or "") .. (rest or cell)
+		end,
+		function(cell)
+			return tint(DIM, cell)
+		end,
+		function(cell)
+			return if string.find(cell, "^crashed") then tint(RED, cell) else cell
+		end,
+	})
 end
 
 local function f32(word: number): string
@@ -675,7 +781,13 @@ local function written(debug: Debug, block: number, pos: number?, slot: number):
 	return kind
 end
 
-local function registers(program: Program, state: State, block: number): ({ string }, { string })
+local function registers(
+	program: Program,
+	state: State,
+	block: number,
+	tint: Tint,
+	hot: { [string]: boolean }
+): ({ string }, { string })
 	local debug = program.debug :: Debug
 	local names, roles = debug.names or {}, debug.roles or {}
 	local ints, floats = {}, {}
@@ -726,18 +838,41 @@ local function registers(program: Program, state: State, block: number): ({ stri
 			table.insert(floats, { names[slot], view })
 		end
 	end
-	local rows = columns(ints, 2, 3)
+	local rows = columns(ints, 2, 3, {
+		function(cell)
+			return if hot[cell] then tint(BOLD_RED, cell) else cell
+		end,
+		function(cell)
+			return tint(CYAN, cell)
+		end,
+		function(cell)
+			return if string.find(cell, "^%d+$") then cell else tint(GREEN, cell)
+		end,
+		function(cell)
+			return tint(DIM, cell)
+		end,
+	})
 	local flags = debug.flags
 	if flags then
-		local word, set = state.regs[flags[1]] or 0, {}
+		local word, shown = state.regs[flags[1]] or 0, {}
 		for bit, name in flags[2] do
-			if bit32.btest(word, bit32.lshift(1, bit - 1)) then
-				table.insert(set, name)
-			end
+			local set = bit32.btest(word, bit32.lshift(1, bit - 1))
+			table.insert(
+				shown,
+				if set then tint(BOLD, string.upper(name)) else tint(DIM, string.lower(name))
+			)
 		end
-		table.insert(rows, `  flags  {if #set == 0 then "none set" else table.concat(set, " ")}`)
+		table.insert(rows, `  flags  {table.concat(shown, " ")}`)
 	end
-	return rows, columns(floats, 2, 3)
+	return rows,
+		columns(floats, 2, 3, {
+			function(cell)
+				return if hot[cell] then tint(BOLD_RED, cell) else cell
+			end,
+			function(cell)
+				return tint(CYAN, cell)
+			end,
+		})
 end
 
 -- Each call: its name and which argument words it reads, by its number in each arch.
@@ -975,7 +1110,7 @@ end
 
 --- The full crash text for a trap in `block`. A debug build passes `state` for the exact line and the rest.
 -- Words from the stack pointer up, with return addresses and data labels named.
-local function stack(program: Program, state: State, memorySize: number): { string }?
+local function stack(program: Program, state: State, memorySize: number, tint: Tint): { string }?
 	local debug = program.debug :: Debug
 	local mem = state.memory
 	local sp: number? = nil
@@ -993,7 +1128,7 @@ local function stack(program: Program, state: State, memorySize: number): { stri
 		return nil
 	end
 	local names = debug.names or {}
-	local rows = {}
+	local rows: { { row: { string }, zeros: number } } = {}
 	for k = 0, 7 do
 		local addr = at + k * size
 		if addr + size > memorySize then
@@ -1012,9 +1147,35 @@ local function stack(program: Program, state: State, memorySize: number): { stri
 		local value = if hi == 0
 			then string.format("0x%x", lo)
 			else string.format("0x%x%08x", hi, lo)
-		table.insert(rows, { `{names[sp] or "sp"}+{k * size}`, value, note })
+		local row = { `{names[sp] or "sp"}+{k * size}`, value, note }
+		local last = rows[#rows]
+		if lo == 0 and hi == 0 and last and last.zeros > 0 then
+			last.zeros += 1
+		elseif lo == 0 and hi == 0 then
+			table.insert(rows, { row = row, zeros = 1 })
+		else
+			table.insert(rows, { row = row, zeros = 0 })
+		end
 	end
-	return columns(rows, 2, 3)
+	local shown = {}
+	for _, r in rows do
+		if r.zeros > 1 then
+			table.insert(shown, { r.row[1], `… {r.zeros} zero words` })
+		else
+			table.insert(shown, r.row)
+		end
+	end
+	return columns(shown, 2, 3, {
+		function(cell)
+			return tint(DIM, cell)
+		end,
+		function(cell)
+			return if string.find(cell, "^…") then tint(DIM, cell) else tint(CYAN, cell)
+		end,
+		function(cell)
+			return if string.find(cell, "^return to") then cell else tint(GREEN, cell)
+		end,
+	})
 end
 
 function Dump.crash(
@@ -1022,8 +1183,12 @@ function Dump.crash(
 	block: number,
 	trap: Trap,
 	state: State?,
-	memorySize: number
+	memorySize: number,
+	color: boolean?
 ): string
+	local tint: Tint = function(code: string, text: string): string
+		return if color then `{code}{text}{RESET}` else text
+	end
 	local debug = program.debug
 	local out = {}
 	local function add(line: string)
@@ -1034,7 +1199,7 @@ function Dump.crash(
 	add(
 		`✕ {if debug then debug.file else "program"} crashed  {ARCH[program.arch] or program.arch}{build}`
 	)
-	local because = if detailed then why(program, trap, state :: State, memorySize) else nil
+	local because = if detailed then why(program, trap, state :: State, memorySize, tint) else nil
 	local fix = hint(trap, state, program, memorySize)
 	add("")
 	add(`error: {happened(trap, memorySize)}`)
@@ -1064,14 +1229,14 @@ function Dump.crash(
 				else ""
 			add(`  --> {name or "?"} (prelude){from}`)
 			if caller then
-				source(debug, add, caller.line - 1, caller.line + 1, caller.line)
+				source(debug, add, caller.line - 1, caller.line + 1, caller.line, tint)
 			end
 		elseif line then
 			add(`  --> line {line}{within}`)
-			source(debug, add, line - 1, line + 1, line)
+			source(debug, add, line - 1, line + 1, line, tint)
 		else
 			add(`  --> {span(range[1], range[2])}{within}`)
-			source(debug, add, range[1], range[2], nil)
+			source(debug, add, range[1], range[2], nil, tint)
 		end
 	end
 	local function section(title: string?, lines: { string }?)
@@ -1089,22 +1254,26 @@ function Dump.crash(
 		local s = state :: State
 		local d = debug :: Debug
 		section("cause", because)
-		section("backtrace", path(d, block, s))
-		local ints, floats = registers(program, s, block)
+		section("backtrace", path(d, block, s, tint))
+		local hot = {}
+		for _, line in because or {} do
+			for word in string.gmatch(line, "[%w_]+") do
+				hot[word] = true
+			end
+		end
+		local ints, floats = registers(program, s, block, tint, hot)
 		section("registers (nonzero)", ints)
 		section("float registers", floats)
-		section("stack", stack(program, s, memorySize))
+		section("stack", stack(program, s, memorySize, tint))
 	else
 		section(nil, because)
 		add("")
 		add("note: build with --debug for the exact line, cause and backtrace")
 	end
 	add("")
-	return table.concat(out, "\n")
+	local text = table.concat(out, "\n")
+	return if color then Dump.paint(text) else text
 end
-
-local RED, BOLD_RED, YELLOW, DIM, BOLD, RESET =
-	"\27[31m", "\27[1;31m", "\27[33m", "\27[2m", "\27[1m", "\27[0m"
 
 --- Colors a crash dump for a terminal, the way `lasm build` colors build errors.
 function Dump.paint(text: string): string
@@ -1122,9 +1291,6 @@ function Dump.paint(text: string): string
 		else
 			line = string.gsub(line, "^  %-%->", `  {DIM}-->{RESET}`)
 			line = string.gsub(line, "^  hint:", `  {YELLOW}hint:{RESET}`)
-			line = string.gsub(line, "^  ▶", `  {RED}▶{RESET}`)
-			line = string.gsub(line, "(✕ 0x%x+)$", `{RED}%1{RESET}`)
-			line = string.gsub(line, "crashed$", `{RED}crashed{RESET}`)
 		end
 		table.insert(out, line)
 	end

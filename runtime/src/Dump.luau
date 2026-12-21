@@ -692,8 +692,10 @@ local function path(debug: Debug, block: number, state: State, tint: Tint): { st
 	if not top then
 		root(name)
 		nodes[#nodes].status = crashed
-	elseif top.label == name or line == 0 then
+	elseif (top.label == name or line == 0) and top.node == #nodes then
 		nodes[top.node].status = crashed
+	elseif top.label == name or line == 0 then
+		table.insert(nodes, { depth = #stack, text = "", line = "", status = crashed })
 	else
 		table.insert(nodes, { depth = #stack, text = name, line = "", status = crashed })
 	end

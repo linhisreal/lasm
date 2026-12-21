@@ -16,8 +16,9 @@ cause
   hint: zero is 0, a null pointer
 
 backtrace
-  main               crashed at line 9
-  └─ f(0)   line 6   returned 1039 (40 calls)
+  main
+  ├─ f(0)   line 6   returned 1039 (40 calls)
+  └─                 crashed at line 9
 
 registers (nonzero)
   ra  0x80000010          return address

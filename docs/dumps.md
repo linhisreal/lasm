@@ -97,6 +97,28 @@ lines 7–14  exit   with code 0
 - Strings show at most 24 characters, then `…`.
 - A failed call ends in `→ error EBADF` (or the number), and a call lasm doesn't have prints as `syscall 9(0, 8192, 3)  → not supported`.
 
+## Compile-time views
+
+`lasm dump` prints one headline, then each view asked for:
+
+```
+fib.s compiled  x86-64 · -O2 · 16 lines → 6 blocks → 36 Luau ops
+
+fib  block 1 of 4 · starts here because main calls it
+      6 │ cmpq $2, %rdi       │
+      7 │ jl 1f               │ return 0x80000014
+        next: block 2
+```
+
+- listing: each block's source lines with the Luau they became. The heading says why the block starts there (the program starts here, a function calls it, a jump table points here, a call returns here, it's a jump target, or a branch falls through here). Code that belongs to no line, such as a loop's header, comes before the first line. The prelude and lasm's startup code come last, under `built-in prelude`.
+- ir: the same layout with IR ops, registers by name and temps as `t170`.
+- cfg: blocks by function, each as `address  lines  → targets  kept: reason`, then a Loops section for loops that run as one function or jump back to themselves.
+- cfg-dot: Graphviz input. When it's the only view, the headline is a `//` comment.
+- passes: op and block counts after each pass that changed something, then each changed block as `−` and `+` IR lines.
+- data: the memory map, a hexdump of .data and .rodata with labels marked under their first byte, and the data symbols with their sizes. A size runs to the next label, so it can include padding.
+
+With `--json`, the views come as `{"file","arch","views":{"listing":[…],"ir":[…],"cfg":[…],"cfg-dot":"…","passes":[…],"data":{"memory":[…],"symbols":[…]}}}`, keyed as in the text.
+
 ## Build errors as JSON
 
 `lasm build --json` prints:

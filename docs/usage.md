@@ -16,6 +16,16 @@ lasm build <INPUT>... --arch <riscv|x86-64> (-o <FILE> | --out-dir <DIR>)
 - `run-program --profile` prints the ten hottest blocks.
 - `run-program --syscalls` logs each system call as a line, and `--stats` prints a summary when the program finishes. Both write to stderr.
 
+```
+lasm dump <INPUT> --arch <riscv|x86-64> [--show <views>] [--only <label>] [--no-opt] [--json]
+```
+
+- `--show` takes a comma-separated list of `listing`, `ir`, `cfg`, `cfg-dot`, `passes` and `data`, printed in that order. The default is `listing`. `listing-ir` is the same as `ir`.
+- `--only` keeps the blocks from a label to the next label, and every block of a loop one of them is in. It doesn't change `data`.
+- `--no-opt` shows the program before the cleanup passes.
+- `--json` prints the views as one JSON object on stdout.
+- A program that doesn't build gets the same report as `lasm build`.
+
 ## Build errors
 
 A failed build lists every instruction that didn't compile, up to 20, each with the lines around it and, when lasm knows one, what to write instead:

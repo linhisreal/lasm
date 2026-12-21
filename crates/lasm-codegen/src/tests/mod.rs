@@ -74,6 +74,7 @@ fn snapshot_wide_ops() {
         taken: Vec::new(),
         data_labels: Vec::new(),
         exit: Reg(10),
+        flags: None,
         blocks: vec![Block {
             addr: 0x8000_0000,
             ops: vec![
@@ -123,6 +124,7 @@ fn snapshot_float_ops() {
         taken: Vec::new(),
         data_labels: Vec::new(),
         exit: Reg(10),
+        flags: None,
         blocks: vec![Block {
             addr: 0x8000_0000,
             ops: vec![
@@ -184,6 +186,7 @@ fn snapshot_simd_ops() {
         taken: Vec::new(),
         data_labels: Vec::new(),
         exit: Reg(10),
+        flags: None,
         blocks: vec![Block {
             addr: 0x8000_0000,
             ops: vec![
@@ -237,6 +240,7 @@ fn named(registers: usize, temps: std::ops::Range<usize>, ops: Vec<Op>) -> Progr
         taken: Vec::new(),
         data_labels: Vec::new(),
         exit: Reg(0),
+        flags: None,
         blocks: vec![Block {
             addr: 0x8000_0000,
             ops,

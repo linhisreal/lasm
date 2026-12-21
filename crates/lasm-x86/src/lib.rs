@@ -20,18 +20,21 @@ pub fn compile_with(
     src: &str,
     check_addresses: bool,
 ) -> Result<lasm_ir::Program, lasm_ir::Diagnostic> {
-    compile_report(src, check_addresses).map_err(|mut problems| problems.swap_remove(0))
+    compile_report(src, check_addresses, false).map_err(|mut problems| problems.swap_remove(0))
 }
 
 /// Like `compile_with`, reporting every instruction that fails, up to `lasm_ir::MAX_PROBLEMS`.
+/// With `debug`, every flag producer keeps its flags in the saved-flags slot for crash dumps.
 pub fn compile_report(
     src: &str,
     check_addresses: bool,
+    debug: bool,
 ) -> Result<lasm_ir::Program, Vec<lasm_ir::Diagnostic>> {
     lower::lower(
         parser::parse(src).map_err(|d| vec![d])?,
         src,
         check_addresses,
+        debug,
     )
 }
 

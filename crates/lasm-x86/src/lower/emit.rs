@@ -23,6 +23,7 @@ pub(crate) fn emit(
     early: Vec<Diagnostic>,
     text: &dyn Fn(usize, u32) -> String,
     check_addresses: bool,
+    debug: bool,
 ) -> Result<Program, Vec<Diagnostic>> {
     let mut problems = early;
     // A reader of a failed flag producer would re-read its bad operands, so it is skipped too.
@@ -112,6 +113,7 @@ pub(crate) fn emit(
                     pc += 4;
                     continue;
                 }
+                let tracked = debug && plan.producers.contains(&index);
                 let mut lowerer = Lowerer {
                     item,
                     pc,
@@ -122,9 +124,11 @@ pub(crate) fn emit(
                     items,
                     reads: plan.readers.get(&index).copied(),
                     saved: plan.saved.contains(&index),
-                    save: plan.saves.contains(&index),
+                    save: plan.saves.contains(&index) || tracked,
                     stored: false,
-                    snapshot: plan.snapshot.contains(&index) || plan.saves.contains(&index),
+                    snapshot: plan.snapshot.contains(&index)
+                        || plan.saves.contains(&index)
+                        || tracked,
                     mxcsr,
                     previous: plan.previous.get(&index).copied().flatten(),
                     extra: None,
@@ -229,5 +233,9 @@ pub(crate) fn emit(
         taken: taken(items, symbols),
         data_labels: lasm_asm::data::data_labels(symbols),
         exit: Reg(0),
+        flags: Some((
+            Reg(SAVED_FLAGS),
+            &["carry", "zero", "sign", "overflow", "parity"],
+        )),
     })
 }

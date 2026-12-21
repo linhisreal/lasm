@@ -32,6 +32,7 @@ Registers  nonzero only
   rsp  0xfffe8          stack
   rsi  0x1000     src   2nd argument
   rdi  0x200000         1st argument
+  flags  zero, parity set · carry, sign, overflow clear
 
 2 blocks ran
 

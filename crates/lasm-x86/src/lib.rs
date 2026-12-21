@@ -38,6 +38,11 @@ pub fn compile_report(
     )
 }
 
+/// How many directives in `src` do nothing, for the build-error footer; 0 if it doesn't parse.
+pub fn ignored_directives(src: &str) -> usize {
+    parser::parse(src).map_or(0, |items| lower::ignored(&items))
+}
+
 /// Cleans a compiled program with the IR passes in `lasm_ir::opt`.
 pub fn optimize(program: &mut lasm_ir::Program) {
     lasm_ir::opt::run(program);

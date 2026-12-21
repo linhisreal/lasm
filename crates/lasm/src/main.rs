@@ -297,6 +297,15 @@ fn dump(
     let only = match only {
         Some(label) => match dump::select(&program, label) {
             Ok(chosen) => Some(chosen),
+            Err(message) if json => {
+                println!(
+                    "{{\"file\":{},\"arch\":\"{}\",\"error\":{}}}",
+                    json::quote(&input.display().to_string()),
+                    dump::arch_name(program.arch),
+                    json::quote(message.trim_start_matches("error: "))
+                );
+                return Err(Reported.into());
+            }
             Err(message) => {
                 eprintln!("{message}");
                 return Err(Reported.into());

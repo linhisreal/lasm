@@ -420,3 +420,11 @@ fn counts_directives_that_do_nothing() {
     assert_eq!(crate::ignored_directives(src), 4);
     assert_eq!(crate::ignored_directives("main: ret )\n"), 0);
 }
+
+#[test]
+fn an_unknown_label_points_at_the_label() {
+    let problems = crate::compile_report("main:\n call prnt\n movq $1, sym(%rip)\n", false, false)
+        .unwrap_err();
+    assert_eq!((problems[0].line, problems[0].col), (2, 7));
+    assert_eq!((problems[1].line, problems[1].col), (3, 11));
+}

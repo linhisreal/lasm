@@ -36,11 +36,12 @@ pub(crate) fn problems(
             &format!(" {arch} · {n} problem{}", if n == 1 { "" } else { "s" })
         ),
     );
-    for (k, d) in problems.iter().enumerate() {
-        let _ = writeln!(out, "\n{}. {}", k + 1, title(d));
+    for d in problems {
+        let _ = writeln!(out, "\n{} {}", paint(BOLD_RED, "error:"), d.message);
         if d.line == 0 || d.line as usize > lines.len() {
-            let _ = writeln!(out, "  in the built-in prelude");
+            let _ = writeln!(out, "  --> built-in prelude");
         } else {
+            let _ = writeln!(out, "  --> line {}", d.line);
             let at = d.line as usize;
             let shown = at.saturating_sub(1).max(1)..=(at + 1).min(lines.len());
             let width = shown.end().to_string().len();
@@ -67,21 +68,20 @@ pub(crate) fn problems(
                 let _ = writeln!(out, "  {mark} {number:>width$} │ {text}");
             }
         }
-        let _ = writeln!(out, "  {}", sentence(&d.message));
         if let Some(help) = &d.help {
-            let _ = writeln!(out, "  {} {help}", paint(YELLOW, "Instead:"));
+            let _ = writeln!(out, "  {} {help}", paint(YELLOW, "hint:"));
         }
     }
     if n >= MAX_PROBLEMS {
         let _ = writeln!(
             out,
             "\n{}",
-            paint(DIM, &format!("Stopped after {MAX_PROBLEMS} problems."))
+            paint(DIM, &format!("stopped after {MAX_PROBLEMS} problems"))
         );
     }
     if ignored > 0 {
         let s = if ignored == 1 { "" } else { "s" };
-        let line = format!("Ignored {ignored} directive{s} that don't change the program.");
+        let line = format!("ignored {ignored} no-op directive{s}");
         let _ = writeln!(out, "\n{}", paint(DIM, &line));
     }
     out
@@ -104,26 +104,6 @@ fn title(d: &Diagnostic) -> String {
     }
 }
 
-fn sentence(message: &str) -> String {
-    if let Some(name) = message
-        .strip_prefix("unknown instruction `")
-        .and_then(|rest| rest.strip_suffix('`'))
-    {
-        return format!("lasm doesn't support `{name}` yet.");
-    }
-    let mut chars = message.chars();
-    let mut out: String = chars
-        .next()
-        .map(|c| c.to_uppercase().collect())
-        .unwrap_or_default();
-    out.push_str(chars.as_str());
-    if !out.ends_with(['.', '?', '!']) {
-        out.push('.');
-    }
-    out
-}
-
-// Tabs become single spaces so a column still points at the same character.
 fn display(line: &str, col: Option<u32>) -> (String, Option<(usize, usize)>) {
     let chars: Vec<char> = line
         .trim_end()
@@ -219,12 +199,9 @@ mod tests {
     fn ignored_directives_footer() {
         let one = [Diagnostic::new(1, 1, "expected an instruction")];
         let out = problems("a.s", "riscv32", "frob a0\nret\n", &one, 3, false);
-        assert!(
-            out.ends_with("\nIgnored 3 directives that don't change the program.\n"),
-            "{out}"
-        );
+        assert!(out.ends_with("\nignored 3 no-op directives\n"), "{out}");
         let out = problems("a.s", "riscv32", "frob a0\nret\n", &one, 0, false);
-        assert!(!out.contains("Ignored"), "{out}");
+        assert!(!out.contains("ignored"), "{out}");
     }
 
     #[test]

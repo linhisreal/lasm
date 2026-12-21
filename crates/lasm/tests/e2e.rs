@@ -253,7 +253,7 @@ fn null_pointer_reports_address() {
     assert!(!ran.status.success());
     let stderr = String::from_utf8_lossy(&ran.stderr);
     assert!(
-        stderr.contains("memory access at 0x00000000 is out of bounds"),
+        stderr.contains("at 0x00000000, below the start of data"),
         "{stderr}"
     );
 }
@@ -279,7 +279,7 @@ fn a_fault_off_another_base_inside_a_span_is_reported_first() {
     assert!(!ran.status.success());
     let stderr = String::from_utf8_lossy(&ran.stderr);
     assert!(
-        stderr.contains("memory access at 0x00100004 is out of bounds"),
+        stderr.contains("at 0x00100004, past the end of memory"),
         "{stderr}"
     );
 }
@@ -307,7 +307,7 @@ fn a_span_across_a_base_step_reports_the_access_that_faults() {
     assert!(!ran.status.success());
     let stderr = String::from_utf8_lossy(&ran.stderr);
     assert!(
-        stderr.contains("memory access at 0x00100000 is out of bounds"),
+        stderr.contains("at 0x00100000, past the end of memory"),
         "{stderr}"
     );
 }
@@ -335,7 +335,7 @@ fn a_spanned_check_reports_the_access_that_faults() {
     assert!(!ran.status.success());
     let stderr = String::from_utf8_lossy(&ran.stderr);
     assert!(
-        stderr.contains("memory access at 0x00100000 is out of bounds"),
+        stderr.contains("at 0x00100000, past the end of memory"),
         "{stderr}"
     );
 }
@@ -360,7 +360,7 @@ fn x86_divide_by_zero_traps() {
         .unwrap();
     assert!(!ran.status.success());
     let stderr = String::from_utf8_lossy(&ran.stderr);
-    assert!(stderr.contains("lasm: divide error"), "{stderr}");
+    assert!(stderr.contains("error: divide by zero"), "{stderr}");
 }
 
 #[test]
@@ -396,7 +396,7 @@ fn checked_addresses_trap_past_4_gib() {
     let checked = run(&["--check-addresses"]);
     let stderr = String::from_utf8_lossy(&checked.stderr);
     assert!(
-        stderr.contains("lasm: memory address past 4 GiB at 0x8000000c"),
+        stderr.contains("error: memory address past 4 GiB at 0x8000000c"),
         "{stderr}"
     );
 }
@@ -508,7 +508,7 @@ fn trap_after_a_branch_keeps_output_and_names_the_merged_block() {
     }
     let merged = String::from_utf8_lossy(&runs[0].stderr);
     assert!(
-        merged.contains("memory access at 0x00000000 is out of bounds (trap.s:5-11, main)"),
+        merged.contains("at 0x00000000, below the start of data\n  --> lines 5–11, in main"),
         "{merged}"
     );
 }
@@ -541,10 +541,7 @@ fn store_to_rodata_traps_in_both_modes() {
             .output()
             .unwrap();
         let err = String::from_utf8_lossy(&ran.stderr);
-        assert!(
-            err.contains("write to read-only memory at 0x00001000"),
-            "{err}"
-        );
+        assert!(err.contains("at 0x00001000, in read-only data"), "{err}");
     }
 }
 

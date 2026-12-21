@@ -28,23 +28,23 @@ lasm dump <INPUT> --arch <riscv|x86-64> [--show <views>] [--only <label>] [--no-
 
 ## Build errors
 
-A failed build lists every instruction that didn't compile, up to 20, each with the lines around it and, when lasm knows one, what to write instead:
+A failed build lists every instruction that didn't compile, up to 20, each with the lines around it and, when lasm knows one, a hint:
 
 ```
 ✕ fib.s didn't build  x86-64 · 2 problems
 
-1. Unknown label on line 3
+error: undefined symbol `prnt` (lasm links no libc)
+  --> line 3
     2 │ movq $10, %rdi
   ▶ 3 │ call prnt
     4 │ movq %rax, %rdi
-  Undefined symbol `prnt` (lasm links no libc).
-  Instead: did you mean `print` (line 30)?
+  hint: did you mean `print` (line 30)?
 ```
 
-Bad directives and sections are listed with the rest. A dim last line counts the directives lasm skips because they don't change the program (`.cfi_*`, `.file`, `.globl` and the like). The format is described in [dumps.md](dumps.md).
+Bad directives and sections are listed with the rest. A dim last line counts the no-op directives lasm skips (`.cfi_*`, `.file`, `.globl` and the like). The format is described in [dumps.md](dumps.md).
 
 ## Studio
 
 In Studio, run `rojo serve`, connect and press Play. `ServerScriptService.RunPrograms` runs every program in `ReplicatedStorage.Lasm.Programs`.
 
-When a program crashes, Output shows what happened, where and the dump's last line, each line starting with `[lasm]`. The full dump goes to the StringValue `ServerStorage.lasm.dumps.<module name>`, which replaces any earlier dump of that program.
+When a program crashes, Output shows the dump's first line, its `error:` line and where it happened, each starting with `[lasm]`. The full dump goes to the StringValue `ServerStorage.lasm.dumps.<module name>`, which replaces any earlier dump of that program.

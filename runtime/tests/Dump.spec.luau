@@ -168,15 +168,15 @@ return {
 			message = "lasm: divide error: 0x7 / 0x0, unsigned 32-bit quotient",
 		}
 		local text = Dump.crash(divideProgram(), 0x80000054, trap, debugState(), 0x100000)
-		has(text, "What happened\n  Divided by zero.\n")
+		has(text, "error: divide by zero\n")
 		has(
 			text,
 			table.concat({
-				"Why",
-				"  The divisor is 0:",
+				"cause",
+				"  unsigned divide",
 				"",
-				"      edx:eax  0x7  the dividend",
-				"    ÷ ecx      0x0  the divisor, set on line 32",
+				"      edx:eax  0x7  dividend",
+				"    ÷ ecx      0x0  divisor (set on line 32)",
 				"",
 			}, "\n")
 		)
@@ -192,12 +192,9 @@ return {
 			message = "lasm: divide error: 0x100000000 / 0x1, unsigned 32-bit quotient",
 		}
 		local text = Dump.crash(divideProgram(), 0x80000054, trap, debugState(), 0x100000)
-		has(text, "What happened\n  The quotient doesn't fit in 32 bits.\n")
-		has(text, "  The quotient of an unsigned divide doesn't fit in 32 bits:\n")
-		has(
-			text,
-			"  Likely fix: the dividend's high half, edx, isn't 0; clear it with xorl %edx, %edx before an unsigned divide.\n"
-		)
+		has(text, "error: quotient doesn't fit in 32 bits\n")
+		has(text, "cause\n  unsigned divide\n")
+		has(text, "  hint: edx isn't 0; xorl %edx, %edx before divl\n")
 		local signed: Dump.Trap = {
 			kind = "divide",
 			dividend = "0x500000000000000007",
@@ -208,7 +205,7 @@ return {
 		}
 		has(
 			Dump.crash(fib(true), 0x80000054, signed, nil, 0x100000),
-			"  Likely fix: rdx isn't the sign of rax; set it with cqto before a signed divide.\n"
+			"  hint: rdx isn't the sign of rax; cqto before idivq\n"
 		)
 	end,
 
@@ -221,20 +218,17 @@ return {
 		local state = debugState()
 		state.regs[102] = bit32.bxor(0x1D80, 0x1F80)
 		local text = Dump.crash(divideProgram(), 0x80000054, trap, state, 0x100000)
-		has(
-			text,
-			"What happened\n  A floating-point divide by zero (ZE) happened, and the program unmasked it.\n"
-		)
+		has(text, "error: unmasked floating-point divide by zero (ZE)\n")
 		has(
 			text,
 			table.concat({
-				"Why",
-				"  MXCSR is 0x1d80, which unmasks ZE. The operands:",
+				"cause",
+				"  MXCSR 0x1d80 unmasks ZE",
 				"",
 				"    xmm0  1.5  0x3ff8000000000000",
 				"    xmm1  0    0x0000000000000000",
 				"",
-				"  Likely fix: check the divisor isn't 0 first, or mask ZE again by setting bit 9 of MXCSR.",
+				"  hint: test the divisor for 0 first, or set MXCSR bit 9 to mask ZE",
 			}, "\n")
 		)
 	end,
@@ -252,45 +246,40 @@ return {
 			table.concat({
 				"✕ fib.s crashed  x86-64 · debug build",
 				"",
-				"What happened",
-				"  A byte was written outside memory.",
-				"",
-				"Where",
-				"  line 33, in print_u64",
+				"error: 1-byte write at 0x00201ff7, past the end of memory (0x00100000)",
+				"  --> line 33, in print_u64",
 				"",
 				"     32 │ leaq digits+23(%rip), %rsi",
 				"  ▶  33 │ movb $10, 0x200000(%rsi)",
 				"     34 │ movq %rdi, %rax",
 				"",
-				"Why",
-				"  The address is 0x200000 + rsi:",
+				"cause",
+				"  address = 0x200000 + rsi",
 				"",
-				"      0x200000     the offset written in the line",
-				"    + 0x001ff7     rsi, set on line 32",
+				"      0x200000     offset",
+				"    + 0x001ff7     rsi (set on line 32)",
 				"    ──────────",
 				"      0x201ff7     1 MiB past the end of memory",
 				"",
 				"  memory  0x000000 █░░░░░░░░░░░░░░░░░██ 0x100000   ✕ 0x201ff7",
 				"                   ^ data            ^ stack       ^ here",
 				"",
-				"  Likely fix: the offset. rsi already points into data.",
+				"  hint: check the offset; rsi already points into data",
 				"",
-				"How it got there",
-				"  main        line 9    calls fib(10)",
-				"  fib                   ran 4,922 times, returned 6765",
-				"  main        line 11   calls print_u64(6765)",
+				"backtrace",
+				"  main        line 9    fib(10)",
+				"  fib                   returned 6765 (4,922 calls)",
+				"  main        line 11   print_u64(6765)",
 				"  print_u64   line 33   crashed",
 				"",
-				"Registers  nonzero only",
+				"registers (nonzero)",
 				"  rax  0x1a6d    6765   return value",
 				"  rsp  0xffff0          stack",
 				"  rsi  0x1ff7    8183   2nd argument",
 				"  rdi  0x1a6d    6765   1st argument",
 				"",
-				"Float registers",
+				"float registers",
 				"  xmm0  1.5",
-				"",
-				"41 blocks ran",
 				"",
 			}, "\n")
 		)
@@ -299,27 +288,48 @@ return {
 	crash_debug_names_the_flags_set_first = function()
 		local program = debugFib()
 		local debug = program.debug :: Dump.Debug
-		debug.flags = { 168, { "carry", "zero", "sign", "overflow", "parity" } }
+		debug.flags = { 168, { "CF", "ZF", "SF", "OF", "PF" } }
 		local state = debugState()
 		state.regs[168] = 0b00110
 		local text = Dump.crash(program, 0x80000054, OUT_OF_BOUNDS, state, 0x100000)
 		expect.eq(
-			string.find(
-				text,
-				"  rdi  0x1a6d    6765   1st argument\n  flags  zero, sign set · carry, overflow, parity clear\n",
-				1,
-				true
-			) ~= nil,
+			string.find(text, "  rdi  0x1a6d    6765   1st argument\n  flags  ZF SF\n", 1, true)
+				~= nil,
 			true,
 			text
 		)
 		state.regs[168] = 0
 		text = Dump.crash(program, 0x80000054, OUT_OF_BOUNDS, state, 0x100000)
-		expect.eq(string.find(text, "\n  flags  all clear\n", 1, true) ~= nil, true, text)
+		expect.eq(string.find(text, "\n  flags  none set\n", 1, true) ~= nil, true, text)
 		expect.eq(
 			string.find(
 				Dump.crash(debugFib(), 0x80000054, OUT_OF_BOUNDS, state, 0x100000),
 				"flags",
+				1,
+				true
+			),
+			nil
+		)
+	end,
+
+	crash_debug_shows_the_stack = function()
+		local program = debugFib()
+		local debug = program.debug :: Dump.Debug
+		debug.dataLabels = { [0x1000] = "digits" }
+		local state = debugState()
+		local mem = buffer.create(0x100000)
+		buffer.writeu32(mem, 0xffff0, 0x8000005C)
+		buffer.writeu32(mem, 0xffff8, 0x1004)
+		state.memory = mem
+		local text = Dump.crash(program, 0x80000054, OUT_OF_BOUNDS, state, 0x100000)
+		has(
+			text,
+			"\nstack\n  rsp+0  0x8000005c   return to print_u64 after line 33\n  rsp+8  0x1004       digits+4\n"
+		)
+		expect.eq(
+			string.find(
+				Dump.crash(program, 0x80000054, OUT_OF_BOUNDS, debugState(), 0x100000),
+				"\nstack\n",
 				1,
 				true
 			),
@@ -336,9 +346,9 @@ return {
 			message = "lasm: memory access at 0x00300000 is out of bounds",
 		}
 		local text = Dump.crash(debugFib(), 0x80000054, trap, debugState(), 0x100000)
-		expect.eq(string.find(text, "\nWhy\n", 1, true), nil, text)
+		expect.eq(string.find(text, "address =", 1, true), nil, text)
 		expect.eq(
-			string.find(text, "A byte was written outside memory, at 0x00300000", 1, true) ~= nil,
+			string.find(text, "error: 1-byte write at 0x00300000", 1, true) ~= nil,
 			true,
 			text
 		)
@@ -354,7 +364,7 @@ return {
 			{ kind = "belowData", addr = 8, size = 1, store = true, message = "" }
 		local text = Dump.crash(program, 0x80000054, trap, state, 0x100000)
 		expect.eq(
-			string.find(text, "\n  Likely fix: a null pointer: rsi is 0.\n", 1, true) ~= nil,
+			string.find(text, "\n  hint: rsi is 0, a null pointer\n", 1, true) ~= nil,
 			true,
 			text
 		)
@@ -362,7 +372,7 @@ return {
 
 	hint_one_pop_too_many = function()
 		local trap: Dump.Trap = { kind = "outOfBounds", addr = 0x100000, size = 8, message = "" }
-		local want = "Likely fix: one pop or ret too many; the stack ends at 0x00100000."
+		local want = "hint: one pop or ret too many; the stack ends at 0x00100000\n"
 		local normal = Dump.crash(fib(true), 0x80000054, trap, nil, 0x100000)
 		expect.eq(string.find(normal, "one pop", 1, true), nil, normal)
 		local program = debugFib()
@@ -385,7 +395,7 @@ return {
 		expect.eq(
 			string.find(
 				text,
-				"\n  Likely fix: 0x00001010 is in .rodata; write to a copy in .data instead.\n",
+				"\n  hint: 0x00001010 is in .rodata; write to a copy in .data\n",
 				1,
 				true
 			) ~= nil,
@@ -400,7 +410,7 @@ return {
 		expect.eq(
 			string.find(
 				text,
-				"\n  Likely fix: this looks like a native ELF address; lasm's code starts at 0x80000000.\n",
+				"\n  hint: a native ELF address; lasm code starts at 0x80000000\n",
 				1,
 				true
 			) ~= nil,
@@ -415,7 +425,7 @@ return {
 		expect.eq(
 			string.find(
 				text,
-				"\n  Likely fix: mmap isn't available in lasm; see docs/runtime.md for the calls it has.\n",
+				"\n  hint: mmap isn't in lasm; docs/runtime.md lists the calls it has\n",
 				1,
 				true
 			) ~= nil,
@@ -427,7 +437,7 @@ return {
 	no_hint_when_nothing_matches = function()
 		local trap: Dump.Trap = { kind = "divide", message = "lasm: divide error" }
 		local text = Dump.crash(fib(true), 0x80000054, trap, nil, 0x100000)
-		expect.eq(string.find(text, "Likely fix", 1, true), nil, text)
+		expect.eq(string.find(text, "hint:", 1, true), nil, text)
 	end,
 
 	syscall_write_reads_as_a_sentence = function()
@@ -490,7 +500,7 @@ return {
 		expect.eq(
 			string.find(
 				text,
-				"How it got there\n  …" .. string.rep(" ", 21) .. "earlier calls left out\n  main",
+				"backtrace\n  …" .. string.rep(" ", 21) .. "older calls dropped\n  main",
 				1,
 				true
 			) ~= nil,
@@ -526,18 +536,15 @@ return {
 			table.concat({
 				"✕ fib.s crashed  x86-64",
 				"",
-				"What happened",
-				"  A byte was accessed outside memory, at 0x00201ff7 (memory ends at 0x00100000).",
-				"",
-				"Where",
-				"  somewhere in lines 32–35, in print_u64",
+				"error: 1-byte access at 0x00201ff7, past the end of memory (0x00100000)",
+				"  --> lines 32–35, in print_u64",
 				"",
 				"     32 │ leaq digits+23(%rip), %rsi",
 				"     33 │ movb $10, 0x200000(%rsi)",
 				"     34 │ movq %rdi, %rax",
 				"     35 │ movl $10, %ecx",
 				"",
-				"For the exact line, the cause and the calls, run again with --debug.",
+				"note: build with --debug for the exact line, cause and backtrace",
 				"",
 			}, "\n")
 		)
@@ -546,7 +553,7 @@ return {
 	crash_without_text = function()
 		local text = Dump.crash(fib(false), 0x80000054, OUT_OF_BOUNDS, nil, 0x100000)
 		expect.eq(
-			string.find(text, "somewhere in lines 32–35, in print_u64", 1, true) ~= nil,
+			string.find(text, "  --> lines 32–35, in print_u64", 1, true) ~= nil,
 			true,
 			text
 		)
@@ -557,25 +564,16 @@ return {
 		local trap: Dump.Trap = { kind = "other", message = "Workspace.Part is not valid" }
 		local text = Dump.crash(fib(true), 0x80000000, trap, nil, 0x100000)
 		expect.eq(
-			string.find(text, "The program raised an error: Workspace.Part is not valid", 1, true)
-				~= nil,
+			string.find(text, "error: Workspace.Part is not valid", 1, true) ~= nil,
 			true,
 			text
 		)
-		expect.eq(
-			string.find(text, "somewhere in lines 9–11, in main", 1, true) ~= nil,
-			true,
-			text
-		)
+		expect.eq(string.find(text, "  --> lines 9–11, in main", 1, true) ~= nil, true, text)
 	end,
 
 	crash_in_prelude_block = function()
 		local text = Dump.crash(fib(true), 0x80000100, OUT_OF_BOUNDS, nil, 0x100000)
-		expect.eq(
-			string.find(text, "in memcpy, in the built-in prelude", 1, true) ~= nil,
-			true,
-			text
-		)
+		expect.eq(string.find(text, "  --> memcpy (prelude)", 1, true) ~= nil, true, text)
 	end,
 
 	where_names_file_lines_and_label = function()
@@ -585,32 +583,35 @@ return {
 
 	sentences_name_the_access = function()
 		local cases: { [string]: Dump.Trap } = {
-			["A word was written to read-only data, at 0x00001010."] = {
+			["error: 4-byte write at 0x00001010, in read-only data"] = {
 				kind = "readOnly",
 				addr = 0x1010,
 				size = 4,
 				store = true,
 				message = "",
 			},
-			["A 2-byte value was read below the start of data, at 0x00000008."] = {
+			["error: 2-byte read at 0x00000008, below the start of data"] = {
 				kind = "belowData",
 				addr = 8,
 				size = 2,
 				store = false,
 				message = "",
 			},
-			["The program jumped to 0x80000002, which isn't code."] = {
+			["error: jump to 0x80000002, which isn't code"] = {
 				kind = "badJump",
 				addr = 0x80000002,
 				message = "",
 			},
-			["Divided by zero, or the result didn't fit."] = { kind = "divide", message = "" },
-			["The program made system call 999, which lasm doesn't have."] = {
+			["error: divide by zero, or the quotient doesn't fit"] = {
+				kind = "divide",
+				message = "",
+			},
+			["error: unknown system call 999"] = {
 				kind = "syscall",
 				number = 999,
 				message = "",
 			},
-			["Stopped after 500 blocks (maxTurns)."] = {
+			["error: stopped after 500 blocks (maxTurns)"] = {
 				kind = "turns",
 				number = 500,
 				message = "",
@@ -651,7 +652,7 @@ return {
 			{ kind = "outOfBounds", addr = 0x201ff7, size = 1, store = true, message = "" }
 		local text = Dump.crash(program, 0x80000054, trap, state, 0x100000)
 		expect.eq(
-			string.find(text, "+ 0x100001ff7     rsi, set on line 32", 1, true) ~= nil,
+			string.find(text, "+ 0x100001ff7     rsi (set on line 32)", 1, true) ~= nil,
 			true,
 			text
 		)
@@ -687,7 +688,7 @@ return {
 		expect.eq(
 			string.find(
 				text,
-				"  in memcpy, in the built-in prelude\n  called from line 33, in print_u64\n\n     32 │",
+				"  --> memcpy (prelude), called from line 33, in print_u64\n\n     32 │",
 				1,
 				true
 			) ~= nil,

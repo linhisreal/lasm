@@ -79,6 +79,10 @@ return {
 		},
 		floats = {
 		},
+		dataLabels = {
+		},
+		floatViews = {
+		},
 		lines = {
 			[0x80000000] = { 2, 3 },
 			[0x80000008] = { 4, 4 },

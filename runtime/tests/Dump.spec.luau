@@ -130,6 +130,34 @@ local function divideProgram(): Runtime.Program
 end
 
 return {
+	registers_show_data_pointers_and_float_views = function()
+		local program = debugFib()
+		local debug = program.debug :: Dump.Debug
+		debug.dataLabels = { [0x1000] = "digits", [0x1ff0] = "buf" }
+		debug.floatViews = {
+			[0x80000054] = {
+				{ 0x80000054, 32, "f32" },
+				{ 0x80000054, 36, "int" },
+				{ 0x80000058, 36, "f64" },
+			},
+		}
+		local state = debugState()
+		state.regs[32], state.regs[36] = 0x3FC00000, 5
+		local trap: Dump.Trap = { kind = "other", message = "lasm: boom" }
+		local text = Dump.crash(program, 0x80000054, trap, state, 0x100000)
+		expect.eq(
+			string.find(text, "\n  rsi%s+0x1ff7%s+buf%+7%s+2nd argument\n") ~= nil,
+			true,
+			text
+		)
+		expect.eq(string.find(text, "\n  xmm0%s+1%.5 1%.9375 0 0\n") ~= nil, true, text)
+		expect.eq(
+			string.find(text, "\n  xmm1%s+0x00000005 0x00000000 0x00000000 0x00000000\n") ~= nil,
+			true,
+			text
+		)
+	end,
+
 	divide_by_zero_why_names_the_divisor = function()
 		local trap: Dump.Trap = {
 			kind = "divide",

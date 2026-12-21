@@ -26,12 +26,12 @@ How it got there
   memcpy            crashed
 
 Registers  nonzero only
-  rax  0x200000          return value
-  rcx  0x1        1      4th argument
-  rdx  0x8        8      3rd argument
-  rsp  0xfffe8           stack
-  rsi  0x1000     4096   2nd argument
-  rdi  0x200000          1st argument
+  rax  0x200000         return value
+  rcx  0x1        1     4th argument
+  rdx  0x8        8     3rd argument
+  rsp  0xfffe8          stack
+  rsi  0x1000     src   2nd argument
+  rdi  0x200000         1st argument
 
 2 blocks ran
 

@@ -394,9 +394,8 @@ impl<'a> Emitter<'a> {
         let (items, layout) = (self.items, self.layout);
         let user = &items[..self.user];
         if !self.problems.is_empty() {
-            let shown = |d| lasm_asm::near::suggest_label(locate(d), user);
-            let problems = self.problems.into_iter().map(shown).collect();
-            return Err(lasm_asm::tidy(problems));
+            let problems = lasm_asm::tidy(self.problems.into_iter().map(locate).collect());
+            return Err(lasm_asm::near::suggest_labels(problems, user));
         }
         let Traits { isa, vector, .. } = self.traits;
         self.builder.finish(layout.addresses[items.len()]);

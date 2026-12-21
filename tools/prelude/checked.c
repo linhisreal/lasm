@@ -115,3 +115,12 @@ long __fdelt_chk(long file)
         __chk_fail();
     return file / (8 * sizeof(long));
 }
+
+CHECKED(long, pread, n, (fd, d, n, at), int fd, void *d, size_t n, long at)
+CHECKED(long, pread64, n, (fd, d, n, at), int fd, void *d, size_t n, i64 at)
+int open(const char *path, int flags, ...);
+int openat(int folder, const char *path, int flags, ...);
+int __open_2(const char *path, int flags) { return open(path, flags); }
+int __open64_2(const char *path, int flags) { return open(path, flags); }
+int __openat_2(int folder, const char *path, int flags) { return openat(folder, path, flags); }
+int __openat64_2(int folder, const char *path, int flags) { return openat(folder, path, flags); }

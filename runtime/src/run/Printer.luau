@@ -1,6 +1,6 @@
 --!strict
-export function new(): ((text: string) -> (), () -> ())
-	-- print() always ends the line, so hold partial writes until a newline arrives.
+export function new(say: (line: string) -> ()): ((text: string) -> (), () -> ())
+	-- `say` always ends the line, as print() does, so hold partial writes until a newline arrives.
 	local pending = ""
 	const function write(text: string)
 		pending ..= text
@@ -9,14 +9,14 @@ export function new(): ((text: string) -> (), () -> ())
 			if not newline then
 				break
 			end
-			print(string.sub(pending, 1, newline - 1))
+			say(string.sub(pending, 1, newline - 1))
 			pending = string.sub(pending, newline + 1)
 		end
 	end
 
 	const function flush()
 		if pending ~= "" then
-			print(pending)
+			say(pending)
 			pending = ""
 		end
 	end

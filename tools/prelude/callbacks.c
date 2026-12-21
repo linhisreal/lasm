@@ -5,8 +5,9 @@ void free(void *p);
 void *memcpy(void *d, const void *s, size_t n);
 
 typedef int compare(const void *, const void *);
+typedef int compare_with(const void *, const void *, void *);
 
-void qsort(void *base, size_t n, size_t size, compare *order)
+INLINE void sort(void *base, size_t n, size_t size, compare *order, compare_with *other, void *with)
 {
     // Merges runs bottom up, so equal elements keep their order as with glibc.
     char *from = base, *spare = malloc(n * size), *to = spare;
@@ -20,7 +21,8 @@ void qsort(void *base, size_t n, size_t size, compare *order)
             size_t end = at + 2 * run < n ? at + 2 * run : n;
             for (size_t i = at; i < end; i++) {
                 int take = right == end
-                    || (left < middle && order(from + left * size, from + right * size) <= 0);
+                    || (left < middle && (order ? order(from + left * size, from + right * size)
+                        : other(from + left * size, from + right * size, with)) <= 0);
                 memcpy(to + i * size, from + (take ? left++ : right++) * size, size);
             }
         }
@@ -32,6 +34,9 @@ void qsort(void *base, size_t n, size_t size, compare *order)
         memcpy(base, from, n * size);
     free(spare);
 }
+
+void qsort(void *base, size_t n, size_t size, compare *order) { sort(base, n, size, order, 0, 0); }
+void qsort_r(void *base, size_t n, size_t size, compare_with *order, void *with) { sort(base, n, size, 0, order, with); }
 
 void *bsearch(const void *key, const void *base, size_t n, size_t size, compare *order)
 {

@@ -211,9 +211,8 @@ impl<'a> Emitter<'a> {
         let (items, symbols) = (self.items, &self.layout.symbols);
         if !self.problems.is_empty() {
             let user = &items[..self.user];
-            let shown = |d| lasm_asm::near::suggest_label(locate(d), user);
-            let problems = self.problems.into_iter().map(shown).collect();
-            return Err(lasm_asm::tidy(problems));
+            let problems = lasm_asm::tidy(self.problems.into_iter().map(locate).collect());
+            return Err(lasm_asm::near::suggest_labels(problems, user));
         }
         self.count_pending();
         self.builder.finish(self.layout.pcs[items.len()]);

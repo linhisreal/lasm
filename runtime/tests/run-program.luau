@@ -12,6 +12,7 @@ const task = require("@lune/task")
 local path: string?, profile: { [number]: number }? = nil, nil
 local folder: string? = nil
 local stats, syscalls, count = false, false, 0
+local memory: number? = nil
 const args: { string } = {}
 for _, arg in process.args do
 	if arg == "--profile" then
@@ -20,6 +21,8 @@ for _, arg in process.args do
 		stats = true
 	elseif string.match(arg, "^%-%-workers=%d+$") then
 		count = tonumber(string.sub(arg, 11)) :: number
+	elseif string.match(arg, "^%-%-memory=%d+$") then
+		memory = (tonumber(string.sub(arg, 10)) :: number) * 0x100000
 	elseif string.find(arg, "^%-%-bin=") then
 		folder = string.sub(arg, 7)
 	elseif arg == "--syscalls" then
@@ -32,7 +35,7 @@ for _, arg in process.args do
 end
 if not path then
 	stdio.ewrite(
-		"usage: lune run runtime/tests/run-program <file.luau> [argument...] [--profile] [--stats] [--syscalls] [--workers=N] [--bin=FOLDER]\n"
+		"usage: lune run runtime/tests/run-program <file.luau> [argument...] [--profile] [--stats] [--syscalls] [--workers=N] [--memory=MiB] [--bin=FOLDER]\n"
 	)
 	process.exit(2)
 	return
@@ -70,6 +73,8 @@ local reported = false
 const color = colored()
 const ok, result = pcall(Runtime.run, program, {
 	stdout = stdio.write,
+	stderr = stdio.ewrite,
+	memorySize = memory,
 	stdin = stdio.readLine,
 	args = args,
 	programs = programs,

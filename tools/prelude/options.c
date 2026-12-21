@@ -1,4 +1,4 @@
-#include "base.h"
+#include "stream.h"
 
 int fprintf(void *file, const char *format, ...);
 size_t strlen(const char *s);
@@ -6,7 +6,6 @@ int strncmp(const char *a, const char *b, size_t n);
 char *strchr(const char *s, int c);
 char *getenv(const char *name);
 
-#define ERRORS ((void *)2)
 typedef struct {
     const char *name;
     int takes;
@@ -72,15 +71,15 @@ __attribute__((noinline)) int __lasm_long_option(int count, char **arguments, co
         }
         if (many) {
             if (loud) {
-                fprintf(ERRORS, "%s: option '%s%s' is ambiguous; possibilities:", arguments[0], prefix, text);
+                fprintf(stderr, "%s: option '%s%s' is ambiguous; possibilities:", arguments[0], prefix, text);
                 for (int i = 0; i < total; i++) {
                     const option *o = &options[i];
                     if (!strncmp(o->name, text, length)
                         && (o == found || alone || found->takes != o->takes || found->flag != o->flag
                             || found->value != o->value))
-                        fprintf(ERRORS, " '%s%s'", prefix, o->name);
+                        fprintf(stderr, " '%s%s'", prefix, o->name);
                 }
-                fprintf(ERRORS, "\n");
+                fprintf(stderr, "\n");
             }
             __lasm_next_letter += strlen(__lasm_next_letter);
             optind++;
@@ -92,7 +91,7 @@ __attribute__((noinline)) int __lasm_long_option(int count, char **arguments, co
         if (alone && arguments[optind][1] != '-' && strchr(letters, *text))
             return -1;
         if (loud)
-            fprintf(ERRORS, "%s: unrecognized option '%s%s'\n", arguments[0], prefix, text);
+            fprintf(stderr, "%s: unrecognized option '%s%s'\n", arguments[0], prefix, text);
         __lasm_next_letter = 0;
         optind++;
         optopt = 0;
@@ -103,7 +102,7 @@ __attribute__((noinline)) int __lasm_long_option(int count, char **arguments, co
     if (text[length]) {
         if (found->takes == NONE) {
             if (loud)
-                fprintf(ERRORS, "%s: option '%s%s' doesn't allow an argument\n", arguments[0], prefix, found->name);
+                fprintf(stderr, "%s: option '%s%s' doesn't allow an argument\n", arguments[0], prefix, found->name);
             optopt = found->value;
             return '?';
         }
@@ -111,7 +110,7 @@ __attribute__((noinline)) int __lasm_long_option(int count, char **arguments, co
     } else if (found->takes == NEEDS) {
         if (optind >= count) {
             if (loud)
-                fprintf(ERRORS, "%s: option '%s%s' requires an argument\n", arguments[0], prefix, found->name);
+                fprintf(stderr, "%s: option '%s%s' requires an argument\n", arguments[0], prefix, found->name);
             optopt = found->value;
             return *letters == ':' ? ':' : '?';
         }
@@ -202,7 +201,7 @@ __attribute__((noinline)) int __lasm_option(int count, char **arguments, const c
         optind++;
     if (!form || c == ':' || c == ';') {
         if (loud)
-            fprintf(ERRORS, "%s: invalid option -- '%c'\n", arguments[0], c);
+            fprintf(stderr, "%s: invalid option -- '%c'\n", arguments[0], c);
         optopt = c;
         return '?';
     }
@@ -224,7 +223,7 @@ __attribute__((noinline)) int __lasm_option(int count, char **arguments, const c
             optind++;
     } else if (optind == count) {
         if (loud)
-            fprintf(ERRORS, "%s: option requires an argument -- '%c'\n", arguments[0], c);
+            fprintf(stderr, "%s: option requires an argument -- '%c'\n", arguments[0], c);
         optopt = c;
         __lasm_next_letter = 0;
         return *letters == ':' ? ':' : '?';

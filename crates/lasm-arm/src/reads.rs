@@ -260,9 +260,10 @@ pub(crate) fn reads<'a>(
     if taken.is_empty() {
         return Vec::new();
     }
-    taken.retain(|n| !n.starts_with(".L"));
     taken.sort_unstable();
     taken.dedup();
+    let every = taken.clone();
+    taken.retain(|n| !n.starts_with(".L"));
     let mut search = Search {
         lines,
         code,
@@ -307,7 +308,9 @@ pub(crate) fn reads<'a>(
     }
     search.steps = steps;
     (search.framed, search.variadic) = search.framed();
-    let mut found = points::found(&search, any);
+    let Some(mut found) = points::found(&search, any) else {
+        return every.iter().map(|name| (name.to_string(), None)).collect();
+    };
     found.sort();
     found.dedup();
     found

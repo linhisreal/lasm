@@ -142542,13 +142542,43 @@ _ZNSt12__basic_fileIcE2fdEv:
     .cfi_endproc
 
 _ZNSt12__basic_fileIcE4fileEv:
-    .cfi_startproc
-    ldr w8, [x0]
-    sub w8, w8, #1
-    sxtw x0, w8
-    ret
 .p3683_0:
+    .cfi_startproc
+    .cfi_personality 156, DW.ref.__gxx_personality_v0
+    .cfi_lsda 28, .p3683_1
+    str x30, [sp, #-16]!
+    .cfi_def_cfa_offset 16
+    .cfi_offset w30, -16
+    ldr w8, [x0]
+    sub w0, w8, #1
+.p3683_2:
+    bl __lasm_stream
+.p3683_3:
+    ldr x30, [sp], #16
+    ret
+.p3683_4:
+.p3683_5:
+    bl __clang_call_terminate
+.p3683_6:
     .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3683_1:
+    .byte 255, 156
+    .uleb128 .p3683_7-.p3683_8
+.p3683_8:
+    .byte 1
+    .uleb128 .p3683_9-.p3683_10
+.p3683_10:
+    .uleb128 .p3683_2-.p3683_0
+    .uleb128 .p3683_3-.p3683_2
+    .uleb128 .p3683_5-.p3683_0
+    .byte 1
+.p3683_9:
+    .byte 1, 0
+    .xword 0
+.p3683_7:
+    .balign 4
 
 _ZNSt12__basic_fileIcE4syncEv:
     mov w0, wzr

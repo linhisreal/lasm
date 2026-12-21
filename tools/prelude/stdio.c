@@ -1,4 +1,4 @@
-#include "base.h"
+#include "stream.h"
 
 void *memcpy(void *d, const void *s, size_t n);
 size_t strlen(const char *s);
@@ -10,26 +10,30 @@ size_t mbrtowc(wchar *to, const char *s, size_t n, void *state);
 size_t wcsnrtombs(char *to, const wchar **from, size_t most, size_t room, void *state);
 int vfprintf(void *file, const char *format, va_list args);
 void *malloc(size_t n);
+char *strchr(const char *s, int c);
+char *strerror(int n);
+extern __thread int __lasm_errno;
 
-// A stream is the number of its file descriptor.
-long stdin = 0;
-long stdout = 1;
-long stderr = 2;
-// The files a write failed on, a bit each.
-u64 __lasm_unwritten = 0;
+stream __lasm_standard[3] = { { .fd = 0 }, { .fd = 1 }, { .fd = 2 } };
+stream *stdin = &__lasm_standard[0], *stdout = &__lasm_standard[1], *stderr = &__lasm_standard[2];
 // Sends SIGPIPE, in programs that make pipes.
 void (*__lasm_on_broken)(void) = 0;
 
 size_t fwrite(const void *p, size_t size, size_t n, void *file)
 {
     size_t all = size * n, done = 0;
+    stream *s = numbered(file) ? 0 : file;
+    const behind *other = s ? s->behind : 0;
+    int fd = fd_of(file);
     while (done < all) {
-        long some = call(SYS_WRITE, (long)file, (long)((const char *)p + done), all - done);
+        const char *from = (const char *)p + done;
+        long some = other ? other->write ? other->write(other->with, from, all - done) : 0
+            : call(SYS_WRITE, fd, (long)from, all - done);
         if (some <= 0) {
             if (some == -32 && __lasm_on_broken)
                 __lasm_on_broken();
-            if ((uptr)file < 64)
-                __lasm_unwritten |= 1ULL << (uptr)file;
+            if (s)
+                s->flags |= FAILED;
             break;
         }
         done += some;
@@ -44,7 +48,7 @@ int fputc(int c, void *file)
 }
 
 int putc(int c, void *file) { return fputc(c, file); }
-int putchar(int c) { return fputc(c, (void *)1); }
+int putchar(int c) { return fputc(c, stdout); }
 
 int fputs(const char *s, void *file)
 {
@@ -53,7 +57,6 @@ int fputs(const char *s, void *file)
 }
 
 int fflush(void *file) { return 0; }
-int fflush_unlocked(void *file) { return 0; }
 
 typedef struct out out;
 struct out {
@@ -103,7 +106,7 @@ __attribute__((noinline)) void __lasm_repeat(out *o, char c, long n)
 int puts(const char *s)
 {
     out o;
-    o.file = (void *)1;
+    o.file = stdout;
     o.to = 0;
     o.total = o.held = 0;
     o.wide = 0;
@@ -590,11 +593,119 @@ __attribute__((noinline)) void __lasm_own_float(out *o, const value *v, int kind
 
 typedef struct {
     va_list args;
+    // For a format that numbers its arguments, all of them and which one is next.
+    u64 (*all)[2];
+    int next;
 } list;
+#define NEXT(l, type) ((l)->all ? *(type *)(l)->all[(l)->next] : __builtin_va_arg((l)->args, type))
+
+INLINE int position(const char **f)
+{
+    // The number in `%2$d`, or 0.
+    int n = 0;
+    const char *s = *f;
+    while (*s - '0' < 10u && n < 4096)
+        n = n * 10 + *s++ - '0';
+    if (*s != '$' || n > 4096)
+        return 0;
+    *f = s + 1;
+    return n;
+}
+INLINE int size_of(const char **from, int *wide)
+{
+    // 16 stands for `L`.
+    int size = 4;
+    const char *f = *from;
+    for (;; f++) {
+        if (*f == 'h')
+            size /= 2;
+        else if (*f == 'l')
+            size = size == 4 ? sizeof(long) : 8;
+        else if (*f == 'z' || *f == 't')
+            size = sizeof(long);
+        else if (*f == 'j' || *f == 'q')
+            size = 8;
+        else if (*f == 'L')
+            size = 16;
+        else
+            break;
+        *wide |= *f == 'l';
+        if (*f == 'l' && sizeof(long) == 4 && f[1] == 'l')
+            size = 8, f++;
+    }
+    *from = f;
+    return size;
+}
+enum { NONE, WORD, LONGER, REAL, LONG_REAL, ADDRESS };
+NOINLINE int __lasm_kinds_of(const char *f, u8 *kinds)
+{
+    // Which kind each argument is. Without `kinds`, only how many there are.
+    int most = 0;
+#define IS(which, kind)            \
+    {                              \
+        int n = which;             \
+        if (n > most)              \
+            most = n;              \
+        if (kinds)                 \
+            kinds[n] = kind;       \
+    }
+    while (*f) {
+        if (*f++ != '%')
+            continue;
+        int which = position(&f), wide = 0;
+        while (*f && strchr("-+ #0'I", *f))
+            f++;
+        for (int part = 0; part < 2; part++) {
+            if (part && *f++ != '.') {
+                f--;
+                break;
+            }
+            if (*f == '*') {
+                f++;
+                IS(position(&f), WORD)
+            }
+            while (*f - '0' < 10u)
+                f++;
+        }
+        int size = size_of(&f, &wide), c = *f;
+        if (!c)
+            break;
+        f++;
+        if (c == '%' || c == 'm')
+            continue;
+        IS(which, strchr("aAeEfFgG", c) ? size == 16 ? LONG_REAL : REAL
+            : strchr("sSnp", c) ? ADDRESS : size >= 8 ? LONGER : WORD)
+    }
+    return most;
+}
+void __lasm_print(out *o, const char *f, list *l);
+NOINLINE void __lasm_print_numbered(out *o, const char *f, list *l)
+{
+    int n = __lasm_kinds_of(f, 0);
+    u8 kinds[n + 1];
+    // Each has room for a `long double`.
+    u64 all[n + 1][2] __attribute__((aligned(16)));
+    for (int i = 0; i <= n; i++)
+        kinds[i] = all[i][0] = all[i][1] = 0;
+    __lasm_kinds_of(f, kinds);
+    for (int i = 1; i <= n; i++) {
+        if (kinds[i] == REAL)
+            *(double *)all[i] = NEXT_DOUBLE(l->args);
+        else if (kinds[i] == LONG_REAL)
+            *(long double *)all[i] = NEXT_LONG(l->args);
+        else if (kinds[i] == LONGER)
+            all[i][0] = __builtin_va_arg(l->args, u64);
+        else if (kinds[i] == ADDRESS)
+            all[i][0] = (uptr)__builtin_va_arg(l->args, void *);
+        else
+            all[i][0] = __builtin_va_arg(l->args, u32);
+    }
+    l->all = all;
+    __lasm_print(o, f, l);
+}
 
 __attribute__((noinline)) void __lasm_print(out *o, const char *f, list *l)
 {
-    // 16 stands for `L`.
     for (;;) {
         const char *from = f;
         while (*f && *f != '%')
@@ -603,7 +714,11 @@ __attribute__((noinline)) void __lasm_print(out *o, const char *f, list *l)
         if (!*f)
             return;
         const char *start = f++;
-        int flags = 0;
+        int flags = 0, which = *f - '1' < 9u ? position(&f) : 0;
+        if (which && !l->all) {
+            __lasm_print_numbered(o, start, l);
+            return;
+        }
         for (;; f++) {
             int flag = *f == '-' ? LEFT : *f == '+' ? PLUS : *f == ' ' ? SPACE
                 : *f == '#' ? HASH : *f == '0' ? ZERO : *f == '\'' ? GROUPS : *f == 'I' ? OWN : 0;
@@ -613,12 +728,13 @@ __attribute__((noinline)) void __lasm_print(out *o, const char *f, list *l)
         }
         long width = 0, precision = -1;
         if (*f == '*') {
-            width = __builtin_va_arg(l->args, int);
+            f++;
+            l->next = l->all ? position(&f) : 0;
+            width = NEXT(l, int);
             if (width < 0) {
                 width = -width;
                 flags |= LEFT;
             }
-            f++;
         }
         while (*f - '0' < 10u)
             width = width * 10 + *f++ - '0';
@@ -626,30 +742,15 @@ __attribute__((noinline)) void __lasm_print(out *o, const char *f, list *l)
             f++;
             precision = 0;
             if (*f == '*') {
-                precision = __builtin_va_arg(l->args, int);
                 f++;
+                l->next = l->all ? position(&f) : 0;
+                precision = NEXT(l, int);
             }
             while (*f - '0' < 10u)
                 precision = precision * 10 + *f++ - '0';
         }
-        int size = 4, wide = 0;
-        for (;; f++) {
-            if (*f == 'h')
-                size /= 2;
-            else if (*f == 'l')
-                size = size == 4 ? sizeof(long) : 8;
-            else if (*f == 'z' || *f == 't')
-                size = sizeof(long);
-            else if (*f == 'j' || *f == 'q')
-                size = 8;
-            else if (*f == 'L')
-                size = 16;
-            else
-                break;
-            wide |= *f == 'l';
-            if (*f == 'l' && sizeof(long) == 4 && f[1] == 'l')
-                size = 8, f++;
-        }
+        int wide = 0, size = size_of(&f, &wide);
+        l->next = which;
         char c = *f++, text[24], before[3] = { 0 };
         if (c == 'E' || c == 'F' || c == 'G' || c == 'A') {
             flags |= UPPER;
@@ -665,7 +766,7 @@ __attribute__((noinline)) void __lasm_print(out *o, const char *f, list *l)
             continue;
         case 'c':
             if (wide) {
-                wchar one[2] = { __builtin_va_arg(l->args, wchar), 0 };
+                wchar one[2] = { NEXT(l, wchar), 0 };
                 if (one[0]) {
                     __lasm_wide_text(o, flags, width, -1, one);
                     continue;
@@ -674,12 +775,13 @@ __attribute__((noinline)) void __lasm_print(out *o, const char *f, list *l)
                 __lasm_field(o, flags, width, "", 0, text, 1);
                 continue;
             }
-            text[0] = __builtin_va_arg(l->args, int);
+            text[0] = NEXT(l, int);
             __lasm_field(o, flags, width, "", 0, text, 1);
             continue;
+        case 'm':
         case 's': {
-            const char *s = __builtin_va_arg(l->args, const char *);
-            if (wide && s) {
+            const char *s = c == 'm' ? strerror(__lasm_errno) : NEXT(l, const char *);
+            if (wide && s && c == 's') {
                 __lasm_wide_text(o, flags, width, precision, (const wchar *)s);
                 continue;
             }
@@ -690,7 +792,7 @@ __attribute__((noinline)) void __lasm_print(out *o, const char *f, list *l)
             continue;
         }
         case 'n': {
-            void *at = __builtin_va_arg(l->args, void *);
+            void *at = NEXT(l, void *);
             if (size == 8)
                 *(i64 *)at = o->total;
             else if (size == 4)
@@ -707,9 +809,9 @@ __attribute__((noinline)) void __lasm_print(out *o, const char *f, list *l)
         case 'a': {
             value v;
             if (size == 16)
-                of_long(&v, NEXT_LONG(l->args));
+                of_long(&v, l->all ? *(long double *)l->all[which] : NEXT_LONG(l->args));
             else
-                of_double(&v, NEXT_DOUBLE(l->args));
+                of_double(&v, l->all ? *(double *)l->all[which] : NEXT_DOUBLE(l->args));
             if (c == 'a' && !v.odd)
                 __lasm_hexfloat(o, &v, flags, width, precision);
             else if (flags & OWN)
@@ -735,16 +837,16 @@ __attribute__((noinline)) void __lasm_print(out *o, const char *f, list *l)
         }
         u64 n;
         if (c == 'p') {
-            n = (uptr)__builtin_va_arg(l->args, void *);
+            n = (uptr)NEXT(l, void *);
             if (!n) {
                 __lasm_field(o, flags, width, "", 0, "(nil)", 5);
                 continue;
             }
             flags |= HASH;
         } else if (size >= 8) {
-            n = __builtin_va_arg(l->args, u64);
+            n = NEXT(l, u64);
         } else {
-            n = __builtin_va_arg(l->args, u32);
+            n = NEXT(l, u32);
         }
         int at = 0;
         if (c == 'd' || c == 'i') {
@@ -797,6 +899,7 @@ int vfprintf(void *file, const char *format, va_list args)
     o.wide = 0;
     o.failed = 0;
     list l;
+    l.all = 0;
     __builtin_va_copy(l.args, args);
     __lasm_print(&o, format, &l);
     fwrite(o.buf, 1, o.held, file);
@@ -813,6 +916,7 @@ int vsnprintf(char *to, size_t size, const char *format, va_list args)
     o.wide = 0;
     o.failed = 0;
     list l;
+    l.all = 0;
     __builtin_va_copy(l.args, args);
     __lasm_print(&o, format, &l);
     *o.to = 0;
@@ -863,7 +967,7 @@ int vsprintf(char *to, const char *format, va_list args)
 {
     return vsnprintf(to, 0x7FFFFFFF, format, args);
 }
-int vprintf(const char *format, va_list args) { return vfprintf((void *)1, format, args); }
+int vprintf(const char *format, va_list args) { return vfprintf(stdout, format, args); }
 
 #define SHOW(call)                          \
     va_list args;                           \
@@ -872,14 +976,14 @@ int vprintf(const char *format, va_list args) { return vfprintf((void *)1, forma
     __builtin_va_end(args);                 \
     return n
 
-int printf(const char *format, ...) { SHOW(vfprintf((void *)1, format, args)); }
+int printf(const char *format, ...) { SHOW(vfprintf(stdout, format, args)); }
 int fprintf(void *file, const char *format, ...) { SHOW(vfprintf(file, format, args)); }
 int sprintf(char *to, const char *format, ...) { SHOW(vsprintf(to, format, args)); }
 int snprintf(char *to, size_t size, const char *format, ...)
 {
     SHOW(vsnprintf(to, size, format, args));
 }
-int __printf_chk(int level, const char *format, ...) { SHOW(vfprintf((void *)1, format, args)); }
+int __printf_chk(int level, const char *format, ...) { SHOW(vfprintf(stdout, format, args)); }
 int __fprintf_chk(void *file, int level, const char *format, ...)
 {
     SHOW(vfprintf(file, format, args));
@@ -986,6 +1090,7 @@ int vfwprintf(void *file, const wchar *format, va_list args)
     o.to = 0;
     o.wide = __lasm_wide_file;
     list l;
+    l.all = 0;
     __builtin_va_copy(l.args, args);
     int failed = __lasm_print_wide(&o, format, &l);
     if (failed)
@@ -1003,19 +1108,20 @@ int vswprintf(wchar *to, size_t size, const wchar *format, va_list args)
     o.room = size - 1;
     o.wide = __lasm_wide_memory;
     list l;
+    l.all = 0;
     __builtin_va_copy(l.args, args);
     int failed = __lasm_print_wide(&o, format, &l);
     *(wchar *)o.to = 0;
     return failed || o.total >= size ? -1 : o.total;
 }
-int vwprintf(const wchar *format, va_list args) { return vfwprintf((void *)1, format, args); }
-int wprintf(const wchar *format, ...) { SHOW(vfwprintf((void *)1, format, args)); }
+int vwprintf(const wchar *format, va_list args) { return vfwprintf(stdout, format, args); }
+int wprintf(const wchar *format, ...) { SHOW(vfwprintf(stdout, format, args)); }
 int fwprintf(void *file, const wchar *format, ...) { SHOW(vfwprintf(file, format, args)); }
 int swprintf(wchar *to, size_t size, const wchar *format, ...)
 {
     SHOW(vswprintf(to, size, format, args));
 }
-int __wprintf_chk(int level, const wchar *format, ...) { SHOW(vfwprintf((void *)1, format, args)); }
+int __wprintf_chk(int level, const wchar *format, ...) { SHOW(vfwprintf(stdout, format, args)); }
 int __fwprintf_chk(void *file, int level, const wchar *format, ...)
 {
     SHOW(vfwprintf(file, format, args));

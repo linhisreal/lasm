@@ -31,7 +31,7 @@ pub fn compile_report(
     let (items, sized) = parser::parse_sized(src, Isa::A32).map_err(|d| vec![d])?;
     let items = got(dots(crate::a64::kept(items)));
     let items = resolve_local_labels(items, instruction_symbols).map_err(|d| vec![d])?;
-    let items = lasm_asm::starts::gather(items, referenced_symbols);
+    let items = crate::a64::lower::labels::gather(items, Isa::A32);
     let native = in_memory || sized || native::needed(&items);
     let items = if native {
         native::arrange(items, Isa::A32)

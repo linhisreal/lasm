@@ -80,7 +80,7 @@ const DEFAULT_YIELD_EVERY = 10000
 const ABORTED = 6
 -- The upper half of the exit code of a child that a signal ended.
 const SIGNALLED = 0x4C53
-const SIGPIPE = 13
+const SIGPIPE, SIGALRM = 13, 14
 -- The registers that `fault` in signals.c has room for.
 const SEEN = 204
 -- The bytes of a `struct sigaction`; its first word is 1 for a signal that is ignored.
@@ -258,13 +258,17 @@ const function opening(
 	outside: (act: () -> ...any) -> ...any
 ): Files.Options
 	const out, stdin = opts.stdout :: (string) -> (), opts.stdin
-	return {
-		stdout = function(text: string)
+	const function writer(to: (text: string) -> ()): (text: string) -> ()
+		return function(text)
 			totals.written += #text
 			outside(function()
-				out(text)
+				to(text)
 			end)
-		end,
+		end
+	end
+	return {
+		stdout = writer(out),
+		stderr = writer(opts.stderr or out),
 		stdin = if stdin then
 				function(): string?
 					return outside(stdin)
@@ -569,6 +573,11 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 			end,
 			watch = arrivals.watch,
 			direct = arrivals.direct,
+			ring = function(at, every)
+				threads.ring(at, every, function()
+					arrivals.take(SIGALRM, 0)
+				end)
+			end,
 			arrive = function()
 				return Arrivals.NOTHING
 			end,
@@ -624,6 +633,7 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 			return start(hart, entry, id, stack, own, monitor)
 		end,
 		arrive = function(hart, after)
+			threads.rings()
 			return arrivals.arrive(function(signal, most)
 				return deliver(hart, signal, after, most)
 			end)
@@ -1110,7 +1120,7 @@ export function run(program: Program, options: Types.RunOptions?): Types.RunResu
 	end
 	local flush
 	opts = table.clone(opts)
-	opts.stdout, flush = Printer.new()
+	opts.stdout, flush = Printer.new(print)
 	const ok, result = pcall(prepare(program, opts))
 	flush()
 	if not ok then

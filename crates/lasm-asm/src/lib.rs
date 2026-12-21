@@ -14,6 +14,7 @@ pub mod prelude;
 pub mod sections;
 pub mod source;
 pub mod starts;
+pub mod symbols;
 pub mod threads;
 pub mod unwind;
 

@@ -191,6 +191,7 @@ impl Parser<'_> {
         // There is no GOT: loading a symbol's GOT slot gives the symbol's address.
         if self.got && mem.rip && mem.index.is_none() {
             self.table = true;
+            self.loaded = mem.size;
             Operand::Imm(mem.disp)
         } else {
             Operand::Mem(mem)

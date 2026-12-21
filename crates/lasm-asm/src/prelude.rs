@@ -3,7 +3,6 @@ use std::sync::LazyLock;
 
 use lasm_ir::{Diagnostic, source_text};
 
-use crate::labels::is_alias;
 use crate::{Arg, Expr, Item, ItemKind};
 
 // Prelude lines are numbered from here, so they never look like a line of the user's file.
@@ -156,18 +155,7 @@ pub fn link<I>(
         })
     };
     loop {
-        let defined: HashSet<&str> = items
-            .iter()
-            .chain(&data)
-            .filter_map(|item| match &item.kind {
-                ItemKind::Label(name) => Some(name.as_str()),
-                ItemKind::Directive { name, args } if is_alias(name) => match args.first() {
-                    Some(Arg::Expr(set)) => set.sym.as_deref(),
-                    _ => None,
-                },
-                _ => None,
-            })
-            .collect();
+        let defined = crate::symbols::defined(items.iter().chain(&data));
         let mut wanted: Vec<String> = items
             .iter()
             .chain(&data)

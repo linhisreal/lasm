@@ -1,6 +1,8 @@
-#include "base.h"
+#include "stream.h"
 
 int isspace(int c);
+void *realloc(void *p, size_t n);
+void free(void *p);
 extern __thread int __lasm_errno;
 
 // The digits past `KEPT` can only break a tie, so one digit stands for them.
@@ -805,6 +807,19 @@ __attribute__((noinline)) void __lasm_ungrouped(const char *from, const char *wh
     __lasm_read(text, text + n, f, r);
 }
 
+INLINE void *target(list *l, int which)
+{
+    if (!which)
+        return __builtin_va_arg(l->args, void *);
+    list from;
+    void *to;
+    __builtin_va_copy(from.args, l->args);
+    do
+        to = __builtin_va_arg(from.args, void *);
+    while (--which);
+    return to;
+}
+
 INLINE int in_set(const char *f, const char *end, int c)
 {
     // `f` is after the set's bracket.
@@ -846,7 +861,14 @@ __attribute__((noinline)) int __lasm_scan(source *s, const char *f, list *l, int
             continue;
         }
         f++;
-        int skip = 0, size = 4, longer = 0, own = 0;
+        int skip = 0, size = 4, longer = 0, own = 0, which = 0, makes = 0;
+        const char *after = f;
+        while (*after - '0' < 10u)
+            which = which * 10 + *after++ - '0';
+        if (*after == '$')
+            f = after + 1;
+        else
+            which = 0;
         const char *between = "";
         for (; *f == '*' || *f == '\'' || *f == 'I'; f++)
             if (*f == '*')
@@ -858,6 +880,10 @@ __attribute__((noinline)) int __lasm_scan(source *s, const char *f, list *l, int
         size_t width = 0;
         while (*f - '0' < 10u)
             width = width * 10 + *f++ - '0';
+        if (*f == 'm') {
+            makes = !skip;
+            f++;
+        }
         for (;; f++) {
             if (*f == 'h')
                 size /= 2;
@@ -875,7 +901,7 @@ __attribute__((noinline)) int __lasm_scan(source *s, const char *f, list *l, int
         int c = *f;
         if (c == 'n') {
             if (!skip)
-                put(__builtin_va_arg(l->args, void *), counted(s), size > 8 ? 8 : size);
+                put(target(l, which), counted(s), size > 8 ? 8 : size);
             continue;
         }
         if (c == 'S' || c == 'C') {
@@ -895,7 +921,11 @@ __attribute__((noinline)) int __lasm_scan(source *s, const char *f, list *l, int
         }
         size_t left = width ? width : c == 'c' ? 1 : ENDLESS;
         if (c == 'c' || c == 's' || c == '[') {
-            char *to = skip ? 0 : __builtin_va_arg(l->args, char *);
+            char *to = skip ? 0 : target(l, which), *start = 0;
+            char **made = (char **)to;
+            size_t room = 0;
+            if (makes)
+                to = *made = 0;
             const char *set = f + 1;
             if (c == '[') {
                 f = set + (*set == '^');
@@ -914,22 +944,37 @@ __attribute__((noinline)) int __lasm_scan(source *s, const char *f, list *l, int
                 if (next < 0 || !rest && (!left || (c == 's' ? isspace(next) : c == '[' && !in_set(set, f, next))))
                     break;
                 left -= !rest;
-                if (!to)
+                if (skip)
                     continue;
+                // The last one and a 0 after it may be wide.
+                if (makes && to - start + 2 * sizeof(wchar) > room) {
+                    room = room ? 2 * room : 100;
+                    char *more = realloc(start, room);
+                    if (!more) {
+                        free(start);
+                        return *made = 0, -1;
+                    }
+                    to = more + (to - start);
+                    start = more;
+                }
                 if (!longer) {
                     *to++ = next;
                     continue;
                 }
                 char byte = next;
                 long r = mbrtowc((wchar *)to, &byte, 1, state);
-                if (r == -1)
+                if (r == -1) {
+                    free(start);
                     return done ? done : -1;
+                }
                 if (r >= 0)
                     to += sizeof(wchar);
             }
             if (!some)
                 return done;
-            if (to && c != 'c') {
+            if (makes)
+                *made = start;
+            if (!skip && c != 'c') {
                 if (longer)
                     *(wchar *)to = 0;
                 else
@@ -947,15 +992,15 @@ __attribute__((noinline)) int __lasm_scan(source *s, const char *f, list *l, int
             if (skip)
                 continue;
             number r;
-            int which = size == 16 ? 2 : longer != 0;
+            int kind = size == 16 ? 2 : longer != 0;
             if (*between || own)
-                __lasm_ungrouped(s->text + from, s->text + whole, s->text + s->at, &__lasm_formats[which], &r);
+                __lasm_ungrouped(s->text + from, s->text + whole, s->text + s->at, &__lasm_formats[kind], &r);
             else
-                __lasm_read(s->text + from, s->text + s->at, &__lasm_formats[which], &r);
-            void *to = __builtin_va_arg(l->args, void *);
-            if (which == 2)
+                __lasm_read(s->text + from, s->text + s->at, &__lasm_formats[kind], &r);
+            void *to = target(l, which);
+            if (kind == 2)
                 *(long double *)to = to_long(&r);
-            else if (which)
+            else if (kind)
                 *(double *)to = to_double(&r);
             else
                 *(float *)to = to_float(&r);
@@ -971,14 +1016,12 @@ __attribute__((noinline)) int __lasm_scan(source *s, const char *f, list *l, int
             return done;
         if (skip)
             continue;
-        put(__builtin_va_arg(l->args, void *), value, size > 8 ? 8 : size);
+        put(target(l, which), value, size > 8 ? 8 : size);
         done++;
     }
     return done;
 }
 
-void *realloc(void *p, size_t n);
-void free(void *p);
 int fgetc(void *file);
 int ungetc(int c, void *file);
 
@@ -1045,9 +1088,9 @@ __attribute__((noinline)) int __lasm_scan_file(void *file, const char *format, l
     int pre##fscanf(void *file, const char *format, ...)                        \
         LISTED(format, __lasm_scan_file(file, format, &l, binary, 0))         \
     int pre##vscanf(const char *format, va_list args)                           \
-        PASSED(__lasm_scan_file(0, format, &l, binary, 0))                      \
+        PASSED(__lasm_scan_file(stdin, format, &l, binary, 0))                      \
     int pre##scanf(const char *format, ...)                                     \
-        LISTED(format, __lasm_scan_file(0, format, &l, binary, 0))
+        LISTED(format, __lasm_scan_file(stdin, format, &l, binary, 0))
 SCAN(, 0)
 SCAN(__isoc99_, 0)
 SCAN(__isoc23_, 1)
@@ -1086,9 +1129,9 @@ __attribute__((noinline)) int __lasm_scan_wide(void *file, const wchar *s, const
     int pre##fwscanf(void *file, const wchar *format, ...)                      \
         LISTED(format, __lasm_scan_wide(file, 0, format, &l, binary))           \
     int pre##vwscanf(const wchar *format, va_list args)                         \
-        PASSED(__lasm_scan_wide(0, 0, format, &l, binary))                      \
+        PASSED(__lasm_scan_wide(stdin, 0, format, &l, binary))                      \
     int pre##wscanf(const wchar *format, ...)                                   \
-        LISTED(format, __lasm_scan_wide(0, 0, format, &l, binary))
+        LISTED(format, __lasm_scan_wide(stdin, 0, format, &l, binary))
 SCAN_WIDE(, 0)
 SCAN_WIDE(__isoc99_, 0)
 SCAN_WIDE(__isoc23_, 1)

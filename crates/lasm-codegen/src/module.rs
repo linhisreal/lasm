@@ -351,16 +351,14 @@ fn label_map(program: &Program, loops: &Loops) -> String {
     let end = program.sources.iter().map(|s| s.end - 1).max().unwrap_or(0);
     let names: Vec<String> = map.iter().map(|(_, names)| names.join(", ")).collect();
     let width = names.iter().map(String::len).max().unwrap_or(0);
+    let blocks = program.blocks.iter().enumerate();
+    let mut blocks: Vec<(Addr, usize)> = blocks.map(|(i, b)| (b.addr, i)).collect();
+    blocks.sort_unstable();
     let mut out = String::from("-- Labels:\n");
     for (k, ((at, _), name)) in map.iter().zip(&names).enumerate() {
         let last = map.get(k + 1).map_or(end, |(next, _)| next - 1).max(*at);
-        let block = program
-            .blocks
-            .iter()
-            .enumerate()
-            .filter(|(_, b)| b.addr <= *at)
-            .max_by_key(|(_, b)| b.addr)
-            .map(|(i, _)| i);
+        let above = blocks.partition_point(|&(start, _)| start <= *at);
+        let block = above.checked_sub(1).map(|n| blocks[n].1);
         let tag = block
             .and_then(|i| loops.of.get(&i))
             .map(|n| format!("  loop {n}"))

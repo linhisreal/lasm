@@ -1303,3 +1303,11 @@ fn an_address_in_four_parts() {
     );
     assert_eq!(returns(&mixed), 43);
 }
+
+#[test]
+fn a_missing_symbol_is_the_only_problem_where_code_is_read() {
+    let src = "main:\n    bl gone\n    adr x8, main\n    ldr w0, [x8]\n    ret\n";
+    let problems = crate::a64::compile_report(src, 128, false).unwrap_err();
+    let messages: Vec<&str> = problems.iter().map(|d| d.message.as_str()).collect();
+    assert_eq!(messages, ["undefined symbol `gone`"]);
+}

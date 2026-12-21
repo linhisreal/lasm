@@ -218,6 +218,45 @@ fn a_temp_reused_after_a_float_compare_is_written_and_tested_as_itself() {
 }
 
 #[test]
+fn a_float_compare_outlives_other_uses_of_its_bits_temp() {
+    let r = |n| Value::Reg(Reg(n));
+    let ops = vec![
+        Op::Float {
+            op: FloatOp::Compare,
+            bits: 64,
+            dst: vec![Reg(48)],
+            args: vec![r(32), r(33), Value::Imm(0), Value::Imm(0x3FF0_0000)],
+        },
+        Op::Mov {
+            dst: Reg(49),
+            src: Value::Imm(4096),
+        },
+        Op::Mov {
+            dst: Reg(8),
+            src: r(49),
+        },
+        Op::Bin {
+            op: BinOp::And,
+            dst: Reg(49),
+            a: r(48),
+            b: Value::Imm(1),
+        },
+    ];
+    let mut program = named(48, 48..50, ops);
+    program.blocks[0].term = Terminator::Branch {
+        cond: Cond::Ne,
+        a: r(49),
+        b: Value::Imm(0),
+        target: 0x8000_0010,
+        fallthrough: 0x8000_0004,
+    };
+    let out = emit(&program, "f.s", &PLAIN);
+    assert!(out.contains("if not (d32 >= 1.0) then"), "{out}");
+    assert!(out.contains("t49 = 4096"), "{out}");
+    assert!(!out.contains("t48"), "{out}");
+}
+
+#[test]
 fn a_float_compare_read_only_by_a_branch_becomes_its_condition() {
     let r = |n| Value::Reg(Reg(n));
     let compare = Op::Float {

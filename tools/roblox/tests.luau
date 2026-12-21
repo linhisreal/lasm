@@ -28,6 +28,8 @@ const function run(test: Test): string?
 	local stdin = test.stdin
 	const ok, result = pcall(function()
 		return Runtime.run(require(model.Programs[test.name]) :: any, {
+			stderr = function()
+			end,
 			stdout = function(text: string)
 				table.insert(out, text)
 			end,

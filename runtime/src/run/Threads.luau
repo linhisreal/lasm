@@ -30,6 +30,10 @@ export type Threads = {
 	-- Ends every wait with SIGNALLED, so that each thread looks at what has arrived.
 	signal: () -> (),
 	sleep: (past: number) -> number,
+	-- Calls something at a time, and every so often after it unless that is 0.
+	ring: (at: number, every: number, act: () -> ()) -> (),
+	-- Calls it if it is time. False if there is nothing to come and nothing came.
+	rings: () -> boolean,
 	-- Gives the others a turn, and then the engine.
 	pause: () -> (),
 	switch: () -> (),
@@ -70,6 +74,7 @@ export function new(
 	local current = main
 	local cell: number? = nil
 	local short = 0
+	local bell: { at: number, every: number, act: () -> () }? = nil
 
 	const function clear()
 		-- An exclusive store fails if another thread ran since the load.
@@ -101,6 +106,25 @@ export function new(
 		if thread.waits and past and clock() >= past then
 			wakeUp(thread, if thread.at then Errno.ETIMEDOUT else 0)
 		end
+	end
+
+	const function rings(): boolean
+		const due = bell
+		if not due then
+			return false
+		end
+		const now = clock()
+		if now < due.at then
+			return true
+		end
+		if due.every > 0 then
+			-- Those that were missed count as one.
+			due.at += due.every * (math.floor((now - due.at) / due.every) + 1)
+		else
+			bell = nil
+		end
+		due.act()
+		return true
 	end
 
 	const function resume(thread: Thread)
@@ -163,7 +187,7 @@ export function new(
 					breathe()
 				end
 			else
-				local dated = main.past ~= nil or main.away == true
+				local dated = rings() or main.past ~= nil or main.away == true
 				for _, thread in others do
 					dated = dated or thread.past ~= nil or thread.away == true
 				end
@@ -250,6 +274,10 @@ export function new(
 				stir(thread)
 			end
 		end,
+		ring = function(at, every, act)
+			bell = if at > 0 then { at = at, every = every, act = act } else nil
+		end,
+		rings = rings,
 		sleep = function(past)
 			if past <= clock() then
 				return 0

@@ -282,6 +282,8 @@ impl Parser<'_> {
             let mut on = true;
             if lasm_asm::unwind::reads_args(&name) {
                 args.push(Arg::Word(self.at.words()));
+            } else if matches!(directive, "weak" | "type") {
+                args = self.at.names();
             }
             loop {
                 match &self.at.take().tok {

@@ -7,6 +7,7 @@ extern end *__fini_array_start[], *__fini_array_end[];
 
 int main(int argc, char **argv, char **envp);
 int atexit(end *f);
+void __lasm_name_program(char *name);
 _Noreturn void exit(int code);
 void *malloc(size_t n);
 void free(void *p);
@@ -21,6 +22,8 @@ void __lasm_finish(void)
 
 _Noreturn void __lasm_start(int argc, char **argv, char **envp)
 {
+    if (argc > 0)
+        __lasm_name_program(*argv);
     // Registered first, so it runs after what the program registers.
     atexit(__lasm_finish);
     for (start **f = __preinit_array_start; f != __preinit_array_end; f++)

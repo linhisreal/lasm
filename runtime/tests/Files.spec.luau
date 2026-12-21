@@ -35,6 +35,57 @@ return {
 		end
 		expect.eq(count, 1)
 	end,
+	["random devices give bytes that differ"] = function()
+		for _, path in { "/dev/random", "/dev/urandom" } do
+			const files, mem = made()
+			const fd = files.open(path, 0)
+			expect.eq(files.read(fd, mem, 0, 64), 64)
+			const first = buffer.readstring(mem, 0, 64)
+			files.read(fd, mem, 0, 64)
+			expect.eq(buffer.readstring(mem, 0, 64) == first, false)
+			expect.eq(files.write(files.open(path, 1), mem, 0, 8), 8)
+		end
+	end,
+	["file 2 goes to stderr, and to stdout without it"] = function()
+		for _, apart in { true, false } do
+			const said: { string } = {}
+			const files = Files.new({
+				stdout = function(text)
+					table.insert(said, `out {text}`)
+				end,
+				stderr = if apart then
+						function(text)
+							table.insert(said, `err {text}`)
+						end
+					else
+						nil,
+			})
+			const mem = buffer.fromstring("ab")
+			files.write(1, mem, 0, 1)
+			files.write(2, mem, 1, 1)
+			files.write(files.open("/dev/stderr", 1), mem, 0, 1)
+			const other = if apart then "err" else "out"
+			expect.eq(table.concat(said, "|"), `out a|{other} b|{other} a`)
+		end
+	end,
+	["ready tells what a descriptor can do"] = function()
+		const files, mem = made({ a = "x" })
+		const READ, WRITE, BROKEN, HUNG_UP, INVALID = 1, 4, 8, 16, 32
+		expect.eq(files.ready(0, READ + WRITE), READ)
+		expect.eq(files.ready(1, READ + WRITE), WRITE)
+		expect.eq(files.ready(9, READ), INVALID)
+		expect.eq(files.ready(files.open("/a", 0), READ + WRITE), READ + WRITE)
+		const from, to = files.pipe(false, false)
+		expect.eq(files.ready(from, READ), 0)
+		expect.eq(files.ready(to, WRITE), WRITE)
+		files.write(to, mem, 0, 8)
+		expect.eq(files.ready(from, READ), READ)
+		files.close(to)
+		expect.eq(files.ready(from, READ), READ + HUNG_UP)
+		const second, last = files.pipe(false, false)
+		files.close(second)
+		expect.eq(files.ready(last, WRITE), WRITE + BROKEN)
+	end,
 	["a file is read from where the last read ended"] = function()
 		const files, mem = made({ ["data/a.txt"] = "hello" })
 		const fd = files.open("/data/./a.txt", 0)

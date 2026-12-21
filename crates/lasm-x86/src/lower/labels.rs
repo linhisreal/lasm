@@ -85,3 +85,14 @@ fn operand_symbols(operand: &mut Operand) -> Vec<&mut String> {
     };
     expr.sym.iter_mut().chain(expr.minus.iter_mut()).collect()
 }
+
+pub(crate) fn chosen(name: &str, choose: &str, chosen: &str) -> Vec<Item> {
+    let text = format!(
+        ".att_syntax\n.text\n.balign 16\n{name}: jmp *{chosen}(%rip)\n\
+         __lasm_call_{choose}: subq $8, %rsp\ncall {choose}\n\
+         movq %rax, {chosen}(%rip)\naddq $8, %rsp\nret\n\
+         .data\n.balign 8\n{chosen}: .quad 0\n\
+         .section .preinit_array.0\n.quad __lasm_call_{choose}\n"
+    );
+    crate::parser::parse(&text).expect("a resolver's code parses")
+}

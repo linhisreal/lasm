@@ -232,7 +232,7 @@ typedef struct {
     unsigned short mode, unused;
     u64 id, size, blocks, known;
     time read, born, changed, written;
-    u32 rest[32];
+    u32 major, minor, rest[30];
 } statx;
 
 // `struct stat` with 64-bit numbers. x86-64 has its own order.
@@ -273,6 +273,7 @@ int fstatat(int folder, const char *path, status *to, int flags)
     *to = (status){
         .device = 1, .id = from.id, .links = from.links, .mode = from.mode, .user = from.user,
         .group = from.group, .size = from.size, .block = from.block, .blocks = from.blocks,
+        .special = from.major << 8 | from.minor,
     };
     to->read.seconds = from.read.seconds;
     to->read.nanoseconds = from.read.nanoseconds;
@@ -324,7 +325,7 @@ typedef struct {
         *to = (type){                                                                           \
             .device = 1, .id = from.id, .links = from.links, .mode = from.mode,                 \
             .user = from.user, .group = from.group, .size = from.size, .block = from.block,     \
-            .blocks = from.blocks,                                                              \
+            .blocks = from.blocks, .special = from.major << 8 | from.minor,                     \
             .read = { from.read.seconds, from.read.nanoseconds },                               \
             .written = { from.written.seconds, from.written.nanoseconds },                      \
             .changed = { from.changed.seconds, from.changed.nanoseconds },                      \
@@ -355,12 +356,13 @@ int stat64(const char *path, WIDE *to) { return fstatat64(AT_CWD, path, to, 0); 
 int lstat64(const char *path, WIDE *to) { return fstatat64(AT_CWD, path, to, NO_FOLLOW); }
 int fstat64(int fd, WIDE *to) { return fstatat64(fd, "", to, EMPTY_PATH); }
 
+enum { TTY = 136 };
 int isatty(int fd)
 {
     statx from;
     if (__lasm_statx(fd, "", EMPTY_PATH, &from) < 0)
         return 0;
-    if ((from.mode & 0xF000) == 0x2000)
+    if (from.major == TTY)
         return 1;
     __lasm_errno = ENOTTY;
     return 0;

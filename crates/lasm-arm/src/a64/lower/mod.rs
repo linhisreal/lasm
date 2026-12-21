@@ -23,7 +23,7 @@ mod tags;
 mod vector;
 
 use lasm_asm::labels::resolve_local_labels;
-use lasm_asm::{threads, unwind};
+use lasm_asm::{symbols, threads, unwind};
 use lasm_ir::{Diagnostic, Program};
 
 use crate::a64::parser::{Instruction, Item};
@@ -50,7 +50,7 @@ pub(crate) fn lower(
     let one = |d: Diagnostic| vec![d];
     let mut user = items.len();
     let catches = unwind::catches(&items, prelude::referenced_symbols);
-    let mut items = link_prelude(items, isa, catches);
+    let mut items = symbols::absent(link_prelude(items, isa, catches));
     if catches {
         let calls = |i: &Instruction| calls(&i.mnemonic, isa);
         (items, user) = unwind::tables(items, user, machine(isa, vector), calls).map_err(one)?;

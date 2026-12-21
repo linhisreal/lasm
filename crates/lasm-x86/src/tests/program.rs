@@ -249,3 +249,15 @@ fn the_large_model_reaches_data_through_the_table() {
     let src = "main: leaq main(%rip), %rax\nmovabsq $_GLOBAL_OFFSET_TABLE_-main, %r11\naddq %r11, %rax\nmovabsq $x@GOTOFF, %rcx\nmovl (%rax,%rcx), %edx\nmovabsq $y@GOT, %rcx\nmovq (%rax,%rcx), %rcx\naddl (%rcx), %edx\nmovl %edx, %eax\nret\n.data\nx: .long 3\ny: .long 4";
     assert_eq!(run(src).unwrap().r[RAX], 7);
 }
+
+#[test]
+fn a_read_of_the_address_table_keeps_its_size() {
+    let src = ".intel_syntax noprefix\nmain: xor eax, eax\ncmp QWORD PTR x@GOTPCREL[rip], 0\nsetne al\ncmp QWORD PTR gone@GOTPCREL[rip], 0\njne 1f\nadd eax, 2\n1: ret\n.weak gone\n.data\nx: .long 3";
+    assert_eq!(run(src).unwrap().r[RAX], 3);
+}
+
+#[test]
+fn constants_leave_data_at_its_alignment() {
+    let src = "main: leaq x(%rip), %rax\nandl $63, %eax\naddl x(%rip), %eax\nret\n.section .rodata\n.quad 1, 2, 3\n.data\n.byte 9\n.p2align 6\nx: .long 5";
+    assert_eq!(run(src).unwrap().r[RAX], 5);
+}

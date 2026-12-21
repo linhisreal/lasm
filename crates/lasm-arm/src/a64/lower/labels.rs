@@ -1,9 +1,11 @@
 use std::collections::HashMap;
 
+use lasm_asm::{starts, symbols};
 use lasm_ir::Addr;
 
 use super::data::DIALECT;
 use super::layout::ends_block;
+use super::prelude::referenced_symbols;
 use crate::a64::parser::{Instruction, Item, ItemKind, Offset, Operand};
 use crate::common::Isa;
 
@@ -74,4 +76,33 @@ pub(crate) fn taken(
     taken.sort_unstable();
     taken.dedup();
     taken
+}
+
+pub(crate) fn gather(items: Vec<Item>, isa: Isa) -> Vec<Item> {
+    let items = symbols::resolvers(items, |name, choose, chosen| {
+        let text = if isa == Isa::A64 {
+            format!(
+                ".text\n.balign 4\n{name}: adrp x16, {chosen}\n\
+                 ldr x16, [x16, :lo12:{chosen}]\nbr x16\n\
+                 __lasm_call_{choose}: stp x29, x30, [sp, -16]!\nbl {choose}\n\
+                 adrp x1, {chosen}\nstr x0, [x1, :lo12:{chosen}]\n\
+                 ldp x29, x30, [sp], 16\nret\n\
+                 .data\n.balign 8\n{chosen}: .xword 0\n\
+                 .section .preinit_array.0\n.xword __lasm_call_{choose}\n"
+            )
+        } else {
+            format!(
+                ".text\n.arm\n.balign 4\n{name}: movw ip, #:lower16:{chosen}\n\
+                 movt ip, #:upper16:{chosen}\nldr ip, [ip]\nbx ip\n\
+                 __lasm_call_{choose}: push {{r4, lr}}\nbl {choose}\n\
+                 movw r1, #:lower16:{chosen}\nmovt r1, #:upper16:{chosen}\n\
+                 str r0, [r1]\npop {{r4, pc}}\n\
+                 .data\n.balign 4\n{chosen}: .word 0\n\
+                 .section .preinit_array.0\n.word __lasm_call_{choose}\n"
+            )
+        };
+        crate::a64::parser::parse_as(&text, isa).expect("a resolver's code parses")
+    });
+    let items = symbols::bounds(items, referenced_symbols);
+    starts::gather(items, referenced_symbols)
 }

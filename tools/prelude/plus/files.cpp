@@ -8,10 +8,12 @@
 
 static inline int number(FILE *f)
 {
-    // A file is its number plus one, as a stream of ours is its number and 0 has to mean none.
+    // A file is its number plus one, as 0 has to mean none.
     return int(long(f)) - 1;
 }
 static inline FILE *numbered(int fd) { return reinterpret_cast<FILE *>(long(fd) + 1); }
+
+extern "C" void *__lasm_stream(int fd);
 
 namespace std {
 static int flags_of(ios_base::openmode mode)
@@ -72,7 +74,7 @@ __basic_file<char> *__basic_file<char>::close()
 }
 bool __basic_file<char>::is_open() const throw() { return _M_cfile != 0; }
 int __basic_file<char>::fd() throw() { return number(_M_cfile); }
-__c_file *__basic_file<char>::file() throw() { return reinterpret_cast<__c_file *>(long(fd())); }
+__c_file *__basic_file<char>::file() throw() { return reinterpret_cast<__c_file *>(__lasm_stream(fd())); }
 
 streamsize __basic_file<char>::xsputn(const char *from, streamsize n)
 {

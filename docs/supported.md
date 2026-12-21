@@ -110,11 +110,11 @@ lasm has its own, and links only the functions a program calls. It is the same o
 
 | | |
 |---|---|
-| Strings and memory | `<string.h>`, `<strings.h>`, `<ctype.h>` |
-| Output and input | the `printf` and `scanf` families, `getline`, `fgets`, `puts` and the like |
+| Strings and memory | `<string.h>`, `<strings.h>`, `<ctype.h>`, `<fnmatch.h>`, `<libgen.h>` |
+| Output and input | the `printf` and `scanf` families with `%1$s`, `%m` and `%ms`, `getline`, `fgets`, `puts` and the like, the `_unlocked` functions, `freopen`, `fmemopen`, `open_memstream`, `fopencookie` |
 | Files and folders | `fopen` to `fclose`, `open` to `close`, `fcntl`, `pread`, `pwrite`, `stat`, `readdir`, `mkstemp`, `realpath`, links, `utimensat`, `statvfs` |
 | Wide characters | `<wchar.h>` and `<wctype.h>`, in UTF-8 |
-| Time | `<time.h>`, with every zone of the tz database |
+| Time | `<time.h>` with `strptime`, and every zone of the tz database |
 | Locales | the C locale and glibc's 326 UTF-8 ones |
 | Translations | `gettext` and the like, from `.mo` files in UTF-8 that the program is given or writes |
 | Math | `<math.h>` in `float`, `double` and `long double`, and `<fenv.h>` |
@@ -123,13 +123,19 @@ lasm has its own, and links only the functions a program calls. It is the same o
 | Regular expressions | `<regex.h>`, with glibc's extensions and submatches |
 | Command lines | `getopt`, `getopt_long` and `getopt_long_only` |
 | Jumps and signals | `<setjmp.h>`, and `<signal.h>` for signals from the program itself, from other processes and from its faults, with `sigwait`, `sigtimedwait`, `sigsuspend` and `pause` |
+| Searching | `<search.h>`: `tsearch`, `hsearch`, `lsearch` |
+| Waiting | `poll`, `ppoll`, `select`, `pselect`, `alarm`, `ualarm`, `setitimer` |
+| Messages | `<err.h>`, `error`, `perror`, `psignal`, `strsignal`, `strerror_r` |
+| The system | `uname`, `gethostname`, `getuid`, `getpwuid`, `getgrgid`, `getrlimit`, `getrusage`, `fsync`, `flock` and the like, with fixed answers: user 1000, "user", on "roblox" |
 | Memory and time | `mmap`, `munmap`, `mremap`, `mprotect`, `nanosleep`, `sleep`, `sysconf` |
 | Processes | `fork`, `vfork`, `exec` in all its forms, `posix_spawn`, `system`, `popen`, `pthread_atfork`, `wait`, `waitpid`, `wait3`, `wait4`, `pipe`, `pipe2`, `kill`, `getpid`, `getppid` |
 | Threads | `<pthread.h>`, `<threads.h>`, `<semaphore.h>`, and C++'s `<thread>`, `<mutex>`, `<condition_variable>`, `<future>`, `<atomic>`, `<latch>`, `<barrier>`, `<semaphore>` and `<stop_token>` |
-| Compiler helpers | libgcc, the counts of `--coverage` from GCC and clang, the `_chk` functions, the stack protector, `__aeabi_*`, outlined atomics |
+| Compiler helpers | libgcc, the counts of `--coverage` from GCC and clang, the `_chk` functions, the stack protector, `__builtin_cpu_supports`, `target_clones`, `__aeabi_*`, outlined atomics |
 | C++ | global objects and `static` ones in functions, `new` and `delete`, `typeid` and `dynamic_cast`, exceptions, and libstdc++: streams, strings, containers, locales, `<regex>`, `<format>`, `<random>`, `<charconv>`, `<memory_resource>`, `<filesystem>`, `<chrono>` with its time zones, `<strstream>` and the rest |
 
 - Nothing is buffered. `getchar` makes a system call for each character.
+- `alarm` and `ITIMER_REAL` send SIGALRM. The other two timers aren't there. A timer ends when the program calls `exec`.
+- `glob`, `wordexp`, `ftw`, `iconv`, sockets and `syslog` aren't there.
 - `rand` and `random` give glibc's numbers.
 - Environment variables start empty, so local time is UTC until `TZ` is set.
 - `fork` copies the thread that calls it, as on Linux.
@@ -159,7 +165,7 @@ lasm follows GNU `as`:
 
 - Macros: `.macro`, `.rept`, `.irp`, `.irpc`, `.altmacro`
 - Conditions: `.if` and its variants, `.else`, `.error`
-- Symbols: `.set`, `.equ`, `=`, quoted names, numeric local labels
+- Symbols: `.set`, `.equ`, `=`, quoted names, numeric local labels, `.weak` (0 when nothing defines it), `%gnu_indirect_function`, and `__start_x` and `__stop_x` around a section `x`
 - Expressions in 64 bits, with GNU's precedence
 - Data: integers up to `.octa`, LEB128, strings, `.fill`, and floats from half to x87's 80 bits
 - Places: `.org`, subsections, `.pushsection`, `.popsection`, `.struct`

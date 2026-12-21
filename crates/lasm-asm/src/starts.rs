@@ -8,6 +8,28 @@ pub const ENTRIES: [&str; 3] = ["_start", "__lasm_start", "main"];
 
 const LISTS: [&str; 3] = ["preinit_array", "init_array", "fini_array"];
 
+// What only works after `__lasm_start`: functions to run at the end, and the program's name.
+const NEEDS_START: [&str; 18] = [
+    "atexit",
+    "__cxa_atexit",
+    "__aeabi_atexit",
+    "__cxa_thread_atexit",
+    "program_invocation_name",
+    "program_invocation_short_name",
+    "__progname",
+    "__progname_full",
+    "err",
+    "errx",
+    "verr",
+    "verrx",
+    "warn",
+    "warnx",
+    "vwarn",
+    "vwarnx",
+    "error",
+    "error_at_line",
+];
+
 type Place = Option<(usize, u32)>;
 
 fn place(section: &str) -> Place {
@@ -22,17 +44,14 @@ pub fn gather<I>(items: Vec<Item<I>>, names: impl Fn(&Item<I>) -> Vec<&String>) 
     let mut sections = Sections::sorted_by(place);
     let mut functions: BTreeMap<(usize, u32), Vec<Item<I>>> = BTreeMap::new();
     let mut rest = Vec::with_capacity(items.len());
-    let (mut has_main, mut has_start, mut at_exit, mut named) = (false, false, false, false);
+    let (mut has_main, mut has_start, mut needs, mut named) = (false, false, false, false);
     for item in items {
         if let ItemKind::Label(name) = &item.kind {
             has_main |= name == "main";
             has_start |= name == "_start";
         }
         for name in names(&item) {
-            at_exit |= matches!(
-                name.as_str(),
-                "atexit" | "__cxa_atexit" | "__aeabi_atexit" | "__cxa_thread_atexit"
-            );
+            needs |= NEEDS_START.contains(&name.as_str());
             named |= name.contains("_array_");
         }
         // A bad section directive stays, for the pass that reports it.
@@ -42,7 +61,7 @@ pub fn gather<I>(items: Vec<Item<I>>, names: impl Fn(&Item<I>) -> Vec<&String>) 
             _ => rest.push(item),
         }
     }
-    let starts = has_main && !has_start && (at_exit || !functions.is_empty());
+    let starts = has_main && !has_start && (needs || !functions.is_empty());
     if !starts && !named && functions.is_empty() {
         return rest;
     }

@@ -5,6 +5,7 @@ export const Int64 = require("@self/math/Int64")
 const Jobs = require("@self/run/Jobs")
 export const Memory = require("@self/system/Memory")
 export const RobloxBridge = require("@self/system/RobloxBridge")
+const Printer = require("@self/run/Printer")
 const Run = require("@self/run/Run")
 export const Simd = require("@self/math/Simd")
 export const Syscalls = require("@self/system/Syscalls")
@@ -19,5 +20,6 @@ export type Program = Types.Program
 export type RunOptions = Types.RunOptions
 export type RunResult = Types.RunResult
 
+export const lines = Printer.new
 export const run = Run.run
 export const worker = Worker.new

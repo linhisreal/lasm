@@ -6,6 +6,7 @@ use lasm_ir::Addr;
 use super::{At, encode};
 use crate::a32::native::{Nops, Plan, literal_label, nops, pc_value};
 use crate::a32::{covered_by, sets_thumb};
+use crate::a64::lower::labels::named;
 use crate::a64::parser::{Instruction, Item, Offset, Operand, PC};
 use crate::common::Isa;
 
@@ -136,7 +137,9 @@ impl<'a> Image<'a> {
         let read = index < self.user
             && (self.read.iter())
                 .any(|&(from, on)| from < pc + bytes && (on || pc < from.wrapping_add(4)));
-        if read {
+        // Lowering says so if a symbol is missing.
+        let known = |(name, _): (&String, _)| self.symbols.contains_key(name);
+        if read && i.operands.iter().filter_map(named).all(known) {
             return Err(format!(
                 "the program reads this instruction's machine code, which lasm can't give for `{}`",
                 i.mnemonic

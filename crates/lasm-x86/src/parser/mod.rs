@@ -129,6 +129,7 @@ pub(crate) fn parse_tokens(tokens: &[Token]) -> Result<Vec<Item>, Diagnostic> {
         prefixes: 0,
         locked: false,
         table: false,
+        loaded: None,
     };
     let mut items = Vec::new();
     while !parser.at.at_end() {
@@ -183,6 +184,8 @@ struct Parser<'a> {
     prefixes: u8,
     locked: bool,
     table: bool,
+    // The size a read of the address table was written with.
+    loaded: Option<u8>,
 }
 
 impl Mem {
@@ -238,6 +241,8 @@ impl Parser<'_> {
         let kind = if name.starts_with('.') {
             let args = if lasm_asm::unwind::reads_args(&name) {
                 vec![Arg::Word(self.at.words())]
+            } else if matches!(name.as_str(), ".weak" | ".type") {
+                self.at.names()
             } else if skips_args(&name) {
                 self.skip_to_end();
                 Vec::new()
@@ -259,6 +264,7 @@ impl Parser<'_> {
             let mut operands = Vec::new();
             let mut operand_cols = Vec::new();
             self.table = false;
+            self.loaded = None;
             self.decor = Decor::default();
             if self.at.peek().tok != Tok::End {
                 loop {
@@ -295,6 +301,8 @@ impl Parser<'_> {
                 _ if self.thread == Thread::Call => "nop".to_string(),
                 _ => mnemonic,
             };
+            let sized = operands.iter().any(|o| matches!(o, Operand::Reg(_)));
+            let size = size.or(self.loaded.filter(|_| !sized && !jump));
             let mut prefixes = self.prefixes;
             let mut mnemonic = mnemonic;
             if let Some((name, segment)) = string::plain(&mnemonic, size, &operands) {

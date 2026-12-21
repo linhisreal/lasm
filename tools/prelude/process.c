@@ -1,4 +1,4 @@
-#include "base.h"
+#include "stream.h"
 
 extern __thread int __lasm_errno;
 int access(const char *path, int wanted);
@@ -480,7 +480,7 @@ void *popen(const char *command, const char *mode)
 }
 int pclose(void *file)
 {
-    int fd = (int)(long)file, id = fd >= 0 && fd < 64 ? __lasm_popened[fd] : 0, status;
+    int fd = fd_of(file), id = fd >= 0 && fd < 64 ? __lasm_popened[fd] : 0, status;
     if (!id)
         return close(fd);
     __lasm_popened[fd] = 0;

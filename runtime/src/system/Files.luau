@@ -13,9 +13,16 @@ const GET_LOCK, SET_LOCK, WAIT_LOCK, COPY_SHUT = 5, 6, 7, 1030
 const HERE = 0xFFFFFF9C
 const READ, WRITE, SEARCH = 4, 2, 1
 const FOLDER, REGULAR, TERMINAL, LINK, QUEUE = 0x4000, 0x8000, 0x2000, 0xA000, 0x1000
+-- 256 times the major number, and the minor one.
+const NUMBERS = { null = 0x103, zero = 0x105, full = 0x107, random = 0x108, urandom = 0x109 }
+const TTY = 0x8800
 -- The bytes a pipe holds, and how many go in as one.
 const PIPE, TOGETHER = 0x10000, 4096
 const MOST_OPEN = 1024
+-- What opens as a copy of a descriptor.
+const SAME = { ["/dev/stdin"] = 0, ["/dev/stdout"] = 1, ["/dev/stderr"] = 2 }
+-- What `poll` tells.
+const CAN_READ, CAN_WRITE, BROKEN, HUNG_UP, INVALID = 1, 4, 8, 16, 32
 const LARGEST = 0x4000000
 
 type Node = FileTree.Node
@@ -28,7 +35,7 @@ type Open = {
 	-- O_NONBLOCK, for a pipe.
 	quick: boolean?,
 }
-type Table = { [number]: Open | "in" | "out" }
+type Table = { [number]: Open | "in" | "out" | "err" }
 -- The descriptors that a program run by `exec` doesn't get.
 type Shut = { [number]: boolean }
 -- What processes have in common, and what a new one gets a copy of.
@@ -44,6 +51,7 @@ type Family = {
 
 export type Options = {
 	stdout: (text: string) -> (),
+	stderr: ((text: string) -> ())?,
 	-- The next piece of the input, or nil or "" at its end.
 	stdin: (() -> string?)?,
 	files: { [string]: string }?,
@@ -57,6 +65,8 @@ export type Status = {
 	size: number,
 	id: number,
 	links: number,
+	-- The device's number, for one.
+	special: number?,
 	changed: number,
 	read: Moment,
 	written: Moment,
@@ -79,6 +89,8 @@ export type Files = {
 	-- Both give nil if a pipe has nothing to read or no room yet.
 	read: (fd: number, mem: buffer, at: number, size: number) -> number?,
 	write: (fd: number, mem: buffer, at: number, size: number) -> number?,
+	-- What `poll` says of a descriptor: 1 to read, 4 to write, and what is wrong.
+	ready: (fd: number, wanted: number) -> number,
 	pipe: (quick: boolean, shut: boolean?) -> (number, number),
 	seek: (fd: number, offset: number, whence: number) -> number,
 	resize: (file: string | number, size: number) -> number,
@@ -139,6 +151,7 @@ const function statusOf(node: Node): Status
 		size = if node.entries then 4096 else node.size,
 		id = node.id,
 		links = links,
+		special = if node.device then NUMBERS[node.device] else nil,
 		changed = node.changed,
 		read = if node.given then node.given.read else moment(node.modified),
 		written = if node.given then node.given.written else moment(node.modified),
@@ -157,7 +170,7 @@ export function new(options: Options, family: Family?): Files
 	local mask = if family then family.mask else 0x12
 
 	-- Standard input and output stand in the table for no node.
-	const opened: Table = if family then family.opened else { [0] = "in", [1] = "out", [2] = "out" }
+	const opened: Table = if family then family.opened else { [0] = "in", [1] = "out", [2] = "err" }
 	const shut: Shut = if family then table.clone(family.shut) else {}
 	const input = if family then family.input else { typed = "", taken = 0, ended = false }
 	const tables: { [Table]: true } = if family then family.tables else {}
@@ -208,6 +221,10 @@ export function new(options: Options, family: Family?): Files
 	end
 
 	function self.open(path, flags, mode, from, folder, still)
+		const same = SAME[path] or tonumber(string.match(path, "^/dev/fd/(%d+)$") or "")
+		if same then
+			return self.copy(same, nil, bit32.btest(flags, SHUT))
+		end
 		const way = flags % 4
 		const fresh = bit32.btest(flags, CREATE) and bit32.btest(flags, EXCLUSIVE)
 		local bad, parent, name, node = find(path, from, still or fresh)
@@ -379,6 +396,24 @@ export function new(options: Options, family: Family?): Files
 		return some
 	end
 
+	function self.ready(fd, wanted)
+		const open = opened[fd]
+		if not open then
+			return INVALID
+		elseif type(open) == "string" then
+			return bit32.band(wanted, if open == "in" then CAN_READ else CAN_WRITE)
+		end
+		const text = open.node.pipe
+		if not text then
+			return bit32.band(wanted, CAN_READ + CAN_WRITE)
+		elseif open.writes then
+			const room = if #text <= PIPE - TOGETHER then CAN_WRITE else 0
+			return bit32.band(wanted, room) + (if held(open.node, false) then 0 else BROKEN)
+		end
+		return bit32.band(wanted, if text == "" then 0 else CAN_READ)
+			+ (if held(open.node, true) then 0 else HUNG_UP)
+	end
+
 	function self.read(fd, mem, at, size)
 		const open = opened[fd]
 		if open == "in" then
@@ -393,7 +428,7 @@ export function new(options: Options, family: Family?): Files
 				input.taken += some
 			end
 			return some
-		elseif not open or open == "out" or not open.reads then
+		elseif not open or type(open) == "string" or not open.reads then
 			return Errno.EBADF
 		elseif open.node.entries then
 			return Errno.EISDIR
@@ -402,6 +437,11 @@ export function new(options: Options, family: Family?): Files
 		elseif open.node.device then
 			if open.node.device == "null" then
 				return 0
+			elseif open.node.device == "random" or open.node.device == "urandom" then
+				for i = 0, size - 1 do
+					buffer.writeu8(mem, at + i, math.random(0, 255))
+				end
+				return size
 			end
 			buffer.fill(mem, at, 0, size)
 			return size
@@ -416,8 +456,9 @@ export function new(options: Options, family: Family?): Files
 
 	function self.write(fd, mem, at, size)
 		const open = opened[fd]
-		if open == "out" then
-			options.stdout(buffer.readstring(mem, at, size))
+		if open == "out" or open == "err" then
+			const write = if open == "err" then options.stderr or options.stdout else options.stdout
+			write(buffer.readstring(mem, at, size))
 			return size
 		elseif not open or open == "in" or not open.writes then
 			return Errno.EBADF
@@ -737,6 +778,7 @@ export function new(options: Options, family: Family?): Files
 		elseif not node then
 			return 0, {
 				mode = TERMINAL + 0x190,
+				special = TTY,
 				size = 0,
 				id = 1,
 				links = 1,

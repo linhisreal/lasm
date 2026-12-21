@@ -25,6 +25,11 @@ const FEW_OFFSETS: usize = 8;
 // Nodes that feed each other are first merged at this many edges.
 const MERGE: usize = 2000;
 
+// How much it may work out before it says that all code may be read: to know whether any is, which
+// changes how the program is laid out, and to tell which.
+const MOST_TO_KNOW: usize = 4_000_000;
+const MOST_TO_TELL: usize = 500_000;
+
 pub(super) type By = Option<i64>;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -66,9 +71,12 @@ pub(super) enum Then {
 struct Node<'a> {
     key: Key<'a>,
     held: Facts,
-    fresh: Facts,
+    fresh: Vec<usize>,
     out: Vec<(usize, Then)>,
     filled: bool,
+    // Where all it holds comes from, unless `open`: then more may come, or some is its own.
+    from: Vec<usize>,
+    open: bool,
 }
 
 pub(super) struct Points<'s, 'a> {
@@ -100,8 +108,11 @@ pub(super) struct Points<'s, 'a> {
     results: Vec<(usize, usize, usize, By)>,
     // Whether one read is enough to know, and one was found.
     any: bool,
+    count: usize,
     done: bool,
     new: Vec<usize>,
+    same: Vec<usize>,
+    loads: HashMap<(usize, By), usize>,
     grown: VecDeque<usize>,
 }
 
@@ -124,6 +135,12 @@ impl Facts {
         self.0[fact / 64] |= 1 << (fact % 64);
     }
 
+    fn drop(&mut self, fact: usize) {
+        if let Some(word) = self.0.get_mut(fact / 64) {
+            *word &= !(1 << (fact % 64));
+        }
+    }
+
     fn is_empty(&self) -> bool {
         self.0.iter().all(|word| *word == 0)
     }
@@ -137,7 +154,7 @@ impl Facts {
     }
 }
 
-pub(super) fn found(search: &Search, any: bool) -> Vec<Read> {
+pub(super) fn found(search: &Search, any: bool) -> Option<Vec<Read>> {
     let mut points = Points {
         search,
         nodes: Vec::new(),
@@ -165,8 +182,11 @@ pub(super) fn found(search: &Search, any: bool) -> Vec<Read> {
         guessed: HashSet::new(),
         results: Vec::new(),
         any,
+        count: 0,
         done: false,
         new: Vec::new(),
+        same: Vec::new(),
+        loads: HashMap::new(),
         grown: VecDeque::new(),
     };
     let read = points.node(Key::Read);
@@ -192,7 +212,7 @@ pub(super) fn found(search: &Search, any: bool) -> Vec<Read> {
         loop {
             strays = points.strays(&stores);
             // With every store known, a call through what nothing was put in never happens.
-            if strays.is_empty() || !points.guess() {
+            if points.full() || strays.is_empty() || !points.guess() {
                 break;
             }
             points.solve();
@@ -206,18 +226,19 @@ pub(super) fn found(search: &Search, any: bool) -> Vec<Read> {
         }
         points.solve();
     }
+    if points.full() {
+        return None;
+    }
     // Something stored where it can't tell may be what the program then loads from there.
     if !strays.is_empty() && points.loses(&[read, stray]) {
-        return (search.taken.iter())
-            .map(|name| (name.to_string(), None))
-            .chain(points.labels(read))
-            .collect();
+        let taken = search.taken.iter().map(|name| (name.to_string(), None));
+        return Some(taken.chain(points.labels(read)).collect());
     }
     let hidden = points.labels(stray).into_iter();
     let hidden = hidden.filter(|(name, _)| search.taken.binary_search(&name.as_str()).is_ok());
     let mut found: Vec<Read> = hidden.map(|(name, _)| (name, None)).collect();
     found.extend(points.labels(read));
-    found
+    Some(found)
 }
 
 impl<'a> Points<'_, 'a> {
@@ -277,9 +298,11 @@ impl<'a> Points<'_, 'a> {
                 self.nodes.push(Node {
                     key,
                     held: Facts::default(),
-                    fresh: Facts::default(),
+                    fresh: Vec::new(),
                     out: Vec::new(),
                     filled: false,
+                    from: Vec::new(),
+                    open: !matches!(key, Key::Value(..)),
                 });
                 self.new.push(id);
                 id
@@ -295,6 +318,43 @@ impl<'a> Points<'_, 'a> {
         node
     }
 
+    fn join(&mut self, node: usize, into: usize) {
+        self.merged[node] = into;
+        let node = &mut self.nodes[node];
+        node.fresh = Vec::new();
+        let filled = node.filled;
+        let (held, out) = (
+            std::mem::take(&mut node.held),
+            std::mem::take(&mut node.out),
+        );
+        self.nodes[into].filled |= filled;
+        held.iter().for_each(|fact| self.hold(into, fact));
+        for (to, then) in out {
+            self.edge(into, to, then);
+            self.same.push(to);
+        }
+    }
+
+    // A value that comes from one place alone is what is there.
+    fn join_same(&mut self) {
+        while let Some(node) = self.same.pop() {
+            let node = self.find(node);
+            if self.nodes[node].open {
+                continue;
+            }
+            let mut from = std::mem::take(&mut self.nodes[node].from);
+            from.iter_mut().for_each(|n| *n = self.find(*n));
+            from.sort_unstable();
+            from.dedup();
+            from.retain(|&n| n != node);
+            if let [only] = from[..] {
+                self.join(node, only);
+            } else {
+                self.nodes[node].from = from;
+            }
+        }
+    }
+
     fn merge(&mut self) {
         let mut copies = vec![Vec::new(); self.nodes.len()];
         for (node, to) in copies.iter_mut().enumerate() {
@@ -306,12 +366,15 @@ impl<'a> Points<'_, 'a> {
         }
         for group in cycles(&copies) {
             let into = group[0];
+            let open = group.iter().any(|&node| self.nodes[node].open);
             for &node in &group[1..] {
+                let mut from = std::mem::take(&mut self.nodes[node].from);
+                self.nodes[into].from.append(&mut from);
                 self.merged[node] = into;
                 let node = &mut self.nodes[node];
                 let held = std::mem::take(&mut node.held);
                 let mut out = std::mem::take(&mut node.out);
-                node.fresh = Facts::default();
+                node.fresh = Vec::new();
                 self.nodes[into].out.append(&mut out);
                 held.iter().for_each(|fact| self.hold(into, fact));
             }
@@ -324,9 +387,11 @@ impl<'a> Points<'_, 'a> {
                 .extend(out.iter().map(|&(to, then)| (into, to, then)));
             let node = &mut self.nodes[into];
             node.out = out;
-            node.fresh = node.held.clone();
+            node.fresh = node.held.iter().collect();
             node.filled = true;
+            node.open = open;
             self.grown.push_back(into);
+            self.same.push(into);
         }
         self.merge_at = self.edges.len() * 3 / 2 + MERGE;
     }
@@ -339,15 +404,35 @@ impl<'a> Points<'_, 'a> {
         if !self.edges.insert((from, to, then)) {
             return;
         }
+        if let Then::Load(by) = then
+            && matches!(self.nodes[to].key, Key::Loaded(..))
+        {
+            let first = *self.loads.entry((from, by)).or_insert(to);
+            let first = self.find(first);
+            if first != to {
+                return self.join(to, first);
+            }
+        }
+        if !self.nodes[to].open {
+            match then {
+                Then::Add(Some(0)) => self.nodes[to].from.push(from),
+                _ => self.nodes[to].open = true,
+            }
+        }
         self.nodes[from].out.push((to, then));
         self.nodes[to].filled |= !matches!(self.nodes[from].key, Key::Every(_));
         if self.nodes[from].held.is_empty() {
             return;
         }
-        let held = self.nodes[from].held.clone();
-        for fact in held.iter() {
-            if !self.nodes[from].fresh.has(fact) {
-                self.follow(fact, to, then);
+        for word in 0..self.nodes[from].held.0.len() {
+            let mut left = self.nodes[from].held.0[word];
+            if then == Then::Add(Some(0)) {
+                let to = self.find(to);
+                left &= !self.nodes[to].held.0.get(word).copied().unwrap_or(0);
+            }
+            while left != 0 {
+                self.follow(word * 64 + left.trailing_zeros() as usize, to, then);
+                left &= left - 1;
             }
         }
     }
@@ -407,23 +492,28 @@ impl<'a> Points<'_, 'a> {
         let (root, id, by) = self.known[fact];
         let any = self.anywhere[id];
         let node = &mut self.nodes[to];
-        if by.is_some() {
+        if by.is_none() && node.key != Key::Read {
+            // It stands for each of them.
+            self.exact[id].iter().for_each(|&fact| node.held.drop(fact));
+        } else if by.is_some() {
             if node.held.has(any) {
                 return;
             }
             let others = self.exact[id].iter().filter(|&&fact| node.held.has(fact));
-            if others.count() >= OFFSETS && node.key != Key::Read {
+            if self.exact[id].len() >= OFFSETS && others.count() >= OFFSETS && node.key != Key::Read
+            {
                 return self.hold(to, any);
             }
         }
-        if node.fresh.0.is_empty() {
+        if node.fresh.is_empty() {
             self.grown.push_back(to);
         }
         self.done |= self.any
             && node.key == Key::Read
             && matches!(root, Root::Label(name) if self.search.code.contains(name));
         node.held.add(fact);
-        node.fresh.add(fact);
+        self.count += 1;
+        node.fresh.push(fact);
     }
 
     // What a function returns that nothing is known about is memory of its own.
@@ -475,6 +565,7 @@ impl<'a> Points<'_, 'a> {
         for &at in &self.search.indirect {
             self.target(at);
         }
+        self.nodes[to].open = true;
         self.asked.entry(name).or_default().push((to, n, then));
         for at in self.called.get(name).cloned().unwrap_or_default() {
             self.passed(to, at, n, then);
@@ -517,6 +608,7 @@ impl<'a> Points<'_, 'a> {
             let from = self.node(Key::Ends(name, n));
             self.edge(from, to, Then::Add(by));
             if n == 0 {
+                self.nodes[to].open = true;
                 self.results.push((from, to, at, by));
             }
         } else if n == 0 {
@@ -535,10 +627,18 @@ impl<'a> Points<'_, 'a> {
         }
     }
 
+    fn full(&self) -> bool {
+        let most = if self.any { MOST_TO_KNOW } else { MOST_TO_TELL };
+        self.count >= most
+    }
+
     fn solve(&mut self) {
-        while !self.done {
+        while !self.done && !self.full() {
             if let Some(node) = self.new.pop() {
                 self.expand(node);
+                self.same.push(node);
+            } else if !self.same.is_empty() {
+                self.join_same();
             } else if self.edges.len() >= self.merge_at {
                 self.merge();
             } else if let Some(node) = self.grown.pop_front() {
@@ -551,15 +651,16 @@ impl<'a> Points<'_, 'a> {
     }
 
     fn tell(&mut self, node: usize) {
-        let fresh = std::mem::take(&mut self.nodes[node].fresh);
+        let mut fresh = std::mem::take(&mut self.nodes[node].fresh);
+        fresh.retain(|&fact| self.nodes[node].held.has(fact));
         if let Key::Store(at) = self.nodes[node].key {
-            for fact in fresh.iter() {
+            for &fact in &fresh {
                 let (root, _, by) = self.known[fact];
                 self.stored(at, root, by);
             }
         }
         if matches!(self.nodes[node].key, Key::Target(_) | Key::Stray) {
-            for fact in fresh.iter() {
+            for &fact in &fresh {
                 let (root, _, _) = self.known[fact];
                 let Root::Label(name) = root else { continue };
                 let taken = self.search.taken.binary_search(&name).is_ok();
@@ -580,17 +681,8 @@ impl<'a> Points<'_, 'a> {
         for edge in 0..self.nodes[node].out.len() {
             let (to, then) = self.nodes[node].out[edge];
             let to = self.find(to);
-            if then != Then::Add(Some(0)) {
-                fresh.iter().for_each(|fact| self.follow(fact, to, then));
-                continue;
-            }
-            for (at, &bits) in fresh.0.iter().enumerate() {
-                let had = self.nodes[to].held.0.get(at).copied();
-                let mut left = bits & !had.unwrap_or(0);
-                while left != 0 {
-                    self.hold(to, at * 64 + left.trailing_zeros() as usize);
-                    left &= left - 1;
-                }
+            for &fact in &fresh {
+                self.follow(fact, to, then);
             }
         }
     }
@@ -674,6 +766,7 @@ impl<'a> Points<'_, 'a> {
 
     pub(super) fn reach(&mut self, to: usize, root: Root<'a>, by: By) {
         let (root, past) = self.root(root);
+        self.nodes[to].open = true;
         self.insert(to, root, sum(by, Some(past)));
     }
 
@@ -741,6 +834,7 @@ impl<'a> Points<'_, 'a> {
 
     // Loads from memory that only stores to unknown places have reached share those.
     fn read(&mut self, to: usize, root: Root<'a>, by: By) {
+        self.nodes[to].open = true;
         let (root, past) = self.root(root);
         let by = sum(by, Some(past));
         let (home, span) = self.spot(root, by);

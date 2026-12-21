@@ -15,7 +15,7 @@ mod string;
 use std::collections::{HashMap, HashSet};
 
 use lasm_asm::labels::{dots, resolve_local_labels};
-use lasm_asm::{threads, unwind};
+use lasm_asm::{symbols, threads, unwind};
 use lasm_ir::{Access, Addr, BinOp, Block, Diagnostic, Op, Program, Reg, Slot, SlotKind, Value};
 
 use crate::avx512::Evex;
@@ -100,10 +100,12 @@ pub(crate) fn lower(
     };
     let items = drop_ignored_sections(items).map_err(one)?;
     let items = dots(items, instruction_symbols, &data::DIALECT);
+    let items = symbols::resolvers(items, labels::chosen);
+    let items = symbols::bounds(items, |item| prelude::referenced_symbols(item, true));
     let items = lasm_asm::starts::gather(items, |item| prelude::referenced_symbols(item, true));
     let items = labels::got(items);
     let mut user = items.len();
-    let mut items = link_prelude(items, catches);
+    let mut items = symbols::absent(link_prelude(items, catches));
     if catches {
         let calls = |i: &crate::parser::Instruction| i.mnemonic == "call";
         (items, user) = unwind::tables(items, user, MACHINE, calls).map_err(one)?;

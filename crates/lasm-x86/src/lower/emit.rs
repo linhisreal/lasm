@@ -324,7 +324,7 @@ impl<'a> Emitter<'a> {
             entry = addr;
         }
         let mut data = self.rodata;
-        data.resize(data.len().next_multiple_of(16), 0);
+        data.resize((layout.constants - lasm_ir::DATA_BASE) as usize, 0);
         data.extend(self.data);
         let mut rodata = 0..0;
         if layout.in_memory {
@@ -372,8 +372,8 @@ impl<'a> Emitter<'a> {
 }
 
 pub(crate) fn reported(problems: Vec<Diagnostic>, user: &[Item]) -> Vec<Diagnostic> {
-    let shown = |d| lasm_asm::near::suggest_label(locate(d), user);
-    lasm_asm::tidy(problems.into_iter().map(shown).collect())
+    let shown = lasm_asm::tidy(problems.into_iter().map(locate).collect());
+    lasm_asm::near::suggest_labels(shown, user)
 }
 
 fn reads_thread_pointer(item: &Item) -> bool {

@@ -29,7 +29,7 @@ pub struct Sections<S = Section> {
     pub current: S,
     previous: S,
     stack: Vec<(S, S)>,
-    kind: fn(&str) -> S,
+    kind: Box<dyn Fn(&str) -> S>,
     // Sections with other names that a directive marked executable.
     code: HashSet<String>,
 }
@@ -47,12 +47,12 @@ impl Sections {
 }
 
 impl<S: Copy> Sections<S> {
-    pub fn sorted_by(kind: fn(&str) -> S) -> Self {
+    pub fn sorted_by(kind: impl Fn(&str) -> S + 'static) -> Self {
         Sections {
             current: kind(".text"),
             previous: kind(".text"),
             stack: Vec::new(),
-            kind,
+            kind: Box::new(kind),
             code: HashSet::new(),
         }
     }

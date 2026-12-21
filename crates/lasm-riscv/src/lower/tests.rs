@@ -1154,3 +1154,15 @@ fn a_process_made_in_a_handler_can_go_on_at_a_system_call() {
     assert_eq!(calls("    call fork\n"), (false, false));
     assert_eq!(calls(&format!("{watches}    call fork\n")), (true, true));
 }
+
+#[test]
+fn many_unknown_symbols_are_reported_quickly() {
+    let mut src = String::from("main: ret\n");
+    for n in 0..20_000 {
+        src += &format!("l{n}: call missing{n}\n");
+    }
+    let from = std::time::Instant::now();
+    let problems = crate::compile_report(&src, None, 128).unwrap_err();
+    assert_eq!(problems.len(), lasm_ir::MAX_PROBLEMS);
+    assert!(from.elapsed().as_secs() < 20);
+}

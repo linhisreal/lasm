@@ -132165,12 +132165,43 @@ _ZNSt12__basic_fileIcE2fdEv:
     .cfi_endproc
 
 _ZNSt12__basic_fileIcE4fileEv:
+.p3478_0:
     .cfi_startproc
+    .cfi_personality 155, DW.ref.__gxx_personality_v0
+    .cfi_lsda 27, .p3478_1
+    addi sp, sp, -16
+    .cfi_def_cfa_offset 16
+    sw ra, 12(sp)
+    .cfi_offset ra, -4
     lw a0, 0(a0)
     addi a0, a0, -1
+.p3478_2:
+    call __lasm_stream
+.p3478_3:
+    lw ra, 12(sp)
+    addi sp, sp, 16
     ret
-.p3478_0:
+.p3478_4:
+.p3478_5:
+    call __clang_call_terminate
+.p3478_6:
     .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3478_1:
+    .byte 255, 155
+    .uleb128 .p3478_7-.p3478_8
+.p3478_8:
+    .byte 3
+    .uleb128 .p3478_9-.p3478_10
+.p3478_10:
+    .word .p3478_2-.p3478_0, .p3478_3-.p3478_2, .p3478_5-.p3478_0
+    .byte 1
+.p3478_9:
+    .byte 1, 0
+    .word 0
+.p3478_7:
+    .balign 4
 
 _ZNSt12__basic_fileIcE4syncEv:
     li a0, 0

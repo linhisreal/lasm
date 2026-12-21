@@ -2,14 +2,7 @@ use lasm_ir::Diagnostic;
 
 use crate::{Item, ItemKind};
 
-pub fn suggest_label<I>(mut d: Diagnostic, items: &[Item<I>]) -> Diagnostic {
-    let Some(name) = d
-        .message
-        .strip_prefix("undefined symbol `")
-        .and_then(|rest| rest.split('`').next())
-    else {
-        return d;
-    };
+pub fn suggest_labels<I>(mut problems: Vec<Diagnostic>, items: &[Item<I>]) -> Vec<Diagnostic> {
     let mut labels: Vec<(&str, u32)> = items
         .iter()
         .filter_map(|item| match &item.kind {
@@ -20,14 +13,17 @@ pub fn suggest_label<I>(mut d: Diagnostic, items: &[Item<I>]) -> Diagnostic {
         })
         .collect();
     labels.sort_unstable();
-    if let Some(found) = nearest(name, labels.iter().map(|&(label, _)| label)) {
-        let line = labels
-            .iter()
-            .find(|&&(label, _)| label == found)
-            .map_or(0, |&(_, l)| l);
-        d.help = Some(format!("did you mean `{found}` (line {line})?"));
+    for d in &mut problems {
+        let rest = d.message.strip_prefix("undefined symbol `");
+        let Some(name) = rest.and_then(|rest| rest.split('`').next()) else {
+            continue;
+        };
+        if let Some(found) = nearest(name, labels.iter().map(|&(label, _)| label)) {
+            let line = labels[labels.partition_point(|&(label, _)| label < found)].1;
+            d.help = Some(format!("did you mean `{found}` (line {line})?"));
+        }
     }
-    d
+    problems
 }
 
 pub fn nearest<'a>(name: &str, names: impl Iterator<Item = &'a str>) -> Option<&'a str> {

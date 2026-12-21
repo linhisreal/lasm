@@ -242,7 +242,10 @@ export function new(yield: () -> ()): Processes
 					progress = true
 					return result
 				elseif idle == 2 and threads.alone() then
-					return Errno.EDEADLK
+					if not threads.rings() then
+						return Errno.EDEADLK
+					end
+					threads.hold()
 				elseif not threads.alone() then
 					threads.switch()
 				end

@@ -89,7 +89,7 @@ fn arrange(items: &[Item], start: Addr) -> (Layout, Vec<Diagnostic>) {
     let mut block_starts = HashSet::new();
     let mut code = HashSet::new();
     let mut bss_len: u64 = 0;
-    let mut bss_align: u64 = 16;
+    let (mut data_align, mut bss_align) = (16u64, 16u64);
     let zero = |_: &Expr| Ok(0);
 
     for (index, item) in items.iter().enumerate() {
@@ -144,7 +144,11 @@ fn arrange(items: &[Item], start: Addr) -> (Layout, Vec<Diagnostic>) {
                     continue;
                 }
                 let done = match section {
-                    Section::Data => data_directive(&DIALECT, item, name, args, &mut data, &zero),
+                    Section::Data => {
+                        let to = or_next!(problems, alignment(&DIALECT, item, name, args));
+                        data_align = data_align.max(to.unwrap_or(1));
+                        data_directive(&DIALECT, item, name, args, &mut data, &zero)
+                    }
                     Section::Rodata => {
                         data_directive(&DIALECT, item, name, args, &mut rodata, &zero)
                     }
@@ -162,9 +166,9 @@ fn arrange(items: &[Item], start: Addr) -> (Layout, Vec<Diagnostic>) {
     }
 
     // Constants come first, so that a store has only one address to compare with.
-    let data_offset = align_up(rodata.len() as u64, 16);
-    let mut image_len = data_offset + data.len() as u64;
     let base = u64::from(DATA_BASE);
+    let data_offset = align_up(base + rodata.len() as u64, data_align) - base;
+    let mut image_len = data_offset + data.len() as u64;
     let in_memory = start < TEXT_BASE;
     if in_memory {
         image_len = u64::from(pcs[items.len()]) - base;

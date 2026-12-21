@@ -82,6 +82,8 @@ fn branch_test(at: Option<usize>, rest: &[Op], term: &Terminator) -> Option<(Con
 
 pub(crate) struct Fused {
     pub(crate) code: Reg,
+    // The temp its bit goes into, and that temp once it holds it.
+    pub(crate) into: Option<Reg>,
     pub(crate) bit: Option<Reg>,
     pub(crate) x: String,
     pub(crate) y: String,
@@ -104,10 +106,15 @@ impl Fused {
         Some(test)
     }
 
-    pub(crate) fn replaced_by(&self, o: &Op) -> bool {
-        let own = matches!(*o, Op::Bin { op: BinOp::And, dst, a, b: Value::Imm(1) }
-            if Some(dst) == self.bit && a == Value::Reg(self.code));
-        !own && (o.writes().iter()).any(|&w| w == self.code || Some(w) == self.bit)
+    pub(crate) fn lasts(&mut self, o: &Op) -> bool {
+        if let Op::Bin { op, dst, a, b } = *o
+            && (op, Some(dst), a, b)
+                == (BinOp::And, self.into, Value::Reg(self.code), Value::Imm(1))
+        {
+            self.bit = self.into;
+            return true;
+        }
+        !(o.writes().iter()).any(|&w| w == self.code || Some(w) == self.bit)
     }
 }
 
@@ -216,12 +223,13 @@ impl Emitter {
             .collect();
         let probe = Fused {
             code,
+            into: None,
             bit: None,
             x: String::new(),
             y: String::new(),
         };
         let at = only_reader(code, &keep, rest, term, later)?;
-        let bit = match at.map(|k| &rest[k]) {
+        let into = match at.map(|k| &rest[k]) {
             Some(&Op::Bin {
                 op: BinOp::And,
                 dst: bit,
@@ -250,7 +258,8 @@ impl Emitter {
         self.forget(&[code], &mut lines);
         self.compare = Some(Fused {
             code,
-            bit,
+            into,
+            bit: None,
             x: names[0].clone(),
             y: names[1].clone(),
         });

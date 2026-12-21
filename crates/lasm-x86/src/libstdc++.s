@@ -133530,13 +133530,45 @@ _ZNSt12__basic_fileIcE2fdEv:
     .cfi_endproc
 
 _ZNSt12__basic_fileIcE4fileEv:
-    .cfi_startproc
-    movl (%rdi), %eax
-    decl %eax
-    cltq
-    retq
 .p3453_0:
+    .cfi_startproc
+    .cfi_personality 3, __gxx_personality_v0
+    .cfi_lsda 3, .p3453_1
+    pushq %rax
+    .cfi_def_cfa_offset 16
+    movl (%rdi), %edi
+    decl %edi
+.p3453_2:
+    callq __lasm_stream
+.p3453_3:
+    popq %rcx
+    .cfi_def_cfa_offset 8
+    retq
+.p3453_4:
+    .cfi_def_cfa_offset 16
+.p3453_5:
+    movq %rax, %rdi
+    callq __clang_call_terminate
+.p3453_6:
     .cfi_endproc
+    .section .gcc_except_table
+    .balign 4
+.p3453_1:
+    .byte 255, 3
+    .uleb128 .p3453_7-.p3453_8
+.p3453_8:
+    .byte 1
+    .uleb128 .p3453_9-.p3453_10
+.p3453_10:
+    .uleb128 .p3453_2-.p3453_0
+    .uleb128 .p3453_3-.p3453_2
+    .uleb128 .p3453_5-.p3453_0
+    .byte 1
+.p3453_9:
+    .byte 1, 0
+    .long 0
+.p3453_7:
+    .balign 4
 
 _ZNSt12__basic_fileIcE4syncEv:
     xorl %eax, %eax

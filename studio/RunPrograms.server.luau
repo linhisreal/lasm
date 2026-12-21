@@ -7,6 +7,8 @@ const Runtime = require(Lasm:WaitForChild("Runtime"))
 const Programs = Lasm:WaitForChild("Programs")
 -- How many Actors run a program's threads beside this one.
 const WORKERS = 4
+-- The attribute that says how many MiB a program gets, on its module or on this script for all of them.
+const MEMORY = "Memory"
 
 type Pool = { workers: any, close: () -> () }
 type Reply = (result: any) -> ()
@@ -145,7 +147,13 @@ for _, module in Programs:GetChildren() do
 		})
 		const program = require(module)
 		const pool = if program.threads then hire(module.Name) else nil
+		const memory = module:GetAttribute(MEMORY) or script:GetAttribute(MEMORY)
+		const out, endOut = Runtime.lines(print)
+		const err, endErr = Runtime.lines(warn)
 		const ok, result = pcall(Runtime.run, program, {
+			stdout = out,
+			stderr = err,
+			memorySize = if type(memory) == "number" then math.round(memory * 64) * 0x4000 else nil,
 			bridge = bridge,
 			yield = function()
 				task.wait()
@@ -156,6 +164,8 @@ for _, module in Programs:GetChildren() do
 			workers = if pool then pool.workers else nil,
 			programs = commands,
 		})
+		endOut()
+		endErr()
 		if pool then
 			pool.close()
 		end

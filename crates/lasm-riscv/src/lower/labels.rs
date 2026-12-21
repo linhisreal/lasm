@@ -71,3 +71,14 @@ pub(crate) fn taken(items: &[Item], layout: &Layout) -> Vec<Addr> {
     taken.dedup();
     taken
 }
+
+pub(crate) fn chosen(name: &str, choose: &str, chosen: &str) -> Vec<Item> {
+    let text = format!(
+        ".text\n.balign 4\n{name}: la t0, {chosen}\nlw t0, 0(t0)\njr t0\n\
+         __lasm_call_{choose}: addi sp, sp, -16\nsw ra, 12(sp)\ncall {choose}\n\
+         la a1, {chosen}\nsw a0, 0(a1)\nlw ra, 12(sp)\naddi sp, sp, 16\nret\n\
+         .data\n.balign 4\n{chosen}: .word 0\n\
+         .section .preinit_array.0\n.word __lasm_call_{choose}\n"
+    );
+    crate::parser::parse(&text).expect("a resolver's code parses")
+}

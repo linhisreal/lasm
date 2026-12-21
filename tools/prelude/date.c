@@ -974,6 +974,293 @@ char *ctime_r(const seconds *time, char *to)
 }
 char *ctime(const seconds *time) { return ctime_r(time, __lasm_date_line); }
 
+int strncasecmp(const char *a, const char *b, size_t n);
+size_t strlen(const char *s);
+int isspace(int c);
+INLINE const char *named(const char *s, int items, int kinds, int n, int *which)
+{
+    // One of `n` names in its full or its short form, of which the longest counts.
+    size_t best = 0;
+    for (int i = 0; i < n * kinds; i++) {
+        const char *name = __lasm_time_text(items + i);
+        size_t size = strlen(name);
+        if (size > best && !strncasecmp(s, name, size)) {
+            best = size;
+            *which = i % n;
+        }
+    }
+    return best ? s + best : 0;
+}
+INLINE const char *ranged(const char *s, int most_digits, int least, int most, int *to)
+{
+    int n = 0, some = 0;
+    while (*s == ' ')
+        s++;
+    for (; some < most_digits && *s - '0' < 10u; some++)
+        n = n * 10 + *s++ - '0';
+    if (!some || n < least || n > most)
+        return 0;
+    *to = n;
+    return s;
+}
+// What was read that only means something with the rest.
+typedef struct {
+    int noon, late, century, short_year, month, day, yearday, weekday, any, weeks[2];
+    int since;
+    i64 stamp;
+} parts;
+NOINLINE const char *__lasm_read_date(const char *s, const char *f, date *t, parts *p)
+{
+#define PART(digits, least, most, to) \
+    if (!(s = ranged(s, digits, least, most, &n))) \
+        return 0; \
+    to = n
+#define WHOLE(text) \
+    if (!(s = __lasm_read_date(s, text, t, p))) \
+        return 0
+    for (; *f; f++) {
+        int n;
+        if (isspace((u8)*f)) {
+            while (isspace((u8)*s))
+                s++;
+            continue;
+        }
+        if (*f != '%') {
+            if (*s++ != *f)
+                return 0;
+            continue;
+        }
+        for (f++; has("_-0^#EO", *f) || *f - '0' < 10u; f++)
+            ;
+        switch (*f) {
+        case '%':
+            if (*s++ != '%')
+                return 0;
+            break;
+        case 'a':
+        case 'A':
+            if (!(s = named(s, DAYS, 2, 7, &t->weekday)))
+                return 0;
+            p->weekday = 1;
+            break;
+        case 'b':
+        case 'B':
+        case 'h':
+            if (!(s = named(s, MONTHS, 2, 12, &t->month)))
+                return 0;
+            p->month = p->any = 1;
+            break;
+        case 'c':
+            WHOLE(__lasm_time_text(DATE_TIME));
+            break;
+        case 'C':
+            PART(2, 0, 99, p->century);
+            p->any = 1;
+            break;
+        case 'd':
+        case 'e':
+            PART(2, 1, 31, t->day);
+            p->day = p->any = 1;
+            break;
+        case 'D':
+            WHOLE("%m/%d/%y");
+            break;
+        case 'x':
+            WHOLE(__lasm_time_text(DATE));
+            break;
+        case 'X':
+            WHOLE(__lasm_time_text(TIME));
+            break;
+        case 'F':
+            WHOLE("%Y-%m-%d");
+            break;
+        case 'H':
+        case 'k':
+            PART(2, 0, 23, t->hour);
+            p->noon = 0;
+            break;
+        case 'I':
+        case 'l':
+            PART(2, 1, 12, t->hour);
+            t->hour %= 12;
+            p->noon = 1;
+            break;
+        case 'j':
+            PART(3, 1, 366, t->yearday);
+            t->yearday--;
+            p->yearday = 1;
+            break;
+        case 'm':
+            PART(2, 1, 12, t->month);
+            t->month--;
+            p->month = p->any = 1;
+            break;
+        case 'M':
+            PART(2, 0, 59, t->min);
+            break;
+        case 'n':
+        case 't':
+            while (isspace((u8)*s))
+                s++;
+            break;
+        case 'p':
+        case 'P':
+            if (!(s = named(s, NOONS, 1, 2, &p->late)))
+                return 0;
+            break;
+        case 'r':
+            WHOLE(*__lasm_time_text(TIME_12) ? __lasm_time_text(TIME_12) : "%I:%M:%S %p");
+            break;
+        case 'R':
+            WHOLE("%H:%M");
+            break;
+        case 's':
+            if (*s - '0' >= 10u)
+                return 0;
+            for (p->stamp = 0; *s - '0' < 10u; s++)
+                p->stamp = p->stamp * 10 + *s - '0';
+            tzset();
+            __lasm_local(p->stamp, t);
+            break;
+        case 'S':
+            PART(2, 0, 61, t->sec);
+            break;
+        case 'T':
+            WHOLE("%H:%M:%S");
+            break;
+        case 'u':
+            PART(1, 1, 7, t->weekday);
+            t->weekday %= 7;
+            p->weekday = 1;
+            break;
+        case 'w':
+            PART(1, 0, 6, t->weekday);
+            p->weekday = 1;
+            break;
+        case 'g':
+            PART(2, 0, 99, n);
+            break;
+        case 'G':
+            if (*s - '0' >= 10u)
+                return 0;
+            while (*s - '0' < 10u)
+                s++;
+            break;
+        case 'U':
+        case 'W':
+            PART(2, 0, 53, p->weeks[*f == 'W']);
+            p->since = 1 + (*f == 'W');
+            break;
+        case 'V':
+            PART(2, 0, 53, n);
+            break;
+        case 'y':
+            PART(2, 0, 99, t->year);
+            t->year += t->year < 69 ? 100 : 0;
+            p->short_year = p->any = 1;
+            break;
+        case 'Y':
+            PART(4, 0, 9999, t->year);
+            t->year -= 1900;
+            p->short_year = 0;
+            p->century = -1;
+            p->any = 1;
+            break;
+        case 'z': {
+            while (isspace((u8)*s))
+                s++;
+            long offset = 0;
+            if (*s == 'Z') {
+                s++;
+            } else {
+                int minus = *s == '-', some = 0;
+                if (!minus && *s != '+')
+                    return 0;
+                for (n = 0, s++; some < 4 && *s - '0' < 10u; some++) {
+                    n = n * 10 + *s++ - '0';
+                    if (some == 1 && *s == ':')
+                        s++;
+                }
+                if (some == 2)
+                    n *= 100;
+                else if (some != 4)
+                    return 0;
+                if (n % 100 >= 60)
+                    return 0;
+                offset = (n / 100 * 60 + n % 100) * 60L * (minus ? -1 : 1);
+            }
+#ifndef __riscv
+            t->offset = offset;
+#endif
+            break;
+        }
+        case 'Z':
+            // Read, but as in glibc it changes nothing.
+            while (isspace((u8)*s))
+                s++;
+            while (*s && !isspace((u8)*s))
+                s++;
+            break;
+        default:
+            return 0;
+        }
+    }
+    return s;
+}
+INLINE int days_into(int year, int month)
+{
+    // By the month from 0. The year has its 1900 taken away.
+    return month < 2 ? month * 31 : (153 * (month - 2) + 2) / 5 + 59 + leap(year + 1900);
+}
+char *strptime(const char *s, const char *format, date *t)
+{
+    parts p = { .century = -1 };
+    s = __lasm_read_date(s, format, t, &p);
+    if (!s)
+        return 0;
+    if (p.noon && p.late)
+        t->hour += 12;
+    if (p.century >= 0)
+        t->year = (p.short_year ? t->year % 100 : 0) + (p.century - 19) * 100;
+    if (p.any && !p.weekday) {
+        if (!(p.month && p.day) && p.yearday) {
+            int month = 0;
+            while (month < 11 && days_into(t->year, month + 1) <= t->yearday)
+                month++;
+            if (!p.month)
+                t->month = month;
+            if (!p.day)
+                t->day = t->yearday - days_into(t->year, month) + 1;
+            p.month = p.day = 1;
+        }
+        if (t->month >= 0) {
+            i64 year = (i64)t->year + 1900;
+            int month = t->month, days = days_before(year - (month < 2)) + (153 * (month < 2 ? month + 10 : month - 2) + 2) / 5
+                + t->day - 1;
+            t->weekday = ((days + 4) % 7 + 7) % 7;
+        }
+    }
+    if (p.any && !p.yearday && t->month >= 0)
+        t->yearday = days_into(t->year, t->month) + t->day - 1;
+    if (p.since && p.weekday) {
+        int monday = p.since == 2;
+        i64 first = days_before((i64)t->year + 1899) + 306;
+        int offset = ((first + 4 - monday) % 7 + 7) % 7;
+        if (!p.yearday)
+            t->yearday = (7 - offset) % 7 + (p.weeks[monday] - 1) * 7 + (t->weekday - monday + 7) % 7;
+        if (!p.day || !p.month) {
+            int at = 0;
+            while (at < 11 && days_into(t->year, at + 1) <= t->yearday)
+                at++;
+            if (!p.month)
+                t->month = at;
+            if (!p.day)
+                t->day = t->yearday - days_into(t->year, at) + 1;
+        }
+    }
+    return (char *)s;
+}
+
 #ifdef __arm__
 date *__gmtime64_r(const i64 *time, date *t)
 {

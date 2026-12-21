@@ -62,6 +62,8 @@ export type Program = {
 export type RunOptions = {
 	memorySize: number?,
 	stdout: ((text: string) -> ())?,
+	-- What a program writes to file 2, which goes to `stdout` without this.
+	stderr: ((text: string) -> ())?,
 	-- The next piece of the input, or nil or "" at its end.
 	stdin: (() -> string?)?,
 	files: { [string]: string }?,

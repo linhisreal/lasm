@@ -1,4 +1,4 @@
-#include "base.h"
+#include "stream.h"
 
 // Text is UTF-8, whatever the locale.
 typedef __WCHAR_TYPE__ wchar;
@@ -522,6 +522,8 @@ INTEGER(long, tol)
 INTEGER(unsigned long, toul)
 INTEGER(i64, toll)
 INTEGER(u64, toull)
+INTEGER(i64, toimax)
+INTEGER(u64, toumax)
 NARROWED(float, wcstof, strtof, 0, )
 NARROWED(double, wcstod, strtod, 0, )
 NARROWED(long double, wcstold, strtold, 0, )
@@ -546,7 +548,7 @@ wint fgetwc(void *file)
     }
 }
 wint getwc(void *file) { return fgetwc(file); }
-wint getwchar(void) { return fgetwc(0); }
+wint getwchar(void) { return fgetwc(stdin); }
 wchar *fgetws(wchar *to, int room, void *file)
 {
     int n = 0;
@@ -576,7 +578,7 @@ wint fputwc(wchar c, void *file)
     return n > 0 && fwrite(buf, 1, n, file) == n ? c : WEOF;
 }
 wint putwc(wchar c, void *file) { return fputwc(c, file); }
-wint putwchar(wchar c) { return fputwc(c, (void *)1); }
+wint putwchar(wchar c) { return fputwc(c, stdout); }
 int fputws(const wchar *s, void *file)
 {
     char buf[256];

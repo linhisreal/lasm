@@ -131891,11 +131891,39 @@ _ZNSt12__basic_fileIcE2fdEv:
     .fnend
 
 _ZNSt12__basic_fileIcE4fileEv:
-    .fnstart
-    ldr r0, [r0]
-    sub r0, r0, #1
-    bx lr
 .p3490_0:
+    .fnstart
+    .save {r11, lr}
+    push {r11, lr}
+    ldr r0, [r0]
+.p3490_1:
+    sub r0, r0, #1
+    bl __lasm_stream
+.p3490_2:
+    pop {r11, pc}
+.p3490_3:
+.p3490_4:
+    bl __clang_call_terminate
+.p3490_5:
+    .personality __gxx_personality_v0
+    .handlerdata
+.p3490_6:
+    .byte 255
+    .byte 0
+    .uleb128 .p3490_7-.p3490_8
+.p3490_8:
+    .byte 1
+    .uleb128 .p3490_9-.p3490_10
+.p3490_10:
+    .uleb128 .p3490_1-.p3490_0
+    .uleb128 .p3490_2-.p3490_1
+    .uleb128 .p3490_4-.p3490_0
+    .byte 1
+.p3490_9:
+    .byte 1
+    .byte 0
+    .long 0
+.p3490_7:
     .fnend
 
 _ZNSt12__basic_fileIcE4syncEv:

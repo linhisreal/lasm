@@ -165,7 +165,7 @@ impl Emitter {
                 && !self.debug
                 && !self.faults
                 && stored_later(o, &b.ops[i + 1..]);
-            if self.compare.as_ref().is_some_and(|f| f.replaced_by(o)) {
+            if self.compare.as_mut().is_some_and(|f| !f.lasts(o)) {
                 self.compare = None;
             }
             self.reread = reread_later(o, &b.ops[i + 1..], |later| self.inlinable(later));

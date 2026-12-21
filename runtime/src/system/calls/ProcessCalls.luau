@@ -6,7 +6,7 @@ const Errno = require("@lasm/system/Errno")
 
 -- The C library's own call: a new process that starts in a function, or a signal for another one.
 const OWN = 0xFF8
-const KILL, EXECUTE, WATCH, RETURNED, LEAVE, AWAIT, DIRECT = 1, 2, 3, 4, 5, 6, 7
+const KILL, EXECUTE, WATCH, RETURNED, LEAVE, AWAIT, DIRECT, RING = 1, 2, 3, 4, 5, 6, 7, 8
 const FOREVER = 0xFFFFFFFF
 const NO_WAIT = 1
 
@@ -51,6 +51,9 @@ export function new(context: CallContext.Context): CallContext.Calls
 				return await(args[2], args[3], args[4])
 			elseif what == DIRECT then
 				options.direct(args[2], args[3])
+				return 0
+			elseif what == RING then
+				options.ring(args[2] + args[3] / 1e6, args[4] + args[5] / 1e6)
 				return 0
 			end
 			return options.fork(args[2], args[3], args[4])

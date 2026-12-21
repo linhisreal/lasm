@@ -1,6 +1,7 @@
 --!strict
 const CallContext = require("./CallContext")
 const Int32 = require("@lasm/math/Int32")
+const Arrivals = require("@lasm/run/Arrivals")
 const Errno = require("@lasm/system/Errno")
 const Files = require("@lasm/system/Files")
 
@@ -18,6 +19,9 @@ const QUICK = 0x800
 const SHUT = 0x80000
 -- UTIME_NOW and UTIME_OMIT.
 const NOW, OMIT = 0x3FFFFFFF, 0x3FFFFFFE
+const MOST_POLLED = 1024
+-- How long a `poll` with a time limit waits before it looks again.
+const GLANCE = 0.01
 -- What `statfs` tells: a tmpfs of 1 GiB.
 const TMPFS, BLOCK, BLOCKS = 0x1021994, 4096, 262144
 
@@ -33,6 +37,9 @@ const function writeStatus(mem: buffer, at: number, status: Files.Status)
 	buffer.writeu32(mem, at + 32, status.id)
 	buffer.writeu32(mem, at + 40, status.size)
 	buffer.writeu32(mem, at + 48, math.ceil(status.size / 4096) * 8)
+	const special = status.special or 0
+	buffer.writeu32(mem, at + 128, special // 256)
+	buffer.writeu32(mem, at + 132, special % 256)
 	for time = 80, 96, 16 do
 		buffer.writeu32(mem, at + time, math.floor(status.changed))
 		buffer.writeu32(mem, at + time + 8, math.floor(status.changed % 1 * 1e9))
@@ -60,7 +67,7 @@ const function writeSpace(mem: buffer, at: number, space: Files.Space, word: num
 end
 
 const function byName(context: CallContext.Context): { [string]: Call }
-	const abi, files = context.abi, context.options.files
+	const abi, files, clock = context.abi, context.options.files, context.options.clock
 	const named, text = context.named, context.text
 	const calls: { [string]: Call } = {}
 
@@ -209,6 +216,67 @@ const function byName(context: CallContext.Context): { [string]: Call }
 		return files.read(args[1], mem, at, size) or context.wait(function()
 			return files.read(args[1], mem, at, size)
 		end)
+	end
+
+	-- No handler lets `poll` go on.
+	const function ended(did: number): number?
+		return if did > Arrivals.KEPT then Errno.EINTR else nil
+	end
+
+	const function poll(args: { number }, mem: buffer, store: any, past: number?): number
+		const list, count = args[1], args[2]
+		if count > MOST_POLLED then
+			return Errno.EINVAL
+		end
+		const at = if count > 0 then store(list, 8 * count) else 0
+		const function look(): number
+			local found = 0
+			for one = at, at + 8 * count - 8, 8 do
+				const fd = buffer.readi32(mem, one)
+				const ready = if fd < 0 then 0 else files.ready(fd, buffer.readu16(mem, one + 4))
+				buffer.writeu16(mem, one + 6, ready)
+				found += if ready > 0 then 1 else 0
+			end
+			return found
+		end
+		if not past then
+			return context.wait(function()
+				const found = look()
+				return if found > 0 then found else nil
+			end, ended)
+		end
+		while true do
+			const found = look()
+			if found > 0 or clock() >= past then
+				return found
+			elseif context.options.arrive(ended) > Arrivals.KEPT then
+				return Errno.EINTR
+			end
+			context.options.threads.sleep(math.min(past, clock() + GLANCE))
+		end
+	end
+
+	const function polls(size: number): Call
+		return function(args, mem, store)
+			local past: number? = nil
+			if args[3] ~= 0 then
+				const seconds, nanoseconds = context.moment(mem, 3, 0, size)
+				if not seconds then
+					return Errno.EFAULT
+				elseif seconds < 0 or nanoseconds >= 1e9 then
+					return Errno.EINVAL
+				end
+				past = clock() + seconds + nanoseconds / 1e9
+			end
+			return poll(args, mem, store, past)
+		end
+	end
+	calls.ppoll, calls.ppoll32 = polls(16), polls(8)
+
+	function calls.poll(args, mem, store)
+		const most = Int32.signed(args[3])
+		const past = if most < 0 then nil else clock() + most / 1000
+		return poll(args, mem, store, past)
 	end
 
 	function calls.pipe2(args, mem, store)

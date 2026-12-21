@@ -1,7 +1,7 @@
 use lasm_ir::Diagnostic;
 
 use crate::lex::{Tok, Token};
-use crate::{Item, ItemKind};
+use crate::{Arg, Item, ItemKind};
 
 #[derive(Debug, Clone, Copy)]
 pub struct Cursor<'a> {
@@ -91,6 +91,16 @@ impl<'a> Cursor<'a> {
                 text.push(' ');
             }
         }
+    }
+
+    pub fn names(&mut self) -> Vec<Arg> {
+        let mut names = Vec::new();
+        while self.peek().tok != Tok::End {
+            if let Tok::Ident(name) = &self.take().tok {
+                names.push(Arg::Word(name.clone()));
+            }
+        }
+        names
     }
 
     pub fn word(&mut self) -> Result<Option<(&'a Token, String)>, Diagnostic> {

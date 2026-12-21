@@ -20,12 +20,13 @@ A built program is a Luau module that returns a table. `Runtime.run(program, opt
 | Option | |
 |---|---|
 | `stdout(text)` | gets what the program prints |
+| `stderr(text)` | gets what it writes to file 2, which goes to `stdout` without this |
 | `stdin()` | returns the next piece of input, nil or "" at the end |
 | `files` | the first files, as text by path |
 | `args` | the arguments after the program's name |
 | `env` | environment variables, as text by name |
 | `programs` | other programs it can run, by path: compiled modules, or functions that return one |
-| `memorySize` | bytes of memory |
+| `memorySize` | bytes of memory; `run-program --memory=N` and the `Memory` attribute in [Studio](usage.md#memory) give it in MiB |
 | `yieldEvery`, `yield()` | how often to yield, and how |
 | `maxTurns` | stops the program after this many blocks |
 | `report(text)` | gets the crash dump; `color` adds terminal colors |
@@ -35,6 +36,8 @@ A built program is a Luau module that returns a table. `Runtime.run(program, opt
 | `workers` | other Luau VMs for threads to run in, as below |
 
 The result has `exitCode`, `turns`, `yields`, `written` (bytes printed), `files` as the program left them, and `from`, the block it ended in.
+
+`Runtime.lines(say)` makes a `stdout` or `stderr` out of a function that takes whole lines, such as `print` or `warn`. It returns that and a function to call at the end, for a last line without a newline.
 
 A crash raises a short error that ends with the place, such as `(fib.s:32-35, print_u64)`.
 
@@ -78,7 +81,7 @@ The new program keeps the process, its open files, the signals it ignored and it
 
 ## Files
 
-Files live in memory. `/dev/null`, `/dev/zero` and `/dev/full` are there too. The program starts in `/`, and `/tmp` is always there. It owns every file but isn't root, so modes are checked as on Linux.
+Files live in memory. `/dev/null`, `/dev/zero`, `/dev/full`, `/dev/random` and `/dev/urandom` are there too, and `/dev/stdin`, `/dev/stdout`, `/dev/stderr` and `/dev/fd/N` open what the program already has open. The program starts in `/`, and `/tmp` is always there. It owns every file but isn't root, so modes are checked as on Linux.
 
 ## The program table
 
@@ -147,6 +150,8 @@ A `--debug` build skips the optimizer, keeps registers in a table instead of loc
 | 23, 24 | 32, 292 | 41, 358 | `dup`, `dup3` | fd, new fd |
 | 166 | 95 | 60 | `umask` | mode |
 | 59 | 22, 293 | 42, 359 | `pipe`, `pipe2` | two fds, flags |
+| 73 on AArch64, 414 on RISC-V | 271 | 336, 414 | `ppoll` | list, length, time or 0; the C library sets the mask itself |
+| | 7 | 168 | `poll` | list, length, milliseconds |
 | 260 | 61 | 114 | `wait4` | process, status, options, usage |
 | 221 | 59 | 11 | `execve` | path, arguments, variables |
 | 172, 173 | 39, 110 | 20, 64 | `getpid`, `getppid` | |
@@ -169,7 +174,7 @@ A `--debug` build skips the optimizer, keeps registers in a table instead of loc
 | 124 | 24 | 158 | `sched_yield` | |
 | | | 0xF0002 | `cacheflush` | does nothing and returns 0 |
 | | 158 | | `arch_prctl` | moves or reads the bases of `%fs` and `%gs`, and grants AMX's tiles (0x1023 with 18), unless the number is a constant that is not 158 |
-| 0xFF8 | 0xFF8 | 0xFF8 | process | 0 starts a copy at a function, given with what to pass it and its stack; 1 sends a signal to a process; 2 is `execve` with the signal mask after it; 3 to 6 give the function that signals run, end it, leave it by `siglongjmp` and wait for a signal; 7 sends one to a thread. For the C library, as the next one |
+| 0xFF8 | 0xFF8 | 0xFF8 | process | 0 starts a copy at a function, given with what to pass it and its stack; 1 sends a signal to a process; 2 is `execve` with the signal mask after it; 3 to 6 give the function that signals run, end it, leave it by `siglongjmp` and wait for a signal; 7 sends one to a thread; 8 sets the timer behind `alarm` and `setitimer`: when, and how often after that, in seconds and microseconds. For the C library, as the next one |
 | 0xFF9 | 0xFF9 | 0xFF9 | thread control | 0 ends the thread, 1 interrupts the wait of another, 2 returns how many threads can run at once. For the C library, as the next one |
 | 0xFFA | 0xFFA | 0xFFA | thread start | first address, the thread's number, its stack, its thread-local variables, the word that holds the exclusive access |
 | 0xFFB | 0xFFB | 0xFFB | `sigaction` | where a fault goes on, or 0 when no handler took the last one; where to write its signal, `si_code`, address and place. For the C library, as the next two |

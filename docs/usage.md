@@ -64,6 +64,16 @@ larvae process
 rojo build .larvae/build.project.json -o lasm.rbxl
 ```
 
+What a program writes to `stderr` shows as a warning.
+
+### Memory
+
+A program has 1 MiB for its data, heap and stacks. When `malloc` returns null or the stack runs out, give it more: add a number attribute called `Memory`, in MiB, to the program's ModuleScript, or to `RunPrograms` for every program without one. A program that `exec` starts gets as much as the one that started it.
+
+Outside Studio, `run-program` takes `--memory=16`.
+
+### Big programs
+
 Setting `Script.Source` takes up to 200,000 characters, which a program with much of the C++ library is over. Rojo's plugin and `rojo build` don't set it that way, so both take longer scripts. A plugin or command of your own has to use [`ScriptEditorService:UpdateSourceAsync`](https://create.roblox.com/docs/reference/engine/classes/ScriptEditorService), which only Studio has.
 
 When a program crashes, Output shows the dump's first line, its `error:` line and where it happened, each starting with `[lasm]`. The full dump goes to the StringValue `ServerStorage.lasm.dumps.<module name>`, which replaces any earlier dump of that program.

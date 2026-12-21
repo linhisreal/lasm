@@ -1,28 +1,20 @@
-#include "base.h"
+#include "stream.h"
 
 extern __thread int __lasm_errno;
 _Noreturn void __chk_fail(void);
 void *realloc(void *p, size_t n);
+void free(void *p);
 size_t strlen(const char *s);
 int __lasm_openat(int folder, const char *path, int flags, int mode);
 int rmdir(const char *path);
 int fprintf(void *file, const char *format, ...);
 
-enum { EBADF = 9, EINVAL = 22, EMFILE = 24, EPIPE = 32, ERANGE = 34 };
+enum { EBADF = 9, EINVAL = 22, EMFILE = 24, ESPIPE = 29, EPIPE = 32, ERANGE = 34 };
 extern void (*__lasm_on_broken)(void);
 enum { WRITES = 1, BOTH = 2, CREATE = 0x40, EXCLUSIVE = 0x80, EMPTY = 0x200, APPEND = 0x400, SHUTS = 0x80000 };
-enum { AT_CWD = -100, STREAMS = 64, BACK = 8, EISDIR = 21 };
-enum { ENDED = 1, FAILED = 2 };
+enum { AT_CWD = -100, EISDIR = 21 };
 
-// By file descriptor: the characters put back, and how reading ended.
-typedef struct {
-    u8 back[BACK];
-    short count;
-    short state;
-} stream;
 stream __lasm_streams[STREAMS];
-// The files a write failed on, a bit each.
-extern u64 __lasm_unwritten;
 
 INLINE long checked(long r)
 {
@@ -66,6 +58,9 @@ int fcntl(int fd, int command, ...)
     return checked(call(SYS_FCNTL, fd, command, with));
 }
 int fcntl64(int fd, int command, long with) { return fcntl(fd, command, with); }
+#ifdef __arm__
+int __fcntl_time64(int fd, int command, long with) { return fcntl(fd, command, with); }
+#endif
 int close(int fd) { return checked(call(SYS_CLOSE, fd, 0, 0)); }
 
 int __lasm_openat(int folder, const char *path, int flags, int mode)
@@ -111,8 +106,6 @@ int rename(const char *from, const char *to)
     return checked(call5(SYS_RENAMEAT2, AT_CWD, (long)from, AT_CWD, (long)to, 0));
 }
 
-INLINE int number(void *file) { return (int)(long)file; }
-
 INLINE int flags_of(const char *mode)
 {
     int kind = mode[0], more = 0, flags = 0;
@@ -126,10 +119,18 @@ INLINE int flags_of(const char *mode)
     return flags | (kind == 'w' ? CREATE | EMPTY : kind == 'a' ? CREATE | APPEND : 0);
 }
 
-INLINE void forget(int fd)
+NOINLINE stream *__lasm_stream(int fd)
 {
-    __lasm_streams[fd].count = __lasm_streams[fd].state = 0;
-    __lasm_unwritten &= ~(1ULL << fd);
+    stream *s = fd < 3 ? &__lasm_standard[fd] : &__lasm_streams[fd];
+    s->fd = fd;
+    return s;
+}
+INLINE stream *of(void *file) { return numbered(file) ? __lasm_stream(fd_of(file)) : file; }
+INLINE stream *fresh(int fd)
+{
+    stream *s = __lasm_stream(fd);
+    s->flags = s->count = 0;
+    return s;
 }
 
 void *fdopen(int fd, const char *mode)
@@ -138,8 +139,7 @@ void *fdopen(int fd, const char *mode)
         __lasm_errno = EINVAL;
         return 0;
     }
-    forget(fd);
-    return (void *)(long)fd;
+    return fresh(fd);
 }
 
 void *fopen(const char *path, const char *mode)
@@ -159,25 +159,40 @@ void *fopen(const char *path, const char *mode)
     }
     if (flags & APPEND)
         lseek(fd, 0, 2);
-    forget(fd);
-    return (void *)(long)fd;
+    return fresh(fd);
 }
 void *fopen64(const char *path, const char *mode) { return fopen(path, mode); }
 
-int fclose(void *file) { return close(number(file)); }
-int fileno(void *file) { return number(file); }
+int fclose(void *file)
+{
+    const behind *other = numbered(file) ? 0 : ((stream *)file)->behind;
+    if (!other)
+        return close(fd_of(file));
+    int bad = other->close ? other->close(other->with) : 0;
+    free((void *)other);
+    free(file);
+    return bad;
+}
+int fileno(void *file)
+{
+    int fd = fd_of(file);
+    if (fd < 0)
+        __lasm_errno = EBADF;
+    return fd;
+}
 
 __attribute__((noinline)) size_t __lasm_take(void *to, size_t n, void *file)
 {
-    int fd = number(file);
-    stream *s = &__lasm_streams[fd];
+    stream *s = of(file);
+    const behind *other = s->behind;
     size_t done = 0;
     while (done < n && s->count)
         ((u8 *)to)[done++] = s->back[--s->count];
     while (done < n) {
-        long some = read(fd, (char *)to + done, n - done);
+        char *at = (char *)to + done;
+        long some = !other ? read(s->fd, at, n - done) : other->read ? other->read(other->with, at, n - done) : -1;
         if (some <= 0) {
-            s->state |= some ? FAILED : ENDED;
+            s->flags |= some ? FAILED : ENDED;
             break;
         }
         done += some;
@@ -207,15 +222,15 @@ int fgetc(void *file)
 }
 int getc(void *file) { return fgetc(file); }
 int _IO_getc(void *file) { return fgetc(file); }
-int getchar(void) { return fgetc(0); }
+int getchar(void) { return fgetc(stdin); }
 
 int ungetc(int c, void *file)
 {
-    stream *s = &__lasm_streams[number(file)];
+    stream *s = of(file);
     if (c == -1 || s->count == BACK)
         return -1;
     s->back[s->count++] = c;
-    s->state &= ~ENDED;
+    s->flags &= ~ENDED;
     return (u8)c;
 }
 
@@ -269,21 +284,34 @@ long getdelim(char **to, size_t *room, int end, void *file)
 }
 long getline(char **to, size_t *room, void *file) { return getdelim(to, room, '\n', file); }
 
+NOINLINE long __lasm_move(stream *s, long offset, int whence)
+{
+    const behind *other = s->behind;
+    if (!other)
+        return lseek(s->fd, offset, whence);
+    i64 at = offset;
+    if (!other->seek) {
+        __lasm_errno = ESPIPE;
+        return -1;
+    }
+    return other->seek(other->with, &at, whence) ? -1 : (long)at;
+}
 int fseek(void *file, long offset, int whence)
 {
-    stream *s = &__lasm_streams[number(file)];
+    stream *s = of(file);
     if (whence == 1)
         offset -= s->count;
-    if (lseek(number(file), offset, whence) < 0)
+    if (__lasm_move(s, offset, whence) < 0)
         return -1;
     s->count = 0;
-    s->state &= ~ENDED;
+    s->flags &= ~ENDED;
     return 0;
 }
 long ftell(void *file)
 {
-    long at = lseek(number(file), 0, 1);
-    return at < 0 ? at : at - __lasm_streams[number(file)].count;
+    stream *s = of(file);
+    long at = __lasm_move(s, 0, 1);
+    return at < 0 ? at : at - s->count;
 }
 int fseeko(void *file, long offset, int whence) { return fseek(file, offset, whence); }
 long ftello(void *file) { return ftell(file); }
@@ -294,7 +322,6 @@ int fgetpos(void *file, long *at)
 }
 int fsetpos(void *file, const long *at) { return fseek(file, *at, 0); }
 
-#ifndef __riscv
 i64 lseek64(int fd, i64 offset, int whence)
 {
     if (offset != (long)offset) {
@@ -318,7 +345,6 @@ MOVED(pread, long, read, void *)
 MOVED(pwrite, long, write, const void *)
 MOVED(pread64, i64, read, void *)
 MOVED(pwrite64, i64, write, const void *)
-#endif
 int fseeko64(void *file, i64 offset, int whence)
 {
     if (offset != (long)offset) {
@@ -329,16 +355,9 @@ int fseeko64(void *file, i64 offset, int whence)
 }
 i64 ftello64(void *file) { return ftell(file); }
 
-int feof(void *file) { return __lasm_streams[number(file)].state & ENDED; }
-int ferror(void *file)
-{
-    return __lasm_streams[number(file)].state & FAILED || __lasm_unwritten >> number(file) & 1;
-}
-void clearerr(void *file)
-{
-    __lasm_streams[number(file)].state = 0;
-    __lasm_unwritten &= ~(1ULL << number(file));
-}
+int feof(void *file) { return of(file)->flags & ENDED ? 1 : 0; }
+int ferror(void *file) { return of(file)->flags & FAILED ? 1 : 0; }
+void clearerr(void *file) { of(file)->flags &= ~(ENDED | FAILED); }
 void rewind(void *file)
 {
     fseek(file, 0, 0);
@@ -505,5 +524,5 @@ char *strerror(int n)
 void perror(const char *s)
 {
     char *why = strerror(__lasm_errno);
-    s && *s ? fprintf((void *)2, "%s: %s\n", s, why) : fprintf((void *)2, "%s\n", why);
+    s && *s ? fprintf(stderr, "%s: %s\n", s, why) : fprintf(stderr, "%s\n", why);
 }

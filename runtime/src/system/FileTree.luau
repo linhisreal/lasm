@@ -16,7 +16,8 @@ const TOOLS = string.split(
 )
 
 export type Moment = { seconds: number, nanoseconds: number }
-const DEVICES: { "null" | "zero" | "full" } = { "null", "zero", "full" }
+type Device = "null" | "zero" | "full" | "random" | "urandom"
+const DEVICES: { Device } = { "null", "zero", "full", "random", "urandom" }
 
 export type Node = {
 	entries: { [string]: Node }?,
@@ -35,7 +36,7 @@ export type Node = {
 	links: number,
 	-- What was written to a pipe and not read yet.
 	pipe: string?,
-	device: ("null" | "zero" | "full")?,
+	device: Device?,
 }
 
 export type FileTree = {
@@ -170,7 +171,7 @@ export function new(
 		add({ "dev" }, {})
 		const folder = top.dev
 		const entries = folder.entries :: { [string]: Node }
-		for _, kind: "null" | "zero" | "full" in DEVICES do
+		for _, kind: Device in DEVICES do
 			const name: string = kind
 			if not entries[name] then
 				const node = make(folder, DEVICE, nil)

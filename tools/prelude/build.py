@@ -9,7 +9,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 CRATES = HERE.parent.parent / "crates"
-FILES = ["string", "stdlib", "callbacks", "env", "stdio", "files", "folders", "stamps", "process", "scan", "wide", "checked", "locale", "uselocale", "time", "date", "fenv", "math", "long", "helpers", "signals", "cxx", "throw", "names", "system", "threads", "texts", "options", "random", "complex", "regex", "coverage"]
+FILES = ["string", "stdlib", "callbacks", "env", "stdio", "files", "folders", "stamps", "process", "scan", "wide", "checked", "locale", "uselocale", "time", "date", "fenv", "math", "long", "helpers", "signals", "cxx", "throw", "names", "system", "threads", "texts", "options", "random", "complex", "regex", "coverage", "streams", "words", "search", "errors", "timers", "poll", "host"]
 LINE = subprocess.run(["clang", "--version"], check=True, stdout=subprocess.PIPE, text=True).stdout
 VERSION = int(re.search(r"version (\d+)", LINE)[1])
 FLAGS = (
@@ -40,7 +40,7 @@ RISCV_HEADERS = [
         STUBS.name, f"{ARM_HEADERS}/c++/13", f"{ARM_HEADERS}/c++/13/arm-linux-gnueabihf", ARM_HEADERS
     )),
 ]
-EXTRA = {"streaming": ["-mgeneral-regs-only"], "callbacks": ["-fexceptions"], "threads": ["-fexceptions"], "time": ["-fexceptions"]}
+EXTRA = {"streaming": ["-mgeneral-regs-only"], "callbacks": ["-fexceptions"], "search": ["-fexceptions"], "threads": ["-fexceptions"], "time": ["-fexceptions"]}
 DROP = re.compile(
     r"\.(globl|global|hidden|type|size|cfi_\w+|addrsig\w*|ident|file|text|fnstart|fnend|save|vsave"
     r"|setfp|pad|cantunwind|attribute|eabi_attribute|option|syntax|cpu|arch|arch_extension|fpu|code|arm|thumb"
@@ -282,7 +282,7 @@ def both(crate, comment, options, more=(), others=(), written=()):
 ARM = "--target=armv8a-linux-gnueabihf -marm -mfpu=fp-armv8 -mexecute-only -mtp=cp15"
 RISCV = "--target=riscv32-unknown-elf -mno-global-merge -march=rv32imafd_zfa -menable-experimental-extensions"
 JOBS = [
-    ("lasm-x86/src", "#", "--target=x86_64-linux-gnu -msse4.1", ["quad", "start", "integers"]),
+    ("lasm-x86/src", "#", "--target=x86_64-linux-gnu -msse4.1", ["quad", "start", "integers", "cpu"]),
     (
         "lasm-arm/src/a64", "//", "--target=aarch64-linux-gnu", ["quad", "start", "integers", "streaming"],
         [(".soft", "--target=aarch64-linux-gnu -mgeneral-regs-only" + (" -mabi=aapcs-soft" if VERSION > 18 else ""))], outline_atomics(),

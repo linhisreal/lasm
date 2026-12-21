@@ -11,7 +11,7 @@ mod syscalls;
 use std::collections::HashMap;
 
 use lasm_asm::labels::{dots, resolve_local_labels};
-use lasm_asm::{threads, unwind};
+use lasm_asm::{symbols, threads, unwind};
 use lasm_ir::{Addr, BinOp, Diagnostic, Op, Program, Reg, Slot, SlotKind, Terminator, Value};
 
 use crate::ext::FIRST_TEMP;
@@ -48,9 +48,11 @@ pub(crate) fn lower(
         items
     };
     let items = dots(items, instruction_symbols, &DIALECT);
+    let items = symbols::resolvers(items, labels::chosen);
+    let items = symbols::bounds(items, prelude::referenced_symbols);
     let items = lasm_asm::starts::gather(items, prelude::referenced_symbols);
     let mut user = items.len();
-    let mut items = link_prelude(items, abi, catches);
+    let mut items = symbols::absent(link_prelude(items, abi, catches));
     if catches {
         (items, user) = unwind::tables(items, user, MACHINE, |i: &Instruction| {
             matches!(i.mnemonic.as_str(), "call" | "jal" | "jalr" | "cm.jalt")

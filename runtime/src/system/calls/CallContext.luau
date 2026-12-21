@@ -61,6 +61,8 @@ export type SyscallOptions = {
 	watch: (entry: number) -> (),
 	-- A signal for one of its threads.
 	direct: (thread: number, signal: number) -> (),
+	-- SIGALRM at a time and every so often after it. 0 for no more.
+	ring: (at: number, every: number) -> (),
 	-- What a handler did.
 	returned: (did: number) -> (),
 	-- A jump out of the handlers past the first `level`.

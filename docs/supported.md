@@ -4,6 +4,8 @@ RISC-V: RV32IMAFDC, Zicsr, Zicntr, Zba, Zbb, Zbs, Zfa moves and rounding, common
 
 x86-64: AT&T and Intel syntax, and `gcc -S` output from `-O0` to `-O3`. Integer and string instructions, SSE to SSE4.2, AVX, AVX2, FMA3, AES-NI, PCLMULQDQ, POPCNT, LZCNT, BMI1, BMI2 and ADX, with MXCSR rounding and exceptions. Flags are only computed where something reads them.
 
-There is no libc. A small prelude has `memcpy memmove memset memcmp strlen`, the stack protector, `sqrt fabs fmin fmax floor ceil trunc rint lrint fma` and the `fe*` rounding and exception functions. RISC-V also gets libgcc's 64-bit divide and soft-float helpers. A prelude function is only linked if the program calls it.
+AArch64 (`--arch aarch64`, alias `arm64`): GNU syntax as `gcc -S` and `clang -S` write it, `-fno-pic` or PIC through the GOT. The integer instructions, the NZCV flags with `ccmp`, every addressing mode, `adrp` with `:lo12:`, `ldr =` literals, `.set` aliases, and the SIMD registers for moves, loads and stores (`ldr q0`, `ldp q0, q1`, `mov v0.d[1], x0`, `fmov x0, d0`, `movi`, `dup`). Floating-point arithmetic and other NEON instructions are not supported yet, so build C with `-fno-vectorize -fno-slp-vectorize`, and with `-fno-jump-tables` until table expressions with `>>` are. Division by zero gives 0, as on hardware.
+
+There is no libc. A small prelude has `memcpy memmove memset memcmp strlen`, the stack protector, `sqrt fabs fmin fmax floor ceil trunc rint lrint fma` and the `fe*` rounding and exception functions. AArch64 has the memory and string functions and the stack protector so far. RISC-V also gets libgcc's 64-bit divide and soft-float helpers. A prelude function is only linked if the program calls it.
 
 Directives that only matter to a linker or debugger (`.globl .type .size .file .loc .cfi_*` and the like) are ignored. Every instruction takes 4 bytes, so code offsets you compute by hand can be off.

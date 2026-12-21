@@ -7,7 +7,7 @@ Everything lasm prints about a program, such as build errors and crashes, uses o
 - A `hint:` line appears only when lasm knows what to change.
 - Sections have lowercase headings and come in a fixed order. An empty section is left out.
 - Addresses and raw values are lowercase hex with `0x`. Counts are decimal.
-- Color is used only on a terminal, and only when `NO_COLOR` is unset. The text reads the same without it.
+- Color is used only on a terminal, and only when `NO_COLOR` is unset; `FORCE_COLOR` turns it on anywhere. `run-program` can only tell a terminal on Linux. Studio's Output gets plain text. The text reads the same without color.
 - Output is the same every time for the same input: no times, and no paths but the one you passed.
 
 ## Build errors

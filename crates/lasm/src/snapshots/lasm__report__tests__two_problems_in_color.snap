@@ -5,14 +5,14 @@ expression: "problems(\"fib.s\", \"x86-64\", FIB, &two(), 0, true)"
 [1;31m✕ fib.s didn't build[0m [2m x86-64 · 2 problems[0m
 
 [1;31merror:[0m undefined symbol `prnt` (lasm links no libc)
-  --> line 3
+  [2m-->[0m line 3
     2 │ movq $10, %rdi
   [31m▶[0m 3 │ call [31mprnt[0m
     4 │ movq %rax, %rdi
   [33mhint:[0m did you mean `print` (line 30)?
 
 [1;31merror:[0m unknown instruction `stc`
-  --> line 8
+  [2m-->[0m line 8
     7 │ addq %rdx, %rax
   [31m▶[0m 8 │ [31mstc[0m
     9 │ adcq $0, %rbx

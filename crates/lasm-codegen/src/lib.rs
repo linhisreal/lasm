@@ -229,8 +229,6 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
 
 type LoopFunctions = (Vec<(Addr, String)>, HashMap<usize, usize>, HashSet<Addr>);
 
-// Emits each loop region as one function, heads in address order; also returns each member's
-// region number and the members that got an arm.
 fn loop_functions(
     program: &Program,
     emitter: &mut Emitter,

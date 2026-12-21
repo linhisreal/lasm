@@ -644,3 +644,20 @@ fn dump_of_a_bad_program_reports_like_build() {
         "{stderr}"
     );
 }
+
+#[test]
+fn dump_prints_views_in_the_order_given() {
+    let dir = std::env::temp_dir().join("lasm-e2e-dump-order");
+    fs::create_dir_all(&dir).unwrap();
+    fs::write(dir.join("t.s"), "main:\n    movq $3, %rax\n    ret\n").unwrap();
+    let ran = Command::new(env!("CARGO_BIN_EXE_lasm"))
+        .args(["dump", "t.s", "--arch", "x86-64", "--show", "cfg,ir"])
+        .current_dir(&dir)
+        .output()
+        .unwrap();
+    let stdout = String::from_utf8_lossy(&ran.stdout);
+    let cfg = stdout.find("\n\nmain\n  0x80000000").expect(&stdout);
+    let ir = stdout.find("rax_lo = 3").expect(&stdout);
+    assert!(cfg < ir, "{stdout}");
+    assert_eq!(stdout.matches(" compiled ").count(), 1, "{stdout}");
+}

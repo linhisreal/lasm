@@ -1,0 +1,16 @@
+---
+source: crates/lasm/src/dump/cfg.rs
+expression: dot(&dump(&program))
+---
+digraph lasm {
+  "0x80000000" [label="main\nlines 2-3"];
+  "0x80000008" [label="main\nline 4"];
+  "0x8000000c" [label="fib\nlines 6-7"];
+  "0x80000014" [label="fib\nlines 8-11"];
+  "0x80000024" [label="fib\nlines 12-13"];
+  "0x8000002c" [label="fib\nlines 15-16"];
+  "0x80000000" -> "0x8000000c";
+  "0x8000000c" -> "0x8000002c" [label="jl"];
+  "0x8000000c" -> "0x80000014";
+  "0x80000014" -> "0x8000000c";
+}

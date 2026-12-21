@@ -174,7 +174,7 @@ return {
 		words("cvttsd2si of NaN", { 0, 0x80000000, 1 }, Float.truncate64(0, 0x7FF80000, 64, 0))
 		expect.errors(function()
 			Float.div64(0, one, 0, 0, 0x400)
-		end, "lasm: floating-point exception")
+		end, "lasm: floating-point exception: ZE")
 	end,
 	approximate = function()
 		local inputs = {

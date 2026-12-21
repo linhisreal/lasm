@@ -561,7 +561,15 @@ fn exact(op: FloatOp, bits: u8, a: &[u32]) -> Result<Vec<u32>, String> {
         flags
     };
     if flags & c.unmasked != 0 {
-        return Err("lasm: floating-point exception".to_string());
+        let names = ["IE", "DE", "ZE", "OE", "UE", "PE"];
+        let raised: Vec<&str> = (0..6)
+            .filter(|bit| flags & c.unmasked & 1 << bit != 0)
+            .map(|bit| names[bit])
+            .collect();
+        return Err(format!(
+            "lasm: floating-point exception: {}",
+            raised.join(" ")
+        ));
     }
     let mut words = words;
     words.push(flags);

@@ -60,8 +60,23 @@ local function less64(alo: number, ahi: number, blo: number, bhi: number): boole
 	return ahi < bhi or (ahi == bhi and alo < blo)
 end
 
-local function divideError(): never
-	error("lasm: divide error", 0)
+local function hexWords(...: number): string
+	local text = string.gsub(string.format(string.rep("%08x", select("#", ...)), ...), "^0+", "")
+	return "0x" .. (if text == "" then "0" else text)
+end
+
+local function divideError(
+	n0: number,
+	n1: number,
+	n2: number,
+	n3: number,
+	dlo: number,
+	dhi: number,
+	bits: number,
+	signed: boolean
+): string
+	local kind = if signed then "signed" else "unsigned"
+	return `lasm: divide error: {hexWords(n3, n2, n1, n0)} / {hexWords(dhi, dlo)}, {kind} {bits}-bit quotient`
 end
 
 -- Quotient bits shift in one at a time; `high` holds the bit pushed out of the remainder.
@@ -72,12 +87,9 @@ local function divu128(
 	n3: number,
 	dlo: number,
 	dhi: number
-): (number, number, number, number)
-	if dlo == 0 and dhi == 0 then
-		divideError()
-	end
-	if not less64(n2, n3, dlo, dhi) then
-		divideError()
+): (number?, number, number, number)
+	if (dlo == 0 and dhi == 0) or not less64(n2, n3, dlo, dhi) then
+		return nil, 0, 0, 0
 	end
 	if n3 == 0 and n2 == 0 and n1 < 0x100000 and dhi < 0x100000 then
 		local n, d = n1 * TWO_32 + n0, dhi * TWO_32 + dlo
@@ -110,7 +122,8 @@ local function divu128(
 end
 
 --- Unsigned 128/64 divide. Returns quotient then remainder, 64 bits each, as 32-bit words.
---- Raises "lasm: divide error" for a zero divisor or a quotient wider than `bits`.
+--- Raises "lasm: divide error: <dividend> / <divisor>, unsigned <bits>-bit quotient" for a zero
+--- divisor or a quotient wider than `bits`.
 function Int64.divu(
 	n0: number,
 	n1: number,
@@ -121,8 +134,8 @@ function Int64.divu(
 	bits: number
 ): (number, number, number, number)
 	local qlo, qhi, rlo, rhi = divu128(n0, n1, n2, n3, dlo, dhi)
-	if bits < 64 and (qhi ~= 0 or (bits < 32 and qlo >= 2 ^ bits)) then
-		divideError()
+	if not qlo or (bits < 64 and (qhi ~= 0 or (bits < 32 and qlo >= 2 ^ bits))) then
+		error(divideError(n0, n1, n2, n3, dlo, dhi, bits, false), 0)
 	end
 	return qlo, qhi, rlo, rhi
 end
@@ -139,7 +152,8 @@ local function negate(...: number): ...number
 end
 
 --- Signed 128/64 divide, truncating toward zero; the remainder takes the dividend's sign.
---- Raises "lasm: divide error" for a zero divisor or a quotient outside the signed `bits` range.
+--- Raises "lasm: divide error: <dividend> / <divisor>, signed <bits>-bit quotient" for a zero
+--- divisor or a quotient outside the signed `bits` range.
 function Int64.divs(
 	n0: number,
 	n1: number,
@@ -149,6 +163,7 @@ function Int64.divs(
 	dhi: number,
 	bits: number
 ): (number, number, number, number)
+	local w0, w1, w2, w3, wlo, whi = n0, n1, n2, n3, dlo, dhi
 	local nNeg, dNeg = n3 >= 0x80000000, dhi >= 0x80000000
 	if nNeg then
 		n0, n1, n2, n3 = negate(n0, n1, n2, n3)
@@ -157,6 +172,9 @@ function Int64.divs(
 		dlo, dhi = negate(dlo, dhi)
 	end
 	local qlo, qhi, rlo, rhi = divu128(n0, n1, n2, n3, dlo, dhi)
+	if not qlo then
+		error(divideError(w0, w1, w2, w3, wlo, whi, bits, true), 0)
+	end
 	-- The quotient's magnitude may reach 2^(bits-1) only when the result is negative.
 	local limitLo, limitHi = 2 ^ (bits - 1), 0
 	if bits == 64 then
@@ -164,7 +182,7 @@ function Int64.divs(
 	end
 	local atLimit = qlo == limitLo and qhi == limitHi
 	if not less64(qlo, qhi, limitLo, limitHi) and not (atLimit and nNeg ~= dNeg) then
-		divideError()
+		error(divideError(w0, w1, w2, w3, wlo, whi, bits, true), 0)
 	end
 	if nNeg ~= dNeg then
 		qlo, qhi = negate(qlo, qhi)

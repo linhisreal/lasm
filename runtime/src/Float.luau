@@ -190,7 +190,13 @@ local function raised(c: Control): number
 		flags = bit32.band(flags, bit32.bnot(DE))
 	end
 	if bit32.btest(flags, c.unmasked) then
-		error("lasm: floating-point exception", 0)
+		local names = {}
+		for bit, name in { "IE", "DE", "ZE", "OE", "UE", "PE" } do
+			if bit32.btest(flags, c.unmasked, 2 ^ (bit - 1)) then
+				table.insert(names, name)
+			end
+		end
+		error(`lasm: floating-point exception: {table.concat(names, " ")}`, 0)
 	end
 	return flags
 end

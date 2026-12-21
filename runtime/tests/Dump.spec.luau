@@ -147,8 +147,8 @@ return {
 				"Why",
 				"  The divisor is 0:",
 				"",
-				"      rdx:rax  0x7  the dividend",
-				"    ÷ rcx      0x0  the divisor, set on line 32",
+				"      edx:eax  0x7  the dividend",
+				"    ÷ ecx      0x0  the divisor, set on line 32",
 				"",
 			}, "\n")
 		)

@@ -208,17 +208,20 @@ return {
 
 	hint_one_pop_too_many = function()
 		local trap: Dump.Trap = { kind = "outOfBounds", addr = 0x100000, size = 8, message = "" }
-		local text = Dump.crash(fib(true), 0x80000054, trap, nil, 0x100000)
-		expect.eq(
-			string.find(
-				text,
-				"\n  Likely fix: one pop or ret too many; the stack ends at 0x00100000.\n",
-				1,
-				true
-			) ~= nil,
-			true,
-			text
-		)
+		local want = "Likely fix: one pop or ret too many; the stack ends at 0x00100000."
+		local normal = Dump.crash(fib(true), 0x80000054, trap, nil, 0x100000)
+		expect.eq(string.find(normal, "one pop", 1, true), nil, normal)
+		local program = debugFib()
+		local debug = program.debug :: Runtime.Debug
+		debug.accesses = { [0x80000058] = { base = 8, offset = 0 } }
+		local state = debugState()
+		state.regs[8] = 0x100000
+		local text = Dump.crash(program, 0x80000054, trap, state, 0x100000)
+		expect.eq(string.find(text, want, 1, true) ~= nil, true, text)
+		debug.accesses = { [0x80000058] = { base = 12, offset = 0 } }
+		state.regs[12] = 0x100000
+		local other = Dump.crash(program, 0x80000054, trap, state, 0x100000)
+		expect.eq(string.find(other, "one pop", 1, true), nil, other)
 	end,
 
 	hint_store_to_rodata = function()
@@ -463,5 +466,88 @@ return {
 			local text = Dump.crash(fib(true), 0x80000054, trap, nil, 0x100000)
 			expect.eq(string.find(text, want, 1, true) ~= nil, true, text)
 		end
+	end,
+	why_says_when_an_address_wraps_below_zero = function()
+		local program = debugFib()
+		local debug = program.debug :: Runtime.Debug
+		debug.accesses = { [0x80000058] = { base = 12, offset = -0x20 } }
+		local state = debugState()
+		state.regs[12] = 0x10
+		local trap: Dump.Trap =
+			{ kind = "outOfBounds", addr = 0xfffffff0, size = 1, store = true, message = "" }
+		local text = Dump.crash(program, 0x80000054, trap, state, 0x100000)
+		expect.eq(string.find(text, "MiB past", 1, true), nil, text)
+		expect.eq(
+			string.find(
+				text,
+				"0xfffffff0     16 bytes below address 0, wrapped to the top",
+				1,
+				true
+			) ~= nil,
+			true,
+			text
+		)
+	end,
+
+	why_shows_a_64_bit_base_and_its_low_half = function()
+		local program = debugFib()
+		local state = debugState()
+		state.regs[13] = 1
+		local trap: Dump.Trap =
+			{ kind = "outOfBounds", addr = 0x201ff7, size = 1, store = true, message = "" }
+		local text = Dump.crash(program, 0x80000054, trap, state, 0x100000)
+		expect.eq(
+			string.find(text, "+ 0x100001ff7     rsi, set on line 32", 1, true) ~= nil,
+			true,
+			text
+		)
+		expect.eq(
+			string.find(
+				text,
+				"0x000201ff7     the low 32 bits; 1 MiB past the end of memory",
+				1,
+				true
+			) ~= nil,
+			true,
+			text
+		)
+	end,
+
+	where_in_prelude_names_the_calling_line = function()
+		local program = debugFib()
+		local debug = program.debug :: Runtime.Debug
+		debug.lines[0x80000100] = { 0, 0 }
+		debug.labels[0x80000100] = "memcpy"
+		debug.source[0x80000104] = 0
+		local state = debugState()
+		state.pos = 0x80000104
+		state.ring[2] = {
+			label = "memcpy",
+			caller = "print_u64",
+			line = 33,
+			turns = 1,
+			arg = 0,
+			returned = false,
+		}
+		local text = Dump.crash(program, 0x80000100, OUT_OF_BOUNDS, state, 0x100000)
+		expect.eq(
+			string.find(
+				text,
+				"  in memcpy, in the built-in prelude\n  called from line 33, in print_u64\n\n     32 │",
+				1,
+				true
+			) ~= nil,
+			true,
+			text
+		)
+	end,
+
+	syscall_escapes_control_bytes = function()
+		local mem = buffer.create(0x2000)
+		buffer.writestring(mem, 0x1000, "a\rb\0c\27d")
+		expect.eq(
+			Dump.syscall(fib(true), 0x80000054, nil, 1, { 1, 0x1000, 7 }, 7, true, mem),
+			'lines 32–35 write  "a\\rb\\x00c\\x1bd" to stdout              → 7 bytes'
+		)
 	end,
 }

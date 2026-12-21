@@ -504,4 +504,35 @@ return {
 			)
 		end, "lasm: stopped after 500 blocks")
 	end,
+	max_turns_names_the_block_that_ran = function()
+		expect.errors(function()
+			Runtime.run(
+				program(function()
+					return {
+						[ENTRY] = function()
+							return ENTRY + 4
+						end,
+						[ENTRY + 4] = function()
+							return ENTRY
+						end,
+					}
+				end),
+				{ maxTurns = 500 }
+			)
+		end, "lasm: stopped after 500 blocks (in block 0x80000004)")
+	end,
+
+	a_bad_debug_table_keeps_the_real_error = function()
+		local p = program(function()
+			return {
+				[ENTRY] = function()
+					return 0x80000002
+				end,
+			}
+		end)
+		p.debug = { file = "a.s", lines = { [ENTRY] = 5 }, labels = 5 } :: any
+		expect.errors(function()
+			Runtime.run(p, { report = function() end })
+		end, "lasm: jump to 0x80000002, which is not an instruction")
+	end,
 }

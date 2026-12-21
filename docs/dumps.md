@@ -73,9 +73,11 @@ Registers  nonzero only
 ```
 
 - Why appears only when the instruction's address arithmetic gives exactly the address that failed.
+- An address that went below 0 or past 4 GiB says so; lasm keeps its low 32 bits. A 64-bit x86 register shows all 64 bits.
+- A crash in the prelude also shows the line of yours that called it.
 - The memory bar has 20 cells: `█` for data and the top 64 KiB of stack, `░` for the rest.
 - How it got there follows real calls and returns, not label changes. Calls from one caller to one function in a row share a line with a count, and so do a function's calls to itself. Only the first argument and the last return value are shown. It keeps the last 64 lines and says when older ones were left out.
-- A Likely fix line appears only when one of a few rules matches: a null pointer, one pop too many, a store into .rodata, an offset larger than memory, a native ELF jump target, or a Linux call lasm doesn't have. It sits under Why, or under What happened when there's no Why.
+- A Likely fix line appears only when one of a few rules matches: a null pointer, one pop too many (debug builds, off the stack pointer), a store into .rodata, an offset larger than memory, a native ELF jump target, or a Linux call lasm doesn't have. It sits under Why, or under What happened when there's no Why.
 - Float registers that aren't zero are shown as a double when the low two words make a normal one, else as hex words.
 
 ## Exit and system calls

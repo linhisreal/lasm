@@ -17,10 +17,13 @@ fn accesses_off_one_base_share_a_span_check() {
     assert!(out.contains(guard), "{out}");
     assert!(out.contains("local span = rt.span"), "{out}");
     assert!(
-        out.contains("buffer.writeu8(m, (sp + 28) % M, r[10])"),
+        out.contains("buffer.writeu8(m, bit32.bor(sp + 28, 0), r[10])"),
         "{out}"
     );
-    assert!(out.contains("buffer.readu32(m, (sp + 24) % M)"), "{out}");
+    assert!(
+        out.contains("buffer.readu32(m, bit32.bor(sp + 24, 0))"),
+        "{out}"
+    );
     assert!(out.contains("buffer.writeu32(m, sp, a1)"), "{out}");
     assert_eq!(out.matches("span(").count(), 1, "{out}");
 }
@@ -42,7 +45,7 @@ fn narrow_stores_skip_the_mask() {
     let out = emit(&lasm_riscv::compile(src).unwrap(), "x.s", &PLAIN);
     assert!(out.contains("buffer.writeu8(m, r[2], r[10])"), "{out}");
     assert!(
-        out.contains("buffer.writeu16(m, (r[2] + 2) % M, r[11])"),
+        out.contains("buffer.writeu16(m, bit32.bor(r[2] + 2, 0), r[11])"),
         "{out}"
     );
     assert!(
@@ -170,7 +173,7 @@ fn an_address_read_once_goes_straight_into_at() {
         out.contains("buffer.writeu32(m, at(s2 - s3, 0, 4), s1)"),
         "{out}"
     );
-    assert!(out.contains("local t16 = (s2 + s3) % M\n"), "{out}");
+    assert!(out.contains("local t16 = bit32.bor(s2 + s3, 0)\n"), "{out}");
     assert!(out.contains("at(t16, 4, 4)"), "{out}");
 }
 
@@ -211,20 +214,20 @@ fn rewrite_of_a_checked_address_skips_at() {
         .replace("r[", "s")
         .replace("]", "");
     assert!(
-        out.contains("s1 = buffer.readu32(m, (s2 + 4) % M)"),
+        out.contains("s1 = buffer.readu32(m, bit32.bor(s2 + 4, 0))"),
         "{out}"
     );
     assert!(
-        out.contains("buffer.writeu32(m, (s2 + 4) % M, s1)"),
+        out.contains("buffer.writeu32(m, bit32.bor(s2 + 4, 0), s1)"),
         "{out}"
     );
     assert!(
-        out.contains("buffer.writeu16(m, (s2 + 6) % M, s1)"),
+        out.contains("buffer.writeu16(m, bit32.bor(s2 + 6, 0), s1)"),
         "{out}"
     );
     assert!(out.contains("buffer.writeu8(m, s2, s1)"), "{out}");
     assert!(
-        out.contains("s3 = buffer.readu32(m, (s2 + 8) % M)"),
+        out.contains("s3 = buffer.readu32(m, bit32.bor(s2 + 8, 0))"),
         "{out}"
     );
 }

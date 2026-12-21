@@ -129,9 +129,6 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
         );
         out.push_str(&label_map(program, &loop_of));
     }
-    if uses.modulo {
-        let _ = writeln!(out, "local M = 4294967296");
-    }
     let _ = writeln!(out, "return {{");
     let _ = writeln!(out, "\tarch = \"{arch}\",");
     let _ = writeln!(out, "\tentry = {},", addr(program.entry));
@@ -721,7 +718,6 @@ struct Uses {
     at: bool,
     at_store: bool,
     span: bool,
-    modulo: bool,
     doubles: bool,
     f64: bool,
     words: bool,

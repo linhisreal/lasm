@@ -57,7 +57,7 @@ pub(crate) fn stored_later(load: &Op, rest: &[Op]) -> bool {
 }
 
 impl Emitter {
-    // `at` wraps base + offset itself, so a sum read only as the next address needs no `% M`.
+    // `at` wraps base + offset itself, so a sum read only as the next address needs no wrap.
     pub(crate) fn address_sum(
         &mut self,
         o: &Op,
@@ -83,10 +83,8 @@ impl Emitter {
         if !self.temp[dst.0 as usize] || !feeds || reads_after(dst, rest, term, later) != 1 {
             return None;
         }
-        let modulo = self.uses.modulo;
         let sum = self.bin(op, a, b);
-        self.uses.modulo = modulo;
-        let sum = sum.strip_prefix('(')?.strip_suffix(") % M")?;
+        let sum = sum.strip_prefix("bit32.bor(")?.strip_suffix(", 0)")?;
         Some((dst, sum.to_string()))
     }
 

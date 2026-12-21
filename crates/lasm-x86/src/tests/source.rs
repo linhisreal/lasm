@@ -395,3 +395,17 @@ fn x86_call_marks_its_source() {
     let calls: Vec<bool> = p.sources.iter().map(|s| s.call).collect();
     assert_eq!(calls, [true, false, false, false]);
 }
+
+#[test]
+fn a_bad_directive_keeps_earlier_problems() {
+    let src = "main:
+ frob
+ ret
+.data
+.ascii 5
+.quad nowhere
+";
+    let problems = crate::compile_report(src, false).unwrap_err();
+    let lines: Vec<u32> = problems.iter().map(|d| d.line).collect();
+    assert_eq!(lines, [2, 5, 6]);
+}

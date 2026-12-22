@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 use std::path::Path;
 
-use lasm_ir::{BinOp, Cond, DATA_BASE, Op, Program, Terminator, Value, WideOp};
+use lasm_ir::{BinOp, Cond, DATA_BASE, FloatOp, Op, Program, Terminator, Value, WideOp};
 
 const MEMORY: usize = 1 << 20;
 
@@ -66,6 +66,127 @@ fn bin(op: BinOp, a: u32, b: u32) -> u32 {
         BinOp::Ctz => a.trailing_zeros(),
         BinOp::Bswap => a.swap_bytes(),
     }
+}
+
+// Floats as Rust does them, with AArch64's NaNs: the first NaN operand quieted, else positive.
+fn float(op: FloatOp, bits: u8, a: &[u32]) -> Vec<u32> {
+    let wide = bits == 64;
+    let w = if wide { 2 } else { 1 };
+    let get = |i: usize| -> f64 {
+        if a.len() < w * (i + 1) {
+            0.0
+        } else if wide {
+            f64::from_bits(u64::from(a[w * i]) | u64::from(a[w * i + 1]) << 32)
+        } else {
+            f64::from(f32::from_bits(a[i]))
+        }
+    };
+    let put = |x: f64, nans: &[f64]| -> Vec<u32> {
+        let x = if x.is_nan() {
+            nans.iter()
+                .find(|n| n.is_nan())
+                .copied()
+                .unwrap_or(f64::NAN)
+        } else {
+            x
+        };
+        if wide {
+            let b = if x.is_nan() {
+                x.to_bits() | 1 << 51
+            } else {
+                x.to_bits()
+            };
+            vec![b as u32, (b >> 32) as u32]
+        } else {
+            let b = (x as f32).to_bits();
+            vec![if x.is_nan() { b | 1 << 22 } else { b }]
+        }
+    };
+    let control = a.get(op.operands(bits)).copied().unwrap_or(0);
+    let round = |x: f64| match (control & 128, control & 3) {
+        (128, _) => x.round(),
+        (_, 1) => x.floor(),
+        (_, 2) => x.ceil(),
+        (_, 3) => x.trunc(),
+        _ => x.round_ties_even(),
+    };
+    let to_int = |x: f64| -> Vec<u32> {
+        let v = if x.is_nan() || !(-(2f64.powi(63))..2f64.powi(63)).contains(&x) {
+            i64::MIN
+        } else {
+            x as i64
+        };
+        vec![v as u32, (v >> 32) as u32]
+    };
+    let (x, y) = (get(0), get(1));
+    let mut r = match op {
+        FloatOp::Add => put(x + y, &[x, y]),
+        FloatOp::Sub => put(x - y, &[x, y]),
+        FloatOp::Mul => put(x * y, &[x, y]),
+        FloatOp::Div => put(x / y, &[x, y]),
+        FloatOp::Sqrt => put(x.sqrt(), &[x]),
+        FloatOp::Min | FloatOp::Max => {
+            let number = control & 64 != 0;
+            let pick = if x.is_nan() || y.is_nan() {
+                match (number, x.is_nan(), y.is_nan()) {
+                    (true, true, false) => y,
+                    (true, false, true) => x,
+                    _ => f64::NAN,
+                }
+            } else if x == y {
+                if (op == FloatOp::Min) == x.is_sign_negative() {
+                    x
+                } else {
+                    y
+                }
+            } else if (x < y) == (op == FloatOp::Min) {
+                x
+            } else {
+                y
+            };
+            put(pick, &[x, y])
+        }
+        FloatOp::Compare => vec![match x.partial_cmp(&y) {
+            Some(std::cmp::Ordering::Greater) => 0,
+            Some(std::cmp::Ordering::Less) => 1,
+            Some(std::cmp::Ordering::Equal) => 2,
+            None => 3,
+        }],
+        FloatOp::FromInt => {
+            let v = match a[2] {
+                32 => f64::from(a[0] as i32),
+                _ => {
+                    let i = (u64::from(a[0]) | u64::from(a[1]) << 32) as i64;
+                    if wide { i as f64 } else { f64::from(i as f32) }
+                }
+            };
+            put(v, &[])
+        }
+        FloatOp::Truncate => to_int(x.trunc()),
+        FloatOp::Round => to_int(round(x)),
+        FloatOp::Integral => put(round(x), &[x]),
+        FloatOp::Widen => {
+            let b = x.to_bits();
+            vec![b as u32, (b >> 32) as u32]
+        }
+        FloatOp::Narrow => vec![(x as f32).to_bits()],
+        FloatOp::Fma => {
+            let neg = a[3 * w];
+            let p = if neg & 1 != 0 { -x } else { x };
+            let c = if neg & 2 != 0 { -get(2) } else { get(2) };
+            let v = if wide {
+                p.mul_add(y, c)
+            } else {
+                f64::from((p as f32).mul_add(y as f32, c as f32))
+            };
+            put(v, &[c, p, y])
+        }
+        FloatOp::Recip | FloatOp::RecipSqrt => unreachable!("AArch64 has no x86 approximations"),
+    };
+    if a.len() > op.operands(bits) {
+        r.push(0);
+    }
+    r
 }
 
 fn wide(op: WideOp, a: &[u32]) -> Result<Vec<u32>, String> {
@@ -185,6 +306,17 @@ fn execute(program: &Program) -> Result<Run, String> {
                 Op::Wide { op, dst, args } => {
                     let args: Vec<u32> = args.iter().map(|&v| val(&r, v)).collect();
                     for (d, v) in dst.iter().zip(wide(*op, &args)?) {
+                        r[d.0 as usize] = v;
+                    }
+                }
+                Op::Float {
+                    op,
+                    bits,
+                    dst,
+                    args,
+                } => {
+                    let args: Vec<u32> = args.iter().map(|&v| val(&r, v)).collect();
+                    for (d, v) in dst.iter().zip(float(*op, *bits, &args)) {
                         r[d.0 as usize] = v;
                     }
                 }
@@ -598,7 +730,7 @@ fn reports_unknown_and_missing() {
     );
     let err = super::compile("main:\n    b nowhere\n").unwrap_err();
     assert!(err.message.contains("nowhere"), "{}", err.message);
-    let err = super::compile("main:\n    fadd d0, d1, d2\n").unwrap_err();
+    let err = super::compile("main:\n    fadd v0.4s, v1.4s, v2.4s\n").unwrap_err();
     assert!(err.message.contains("not supported yet"), "{}", err.message);
 }
 
@@ -694,5 +826,115 @@ fn printing_works() {
     assert_eq!(
         output("_start:\n    mov x0, #1\n    mov x8, #93\n    svc #0\n"),
         ""
+    );
+}
+
+#[test]
+fn float_conversions_saturate_and_give_zero_for_nan() {
+    let nan = "    movz x1, #0x7ff8, lsl #48\n    fmov d0, x1\n";
+    assert_eq!(returns(&format!("{nan}    fcvtzs x0, d0")), 0);
+    assert_eq!(returns(&format!("{nan}    fcvtzu w0, d0")), 0);
+    assert_eq!(returns("    fmov d0, #-1.0\n    fcvtzu x0, d0"), 0);
+    assert_eq!(
+        returns("    movz x1, #0x4330, lsl #48\n    fmov d0, x1\n    fcvtzs w0, d0"),
+        0x7FFF_FFFF
+    );
+    assert_eq!(
+        returns("    movz x1, #0xc330, lsl #48\n    fmov d0, x1\n    fcvtzs w0, d0"),
+        0x8000_0000
+    );
+    assert_eq!(
+        returns("    movz x1, #0x43f0, lsl #48\n    fmov d0, x1\n    fcvtzu x0, d0"),
+        u64::MAX
+    );
+    assert_eq!(
+        returns("    movz x1, #0x43e0, lsl #48\n    fmov d0, x1\n    fcvtzu x0, d0"),
+        1 << 63
+    );
+    assert_eq!(returns("    fmov d0, #2.5\n    fcvtas x0, d0"), 3);
+    assert_eq!(returns("    fmov d0, #2.5\n    fcvtns x0, d0"), 2);
+    assert_eq!(
+        returns("    fmov s0, #-2.5\n    fcvtms w0, s0"),
+        0xFFFF_FFFD
+    );
+    assert_eq!(
+        returns("    mov x1, #-1\n    ucvtf d0, x1\n    fmov x0, d0"),
+        0x43F0_0000_0000_0000
+    );
+}
+
+#[test]
+fn fcmp_sets_nzcv_and_unordered_sets_v() {
+    let nan = "    movz x1, #0x7ff8, lsl #48\n    fmov d1, x1\n";
+    assert_eq!(
+        returns("    fmov d0, #1.0\n    fmov d1, #2.0\n    fcmp d0, d1\n    cset w0, mi"),
+        1
+    );
+    assert_eq!(
+        returns("    fmov d0, #2.0\n    fcmp d0, #0.0\n    cset w0, gt"),
+        1
+    );
+    assert_eq!(
+        returns(&format!("{nan}    fcmp d1, d1\n    cset w0, vs")),
+        1
+    );
+    assert_eq!(
+        returns(&format!("{nan}    fcmp d1, d1\n    cset w0, lt")),
+        1
+    );
+    assert_eq!(
+        returns(&format!("{nan}    fcmp d1, d1\n    cset w0, mi")),
+        0
+    );
+    assert_eq!(
+        returns("    fmov s0, #1.0\n    fmov s1, #2.0\n    fccmp s0, s1, #4, eq\n    cset w0, eq"),
+        1
+    );
+    assert_eq!(
+        returns(
+            "    fmov s0, #1.0\n    fmov s1, #1.0\n    cmp x0, x0\n    fccmp s0, s1, #0, eq\n    cset w0, eq"
+        ),
+        1
+    );
+}
+
+#[test]
+fn scalar_writes_clear_the_rest_of_the_register() {
+    let src = "    movi v0.2d, #-1\n    fmov d1, #1.0\n    fadd s0, s1, s1\n    mov x0, v0.d[1]";
+    assert_eq!(returns(src), 0);
+    assert_eq!(
+        returns("    fmov d0, #1.5\n    fnmul d0, d0, d0\n    fmov x0, d0"),
+        (-2.25f64).to_bits()
+    );
+}
+
+#[test]
+fn prelude_math_functions() {
+    let call = |setup: &str, name: &str| {
+        returns(&format!(
+            "    stp x29, x30, [sp, #-16]!\n{setup}\n    bl {name}\n    fmov x0, d0\n    ldp x29, x30, [sp], #16"
+        ))
+    };
+    let d = |x: f64| x.to_bits();
+    assert_eq!(call("    fmov d0, #4.0", "sqrt"), d(2.0));
+    assert_eq!(call("    fmov d0, #-2.5", "fabs"), d(2.5));
+    assert_eq!(call("    fmov d0, #-2.5", "floor"), d(-3.0));
+    assert_eq!(call("    fmov d0, #-2.5", "ceil"), d(-2.0));
+    assert_eq!(call("    fmov d0, #-2.5", "trunc"), d(-2.0));
+    assert_eq!(call("    fmov d0, #2.5", "rint"), d(2.0));
+    assert_eq!(call("    fmov d0, #1.0\n    fmov d1, #2.0", "fmin"), d(1.0));
+    assert_eq!(call("    fmov d0, #1.0\n    fmov d1, #2.0", "fmax"), d(2.0));
+    assert_eq!(
+        call(
+            "    fmov d0, #2.0\n    fmov d1, #3.0\n    fmov d2, #1.0",
+            "fma"
+        ),
+        d(7.0)
+    );
+    assert_eq!(
+        returns(
+            "    stp x29, x30, [sp, #-16]!\n    fmov d0, #-2.5\n    bl lrint\n    ldp x29, x30, [sp], #16"
+        ),
+        (-2i64) as u64
     );
 }

@@ -15,6 +15,9 @@ fn word(v: Vreg, w: u8) -> Reg {
 
 impl Lowerer<'_> {
     pub(crate) fn vector(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
+        if self.float(mnemonic, ops)? {
+            return Ok(());
+        }
         match mnemonic {
             "ldr" | "ldur" | "ldp" | "ldnp" => self.load_vector(mnemonic, ops),
             "str" | "stur" | "stp" | "stnp" => self.store_vector(mnemonic, ops),

@@ -131,6 +131,12 @@ impl Lowerer<'_> {
     /// `mrs` and `msr` of the registers a program can use without an operating system.
     pub(crate) fn system_register(&mut self, read: bool, ops: &[Operand]) -> Result<()> {
         self.count(ops, &[2])?;
+        if let ([Operand::Sym(name, 0), Operand::Imm(by)], false) = (ops, read)
+            && name.eq_ignore_ascii_case("tco")
+        {
+            self.write_checks(Value::Imm(*by as u32 & 1));
+            return Ok(());
+        }
         let (general, special) = if read { (0, 1) } else { (1, 0) };
         let g = self.reg(ops, general)?;
         let name = match ops.get(special) {
@@ -151,9 +157,18 @@ impl Lowerer<'_> {
                 let v = self.pack_nzcv(flags);
                 self.write(g, &[v, ZERO]);
             }
-            // Cache lines of 64 bytes, and no `dc zva`.
+            ("tco", true) => {
+                let v = self.read_checks();
+                self.write(g, &[v, ZERO]);
+            }
+            // Cache lines of 64 bytes, which `dc zva` clears too.
             ("ctr_el0", true) => self.write(g, &[Value::Imm(0x8444_C004), ZERO]),
-            ("dczid_el0", true) => self.write(g, &[Value::Imm(0x10), ZERO]),
+            ("dczid_el0", true) => self.write(g, &[Value::Imm(4), ZERO]),
+            ("tco", false) => {
+                let v = self.read(g)[0];
+                let off = self.bin(BinOp::Srl, v, Value::Imm(25));
+                self.write_checks(off);
+            }
             ("fpcr", false) => {
                 let v = self.read(g)[0];
                 self.write_fpcr(v);

@@ -111,6 +111,8 @@ pub(crate) fn op(program: &Program, op: &Op) -> Option<String> {
             dst,
             args,
         } => format!("{} = {}{bits} {}", dsts(dst), word(op), list(args)),
+        Op::Tag { op, dst, args } if dst.is_empty() => format!("tag {} {}", word(op), list(args)),
+        Op::Tag { op, dst, args } => format!("{} = tag {} {}", dsts(dst), word(op), list(args)),
         Op::Trap(message) => format!("trap {message:?}"),
         Op::Clock { dst } => format!("{} = clock", dsts(dst)),
         Op::Exit { cond, a, b, target } => {

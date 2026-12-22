@@ -162,6 +162,9 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
         }
         out.push_str("\t},\n");
     }
+    if uses.tags {
+        out.push_str("\ttags = true,\n");
+    }
     if let Some(rewrites) = &program.rewrites {
         out.push_str(&rewrites_table(program, rewrites, &regions));
     }
@@ -179,6 +182,7 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
                 || uses.float
                 || uses.simd
                 || uses.clock
+                || uses.tags
                 || uses.at
                 || uses.at_store
                 || uses.span
@@ -209,6 +213,9 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
     }
     if uses.float {
         let _ = writeln!(out, "\t\tlocal fp = rt.Float");
+    }
+    if uses.tags {
+        let _ = writeln!(out, "\t\tlocal tags = rt.Tags");
     }
     if uses.clock {
         let _ = writeln!(out, "\t\tlocal clock = rt.clock");
@@ -808,6 +815,7 @@ struct Uses {
     float: bool,
     simd: bool,
     clock: bool,
+    tags: bool,
     at: bool,
     at_store: bool,
     span: bool,

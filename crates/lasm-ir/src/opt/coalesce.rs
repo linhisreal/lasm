@@ -58,7 +58,11 @@ fn rename(op: &mut Op, from: Reg, to: Reg) {
         | Op::Load { dst, .. }
         | Op::Set { dst, .. }
         | Op::Select { dst, .. } => *dst = to,
-        Op::Wide { dst, .. } | Op::Float { dst, .. } | Op::Simd { dst, .. } | Op::Clock { dst } => {
+        Op::Wide { dst, .. }
+        | Op::Float { dst, .. }
+        | Op::Simd { dst, .. }
+        | Op::Tag { dst, .. }
+        | Op::Clock { dst } => {
             for d in dst.iter_mut().filter(|d| **d == from) {
                 *d = to;
             }

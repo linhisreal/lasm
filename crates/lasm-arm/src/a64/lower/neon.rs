@@ -72,6 +72,10 @@ const FLOAT_LONG: &[&str] = &["fcvtl", "fcvtn"];
 impl Lowerer<'_> {
     /// Lowers `mnemonic` if it is a NEON instruction; `Ok(false)` leaves it to the scalar code.
     pub(crate) fn neon(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<bool> {
+        if matches!(mnemonic, "tbl" | "tbx") {
+            self.table(mnemonic, ops)?;
+            return Ok(true);
+        }
         if ops.iter().any(|o| matches!(o, Operand::List(_))) {
             self.structure(mnemonic, ops)?;
             return Ok(true);
@@ -1347,6 +1351,47 @@ impl Lowerer<'_> {
         let top = r.len() - 1;
         r[top] = self.bin(BinOp::And, x[top], Value::Imm(!SIGN));
         r
+    }
+
+    // Each index byte picks a table byte; one past the table gives 0, or for `tbx` keeps `d`.
+    fn table(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
+        self.count(ops, &[3])?;
+        let (d, shape) = self.arranged(ops, 0)?;
+        let Some(Operand::List(regs)) = ops.get(1) else {
+            return Err(self.error_at(1, "expected a register list such as `{ v1.16b }`"));
+        };
+        let table: Words = regs.iter().flat_map(|v| whole(*v)).collect();
+        let (m, _) = self.arranged(ops, 2)?;
+        let index = Source::Lanes(whole(m));
+        let acc = Source::Lanes(whole(d));
+        let limit = Value::Imm(4 * table.len() as u32);
+        let r = self.build(shape, |s, k| {
+            let i = s.lane(&index, 1, k, false)[0];
+            let w = s.bin(BinOp::Srl, i, Value::Imm(2));
+            let picked = s.pick_word(&table, w, 0, table.len());
+            let byte = s.bin(BinOp::And, i, Value::Imm(3));
+            let shift = s.bin(BinOp::Sll, byte, Value::Imm(3));
+            let moved = s.bin(BinOp::Srl, picked, shift);
+            let value = s.bin(BinOp::And, moved, Value::Imm(0xFF));
+            let outside = if mnemonic == "tbx" {
+                s.lane(&acc, 1, k, false)[0]
+            } else {
+                ZERO
+            };
+            vec![s.select((IrCond::Ltu, i, limit), value, outside)]
+        });
+        self.write_vector(d, &r);
+        Ok(())
+    }
+
+    fn pick_word(&mut self, table: &[Value], w: Value, lo: usize, hi: usize) -> Value {
+        if hi - lo == 1 {
+            return table[lo];
+        }
+        let mid = (lo + hi) / 2;
+        let left = self.pick_word(table, w, lo, mid);
+        let right = self.pick_word(table, w, mid, hi);
+        self.select((IrCond::Ltu, w, Value::Imm(mid as u32)), left, right)
     }
 
     // `ld1`-`ld4` and `st1`-`st4`, whole registers, single lanes and `ldNr` replicates.

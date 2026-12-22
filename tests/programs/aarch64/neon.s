@@ -14,6 +14,11 @@ doubles:
     .double 6.5, -2.0e10
     .double 2.5, -1.0e300
     .double 0.75, 3.0
+tables:
+    .quad 0x0f0e0d0c0b0a0908, 0x0706050403020100
+    .quad 0x1011121314151617, 0x18191a1b1c1d1e1f
+    .byte 0, 5, 15, 16, 31, 32, 47, 63, 64, 1, 200, 17, 33, 48, 3, 255
+    .byte 30, 29, 18, 17, 2, 1, 0, 31, 16, 15, 14, 13, 12, 11, 10, 9
 memory:
     .quad 0x706050403020100, 0x8f4e2d1c030e0b09
     .quad 0x1716151413121110, 0x9f5e3d0c131e1b19
@@ -37,6 +42,8 @@ _start:
     add x22, x22, :lo12:memory
     adrp x23, store
     add x23, x23, :lo12:store
+    adrp x24, tables
+    add x24, x24, :lo12:tables
     ldr q0, [x19]
     ldr q1, [x19, #16]
     ldr q2, [x19, #32]
@@ -3883,6 +3890,146 @@ _start:
     ldr q1, [x19, #16]
     ldr q2, [x19, #32]
     ucvtf v0.2d, v1.2d, #3
+    bl show
+    ldr q0, [x24]
+    ldr q1, [x24, #16]
+    ldr q2, [x24, #32]
+    ldr q3, [x19, #16]
+    ldr q4, [x20, #16]
+    ldr q5, [x24, #16]
+    tbl v0.16b, {v1.16b}, v5.16b
+    bl show
+    ldr q0, [x24]
+    ldr q1, [x24, #16]
+    ldr q2, [x24, #32]
+    ldr q3, [x19, #16]
+    ldr q4, [x20, #16]
+    ldr q5, [x24, #16]
+    tbl v0.8b, {v1.16b}, v5.8b
+    bl show
+    ldr q0, [x24]
+    ldr q1, [x24, #16]
+    ldr q2, [x24, #32]
+    ldr q3, [x19, #16]
+    ldr q4, [x20, #16]
+    ldr q5, [x24, #16]
+    tbx v0.16b, {v1.16b}, v5.16b
+    bl show
+    ldr q0, [x24]
+    ldr q1, [x24, #16]
+    ldr q2, [x24, #32]
+    ldr q3, [x19, #16]
+    ldr q4, [x20, #16]
+    ldr q5, [x24, #16]
+    tbx v0.8b, {v1.16b}, v5.8b
+    bl show
+    ldr q0, [x24]
+    ldr q1, [x24, #16]
+    ldr q2, [x24, #32]
+    ldr q3, [x19, #16]
+    ldr q4, [x20, #16]
+    ldr q5, [x24, #16]
+    tbl v0.16b, {v1.16b, v2.16b}, v5.16b
+    bl show
+    ldr q0, [x24]
+    ldr q1, [x24, #16]
+    ldr q2, [x24, #32]
+    ldr q3, [x19, #16]
+    ldr q4, [x20, #16]
+    ldr q5, [x24, #16]
+    tbl v0.8b, {v1.16b, v2.16b}, v5.8b
+    bl show
+    ldr q0, [x24]
+    ldr q1, [x24, #16]
+    ldr q2, [x24, #32]
+    ldr q3, [x19, #16]
+    ldr q4, [x20, #16]
+    ldr q5, [x24, #16]
+    tbx v0.16b, {v1.16b, v2.16b}, v5.16b
+    bl show
+    ldr q0, [x24]
+    ldr q1, [x24, #16]
+    ldr q2, [x24, #32]
+    ldr q3, [x19, #16]
+    ldr q4, [x20, #16]
+    ldr q5, [x24, #16]
+    tbx v0.8b, {v1.16b, v2.16b}, v5.8b
+    bl show
+    ldr q0, [x24]
+    ldr q1, [x24, #16]
+    ldr q2, [x24, #32]
+    ldr q3, [x19, #16]
+    ldr q4, [x20, #16]
+    ldr q5, [x24, #16]
+    tbl v0.16b, {v1.16b, v2.16b, v3.16b}, v5.16b
+    bl show
+    ldr q0, [x24]
+    ldr q1, [x24, #16]
+    ldr q2, [x24, #32]
+    ldr q3, [x19, #16]
+    ldr q4, [x20, #16]
+    ldr q5, [x24, #16]
+    tbl v0.8b, {v1.16b, v2.16b, v3.16b}, v5.8b
+    bl show
+    ldr q0, [x24]
+    ldr q1, [x24, #16]
+    ldr q2, [x24, #32]
+    ldr q3, [x19, #16]
+    ldr q4, [x20, #16]
+    ldr q5, [x24, #16]
+    tbx v0.16b, {v1.16b, v2.16b, v3.16b}, v5.16b
+    bl show
+    ldr q0, [x24]
+    ldr q1, [x24, #16]
+    ldr q2, [x24, #32]
+    ldr q3, [x19, #16]
+    ldr q4, [x20, #16]
+    ldr q5, [x24, #16]
+    tbx v0.8b, {v1.16b, v2.16b, v3.16b}, v5.8b
+    bl show
+    ldr q0, [x24]
+    ldr q1, [x24, #16]
+    ldr q2, [x24, #32]
+    ldr q3, [x19, #16]
+    ldr q4, [x20, #16]
+    ldr q5, [x24, #16]
+    tbl v0.16b, {v1.16b, v2.16b, v3.16b, v4.16b}, v5.16b
+    bl show
+    ldr q0, [x24]
+    ldr q1, [x24, #16]
+    ldr q2, [x24, #32]
+    ldr q3, [x19, #16]
+    ldr q4, [x20, #16]
+    ldr q5, [x24, #16]
+    tbl v0.8b, {v1.16b, v2.16b, v3.16b, v4.16b}, v5.8b
+    bl show
+    ldr q0, [x24]
+    ldr q1, [x24, #16]
+    ldr q2, [x24, #32]
+    ldr q3, [x19, #16]
+    ldr q4, [x20, #16]
+    ldr q5, [x24, #16]
+    tbx v0.16b, {v1.16b, v2.16b, v3.16b, v4.16b}, v5.16b
+    bl show
+    ldr q0, [x24]
+    ldr q1, [x24, #16]
+    ldr q2, [x24, #32]
+    ldr q3, [x19, #16]
+    ldr q4, [x20, #16]
+    ldr q5, [x24, #16]
+    tbx v0.8b, {v1.16b, v2.16b, v3.16b, v4.16b}, v5.8b
+    bl show
+    ldr q0, [x24]
+    ldr q1, [x24, #16]
+    ldr q2, [x24, #32]
+    ldr q5, [x24, #32]
+    tbl v0.16b, {v1.16b, v2.16b}, v5.16b
+    bl show
+    ldr q0, [x24]
+    ldr q1, [x24, #16]
+    ldr q2, [x24, #32]
+    ldr q5, [x24, #32]
+    tbx v0.16b, {v1.16b}, v5.16b
     bl show
     mov x0, #0
     mov x8, #93

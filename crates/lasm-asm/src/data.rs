@@ -68,7 +68,8 @@ fn number(arg: &Arg) -> Option<i64> {
             sym: None,
             minus: None,
             offset,
-        }) => Some(*offset),
+            shift,
+        }) => Some(offset >> shift),
         _ => None,
     }
 }
@@ -122,6 +123,7 @@ pub fn common<I>(
             sym: Some(symbol),
             minus: None,
             offset: 0,
+            shift: 0,
         })),
         2 | 3,
     ) = (args.first(), args.len())
@@ -377,6 +379,7 @@ mod tests {
             sym: Some("a".into()),
             minus: Some("b".into()),
             offset: 1,
+            shift: 0,
         });
         for d in [&X86, &RISCV] {
             let mut out = Vec::new();
@@ -391,6 +394,7 @@ mod tests {
             sym: Some("a".into()),
             minus: None,
             offset: -0x1011,
+            shift: 0,
         });
         let mut out = Vec::new();
         data(&RISCV, ".quad", &[sym], &mut out).unwrap();

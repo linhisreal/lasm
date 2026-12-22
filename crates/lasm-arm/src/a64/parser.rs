@@ -429,6 +429,17 @@ impl Parser<'_> {
             Tok::Comma | Tok::End => return Ok(Arg::Empty),
             _ => {}
         }
+        let expr = self.symbolic()?;
+        if let Some(name) = &expr.sym
+            && (register(name).is_some() || vector_register(name).is_some())
+        {
+            return Ok(Arg::Word(name.clone()));
+        }
+        Ok(Arg::Expr(expr))
+    }
+
+    // `sym - minus + offset`, or that in parentheses and shifted right.
+    fn symbolic(&mut self) -> Result<Expr, Diagnostic> {
         let start = self.peek().clone();
         let bad = || {
             Diagnostic::new(
@@ -449,6 +460,20 @@ impl Parser<'_> {
         }
         loop {
             match self.peek().tok.clone() {
+                Tok::LParen
+                    if expr == Expr::default()
+                        && sign == 1
+                        && !matches!(self.peek_at(1), Some(Tok::Int(_) | Tok::LParen)) =>
+                {
+                    self.pos += 1;
+                    expr = self.symbolic()?;
+                    self.expect(Tok::RParen, "`)`")?;
+                    if self.peek().tok == Tok::Shr {
+                        self.pos += 1;
+                        expr.shift = self.factor()? as u32;
+                        return Ok(expr);
+                    }
+                }
                 Tok::Int(_) | Tok::LParen => {
                     expr.offset = expr.offset.wrapping_add(self.term()?.wrapping_mul(sign))
                 }
@@ -473,12 +498,7 @@ impl Parser<'_> {
             }
             self.pos += 1;
         }
-        if let Some(name) = &expr.sym
-            && (register(name).is_some() || vector_register(name).is_some())
-        {
-            return Ok(Arg::Word(name.clone()));
-        }
-        Ok(Arg::Expr(expr))
+        Ok(expr)
     }
 
     fn operand(&mut self) -> Result<Operand, Diagnostic> {
@@ -656,6 +676,10 @@ impl Parser<'_> {
                 Tok::Star => {
                     self.pos += 1;
                     value = value.wrapping_mul(self.factor()?);
+                }
+                Tok::Shr => {
+                    self.pos += 1;
+                    value = value.wrapping_shr(self.factor()? as u32);
                 }
                 Tok::Slash => {
                     self.pos += 1;
@@ -892,7 +916,35 @@ mod tests {
             [Arg::Expr(Expr {
                 sym: Some(".L2".into()),
                 minus: Some(".L1".into()),
-                offset: 4
+                offset: 4,
+                ..Expr::default()
+            })]
+        );
+    }
+
+    #[test]
+    fn a_jump_table_entry_shifts_a_label_difference() {
+        let items = parse(".byte (.LBB1_13-.LBB1_2)>>2\n.hword (8 >> 1)").unwrap();
+        let ItemKind::Directive { args, .. } = &items[0].kind else {
+            panic!()
+        };
+        assert_eq!(
+            args[..],
+            [Arg::Expr(Expr {
+                sym: Some(".LBB1_13".into()),
+                minus: Some(".LBB1_2".into()),
+                offset: 0,
+                shift: 2,
+            })]
+        );
+        let ItemKind::Directive { args, .. } = &items[1].kind else {
+            panic!()
+        };
+        assert_eq!(
+            args[..],
+            [Arg::Expr(Expr {
+                offset: 4,
+                ..Expr::default()
             })]
         );
     }

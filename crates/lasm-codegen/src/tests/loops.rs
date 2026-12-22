@@ -22,11 +22,11 @@ fn a_loop_head_runs_its_branches_as_if_else() {
     let head = "if pc == 0x80000004 then\n\
                 t1 = bit32.band(t0, 1) :: number\n\
                 if t1 == 0 then\n\
-                a0 = bit32.bor(a0 + 1, 0)\n\
+                a0 = bit32.bor(a0 + 1, 0) :: number\n\
                 else\n\
-                a0 = bit32.bor(a0 + 3, 0)\n\
+                a0 = bit32.bor(a0 + 3, 0) :: number\n\
                 end\n\
-                t0 = bit32.bor(t0 - 1, 0)\n\
+                t0 = bit32.bor(t0 - 1, 0) :: number\n\
                 if t0 ~= 0 then\n\
                 continue\n\
                 end\n\
@@ -54,11 +54,11 @@ fn a_side_exit_into_the_loop_becomes_if_else_too() {
     let flat: Vec<&str> = out.lines().map(str::trim_start).collect();
     let flat = flat.join("\n");
     let head = "if t1 == 0 then\n\
-                a0 = bit32.bor(a0 + 1, 0)\n\
+                a0 = bit32.bor(a0 + 1, 0) :: number\n\
                 else\n\
-                a0 = bit32.bor(a0 + 3, 0)\n\
+                a0 = bit32.bor(a0 + 3, 0) :: number\n\
                 end\n\
-                t0 = bit32.bor(t0 - 1, 0)\n\
+                t0 = bit32.bor(t0 - 1, 0) :: number\n\
                 if t0 ~= 0 then\n\
                 continue\n\
                 end\n";
@@ -179,7 +179,7 @@ fn a_loop_keeps_float_doubles_across_turns() {
         "{out}"
     );
     assert!(
-        has("\td32 = fx\n\ts0 = bit32.bor(s0 + 1, 0)\n\tif s0 ~= 10 then\n\t\tcontinue"),
+        has("\td32 = fx\n\ts0 = bit32.bor(s0 + 1, 0) :: number\n\tif s0 ~= 10 then\n\t\tcontinue"),
         "{out}"
     );
     assert!(has("\tend\n\ts32, s33 = words(d32)"), "{out}");
@@ -274,7 +274,7 @@ fn a_loop_region_keeps_float_doubles_across_turns() {
     );
     assert!(
         has(
-            "\t\td32 = fx\n\t\ts0 = bit32.bor(s0 + 1, 0)\n\t\tif s0 ~= 10 then\n\t\t\tcontinue\n\t\tend"
+            "\t\td32 = fx\n\t\ts0 = bit32.bor(s0 + 1, 0) :: number\n\t\tif s0 ~= 10 then\n\t\t\tcontinue\n\t\tend"
         ),
         "{out}"
     );
@@ -366,5 +366,9 @@ fn a_taken_loop_member_keeps_its_entry() {
             "{out}"
         );
     }
-    assert_eq!(out.matches("s0 = bit32.bor(s0 + 1, 0)").count(), 2, "{out}");
+    assert_eq!(
+        out.matches("s0 = bit32.bor(s0 + 1, 0) :: number").count(),
+        2,
+        "{out}"
+    );
 }

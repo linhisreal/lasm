@@ -166,12 +166,12 @@ fn signed_compares_flip_the_sign_bit_inline() {
     assert!(!out.contains("i32."), "{out}");
     assert!(
         out.contains(
-            "s2 = if bit32.bxor(s1, 0x80000000) < bit32.bxor(s3, 0x80000000) then 1 else 0"
+            "s2 = if (bit32.bxor(s1, 0x80000000) :: number)\n\t\t\t\t\t\t< bit32.bxor(s3, 0x80000000) :: number\n"
         ),
         "{out}"
     );
     assert!(
-        out.contains("s4 = if bit32.bxor(s1, 0x80000000) < 0x7FFFFFFF then 1 else 0"),
+        out.contains("s4 = if (bit32.bxor(s1, 0x80000000) :: number) < 0x7FFFFFFF then 1 else 0"),
         "{out}"
     );
 }

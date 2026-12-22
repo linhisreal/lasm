@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use lasm_ir::{Addr, Program, Reg, SlotKind, Terminator, Value};
 
-use crate::branch::Fused;
+use crate::branch::{Fused, if_then};
 use crate::float::Double;
 use crate::{MAX_LOCALS, Uses};
 
@@ -149,9 +149,18 @@ impl Emitter {
     // Flipping the sign bit orders signed words the way unsigned compares order them.
     pub(crate) fn signed(&mut self, v: Value) -> String {
         match v {
-            Value::Reg(r) => format!("bit32.bxor({}, 0x80000000)", self.reg(r)),
+            Value::Reg(r) => format!("bit32.bxor({}, 0x80000000) :: number", self.reg(r)),
             Value::Imm(i) => self.value(Value::Imm(i ^ 0x8000_0000)),
         }
+    }
+
+    pub(crate) fn if_line(&self, test: &str) -> String {
+        if_then(test, self.limit).join("\n\t\t\t\t")
+    }
+
+    // Untyped, each use in a comparison costs Luau's solver one of its 1,000 extra constraints.
+    pub(crate) fn wrapped(&mut self, expr: String) -> String {
+        self.wrap(expr) + " :: number"
     }
 
     // bit32 wraps any integer below 2^53 to 32 bits, and is faster than `% 2^32` in native code.

@@ -29,6 +29,7 @@ pub(crate) const NEON: u32 = 0x400C;
 pub(crate) const CURRENT: u32 = 1 << 31;
 pub(crate) const IE: u32 = 1;
 pub(crate) const DE: u32 = 2;
+pub(crate) const UE: u32 = 16;
 
 /// The sign, the exponent field and that field's lowest bit, in a float's top word.
 pub(crate) fn fields(bits: u8) -> (u32, u32, u32) {
@@ -652,7 +653,8 @@ impl Lowerer<'_> {
             self.select((IrCond::Gtu, r, top), top, r)
         };
         if let Some(before) = before {
-            let invalid = self.bin(BinOp::Or, before, Value::Imm(IE));
+            let invalid = self.counted_flags(Value::Imm(IE));
+            let invalid = self.bin(BinOp::Or, before, invalid);
             let all = self.select((IrCond::Eq, kept, r), Value::Reg(Reg(FPSR)), invalid);
             self.mov(Reg(FPSR), all);
         }

@@ -30,6 +30,9 @@ impl Lowerer<'_> {
         if self.signature(mnemonic, ops)? || self.tagging(mnemonic, ops)? {
             return Ok(None);
         }
+        if self.sve(mnemonic, ops)? {
+            return Ok(None);
+        }
         let mnemonic = plain(mnemonic);
         if ops
             .iter()
@@ -39,7 +42,7 @@ impl Lowerer<'_> {
             return Ok(None);
         }
         if let Some(name) = mnemonic.strip_prefix("b.") {
-            let c = Cond::parse(name)
+            let c = Cond::named(name)
                 .ok_or_else(|| self.error(format!("unknown condition `{name}`")))?;
             return self.branch_if(c, ops).map(Some);
         }
@@ -207,6 +210,7 @@ impl Lowerer<'_> {
                 return self.branch((cond, set, ZERO), ops, 2).map(Some);
             }
             "svc" => {
+                self.leave_streaming();
                 let mut reads: Vec<Reg> = (0..6).map(xlo).collect();
                 reads.extend([Reg(X8), Reg(X8 + 1)]);
                 self.push(Op::Syscall {
@@ -261,7 +265,7 @@ impl Lowerer<'_> {
 
     pub(crate) fn cond(&self, ops: &[Operand], i: usize) -> Result<Cond> {
         match ops.get(i) {
-            Some(Operand::Sym(name, 0)) => Cond::parse(&name.to_ascii_lowercase())
+            Some(Operand::Sym(name, 0)) => Cond::named(&name.to_ascii_lowercase())
                 .ok_or_else(|| self.error_at(i, format!("unknown condition `{name}`"))),
             _ => Err(self.error_at(i, "expected a condition such as `eq`")),
         }
@@ -527,13 +531,18 @@ impl Lowerer<'_> {
         let d = self.reg(ops, 0)?;
         let a = self.read_as(self.reg(ops, 1)?, d.wide);
         let b = self.read_as(self.reg(ops, 2)?, d.wide);
-        let zero = self.is_zero(&b);
-        if !d.wide {
+        let result = self.quotient(&a, &b, signed);
+        self.write(d, &result);
+        Ok(())
+    }
+
+    /// `a / b`, and 0 for a division by zero.
+    pub(crate) fn quotient(&mut self, a: &[Value], b: &[Value], signed: bool) -> Words {
+        let zero = self.is_zero(b);
+        if a.len() == 1 {
             let op = if signed { BinOp::Div } else { BinOp::Divu };
             let q = self.bin(op, a[0], b[0]);
-            let result = self.select(zero, ZERO, q);
-            self.write(d, &[result]);
-            return Ok(());
+            return vec![self.select(zero, ZERO, q)];
         }
         let zero = {
             let flag = self.set(zero.0, zero.1, zero.2);
@@ -570,14 +579,12 @@ impl Lowerer<'_> {
         );
         let mut result = vec![q[0], q[1]];
         if let Some(m) = minus_one {
-            let negated = self.neg(&a);
+            let negated = self.neg(a);
             result = (0..2)
                 .map(|w| self.select(m, negated[w], result[w]))
                 .collect();
         }
-        let result: Words = (0..2).map(|w| self.select(zero, ZERO, result[w])).collect();
-        self.write(d, &result);
-        Ok(())
+        (0..2).map(|w| self.select(zero, ZERO, result[w])).collect()
     }
 
     pub(crate) fn bitfield(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<()> {
@@ -854,7 +861,11 @@ impl Lowerer<'_> {
             Offset::Reloc(Reloc::Lo12, name, off) => {
                 (base_slot, (self.symbol(at, name, *off)? & 0xFFF) as i64)
             }
-            Offset::Reloc(..) | Offset::Sub(..) | Offset::Aligned(_) => {
+            Offset::Reloc(..)
+            | Offset::Sub(..)
+            | Offset::Aligned(_)
+            | Offset::Vectors(_)
+            | Offset::Lanes(..) => {
                 return Err(self.error_at(at, "unexpected memory operand"));
             }
             Offset::Reg(index, modifier) => {

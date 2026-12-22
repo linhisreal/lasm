@@ -754,3 +754,39 @@ fn dump_json_mirrors_the_views() {
     }
     assert!(stdout.ends_with("}}\n"), "{stdout}");
 }
+
+#[test]
+fn only_lanes_that_are_on_check_their_tag() {
+    let dir = std::env::temp_dir().join(format!("lasm-e2e-lanes-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let setup = "main:\n mov x0, #0\n mov x1, #4096\n mov x2, #0x23\n mov x3, #0x22\n mov x4, #-1\n mov x5, #0\n mov x8, #222\n svc #0\n mov x19, x0\n mov x0, #55\n ldr x1, =0x7fff3\n mov x2, #0\n mov x3, #0\n mov x4, #0\n mov x8, #167\n svc #0\n addg x19, x19, #0, #5\n stg x19, [x19]\n addg x20, x19, #0, #1\n add x21, x19, #8\n ptrue p0.b\n ptrue p1.b, vl8\n pfalse p2.b\n index z1.s, #0, #4\n index z2.s, #4, #4\n";
+    for (n, (access, fault)) in [
+        ("ld1b {z0.b}, p0/z, [x19]", None),
+        ("ld1b {z0.b}, p1/z, [x21]", None),
+        ("st1b {z0.b}, p2, [x20]", None),
+        ("ld1w {z0.s}, p0/z, [x19, z1.s, uxtw]", None),
+        ("ld1b {z0.b}, p0/z, [x21]", Some("tag 5, but")),
+        ("st1b {z0.b}, p0, [x20]", Some("tag 6, but")),
+        (
+            "ld1w {z0.s}, p0/z, [x19, z2.s, uxtw]",
+            Some("0x00001010 has tag 5, but"),
+        ),
+        ("ldr z0, [x20]", Some("tag 6, but")),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let (input, output) = (dir.join(format!("{n}.s")), dir.join(format!("{n}.luau")));
+        fs::write(&input, format!("{setup} {access}\n mov w0, #0\n ret\n")).unwrap();
+        assert!(build_for("aarch64", &input, &output).status.success());
+        let ran = Command::new("lune")
+            .args(["run", "runtime/tests/run-program"])
+            .arg(&output)
+            .current_dir(root())
+            .output()
+            .unwrap();
+        let err = String::from_utf8_lossy(&ran.stderr);
+        assert_eq!(ran.status.success(), fault.is_none(), "{access}: {err}");
+        assert!(err.contains(fault.unwrap_or("")), "{access}: {err}");
+    }
+}

@@ -80,6 +80,42 @@ pub(crate) fn op(program: &Program, op: &Op) -> Option<String> {
             place(program, *base, *offset),
             v(src)
         ),
+        Op::LoadIf {
+            when,
+            dst,
+            base,
+            offset,
+            size,
+            signed,
+        } => {
+            let sign = if *signed { " signed" } else { "" };
+            let at = place(program, *base, *offset);
+            format!("{} = load{}{sign} {at} if {}", r(dst), size * 8, v(when))
+        }
+        Op::StoreIf {
+            when,
+            src,
+            base,
+            offset,
+            size,
+        } => format!(
+            "store{} {}, {} if {}",
+            size * 8,
+            place(program, *base, *offset),
+            v(src),
+            v(when)
+        ),
+        Op::Probe {
+            dst,
+            base,
+            offset,
+            size,
+        } => format!(
+            "{} = probe{} {}",
+            r(dst),
+            size * 8,
+            place(program, *base, *offset)
+        ),
         Op::Syscall { .. } => "syscall".to_string(),
         Op::Set { dst, cond, a, b } => format!("{} = {} {}, {}", r(dst), word(cond), v(a), v(b)),
         Op::Select {

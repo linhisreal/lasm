@@ -16,6 +16,8 @@ pub(crate) struct Layout {
     pub(crate) block_starts: HashSet<Addr>,
     /// Each item's address in .text; for an item elsewhere, where .text had got to.
     pub(crate) addresses: Vec<Addr>,
+    /// Where the program's own data ends.
+    pub(crate) end: Addr,
 }
 
 /// `sizes` holds each .text item's length when .text is part of the data image.
@@ -180,6 +182,7 @@ pub(crate) fn layout(items: &[Item], isa: Isa, sizes: Option<&[u32]>) -> (Layout
             symbols,
             block_starts,
             addresses,
+            end: bss_base + bss_size,
         },
         problems,
     )

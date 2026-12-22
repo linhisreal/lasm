@@ -56,6 +56,8 @@ fn rename(op: &mut Op, from: Reg, to: Reg) {
         Op::Mov { dst, .. }
         | Op::Bin { dst, .. }
         | Op::Load { dst, .. }
+        | Op::LoadIf { dst, .. }
+        | Op::Probe { dst, .. }
         | Op::Set { dst, .. }
         | Op::Select { dst, .. } => *dst = to,
         Op::Wide { dst, .. }
@@ -67,6 +69,11 @@ fn rename(op: &mut Op, from: Reg, to: Reg) {
                 *d = to;
             }
         }
-        Op::Store { .. } | Op::Syscall { .. } | Op::Trap(_) | Op::Exit { .. } | Op::Source(_) => {}
+        Op::Store { .. }
+        | Op::StoreIf { .. }
+        | Op::Syscall { .. }
+        | Op::Trap(_)
+        | Op::Exit { .. }
+        | Op::Source(_) => {}
     }
 }

@@ -39,8 +39,8 @@ return {
 				local fx = d32 + d36
 				if fx ~= fx then
 					do
-						local v1: number, v2: number = fp.add64(r[32], r[33], r[36], r[37])
-						r[32], r[33] = v1, v2
+						local w1: number, w2: number = fp.add64(r[32], r[33], r[36], r[37])
+						r[32], r[33] = w1, w2
 					end
 					fx = f64(r[32], r[33])
 				end

@@ -142,7 +142,7 @@ impl Lowerer<'_> {
                 let word = Shape { count: 4, lane: 4 };
                 match self.operand(ops, 2, word)? {
                     Source::Each(w) => args.extend(w),
-                    Source::Lanes(_) => {
+                    _ => {
                         return Err(self.error_at(2, "expected a lane such as `v2.s[0]`"));
                     }
                 }
@@ -385,7 +385,7 @@ impl Lowerer<'_> {
         Value::Reg(lasm_ir::Reg(NZCV + n))
     }
 
-    fn simd(&mut self, op: SimdOp, bits: u8, args: Vec<Value>, results: usize) -> Words {
+    pub(crate) fn simd(&mut self, op: SimdOp, bits: u8, args: Vec<Value>, results: usize) -> Words {
         let dst: Vec<_> = (0..results).map(|_| self.temp()).collect();
         let words = dst.iter().map(|&r| Value::Reg(r)).collect();
         self.push(Op::Simd {

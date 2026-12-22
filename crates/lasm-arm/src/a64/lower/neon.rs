@@ -197,6 +197,10 @@ impl Lowerer<'_> {
             Some(Operand::Vector(v @ Vreg { form, .. })) => match *form {
                 Form::Lanes(count, lane) => Ok((*v, Shape { count, lane })),
                 Form::Scalar(lane) => Ok((*v, Shape { count: 1, lane })),
+                Form::Alternate(lane, _) => {
+                    let count = 8 / lane;
+                    Ok((*v, Shape { count, lane }))
+                }
                 Form::Element(..) => Err(self.error_at(i, "expected a whole register")),
             },
             _ => Err(self.error_at(i, "expected a SIMD register such as `v0.4s`")),
@@ -217,13 +221,29 @@ impl Lowerer<'_> {
                 if s.lane != shape.lane {
                     return Err(self.error_at(i, "the lanes must be the same size"));
                 }
-                Ok(Source::Lanes(whole(*v)))
+                Ok(match v.form {
+                    Form::Alternate(_, first) => Source::Alternate(whole(*v), first),
+                    _ => Source::Lanes(whole(*v)),
+                })
+            }
+            Some(Operand::Imm(n)) if self.caught.is_some() => {
+                Ok(Source::Each(self.lane_number(*n, shape.lane)))
+            }
+            Some(Operand::Float(x)) if self.caught.is_some() => {
+                Ok(Source::Each(float_words(*x, shape.bits() as u8)))
             }
             Some(Operand::Imm(0)) => Ok(Source::Each(vec![ZERO; (shape.lane as usize / 4).max(1)])),
             Some(Operand::Float(x)) if *x == 0.0 => {
                 Ok(Source::Each(vec![ZERO; (shape.lane as usize / 4).max(1)]))
             }
             _ => Err(self.error_at(i, "expected a SIMD register")),
+        }
+    }
+
+    pub(crate) fn lane_number(&self, n: i64, lane: u8) -> Words {
+        match lane {
+            1 | 2 => vec![Value::Imm(n as u32 & mask(8 * u32::from(lane)))],
+            _ => self.imm(n, lane == 8),
         }
     }
 
@@ -263,6 +283,7 @@ impl Lowerer<'_> {
     pub(crate) fn lane(&mut self, source: &Source, lane: u8, i: u8, signed: bool) -> Words {
         match source {
             Source::Lanes(words) => self.get(words, lane, i, signed),
+            Source::Alternate(words, first) => self.get(words, lane, 2 * i + first, signed),
             Source::Each(value) if lane < 4 => {
                 let bits = 8 * lane as u32;
                 let v = value[0];
@@ -286,6 +307,7 @@ impl Lowerer<'_> {
             let staged: Vec<Reg> = (0..group).map(|_| self.temp()).collect();
             for k in first..(first + per).min(out.count) {
                 let mark = self.mark();
+                self.at = k;
                 let lane = f(self, k);
                 if out.lane >= 4 {
                     for (&r, &v) in staged.iter().zip(&lane) {
@@ -349,11 +371,28 @@ impl Lowerer<'_> {
             .collect()
     }
 
+    /// A signed lane as a word, kept just past the lane's width on either side.
+    fn near_amount(&mut self, y: &[Value], lane: u8) -> Value {
+        let past = 8 * i64::from(lane) + 1;
+        let low = self.extend(y, lane.min(4), true, 1)[0];
+        let low = self.clamp(low, -past, past);
+        let Some(&high) = y.get(1) else {
+            return low;
+        };
+        let fits = self.bin(BinOp::Sra, y[0], Value::Imm(31));
+        let far = self.select(
+            (IrCond::Lt, high, ZERO),
+            Value::Imm(-past as u32),
+            Value::Imm(past as u32),
+        );
+        self.select((IrCond::Eq, high, fits), low, far)
+    }
+
     pub(crate) fn negative(&mut self, a: &[Value]) -> Test {
         (IrCond::Lt, a[a.len() - 1], ZERO)
     }
 
-    fn difference(&mut self, a: &[Value], b: &[Value], signed: bool) -> Words {
+    pub(crate) fn difference(&mut self, a: &[Value], b: &[Value], signed: bool) -> Words {
         let below = self.less(a, b, signed);
         let down = self.sub(b, a);
         let up = self.sub(a, b);
@@ -519,41 +558,14 @@ impl Lowerer<'_> {
                     let (c, p, q) = s.is_zero(&both);
                     s.ones((inverse(c), p, q), words)
                 }
-                "sqadd" | "uqadd" | "sqsub" | "uqsub" if shape.lane < 4 => {
-                    let r = if mnemonic.ends_with("add") {
-                        s.add(&x, &y)
-                    } else {
-                        s.sub(&x, &y)
-                    };
-                    let half = 1i64 << (bits - 1);
-                    let (lo, hi) = if signed {
-                        (-half, half - 1)
-                    } else {
-                        (0, 2 * half - 1)
-                    };
-                    let kept = s.clamp(r[0], lo, hi);
-                    s.saturates((IrCond::Ne, kept, r[0]));
-                    vec![kept]
+                "sqadd" | "uqadd" | "sqsub" | "uqsub" => {
+                    s.bounded_add(mnemonic.ends_with("add"), signed, &x, &y, bits)
                 }
-                "uqadd" => {
-                    let r = s.add(&x, &y);
-                    let t = s.less(&r, &x, false);
-                    s.saturates(t);
-                    let all = vec![Value::Imm(u32::MAX); words];
-                    s.choose(t, &all, &r)
-                }
-                "uqsub" => {
-                    let r = s.sub(&x, &y);
-                    let t = s.less(&x, &y, false);
-                    s.saturates(t);
-                    s.choose(t, &vec![ZERO; words], &r)
-                }
-                "sqadd" | "sqsub" => s.saturating_add(mnemonic == "sqadd", &x, &y),
                 "sqdmulh" | "sqrdmulh" => {
                     vec![s.doubled_high(mnemonic == "sqrdmulh", shape.lane, x[0], y[0])]
                 }
                 "shadd" | "uhadd" | "urhadd" | "srhadd" | "shsub" | "uhsub" => {
-                    let op = if signed { BinOp::Sra } else { BinOp::Srl };
+                    let kind = if signed { Shift::Asr } else { Shift::Lsr };
                     if shape.lane < 4 {
                         let mut r = if mnemonic.contains("sub") {
                             s.sub(&x, &y)[0]
@@ -565,8 +577,8 @@ impl Lowerer<'_> {
                         }
                         return vec![s.bin(BinOp::Sra, r, Value::Imm(1))];
                     }
-                    let hx = s.bin(op, x[0], Value::Imm(1));
-                    let hy = s.bin(op, y[0], Value::Imm(1));
+                    let hx = s.shift_const(kind, &x, 1);
+                    let hy = s.shift_const(kind, &y, 1);
                     let low = match mnemonic {
                         "urhadd" | "srhadd" => s.bin(BinOp::Or, x[0], y[0]),
                         "shsub" | "uhsub" => {
@@ -575,22 +587,24 @@ impl Lowerer<'_> {
                         }
                         _ => s.bin(BinOp::And, x[0], y[0]),
                     };
-                    let low = s.bin(BinOp::And, low, Value::Imm(1));
-                    let r = if mnemonic.contains("sub") {
-                        s.bin(BinOp::Sub, hx, hy)
+                    let mut low = vec![s.bin(BinOp::And, low, Value::Imm(1))];
+                    low.resize(words, ZERO);
+                    if mnemonic.contains("sub") {
+                        let r = s.sub(&hx, &hy);
+                        s.sub(&r, &low)
                     } else {
-                        s.bin(BinOp::Add, hx, hy)
-                    };
-                    let r = if mnemonic.contains("sub") {
-                        s.bin(BinOp::Sub, r, low)
-                    } else {
-                        s.bin(BinOp::Add, r, low)
-                    };
-                    vec![r]
+                        let r = s.add(&hx, &hy);
+                        s.add(&r, &low)
+                    }
                 }
                 _ => {
-                    // The low byte of each `b` lane, signed, shifts left or right.
-                    let amount = s.extend(&y, 1, true, 1)[0];
+                    // The low byte of each `b` lane, signed, shifts left or right; for SVE it is
+                    // the whole lane.
+                    let amount = if s.caught.is_some() {
+                        s.near_amount(&y, shape.lane)
+                    } else {
+                        s.extend(&y, 1, true, 1)[0]
+                    };
                     let keep = Keep {
                         signed,
                         rounds: mnemonic.contains("rshl"),
@@ -602,6 +616,40 @@ impl Lowerer<'_> {
         });
         self.write_vector(d, &r);
         Ok(())
+    }
+
+    /// `x + y` or `x - y`, kept within a lane.
+    pub(crate) fn bounded_add(
+        &mut self,
+        add: bool,
+        signed: bool,
+        x: &[Value],
+        y: &[Value],
+        bits: u32,
+    ) -> Words {
+        if signed && bits >= 32 {
+            return self.saturating_add(add, x, y);
+        }
+        let r = if add { self.add(x, y) } else { self.sub(x, y) };
+        if bits < 32 {
+            let half = 1i64 << (bits - 1);
+            let (lo, hi) = if signed {
+                (-half, half - 1)
+            } else {
+                (0, 2 * half - 1)
+            };
+            let kept = self.clamp(r[0], lo, hi);
+            self.saturates((IrCond::Ne, kept, r[0]));
+            return vec![kept];
+        }
+        let past = if add {
+            self.less(&r, x, false)
+        } else {
+            self.less(x, y, false)
+        };
+        self.saturates(past);
+        let far = if add { Value::Imm(u32::MAX) } else { ZERO };
+        self.choose(past, &vec![far; x.len()], &r)
     }
 
     // The value a signed saturating op gives on overflow: the far end on `x`'s side.
@@ -628,6 +676,9 @@ impl Lowerer<'_> {
             match source {
                 Source::Lanes(w) => w[..words].to_vec(),
                 Source::Each(v) => s.replicate(v, shape.lane, d.bytes()),
+                Source::Alternate(..) => {
+                    s.build(shape, |s, k| s.lane(source, shape.lane, k, false))
+                }
             }
         };
         let a = spread(self, a);
@@ -678,7 +729,13 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    fn combine(&mut self, mnemonic: &str, x: &[Value], y: &[Value], signed: bool) -> Words {
+    pub(crate) fn combine(
+        &mut self,
+        mnemonic: &str,
+        x: &[Value],
+        y: &[Value],
+        signed: bool,
+    ) -> Words {
         if mnemonic.contains("max") {
             let t = self.less(x, y, signed);
             self.choose(t, y, x)
@@ -1126,11 +1183,20 @@ impl Lowerer<'_> {
             let size = self.bin(BinOp::And, half[0], Value::Imm(0x7FFF));
             let past = self.bin(BinOp::Sub, size, Value::Imm(0x7C01));
             let signaling = self.set(IrCond::Ltu, past, Value::Imm(0x1FF));
-            let quiet = self.bin(BinOp::Sll, signaling, Value::Imm(22));
-            vec![self.bin(BinOp::Xor, wide, quiet)]
+            let loud = self.bin(BinOp::Xor, wide, Value::Imm(1 << 22));
+            // With FPCR.DN `wide` has lost the payload, and without one it would be infinity.
+            let payload = self.bin(BinOp::And, half[0], Value::Imm(0x1FF));
+            let payload = self.bin(BinOp::Sll, payload, Value::Imm(13));
+            let loud = self.bin(BinOp::Or, loud, payload);
+            vec![self.select((IrCond::Ne, signaling, ZERO), loud, wide)]
         });
         let args = [x, y, z, vec![Value::Imm(minus.into())]].concat();
         self.fop(FloatOp::Fma, 32, args, None)
+    }
+
+    /// The sum, larger or smaller of two floats, as `faddv` or `fmaxnmp` takes it.
+    pub(crate) fn combine_floats(&mut self, m: &str, x: &[Value], y: &[Value], bits: u8) -> Words {
+        self.fop(op_of(m), bits, [x, y].concat(), control(m))
     }
 
     fn float_vector(&mut self, mnemonic: &str, high: bool, ops: &[Operand]) -> Result<bool> {
@@ -1142,23 +1208,6 @@ impl Lowerer<'_> {
                 Ok(())
             } else {
                 Err(s.error_at(i, "expected `h`, `s` or `d` lanes"))
-            }
-        };
-        let control = |m: &str| -> Option<u32> {
-            match m {
-                "fmax" | "fmin" | "fmaxp" | "fminp" | "fmaxv" | "fminv" => Some(0),
-                "fmaxnm" | "fminnm" | "fmaxnmp" | "fminnmp" | "fmaxnmv" | "fminnmv" => Some(NUMBER),
-                _ => None,
-            }
-        };
-        let op_of = |m: &str| -> FloatOp {
-            match m {
-                "fadd" | "faddp" => FloatOp::Add,
-                "fsub" | "fabd" => FloatOp::Sub,
-                "fmul" => FloatOp::Mul,
-                "fdiv" => FloatOp::Div,
-                m if m.starts_with("fmax") => FloatOp::Max,
-                _ => FloatOp::Min,
             }
         };
         match mnemonic {
@@ -1417,7 +1466,7 @@ impl Lowerer<'_> {
         Ok(true)
     }
 
-    fn magnitude(&mut self, x: &[Value], bits: u8) -> Words {
+    pub(crate) fn magnitude(&mut self, x: &[Value], bits: u8) -> Words {
         let mut r = x.to_vec();
         let top = r.len() - 1;
         r[top] = self.bin(BinOp::And, x[top], Value::Imm(fields(bits).0 - 1));
@@ -1457,7 +1506,7 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    fn pick_word(&mut self, table: &[Value], w: Value, lo: usize, hi: usize) -> Value {
+    pub(crate) fn pick_word(&mut self, table: &[Value], w: Value, lo: usize, hi: usize) -> Value {
         if hi - lo == 1 {
             return table[lo];
         }
@@ -1502,7 +1551,9 @@ impl Lowerer<'_> {
         let first = regs[0];
         let lane = match first.form {
             Form::Lanes(_, b) | Form::Element(b, _) => b,
-            Form::Scalar(_) => return Err(self.error_at(0, "expected lanes such as `v0.4s`")),
+            Form::Scalar(_) | Form::Alternate(..) => {
+                return Err(self.error_at(0, "expected lanes such as `v0.4s`"));
+            }
         };
         let at = |k: u32| offset.wrapping_add(k as i32);
         match first.form {
@@ -1570,7 +1621,7 @@ impl Lowerer<'_> {
                             .iter()
                             .flat_map(|s| match s {
                                 Source::Lanes(w) => w[..bytes as usize / 4].to_vec(),
-                                Source::Each(_) => unreachable!(),
+                                _ => unreachable!(),
                             })
                             .collect()
                     } else {
@@ -1631,9 +1682,30 @@ impl Lowerer<'_> {
     }
 }
 
+fn control(m: &str) -> Option<u32> {
+    match m {
+        "fmax" | "fmin" | "fmaxp" | "fminp" | "fmaxv" | "fminv" => Some(0),
+        "fmaxnm" | "fminnm" | "fmaxnmp" | "fminnmp" | "fmaxnmv" | "fminnmv" => Some(NUMBER),
+        _ => None,
+    }
+}
+
+fn op_of(m: &str) -> FloatOp {
+    match m {
+        "fadd" | "faddp" | "faddv" => FloatOp::Add,
+        "fsub" | "fabd" => FloatOp::Sub,
+        "fmul" => FloatOp::Mul,
+        "fdiv" => FloatOp::Div,
+        m if m.starts_with("fmax") => FloatOp::Max,
+        _ => FloatOp::Min,
+    }
+}
+
 pub(crate) enum Source {
     /// A whole register's four words.
     Lanes(Words),
+    /// The same, read at every other lane from the first or second.
+    Alternate(Words, u8),
     /// One element's value, read by every lane.
     Each(Words),
 }

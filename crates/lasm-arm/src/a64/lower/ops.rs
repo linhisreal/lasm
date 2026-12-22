@@ -42,6 +42,14 @@ pub(crate) struct Lowerer<'a> {
     /// What a call leaves in `lr`.
     pub(crate) link: Addr,
     pub(crate) float_mode: u32,
+    /// `Some` while the words a vector instruction writes go here and not to its register.
+    pub(crate) caught: Option<Words>,
+    /// Where SME's `za` is in memory.
+    pub(crate) za: Addr,
+    /// The predicate, and the bytes of its lanes, that says which lanes' exceptions count.
+    pub(crate) raising: Option<(Value, u8)>,
+    /// The lane being worked out.
+    pub(crate) at: u8,
     /// The program reads or writes the floating-point control or status register.
     pub(crate) tracks: bool,
     /// The program reads A32's GE flags, and its Q flag.
@@ -86,6 +94,10 @@ impl<'a> Lowerer<'a> {
             pool: None,
             link: pc + 4,
             float_mode: 0,
+            caught: None,
+            za: 0,
+            raising: None,
+            at: 0,
             tracks: false,
             sees_ge: false,
             sees_q: false,

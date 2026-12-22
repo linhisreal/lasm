@@ -375,7 +375,9 @@ fn rm(v: &Vreg) -> u32 {
 
 fn lane(v: &Vreg) -> u32 {
     match v.form {
-        Form::Scalar(b) | Form::Lanes(_, b) | Form::Element(b, _) => b.into(),
+        Form::Scalar(b) | Form::Lanes(_, b) | Form::Element(b, _) | Form::Alternate(b, _) => {
+            b.into()
+        }
     }
 }
 

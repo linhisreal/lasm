@@ -14,6 +14,7 @@ table:
     .word 0xa141e280
     .word 0xb16212c0
     .word 0xc1824300
+    .p2align 3
 scratch: .space 64
 hexbuf: .ascii "00000000 0\n"
     .text
@@ -24285,6 +24286,6895 @@ main:
     bne 1b
     ldr r0, =0xffffffff
     movt r0, #0x55
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x80000000
+    ldr r2, =1
+    clz r0, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x80000000
+    ldr r2, =1
+    rev r0, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x80000000
+    ldr r2, =1
+    rev16 r0, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x80000000
+    ldr r2, =1
+    revsh r0, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x80000000
+    ldr r2, =1
+    rbit r0, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x80000000
+    ldr r2, =1
+    ubfx r0, r1, #3, #9
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x80000000
+    ldr r2, =1
+    sbfx r0, r1, #4, #28
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x80000000
+    ldr r2, =1
+    ubfx r0, r1, #0, #32
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x80000000
+    ldr r2, =1
+    uxtb r0, r1, ror #8
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x80000000
+    ldr r2, =1
+    uxth r0, r1, ror #16
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x80000000
+    ldr r2, =1
+    sxtb r0, r1, ror #24
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x80000000
+    ldr r2, =1
+    sxth r0, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x80000000
+    ldr r2, =1
+    uxtab r0, r2, r1, ror #8
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x80000000
+    ldr r2, =1
+    uxtah r0, r2, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x80000000
+    ldr r2, =1
+    sxtab r0, r2, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x80000000
+    ldr r2, =1
+    sxtah r0, r2, r1, ror #16
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x80000000
+    ldr r2, =1
+    smmul r0, r1, r2
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x80000000
+    ldr r2, =1
+    smmulr r0, r1, r2
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x80000000
+    ldr r2, =1
+    mov r3, #7
+    bl show
+    b 2f
+    .ltorg
+2:
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x80000000
+    ldr r2, =1
+    rbit r0, r2
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x80000000
+    ldr r2, =1
+    mov r0, r2
+    bfi r0, r1, #5, #11
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x80000000
+    ldr r2, =1
+    mov r0, r2
+    bfc r0, #8, #16
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x80000000
+    ldr r2, =1
+    ldr r3, =0x12345678
+    smmla r0, r1, r2, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x80000000
+    ldr r2, =1
+    ldr r3, =0x12345678
+    smmlar r0, r1, r2, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x80000000
+    ldr r2, =1
+    ldr r3, =0x12345678
+    smmls r0, r1, r2, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x80000000
+    ldr r2, =1
+    ldr r3, =0x12345678
+    smmlsr r0, r1, r2, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x80000000
+    ldr r2, =1
+    ldr r0, =0xffffffff
+    ldr r3, =0xfffffffe
+    umaal r0, r3, r1, r2
+    eor r0, r0, r3, ror #7
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x80000000
+    ldr r2, =1
+    ldr r4, =scratch
+    str r1, [r4]
+    ldrex r0, [r4]
+    strex r3, r2, [r4]
+    ldr r5, [r4]
+    add r0, r0, r5
+    add r0, r0, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x80000000
+    ldr r2, =1
+    ldr r4, =scratch
+    str r1, [r4]
+    ldrexb r0, [r4]
+    strexb r3, r2, [r4]
+    ldr r5, [r4]
+    add r0, r0, r5
+    add r0, r0, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x80000000
+    ldr r2, =1
+    ldr r4, =scratch
+    str r1, [r4]
+    ldrexh r0, [r4]
+    strexh r3, r2, [r4]
+    ldr r5, [r4]
+    add r0, r0, r5
+    add r0, r0, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x80000000
+    ldr r2, =1
+    ldr r4, =scratch
+    mov r6, r1
+    mov r7, r2
+    ldrexd r8, r9, [r4]
+    strexd r3, r6, r7, [r4]
+    ldrd r8, r9, [r4]
+    eor r0, r8, r9, ror #3
+    add r0, r0, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x80000000
+    ldr r2, =1
+    mov r0, r1
+    mov r1, r2
+    bl __aeabi_uidiv
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x80000000
+    ldr r2, =1
+    mov r0, r1
+    mov r1, r2
+    bl __aeabi_idiv
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x80000000
+    ldr r2, =1
+    mov r0, r1
+    mov r1, r2
+    bl __aeabi_uidivmod
+    eor r0, r0, r1, ror #5
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x80000000
+    ldr r2, =1
+    mov r0, r1
+    mov r1, r2
+    bl __aeabi_idivmod
+    eor r0, r0, r1, ror #5
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x7fffffff
+    ldr r2, =1
+    clz r0, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x7fffffff
+    ldr r2, =1
+    rev r0, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x7fffffff
+    ldr r2, =1
+    rev16 r0, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x7fffffff
+    ldr r2, =1
+    revsh r0, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x7fffffff
+    ldr r2, =1
+    rbit r0, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x7fffffff
+    ldr r2, =1
+    ubfx r0, r1, #3, #9
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x7fffffff
+    ldr r2, =1
+    sbfx r0, r1, #4, #28
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x7fffffff
+    ldr r2, =1
+    ubfx r0, r1, #0, #32
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x7fffffff
+    ldr r2, =1
+    uxtb r0, r1, ror #8
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x7fffffff
+    ldr r2, =1
+    uxth r0, r1, ror #16
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x7fffffff
+    ldr r2, =1
+    sxtb r0, r1, ror #24
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x7fffffff
+    ldr r2, =1
+    sxth r0, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x7fffffff
+    ldr r2, =1
+    uxtab r0, r2, r1, ror #8
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x7fffffff
+    ldr r2, =1
+    uxtah r0, r2, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x7fffffff
+    ldr r2, =1
+    sxtab r0, r2, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x7fffffff
+    ldr r2, =1
+    sxtah r0, r2, r1, ror #16
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x7fffffff
+    ldr r2, =1
+    smmul r0, r1, r2
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x7fffffff
+    ldr r2, =1
+    smmulr r0, r1, r2
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x7fffffff
+    ldr r2, =1
+    mov r3, #7
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x7fffffff
+    ldr r2, =1
+    rbit r0, r2
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x7fffffff
+    ldr r2, =1
+    mov r0, r2
+    bfi r0, r1, #5, #11
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x7fffffff
+    ldr r2, =1
+    mov r0, r2
+    bfc r0, #8, #16
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x7fffffff
+    ldr r2, =1
+    ldr r3, =0x12345678
+    smmla r0, r1, r2, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x7fffffff
+    ldr r2, =1
+    ldr r3, =0x12345678
+    smmlar r0, r1, r2, r3
+    bl show
+    b 2f
+    .ltorg
+2:
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x7fffffff
+    ldr r2, =1
+    ldr r3, =0x12345678
+    smmls r0, r1, r2, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x7fffffff
+    ldr r2, =1
+    ldr r3, =0x12345678
+    smmlsr r0, r1, r2, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x7fffffff
+    ldr r2, =1
+    ldr r0, =0xffffffff
+    ldr r3, =0xfffffffe
+    umaal r0, r3, r1, r2
+    eor r0, r0, r3, ror #7
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x7fffffff
+    ldr r2, =1
+    ldr r4, =scratch
+    str r1, [r4]
+    ldrex r0, [r4]
+    strex r3, r2, [r4]
+    ldr r5, [r4]
+    add r0, r0, r5
+    add r0, r0, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x7fffffff
+    ldr r2, =1
+    ldr r4, =scratch
+    str r1, [r4]
+    ldrexb r0, [r4]
+    strexb r3, r2, [r4]
+    ldr r5, [r4]
+    add r0, r0, r5
+    add r0, r0, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x7fffffff
+    ldr r2, =1
+    ldr r4, =scratch
+    str r1, [r4]
+    ldrexh r0, [r4]
+    strexh r3, r2, [r4]
+    ldr r5, [r4]
+    add r0, r0, r5
+    add r0, r0, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x7fffffff
+    ldr r2, =1
+    ldr r4, =scratch
+    mov r6, r1
+    mov r7, r2
+    ldrexd r8, r9, [r4]
+    strexd r3, r6, r7, [r4]
+    ldrd r8, r9, [r4]
+    eor r0, r8, r9, ror #3
+    add r0, r0, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x7fffffff
+    ldr r2, =1
+    mov r0, r1
+    mov r1, r2
+    bl __aeabi_uidiv
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x7fffffff
+    ldr r2, =1
+    mov r0, r1
+    mov r1, r2
+    bl __aeabi_idiv
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x7fffffff
+    ldr r2, =1
+    mov r0, r1
+    mov r1, r2
+    bl __aeabi_uidivmod
+    eor r0, r0, r1, ror #5
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x7fffffff
+    ldr r2, =1
+    mov r0, r1
+    mov r1, r2
+    bl __aeabi_idivmod
+    eor r0, r0, r1, ror #5
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =5
+    ldr r2, =7
+    clz r0, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =5
+    ldr r2, =7
+    rev r0, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =5
+    ldr r2, =7
+    rev16 r0, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =5
+    ldr r2, =7
+    revsh r0, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =5
+    ldr r2, =7
+    rbit r0, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =5
+    ldr r2, =7
+    ubfx r0, r1, #3, #9
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =5
+    ldr r2, =7
+    sbfx r0, r1, #4, #28
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =5
+    ldr r2, =7
+    ubfx r0, r1, #0, #32
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =5
+    ldr r2, =7
+    uxtb r0, r1, ror #8
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =5
+    ldr r2, =7
+    uxth r0, r1, ror #16
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =5
+    ldr r2, =7
+    sxtb r0, r1, ror #24
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =5
+    ldr r2, =7
+    sxth r0, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =5
+    ldr r2, =7
+    uxtab r0, r2, r1, ror #8
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =5
+    ldr r2, =7
+    uxtah r0, r2, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =5
+    ldr r2, =7
+    sxtab r0, r2, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =5
+    ldr r2, =7
+    sxtah r0, r2, r1, ror #16
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =5
+    ldr r2, =7
+    smmul r0, r1, r2
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =5
+    ldr r2, =7
+    smmulr r0, r1, r2
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =5
+    ldr r2, =7
+    mov r3, #7
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =5
+    ldr r2, =7
+    rbit r0, r2
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =5
+    ldr r2, =7
+    mov r0, r2
+    bfi r0, r1, #5, #11
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =5
+    ldr r2, =7
+    mov r0, r2
+    bfc r0, #8, #16
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =5
+    ldr r2, =7
+    ldr r3, =0x12345678
+    smmla r0, r1, r2, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =5
+    ldr r2, =7
+    ldr r3, =0x12345678
+    smmlar r0, r1, r2, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =5
+    ldr r2, =7
+    ldr r3, =0x12345678
+    smmls r0, r1, r2, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =5
+    ldr r2, =7
+    ldr r3, =0x12345678
+    smmlsr r0, r1, r2, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =5
+    ldr r2, =7
+    ldr r0, =0xffffffff
+    ldr r3, =0xfffffffe
+    umaal r0, r3, r1, r2
+    eor r0, r0, r3, ror #7
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =5
+    ldr r2, =7
+    ldr r4, =scratch
+    str r1, [r4]
+    ldrex r0, [r4]
+    strex r3, r2, [r4]
+    ldr r5, [r4]
+    add r0, r0, r5
+    add r0, r0, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =5
+    ldr r2, =7
+    ldr r4, =scratch
+    str r1, [r4]
+    ldrexb r0, [r4]
+    strexb r3, r2, [r4]
+    ldr r5, [r4]
+    add r0, r0, r5
+    add r0, r0, r3
+    bl show
+    b 2f
+    .ltorg
+2:
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =5
+    ldr r2, =7
+    ldr r4, =scratch
+    str r1, [r4]
+    ldrexh r0, [r4]
+    strexh r3, r2, [r4]
+    ldr r5, [r4]
+    add r0, r0, r5
+    add r0, r0, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =5
+    ldr r2, =7
+    ldr r4, =scratch
+    mov r6, r1
+    mov r7, r2
+    ldrexd r8, r9, [r4]
+    strexd r3, r6, r7, [r4]
+    ldrd r8, r9, [r4]
+    eor r0, r8, r9, ror #3
+    add r0, r0, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =5
+    ldr r2, =7
+    mov r0, r1
+    mov r1, r2
+    bl __aeabi_uidiv
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =5
+    ldr r2, =7
+    mov r0, r1
+    mov r1, r2
+    bl __aeabi_idiv
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =5
+    ldr r2, =7
+    mov r0, r1
+    mov r1, r2
+    bl __aeabi_uidivmod
+    eor r0, r0, r1, ror #5
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =5
+    ldr r2, =7
+    mov r0, r1
+    mov r1, r2
+    bl __aeabi_idivmod
+    eor r0, r0, r1, ror #5
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0xffffffff
+    ldr r2, =0xffffffff
+    clz r0, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0xffffffff
+    ldr r2, =0xffffffff
+    rev r0, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0xffffffff
+    ldr r2, =0xffffffff
+    rev16 r0, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0xffffffff
+    ldr r2, =0xffffffff
+    revsh r0, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0xffffffff
+    ldr r2, =0xffffffff
+    rbit r0, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0xffffffff
+    ldr r2, =0xffffffff
+    ubfx r0, r1, #3, #9
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0xffffffff
+    ldr r2, =0xffffffff
+    sbfx r0, r1, #4, #28
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0xffffffff
+    ldr r2, =0xffffffff
+    ubfx r0, r1, #0, #32
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0xffffffff
+    ldr r2, =0xffffffff
+    uxtb r0, r1, ror #8
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0xffffffff
+    ldr r2, =0xffffffff
+    uxth r0, r1, ror #16
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0xffffffff
+    ldr r2, =0xffffffff
+    sxtb r0, r1, ror #24
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0xffffffff
+    ldr r2, =0xffffffff
+    sxth r0, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0xffffffff
+    ldr r2, =0xffffffff
+    uxtab r0, r2, r1, ror #8
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0xffffffff
+    ldr r2, =0xffffffff
+    uxtah r0, r2, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0xffffffff
+    ldr r2, =0xffffffff
+    sxtab r0, r2, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0xffffffff
+    ldr r2, =0xffffffff
+    sxtah r0, r2, r1, ror #16
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0xffffffff
+    ldr r2, =0xffffffff
+    smmul r0, r1, r2
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0xffffffff
+    ldr r2, =0xffffffff
+    smmulr r0, r1, r2
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0xffffffff
+    ldr r2, =0xffffffff
+    mov r3, #7
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0xffffffff
+    ldr r2, =0xffffffff
+    rbit r0, r2
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0xffffffff
+    ldr r2, =0xffffffff
+    mov r0, r2
+    bfi r0, r1, #5, #11
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0xffffffff
+    ldr r2, =0xffffffff
+    mov r0, r2
+    bfc r0, #8, #16
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0xffffffff
+    ldr r2, =0xffffffff
+    ldr r3, =0x12345678
+    smmla r0, r1, r2, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0xffffffff
+    ldr r2, =0xffffffff
+    ldr r3, =0x12345678
+    smmlar r0, r1, r2, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0xffffffff
+    ldr r2, =0xffffffff
+    ldr r3, =0x12345678
+    smmls r0, r1, r2, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0xffffffff
+    ldr r2, =0xffffffff
+    ldr r3, =0x12345678
+    smmlsr r0, r1, r2, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0xffffffff
+    ldr r2, =0xffffffff
+    ldr r0, =0xffffffff
+    ldr r3, =0xfffffffe
+    umaal r0, r3, r1, r2
+    eor r0, r0, r3, ror #7
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0xffffffff
+    ldr r2, =0xffffffff
+    ldr r4, =scratch
+    str r1, [r4]
+    ldrex r0, [r4]
+    strex r3, r2, [r4]
+    ldr r5, [r4]
+    add r0, r0, r5
+    add r0, r0, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0xffffffff
+    ldr r2, =0xffffffff
+    ldr r4, =scratch
+    str r1, [r4]
+    ldrexb r0, [r4]
+    strexb r3, r2, [r4]
+    ldr r5, [r4]
+    add r0, r0, r5
+    add r0, r0, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0xffffffff
+    ldr r2, =0xffffffff
+    ldr r4, =scratch
+    str r1, [r4]
+    ldrexh r0, [r4]
+    strexh r3, r2, [r4]
+    ldr r5, [r4]
+    add r0, r0, r5
+    add r0, r0, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0xffffffff
+    ldr r2, =0xffffffff
+    ldr r4, =scratch
+    mov r6, r1
+    mov r7, r2
+    ldrexd r8, r9, [r4]
+    strexd r3, r6, r7, [r4]
+    ldrd r8, r9, [r4]
+    eor r0, r8, r9, ror #3
+    add r0, r0, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0xffffffff
+    ldr r2, =0xffffffff
+    mov r0, r1
+    mov r1, r2
+    bl __aeabi_uidiv
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0xffffffff
+    ldr r2, =0xffffffff
+    mov r0, r1
+    mov r1, r2
+    bl __aeabi_idiv
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0xffffffff
+    ldr r2, =0xffffffff
+    mov r0, r1
+    mov r1, r2
+    bl __aeabi_uidivmod
+    eor r0, r0, r1, ror #5
+    cmp r0, r0
+    bl show
+    b 2f
+    .ltorg
+2:
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0xffffffff
+    ldr r2, =0xffffffff
+    mov r0, r1
+    mov r1, r2
+    bl __aeabi_idivmod
+    eor r0, r0, r1, ror #5
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0
+    ldr r2, =0
+    clz r0, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0
+    ldr r2, =0
+    rev r0, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0
+    ldr r2, =0
+    rev16 r0, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0
+    ldr r2, =0
+    revsh r0, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0
+    ldr r2, =0
+    rbit r0, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0
+    ldr r2, =0
+    ubfx r0, r1, #3, #9
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0
+    ldr r2, =0
+    sbfx r0, r1, #4, #28
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0
+    ldr r2, =0
+    ubfx r0, r1, #0, #32
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0
+    ldr r2, =0
+    uxtb r0, r1, ror #8
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0
+    ldr r2, =0
+    uxth r0, r1, ror #16
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0
+    ldr r2, =0
+    sxtb r0, r1, ror #24
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0
+    ldr r2, =0
+    sxth r0, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0
+    ldr r2, =0
+    uxtab r0, r2, r1, ror #8
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0
+    ldr r2, =0
+    uxtah r0, r2, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0
+    ldr r2, =0
+    sxtab r0, r2, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0
+    ldr r2, =0
+    sxtah r0, r2, r1, ror #16
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0
+    ldr r2, =0
+    smmul r0, r1, r2
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0
+    ldr r2, =0
+    smmulr r0, r1, r2
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0
+    ldr r2, =0
+    mov r3, #7
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0
+    ldr r2, =0
+    rbit r0, r2
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0
+    ldr r2, =0
+    mov r0, r2
+    bfi r0, r1, #5, #11
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0
+    ldr r2, =0
+    mov r0, r2
+    bfc r0, #8, #16
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0
+    ldr r2, =0
+    ldr r3, =0x12345678
+    smmla r0, r1, r2, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0
+    ldr r2, =0
+    ldr r3, =0x12345678
+    smmlar r0, r1, r2, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0
+    ldr r2, =0
+    ldr r3, =0x12345678
+    smmls r0, r1, r2, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0
+    ldr r2, =0
+    ldr r3, =0x12345678
+    smmlsr r0, r1, r2, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0
+    ldr r2, =0
+    ldr r0, =0xffffffff
+    ldr r3, =0xfffffffe
+    umaal r0, r3, r1, r2
+    eor r0, r0, r3, ror #7
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0
+    ldr r2, =0
+    ldr r4, =scratch
+    str r1, [r4]
+    ldrex r0, [r4]
+    strex r3, r2, [r4]
+    ldr r5, [r4]
+    add r0, r0, r5
+    add r0, r0, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0
+    ldr r2, =0
+    ldr r4, =scratch
+    str r1, [r4]
+    ldrexb r0, [r4]
+    strexb r3, r2, [r4]
+    ldr r5, [r4]
+    add r0, r0, r5
+    add r0, r0, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0
+    ldr r2, =0
+    ldr r4, =scratch
+    str r1, [r4]
+    ldrexh r0, [r4]
+    strexh r3, r2, [r4]
+    ldr r5, [r4]
+    add r0, r0, r5
+    add r0, r0, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0
+    ldr r2, =0
+    ldr r4, =scratch
+    mov r6, r1
+    mov r7, r2
+    ldrexd r8, r9, [r4]
+    strexd r3, r6, r7, [r4]
+    ldrd r8, r9, [r4]
+    eor r0, r8, r9, ror #3
+    add r0, r0, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0
+    ldr r2, =0
+    mov r0, r1
+    mov r1, r2
+    bl __aeabi_uidiv
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0
+    ldr r2, =0
+    mov r0, r1
+    mov r1, r2
+    bl __aeabi_idiv
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0
+    ldr r2, =0
+    mov r0, r1
+    mov r1, r2
+    bl __aeabi_uidivmod
+    eor r0, r0, r1, ror #5
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0
+    ldr r2, =0
+    mov r0, r1
+    mov r1, r2
+    bl __aeabi_idivmod
+    eor r0, r0, r1, ror #5
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x12345678
+    ldr r2, =0x9abcdef0
+    clz r0, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x12345678
+    ldr r2, =0x9abcdef0
+    rev r0, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x12345678
+    ldr r2, =0x9abcdef0
+    rev16 r0, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x12345678
+    ldr r2, =0x9abcdef0
+    revsh r0, r1
+    bl show
+    b 2f
+    .ltorg
+2:
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x12345678
+    ldr r2, =0x9abcdef0
+    rbit r0, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x12345678
+    ldr r2, =0x9abcdef0
+    ubfx r0, r1, #3, #9
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x12345678
+    ldr r2, =0x9abcdef0
+    sbfx r0, r1, #4, #28
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x12345678
+    ldr r2, =0x9abcdef0
+    ubfx r0, r1, #0, #32
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x12345678
+    ldr r2, =0x9abcdef0
+    uxtb r0, r1, ror #8
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x12345678
+    ldr r2, =0x9abcdef0
+    uxth r0, r1, ror #16
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x12345678
+    ldr r2, =0x9abcdef0
+    sxtb r0, r1, ror #24
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x12345678
+    ldr r2, =0x9abcdef0
+    sxth r0, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x12345678
+    ldr r2, =0x9abcdef0
+    uxtab r0, r2, r1, ror #8
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x12345678
+    ldr r2, =0x9abcdef0
+    uxtah r0, r2, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x12345678
+    ldr r2, =0x9abcdef0
+    sxtab r0, r2, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x12345678
+    ldr r2, =0x9abcdef0
+    sxtah r0, r2, r1, ror #16
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x12345678
+    ldr r2, =0x9abcdef0
+    smmul r0, r1, r2
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x12345678
+    ldr r2, =0x9abcdef0
+    smmulr r0, r1, r2
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x12345678
+    ldr r2, =0x9abcdef0
+    mov r3, #7
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x12345678
+    ldr r2, =0x9abcdef0
+    rbit r0, r2
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x12345678
+    ldr r2, =0x9abcdef0
+    mov r0, r2
+    bfi r0, r1, #5, #11
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x12345678
+    ldr r2, =0x9abcdef0
+    mov r0, r2
+    bfc r0, #8, #16
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x12345678
+    ldr r2, =0x9abcdef0
+    ldr r3, =0x12345678
+    smmla r0, r1, r2, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x12345678
+    ldr r2, =0x9abcdef0
+    ldr r3, =0x12345678
+    smmlar r0, r1, r2, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x12345678
+    ldr r2, =0x9abcdef0
+    ldr r3, =0x12345678
+    smmls r0, r1, r2, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x12345678
+    ldr r2, =0x9abcdef0
+    ldr r3, =0x12345678
+    smmlsr r0, r1, r2, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x12345678
+    ldr r2, =0x9abcdef0
+    ldr r0, =0xffffffff
+    ldr r3, =0xfffffffe
+    umaal r0, r3, r1, r2
+    eor r0, r0, r3, ror #7
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x12345678
+    ldr r2, =0x9abcdef0
+    ldr r4, =scratch
+    str r1, [r4]
+    ldrex r0, [r4]
+    strex r3, r2, [r4]
+    ldr r5, [r4]
+    add r0, r0, r5
+    add r0, r0, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x12345678
+    ldr r2, =0x9abcdef0
+    ldr r4, =scratch
+    str r1, [r4]
+    ldrexb r0, [r4]
+    strexb r3, r2, [r4]
+    ldr r5, [r4]
+    add r0, r0, r5
+    add r0, r0, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x12345678
+    ldr r2, =0x9abcdef0
+    ldr r4, =scratch
+    str r1, [r4]
+    ldrexh r0, [r4]
+    strexh r3, r2, [r4]
+    ldr r5, [r4]
+    add r0, r0, r5
+    add r0, r0, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x12345678
+    ldr r2, =0x9abcdef0
+    ldr r4, =scratch
+    mov r6, r1
+    mov r7, r2
+    ldrexd r8, r9, [r4]
+    strexd r3, r6, r7, [r4]
+    ldrd r8, r9, [r4]
+    eor r0, r8, r9, ror #3
+    add r0, r0, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x12345678
+    ldr r2, =0x9abcdef0
+    mov r0, r1
+    mov r1, r2
+    bl __aeabi_uidiv
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x12345678
+    ldr r2, =0x9abcdef0
+    mov r0, r1
+    mov r1, r2
+    bl __aeabi_idiv
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x12345678
+    ldr r2, =0x9abcdef0
+    mov r0, r1
+    mov r1, r2
+    bl __aeabi_uidivmod
+    eor r0, r0, r1, ror #5
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =0x12345678
+    ldr r2, =0x9abcdef0
+    mov r0, r1
+    mov r1, r2
+    bl __aeabi_idivmod
+    eor r0, r0, r1, ror #5
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =1
+    ldr r2, =0x80000000
+    clz r0, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =1
+    ldr r2, =0x80000000
+    rev r0, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =1
+    ldr r2, =0x80000000
+    rev16 r0, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =1
+    ldr r2, =0x80000000
+    revsh r0, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =1
+    ldr r2, =0x80000000
+    rbit r0, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =1
+    ldr r2, =0x80000000
+    ubfx r0, r1, #3, #9
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =1
+    ldr r2, =0x80000000
+    sbfx r0, r1, #4, #28
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =1
+    ldr r2, =0x80000000
+    ubfx r0, r1, #0, #32
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =1
+    ldr r2, =0x80000000
+    uxtb r0, r1, ror #8
+    bl show
+    b 2f
+    .ltorg
+2:
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =1
+    ldr r2, =0x80000000
+    uxth r0, r1, ror #16
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =1
+    ldr r2, =0x80000000
+    sxtb r0, r1, ror #24
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =1
+    ldr r2, =0x80000000
+    sxth r0, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =1
+    ldr r2, =0x80000000
+    uxtab r0, r2, r1, ror #8
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =1
+    ldr r2, =0x80000000
+    uxtah r0, r2, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =1
+    ldr r2, =0x80000000
+    sxtab r0, r2, r1
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =1
+    ldr r2, =0x80000000
+    sxtah r0, r2, r1, ror #16
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =1
+    ldr r2, =0x80000000
+    smmul r0, r1, r2
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =1
+    ldr r2, =0x80000000
+    smmulr r0, r1, r2
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =1
+    ldr r2, =0x80000000
+    mov r3, #7
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =1
+    ldr r2, =0x80000000
+    rbit r0, r2
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =1
+    ldr r2, =0x80000000
+    mov r0, r2
+    bfi r0, r1, #5, #11
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =1
+    ldr r2, =0x80000000
+    mov r0, r2
+    bfc r0, #8, #16
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =1
+    ldr r2, =0x80000000
+    ldr r3, =0x12345678
+    smmla r0, r1, r2, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =1
+    ldr r2, =0x80000000
+    ldr r3, =0x12345678
+    smmlar r0, r1, r2, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =1
+    ldr r2, =0x80000000
+    ldr r3, =0x12345678
+    smmls r0, r1, r2, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =1
+    ldr r2, =0x80000000
+    ldr r3, =0x12345678
+    smmlsr r0, r1, r2, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =1
+    ldr r2, =0x80000000
+    ldr r0, =0xffffffff
+    ldr r3, =0xfffffffe
+    umaal r0, r3, r1, r2
+    eor r0, r0, r3, ror #7
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =1
+    ldr r2, =0x80000000
+    ldr r4, =scratch
+    str r1, [r4]
+    ldrex r0, [r4]
+    strex r3, r2, [r4]
+    ldr r5, [r4]
+    add r0, r0, r5
+    add r0, r0, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =1
+    ldr r2, =0x80000000
+    ldr r4, =scratch
+    str r1, [r4]
+    ldrexb r0, [r4]
+    strexb r3, r2, [r4]
+    ldr r5, [r4]
+    add r0, r0, r5
+    add r0, r0, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =1
+    ldr r2, =0x80000000
+    ldr r4, =scratch
+    str r1, [r4]
+    ldrexh r0, [r4]
+    strexh r3, r2, [r4]
+    ldr r5, [r4]
+    add r0, r0, r5
+    add r0, r0, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =1
+    ldr r2, =0x80000000
+    ldr r4, =scratch
+    mov r6, r1
+    mov r7, r2
+    ldrexd r8, r9, [r4]
+    strexd r3, r6, r7, [r4]
+    ldrd r8, r9, [r4]
+    eor r0, r8, r9, ror #3
+    add r0, r0, r3
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =1
+    ldr r2, =0x80000000
+    mov r0, r1
+    mov r1, r2
+    bl __aeabi_uidiv
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =1
+    ldr r2, =0x80000000
+    mov r0, r1
+    mov r1, r2
+    bl __aeabi_idiv
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =1
+    ldr r2, =0x80000000
+    mov r0, r1
+    mov r1, r2
+    bl __aeabi_uidivmod
+    eor r0, r0, r1, ror #5
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r1, =1
+    ldr r2, =0x80000000
+    mov r0, r1
+    mov r1, r2
+    bl __aeabi_idivmod
+    eor r0, r0, r1, ror #5
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x80000000
+    ldr r1, =1
+    mov r2, #0
+    bl __aeabi_llsl
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x80000000
+    ldr r1, =1
+    mov r2, #0
+    bl __aeabi_llsr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x80000000
+    ldr r1, =1
+    mov r2, #0
+    bl __aeabi_lasr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x80000000
+    ldr r1, =1
+    mov r2, #1
+    bl __aeabi_llsl
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x80000000
+    ldr r1, =1
+    mov r2, #1
+    bl __aeabi_llsr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x80000000
+    ldr r1, =1
+    mov r2, #1
+    bl __aeabi_lasr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x80000000
+    ldr r1, =1
+    mov r2, #31
+    bl __aeabi_llsl
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x80000000
+    ldr r1, =1
+    mov r2, #31
+    bl __aeabi_llsr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x80000000
+    ldr r1, =1
+    mov r2, #31
+    bl __aeabi_lasr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x80000000
+    ldr r1, =1
+    mov r2, #32
+    bl __aeabi_llsl
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x80000000
+    ldr r1, =1
+    mov r2, #32
+    bl __aeabi_llsr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x80000000
+    ldr r1, =1
+    mov r2, #32
+    bl __aeabi_lasr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x80000000
+    ldr r1, =1
+    mov r2, #33
+    bl __aeabi_llsl
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x80000000
+    ldr r1, =1
+    mov r2, #33
+    bl __aeabi_llsr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    b 2f
+    .ltorg
+2:
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x80000000
+    ldr r1, =1
+    mov r2, #33
+    bl __aeabi_lasr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x80000000
+    ldr r1, =1
+    mov r2, #63
+    bl __aeabi_llsl
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x80000000
+    ldr r1, =1
+    mov r2, #63
+    bl __aeabi_llsr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x80000000
+    ldr r1, =1
+    mov r2, #63
+    bl __aeabi_lasr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x80000000
+    ldr r1, =1
+    ldr r2, =0x80000000
+    ldr r3, =1
+    bl __aeabi_lmul
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x80000000
+    ldr r1, =1
+    ldr r2, =0x80000000
+    ldr r3, =1
+    bl __aeabi_uldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x80000000
+    ldr r1, =1
+    ldr r2, =0x80000000
+    ldr r3, =1
+    bl __aeabi_ldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x80000000
+    ldr r1, =1
+    ldr r2, =0x7fffffff
+    ldr r3, =1
+    bl __aeabi_lmul
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x80000000
+    ldr r1, =1
+    ldr r2, =0x7fffffff
+    ldr r3, =1
+    bl __aeabi_uldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x80000000
+    ldr r1, =1
+    ldr r2, =0x7fffffff
+    ldr r3, =1
+    bl __aeabi_ldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x80000000
+    ldr r1, =1
+    ldr r2, =5
+    ldr r3, =7
+    bl __aeabi_lmul
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x80000000
+    ldr r1, =1
+    ldr r2, =5
+    ldr r3, =7
+    bl __aeabi_uldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x80000000
+    ldr r1, =1
+    ldr r2, =5
+    ldr r3, =7
+    bl __aeabi_ldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x80000000
+    ldr r1, =1
+    ldr r2, =0xffffffff
+    ldr r3, =0xffffffff
+    bl __aeabi_lmul
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x80000000
+    ldr r1, =1
+    ldr r2, =0xffffffff
+    ldr r3, =0xffffffff
+    bl __aeabi_uldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x80000000
+    ldr r1, =1
+    ldr r2, =0xffffffff
+    ldr r3, =0xffffffff
+    bl __aeabi_ldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x80000000
+    ldr r1, =1
+    ldr r2, =0x12345678
+    ldr r3, =0x9abcdef0
+    bl __aeabi_lmul
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x80000000
+    ldr r1, =1
+    ldr r2, =0x12345678
+    ldr r3, =0x9abcdef0
+    bl __aeabi_uldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x80000000
+    ldr r1, =1
+    ldr r2, =0x12345678
+    ldr r3, =0x9abcdef0
+    bl __aeabi_ldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x80000000
+    ldr r1, =1
+    ldr r2, =1
+    ldr r3, =0x80000000
+    bl __aeabi_lmul
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x80000000
+    ldr r1, =1
+    ldr r2, =1
+    ldr r3, =0x80000000
+    bl __aeabi_uldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x80000000
+    ldr r1, =1
+    ldr r2, =1
+    ldr r3, =0x80000000
+    bl __aeabi_ldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x7fffffff
+    ldr r1, =1
+    mov r2, #0
+    bl __aeabi_llsl
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x7fffffff
+    ldr r1, =1
+    mov r2, #0
+    bl __aeabi_llsr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x7fffffff
+    ldr r1, =1
+    mov r2, #0
+    bl __aeabi_lasr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x7fffffff
+    ldr r1, =1
+    mov r2, #1
+    bl __aeabi_llsl
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x7fffffff
+    ldr r1, =1
+    mov r2, #1
+    bl __aeabi_llsr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x7fffffff
+    ldr r1, =1
+    mov r2, #1
+    bl __aeabi_lasr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x7fffffff
+    ldr r1, =1
+    mov r2, #31
+    bl __aeabi_llsl
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x7fffffff
+    ldr r1, =1
+    mov r2, #31
+    bl __aeabi_llsr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x7fffffff
+    ldr r1, =1
+    mov r2, #31
+    bl __aeabi_lasr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x7fffffff
+    ldr r1, =1
+    mov r2, #32
+    bl __aeabi_llsl
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x7fffffff
+    ldr r1, =1
+    mov r2, #32
+    bl __aeabi_llsr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x7fffffff
+    ldr r1, =1
+    mov r2, #32
+    bl __aeabi_lasr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x7fffffff
+    ldr r1, =1
+    mov r2, #33
+    bl __aeabi_llsl
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x7fffffff
+    ldr r1, =1
+    mov r2, #33
+    bl __aeabi_llsr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x7fffffff
+    ldr r1, =1
+    mov r2, #33
+    bl __aeabi_lasr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x7fffffff
+    ldr r1, =1
+    mov r2, #63
+    bl __aeabi_llsl
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x7fffffff
+    ldr r1, =1
+    mov r2, #63
+    bl __aeabi_llsr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x7fffffff
+    ldr r1, =1
+    mov r2, #63
+    bl __aeabi_lasr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    b 2f
+    .ltorg
+2:
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x7fffffff
+    ldr r1, =1
+    ldr r2, =0x80000000
+    ldr r3, =1
+    bl __aeabi_lmul
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x7fffffff
+    ldr r1, =1
+    ldr r2, =0x80000000
+    ldr r3, =1
+    bl __aeabi_uldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x7fffffff
+    ldr r1, =1
+    ldr r2, =0x80000000
+    ldr r3, =1
+    bl __aeabi_ldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x7fffffff
+    ldr r1, =1
+    ldr r2, =0x7fffffff
+    ldr r3, =1
+    bl __aeabi_lmul
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x7fffffff
+    ldr r1, =1
+    ldr r2, =0x7fffffff
+    ldr r3, =1
+    bl __aeabi_uldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x7fffffff
+    ldr r1, =1
+    ldr r2, =0x7fffffff
+    ldr r3, =1
+    bl __aeabi_ldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x7fffffff
+    ldr r1, =1
+    ldr r2, =5
+    ldr r3, =7
+    bl __aeabi_lmul
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x7fffffff
+    ldr r1, =1
+    ldr r2, =5
+    ldr r3, =7
+    bl __aeabi_uldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x7fffffff
+    ldr r1, =1
+    ldr r2, =5
+    ldr r3, =7
+    bl __aeabi_ldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x7fffffff
+    ldr r1, =1
+    ldr r2, =0xffffffff
+    ldr r3, =0xffffffff
+    bl __aeabi_lmul
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x7fffffff
+    ldr r1, =1
+    ldr r2, =0xffffffff
+    ldr r3, =0xffffffff
+    bl __aeabi_uldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x7fffffff
+    ldr r1, =1
+    ldr r2, =0xffffffff
+    ldr r3, =0xffffffff
+    bl __aeabi_ldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x7fffffff
+    ldr r1, =1
+    ldr r2, =0x12345678
+    ldr r3, =0x9abcdef0
+    bl __aeabi_lmul
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x7fffffff
+    ldr r1, =1
+    ldr r2, =0x12345678
+    ldr r3, =0x9abcdef0
+    bl __aeabi_uldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x7fffffff
+    ldr r1, =1
+    ldr r2, =0x12345678
+    ldr r3, =0x9abcdef0
+    bl __aeabi_ldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x7fffffff
+    ldr r1, =1
+    ldr r2, =1
+    ldr r3, =0x80000000
+    bl __aeabi_lmul
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x7fffffff
+    ldr r1, =1
+    ldr r2, =1
+    ldr r3, =0x80000000
+    bl __aeabi_uldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x7fffffff
+    ldr r1, =1
+    ldr r2, =1
+    ldr r3, =0x80000000
+    bl __aeabi_ldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =5
+    ldr r1, =7
+    mov r2, #0
+    bl __aeabi_llsl
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =5
+    ldr r1, =7
+    mov r2, #0
+    bl __aeabi_llsr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =5
+    ldr r1, =7
+    mov r2, #0
+    bl __aeabi_lasr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =5
+    ldr r1, =7
+    mov r2, #1
+    bl __aeabi_llsl
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =5
+    ldr r1, =7
+    mov r2, #1
+    bl __aeabi_llsr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =5
+    ldr r1, =7
+    mov r2, #1
+    bl __aeabi_lasr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =5
+    ldr r1, =7
+    mov r2, #31
+    bl __aeabi_llsl
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =5
+    ldr r1, =7
+    mov r2, #31
+    bl __aeabi_llsr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =5
+    ldr r1, =7
+    mov r2, #31
+    bl __aeabi_lasr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =5
+    ldr r1, =7
+    mov r2, #32
+    bl __aeabi_llsl
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =5
+    ldr r1, =7
+    mov r2, #32
+    bl __aeabi_llsr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =5
+    ldr r1, =7
+    mov r2, #32
+    bl __aeabi_lasr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =5
+    ldr r1, =7
+    mov r2, #33
+    bl __aeabi_llsl
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =5
+    ldr r1, =7
+    mov r2, #33
+    bl __aeabi_llsr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =5
+    ldr r1, =7
+    mov r2, #33
+    bl __aeabi_lasr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =5
+    ldr r1, =7
+    mov r2, #63
+    bl __aeabi_llsl
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =5
+    ldr r1, =7
+    mov r2, #63
+    bl __aeabi_llsr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =5
+    ldr r1, =7
+    mov r2, #63
+    bl __aeabi_lasr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =5
+    ldr r1, =7
+    ldr r2, =0x80000000
+    ldr r3, =1
+    bl __aeabi_lmul
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =5
+    ldr r1, =7
+    ldr r2, =0x80000000
+    ldr r3, =1
+    bl __aeabi_uldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =5
+    ldr r1, =7
+    ldr r2, =0x80000000
+    ldr r3, =1
+    bl __aeabi_ldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =5
+    ldr r1, =7
+    ldr r2, =0x7fffffff
+    ldr r3, =1
+    bl __aeabi_lmul
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    b 2f
+    .ltorg
+2:
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =5
+    ldr r1, =7
+    ldr r2, =0x7fffffff
+    ldr r3, =1
+    bl __aeabi_uldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =5
+    ldr r1, =7
+    ldr r2, =0x7fffffff
+    ldr r3, =1
+    bl __aeabi_ldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =5
+    ldr r1, =7
+    ldr r2, =5
+    ldr r3, =7
+    bl __aeabi_lmul
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =5
+    ldr r1, =7
+    ldr r2, =5
+    ldr r3, =7
+    bl __aeabi_uldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =5
+    ldr r1, =7
+    ldr r2, =5
+    ldr r3, =7
+    bl __aeabi_ldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =5
+    ldr r1, =7
+    ldr r2, =0xffffffff
+    ldr r3, =0xffffffff
+    bl __aeabi_lmul
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =5
+    ldr r1, =7
+    ldr r2, =0xffffffff
+    ldr r3, =0xffffffff
+    bl __aeabi_uldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =5
+    ldr r1, =7
+    ldr r2, =0xffffffff
+    ldr r3, =0xffffffff
+    bl __aeabi_ldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =5
+    ldr r1, =7
+    ldr r2, =0x12345678
+    ldr r3, =0x9abcdef0
+    bl __aeabi_lmul
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =5
+    ldr r1, =7
+    ldr r2, =0x12345678
+    ldr r3, =0x9abcdef0
+    bl __aeabi_uldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =5
+    ldr r1, =7
+    ldr r2, =0x12345678
+    ldr r3, =0x9abcdef0
+    bl __aeabi_ldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =5
+    ldr r1, =7
+    ldr r2, =1
+    ldr r3, =0x80000000
+    bl __aeabi_lmul
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =5
+    ldr r1, =7
+    ldr r2, =1
+    ldr r3, =0x80000000
+    bl __aeabi_uldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =5
+    ldr r1, =7
+    ldr r2, =1
+    ldr r3, =0x80000000
+    bl __aeabi_ldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0xffffffff
+    ldr r1, =0xffffffff
+    mov r2, #0
+    bl __aeabi_llsl
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0xffffffff
+    ldr r1, =0xffffffff
+    mov r2, #0
+    bl __aeabi_llsr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0xffffffff
+    ldr r1, =0xffffffff
+    mov r2, #0
+    bl __aeabi_lasr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0xffffffff
+    ldr r1, =0xffffffff
+    mov r2, #1
+    bl __aeabi_llsl
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0xffffffff
+    ldr r1, =0xffffffff
+    mov r2, #1
+    bl __aeabi_llsr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0xffffffff
+    ldr r1, =0xffffffff
+    mov r2, #1
+    bl __aeabi_lasr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0xffffffff
+    ldr r1, =0xffffffff
+    mov r2, #31
+    bl __aeabi_llsl
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0xffffffff
+    ldr r1, =0xffffffff
+    mov r2, #31
+    bl __aeabi_llsr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0xffffffff
+    ldr r1, =0xffffffff
+    mov r2, #31
+    bl __aeabi_lasr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0xffffffff
+    ldr r1, =0xffffffff
+    mov r2, #32
+    bl __aeabi_llsl
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0xffffffff
+    ldr r1, =0xffffffff
+    mov r2, #32
+    bl __aeabi_llsr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0xffffffff
+    ldr r1, =0xffffffff
+    mov r2, #32
+    bl __aeabi_lasr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0xffffffff
+    ldr r1, =0xffffffff
+    mov r2, #33
+    bl __aeabi_llsl
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0xffffffff
+    ldr r1, =0xffffffff
+    mov r2, #33
+    bl __aeabi_llsr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0xffffffff
+    ldr r1, =0xffffffff
+    mov r2, #33
+    bl __aeabi_lasr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0xffffffff
+    ldr r1, =0xffffffff
+    mov r2, #63
+    bl __aeabi_llsl
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0xffffffff
+    ldr r1, =0xffffffff
+    mov r2, #63
+    bl __aeabi_llsr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0xffffffff
+    ldr r1, =0xffffffff
+    mov r2, #63
+    bl __aeabi_lasr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0xffffffff
+    ldr r1, =0xffffffff
+    ldr r2, =0x80000000
+    ldr r3, =1
+    bl __aeabi_lmul
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0xffffffff
+    ldr r1, =0xffffffff
+    ldr r2, =0x80000000
+    ldr r3, =1
+    bl __aeabi_uldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0xffffffff
+    ldr r1, =0xffffffff
+    ldr r2, =0x80000000
+    ldr r3, =1
+    bl __aeabi_ldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0xffffffff
+    ldr r1, =0xffffffff
+    ldr r2, =0x7fffffff
+    ldr r3, =1
+    bl __aeabi_lmul
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0xffffffff
+    ldr r1, =0xffffffff
+    ldr r2, =0x7fffffff
+    ldr r3, =1
+    bl __aeabi_uldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0xffffffff
+    ldr r1, =0xffffffff
+    ldr r2, =0x7fffffff
+    ldr r3, =1
+    bl __aeabi_ldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0xffffffff
+    ldr r1, =0xffffffff
+    ldr r2, =5
+    ldr r3, =7
+    bl __aeabi_lmul
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0xffffffff
+    ldr r1, =0xffffffff
+    ldr r2, =5
+    ldr r3, =7
+    bl __aeabi_uldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    b 2f
+    .ltorg
+2:
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0xffffffff
+    ldr r1, =0xffffffff
+    ldr r2, =5
+    ldr r3, =7
+    bl __aeabi_ldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0xffffffff
+    ldr r1, =0xffffffff
+    ldr r2, =0xffffffff
+    ldr r3, =0xffffffff
+    bl __aeabi_lmul
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0xffffffff
+    ldr r1, =0xffffffff
+    ldr r2, =0xffffffff
+    ldr r3, =0xffffffff
+    bl __aeabi_uldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0xffffffff
+    ldr r1, =0xffffffff
+    ldr r2, =0xffffffff
+    ldr r3, =0xffffffff
+    bl __aeabi_ldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0xffffffff
+    ldr r1, =0xffffffff
+    ldr r2, =0x12345678
+    ldr r3, =0x9abcdef0
+    bl __aeabi_lmul
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0xffffffff
+    ldr r1, =0xffffffff
+    ldr r2, =0x12345678
+    ldr r3, =0x9abcdef0
+    bl __aeabi_uldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0xffffffff
+    ldr r1, =0xffffffff
+    ldr r2, =0x12345678
+    ldr r3, =0x9abcdef0
+    bl __aeabi_ldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0xffffffff
+    ldr r1, =0xffffffff
+    ldr r2, =1
+    ldr r3, =0x80000000
+    bl __aeabi_lmul
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0xffffffff
+    ldr r1, =0xffffffff
+    ldr r2, =1
+    ldr r3, =0x80000000
+    bl __aeabi_uldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0xffffffff
+    ldr r1, =0xffffffff
+    ldr r2, =1
+    ldr r3, =0x80000000
+    bl __aeabi_ldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0
+    ldr r1, =0
+    mov r2, #0
+    bl __aeabi_llsl
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0
+    ldr r1, =0
+    mov r2, #0
+    bl __aeabi_llsr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0
+    ldr r1, =0
+    mov r2, #0
+    bl __aeabi_lasr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0
+    ldr r1, =0
+    mov r2, #1
+    bl __aeabi_llsl
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0
+    ldr r1, =0
+    mov r2, #1
+    bl __aeabi_llsr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0
+    ldr r1, =0
+    mov r2, #1
+    bl __aeabi_lasr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0
+    ldr r1, =0
+    mov r2, #31
+    bl __aeabi_llsl
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0
+    ldr r1, =0
+    mov r2, #31
+    bl __aeabi_llsr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0
+    ldr r1, =0
+    mov r2, #31
+    bl __aeabi_lasr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0
+    ldr r1, =0
+    mov r2, #32
+    bl __aeabi_llsl
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0
+    ldr r1, =0
+    mov r2, #32
+    bl __aeabi_llsr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0
+    ldr r1, =0
+    mov r2, #32
+    bl __aeabi_lasr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0
+    ldr r1, =0
+    mov r2, #33
+    bl __aeabi_llsl
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0
+    ldr r1, =0
+    mov r2, #33
+    bl __aeabi_llsr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0
+    ldr r1, =0
+    mov r2, #33
+    bl __aeabi_lasr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0
+    ldr r1, =0
+    mov r2, #63
+    bl __aeabi_llsl
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0
+    ldr r1, =0
+    mov r2, #63
+    bl __aeabi_llsr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0
+    ldr r1, =0
+    mov r2, #63
+    bl __aeabi_lasr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0
+    ldr r1, =0
+    ldr r2, =0x80000000
+    ldr r3, =1
+    bl __aeabi_lmul
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0
+    ldr r1, =0
+    ldr r2, =0x80000000
+    ldr r3, =1
+    bl __aeabi_uldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0
+    ldr r1, =0
+    ldr r2, =0x80000000
+    ldr r3, =1
+    bl __aeabi_ldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0
+    ldr r1, =0
+    ldr r2, =0x7fffffff
+    ldr r3, =1
+    bl __aeabi_lmul
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0
+    ldr r1, =0
+    ldr r2, =0x7fffffff
+    ldr r3, =1
+    bl __aeabi_uldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0
+    ldr r1, =0
+    ldr r2, =0x7fffffff
+    ldr r3, =1
+    bl __aeabi_ldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0
+    ldr r1, =0
+    ldr r2, =5
+    ldr r3, =7
+    bl __aeabi_lmul
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0
+    ldr r1, =0
+    ldr r2, =5
+    ldr r3, =7
+    bl __aeabi_uldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0
+    ldr r1, =0
+    ldr r2, =5
+    ldr r3, =7
+    bl __aeabi_ldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0
+    ldr r1, =0
+    ldr r2, =0xffffffff
+    ldr r3, =0xffffffff
+    bl __aeabi_lmul
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0
+    ldr r1, =0
+    ldr r2, =0xffffffff
+    ldr r3, =0xffffffff
+    bl __aeabi_uldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0
+    ldr r1, =0
+    ldr r2, =0xffffffff
+    ldr r3, =0xffffffff
+    bl __aeabi_ldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    b 2f
+    .ltorg
+2:
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0
+    ldr r1, =0
+    ldr r2, =0x12345678
+    ldr r3, =0x9abcdef0
+    bl __aeabi_lmul
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0
+    ldr r1, =0
+    ldr r2, =0x12345678
+    ldr r3, =0x9abcdef0
+    bl __aeabi_uldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0
+    ldr r1, =0
+    ldr r2, =0x12345678
+    ldr r3, =0x9abcdef0
+    bl __aeabi_ldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0
+    ldr r1, =0
+    ldr r2, =1
+    ldr r3, =0x80000000
+    bl __aeabi_lmul
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0
+    ldr r1, =0
+    ldr r2, =1
+    ldr r3, =0x80000000
+    bl __aeabi_uldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0
+    ldr r1, =0
+    ldr r2, =1
+    ldr r3, =0x80000000
+    bl __aeabi_ldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x12345678
+    ldr r1, =0x9abcdef0
+    mov r2, #0
+    bl __aeabi_llsl
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x12345678
+    ldr r1, =0x9abcdef0
+    mov r2, #0
+    bl __aeabi_llsr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x12345678
+    ldr r1, =0x9abcdef0
+    mov r2, #0
+    bl __aeabi_lasr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x12345678
+    ldr r1, =0x9abcdef0
+    mov r2, #1
+    bl __aeabi_llsl
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x12345678
+    ldr r1, =0x9abcdef0
+    mov r2, #1
+    bl __aeabi_llsr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x12345678
+    ldr r1, =0x9abcdef0
+    mov r2, #1
+    bl __aeabi_lasr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x12345678
+    ldr r1, =0x9abcdef0
+    mov r2, #31
+    bl __aeabi_llsl
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x12345678
+    ldr r1, =0x9abcdef0
+    mov r2, #31
+    bl __aeabi_llsr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x12345678
+    ldr r1, =0x9abcdef0
+    mov r2, #31
+    bl __aeabi_lasr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x12345678
+    ldr r1, =0x9abcdef0
+    mov r2, #32
+    bl __aeabi_llsl
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x12345678
+    ldr r1, =0x9abcdef0
+    mov r2, #32
+    bl __aeabi_llsr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x12345678
+    ldr r1, =0x9abcdef0
+    mov r2, #32
+    bl __aeabi_lasr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x12345678
+    ldr r1, =0x9abcdef0
+    mov r2, #33
+    bl __aeabi_llsl
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x12345678
+    ldr r1, =0x9abcdef0
+    mov r2, #33
+    bl __aeabi_llsr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x12345678
+    ldr r1, =0x9abcdef0
+    mov r2, #33
+    bl __aeabi_lasr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x12345678
+    ldr r1, =0x9abcdef0
+    mov r2, #63
+    bl __aeabi_llsl
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x12345678
+    ldr r1, =0x9abcdef0
+    mov r2, #63
+    bl __aeabi_llsr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x12345678
+    ldr r1, =0x9abcdef0
+    mov r2, #63
+    bl __aeabi_lasr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x12345678
+    ldr r1, =0x9abcdef0
+    ldr r2, =0x80000000
+    ldr r3, =1
+    bl __aeabi_lmul
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x12345678
+    ldr r1, =0x9abcdef0
+    ldr r2, =0x80000000
+    ldr r3, =1
+    bl __aeabi_uldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x12345678
+    ldr r1, =0x9abcdef0
+    ldr r2, =0x80000000
+    ldr r3, =1
+    bl __aeabi_ldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x12345678
+    ldr r1, =0x9abcdef0
+    ldr r2, =0x7fffffff
+    ldr r3, =1
+    bl __aeabi_lmul
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x12345678
+    ldr r1, =0x9abcdef0
+    ldr r2, =0x7fffffff
+    ldr r3, =1
+    bl __aeabi_uldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x12345678
+    ldr r1, =0x9abcdef0
+    ldr r2, =0x7fffffff
+    ldr r3, =1
+    bl __aeabi_ldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x12345678
+    ldr r1, =0x9abcdef0
+    ldr r2, =5
+    ldr r3, =7
+    bl __aeabi_lmul
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x12345678
+    ldr r1, =0x9abcdef0
+    ldr r2, =5
+    ldr r3, =7
+    bl __aeabi_uldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x12345678
+    ldr r1, =0x9abcdef0
+    ldr r2, =5
+    ldr r3, =7
+    bl __aeabi_ldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x12345678
+    ldr r1, =0x9abcdef0
+    ldr r2, =0xffffffff
+    ldr r3, =0xffffffff
+    bl __aeabi_lmul
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x12345678
+    ldr r1, =0x9abcdef0
+    ldr r2, =0xffffffff
+    ldr r3, =0xffffffff
+    bl __aeabi_uldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x12345678
+    ldr r1, =0x9abcdef0
+    ldr r2, =0xffffffff
+    ldr r3, =0xffffffff
+    bl __aeabi_ldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x12345678
+    ldr r1, =0x9abcdef0
+    ldr r2, =0x12345678
+    ldr r3, =0x9abcdef0
+    bl __aeabi_lmul
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x12345678
+    ldr r1, =0x9abcdef0
+    ldr r2, =0x12345678
+    ldr r3, =0x9abcdef0
+    bl __aeabi_uldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x12345678
+    ldr r1, =0x9abcdef0
+    ldr r2, =0x12345678
+    ldr r3, =0x9abcdef0
+    bl __aeabi_ldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x12345678
+    ldr r1, =0x9abcdef0
+    ldr r2, =1
+    ldr r3, =0x80000000
+    bl __aeabi_lmul
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    b 2f
+    .ltorg
+2:
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x12345678
+    ldr r1, =0x9abcdef0
+    ldr r2, =1
+    ldr r3, =0x80000000
+    bl __aeabi_uldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =0x12345678
+    ldr r1, =0x9abcdef0
+    ldr r2, =1
+    ldr r3, =0x80000000
+    bl __aeabi_ldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =1
+    ldr r1, =0x80000000
+    mov r2, #0
+    bl __aeabi_llsl
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =1
+    ldr r1, =0x80000000
+    mov r2, #0
+    bl __aeabi_llsr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =1
+    ldr r1, =0x80000000
+    mov r2, #0
+    bl __aeabi_lasr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =1
+    ldr r1, =0x80000000
+    mov r2, #1
+    bl __aeabi_llsl
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =1
+    ldr r1, =0x80000000
+    mov r2, #1
+    bl __aeabi_llsr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =1
+    ldr r1, =0x80000000
+    mov r2, #1
+    bl __aeabi_lasr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =1
+    ldr r1, =0x80000000
+    mov r2, #31
+    bl __aeabi_llsl
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =1
+    ldr r1, =0x80000000
+    mov r2, #31
+    bl __aeabi_llsr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =1
+    ldr r1, =0x80000000
+    mov r2, #31
+    bl __aeabi_lasr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =1
+    ldr r1, =0x80000000
+    mov r2, #32
+    bl __aeabi_llsl
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =1
+    ldr r1, =0x80000000
+    mov r2, #32
+    bl __aeabi_llsr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =1
+    ldr r1, =0x80000000
+    mov r2, #32
+    bl __aeabi_lasr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =1
+    ldr r1, =0x80000000
+    mov r2, #33
+    bl __aeabi_llsl
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =1
+    ldr r1, =0x80000000
+    mov r2, #33
+    bl __aeabi_llsr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =1
+    ldr r1, =0x80000000
+    mov r2, #33
+    bl __aeabi_lasr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =1
+    ldr r1, =0x80000000
+    mov r2, #63
+    bl __aeabi_llsl
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =1
+    ldr r1, =0x80000000
+    mov r2, #63
+    bl __aeabi_llsr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =1
+    ldr r1, =0x80000000
+    mov r2, #63
+    bl __aeabi_lasr
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =1
+    ldr r1, =0x80000000
+    ldr r2, =0x80000000
+    ldr r3, =1
+    bl __aeabi_lmul
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =1
+    ldr r1, =0x80000000
+    ldr r2, =0x80000000
+    ldr r3, =1
+    bl __aeabi_uldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =1
+    ldr r1, =0x80000000
+    ldr r2, =0x80000000
+    ldr r3, =1
+    bl __aeabi_ldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =1
+    ldr r1, =0x80000000
+    ldr r2, =0x7fffffff
+    ldr r3, =1
+    bl __aeabi_lmul
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =1
+    ldr r1, =0x80000000
+    ldr r2, =0x7fffffff
+    ldr r3, =1
+    bl __aeabi_uldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =1
+    ldr r1, =0x80000000
+    ldr r2, =0x7fffffff
+    ldr r3, =1
+    bl __aeabi_ldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =1
+    ldr r1, =0x80000000
+    ldr r2, =5
+    ldr r3, =7
+    bl __aeabi_lmul
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =1
+    ldr r1, =0x80000000
+    ldr r2, =5
+    ldr r3, =7
+    bl __aeabi_uldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =1
+    ldr r1, =0x80000000
+    ldr r2, =5
+    ldr r3, =7
+    bl __aeabi_ldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =1
+    ldr r1, =0x80000000
+    ldr r2, =0xffffffff
+    ldr r3, =0xffffffff
+    bl __aeabi_lmul
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =1
+    ldr r1, =0x80000000
+    ldr r2, =0xffffffff
+    ldr r3, =0xffffffff
+    bl __aeabi_uldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =1
+    ldr r1, =0x80000000
+    ldr r2, =0xffffffff
+    ldr r3, =0xffffffff
+    bl __aeabi_ldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =1
+    ldr r1, =0x80000000
+    ldr r2, =0x12345678
+    ldr r3, =0x9abcdef0
+    bl __aeabi_lmul
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =1
+    ldr r1, =0x80000000
+    ldr r2, =0x12345678
+    ldr r3, =0x9abcdef0
+    bl __aeabi_uldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =1
+    ldr r1, =0x80000000
+    ldr r2, =0x12345678
+    ldr r3, =0x9abcdef0
+    bl __aeabi_ldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =1
+    ldr r1, =0x80000000
+    ldr r2, =1
+    ldr r3, =0x80000000
+    bl __aeabi_lmul
+    eor r0, r0, r1, ror #9
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =1
+    ldr r1, =0x80000000
+    ldr r2, =1
+    ldr r3, =0x80000000
+    bl __aeabi_uldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
+    bl show
+    ldr r1, =scratch
+    mov r2, #0
+    mov r3, #16
+1:
+    str r2, [r1], #4
+    subs r3, r3, #1
+    bne 1b
+    ldr r0, =1
+    ldr r1, =0x80000000
+    ldr r2, =1
+    ldr r3, =0x80000000
+    bl __aeabi_ldivmod
+    eor r0, r0, r1, ror #9
+    eor r0, r0, r2, ror #17
+    eor r0, r0, r3, ror #25
+    cmp r0, r0
     bl show
     mov r0, #0
     pop {r4-r11, pc}

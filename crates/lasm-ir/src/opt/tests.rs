@@ -886,3 +886,25 @@ fn observer_sees_every_pass_in_order() {
     assert_eq!(names.len() % 3, 2);
     assert_eq!(seen.last().unwrap().1, plain);
 }
+
+#[test]
+fn a_mode_is_required_once_until_it_changes() {
+    let require = |value| Op::Require {
+        value,
+        mask: 1,
+        is: 0,
+        message: "x".into(),
+    };
+    let ops = vec![
+        require(r(A)),
+        require(r(A)),
+        mov(A, imm(2)),
+        require(r(A)),
+        mov(A, imm(3)),
+        require(r(A)),
+    ];
+    let left = optimized(ops, ret()).ops;
+    let names = |op: &&Op| matches!(op, Op::Require { .. });
+    let left: Vec<Op> = left.iter().filter(names).cloned().collect();
+    assert_eq!(left, vec![require(r(A)), require(imm(3))]);
+}

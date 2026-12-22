@@ -275,6 +275,10 @@ pub fn lower(
                     // The data after such a call starts at `lr`, with the Thumb bit as on hardware.
                     let odd = thumb && (plan.rewrites || plan.inline_data.contains(&index));
                     lowerer.link = lowerer.next | u32::from(odd);
+                    // The prelude's functions stand in for a library with streaming versions.
+                    if za.is_some() && index < user {
+                        lowerer.check_mode(instr);
+                    }
                     let mut lowered = match isa {
                         Isa::A64 if signs == Signs::Nothing => lowerer.instr(mnemonic, operands),
                         Isa::A64 => lowerer

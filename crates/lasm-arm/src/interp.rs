@@ -496,6 +496,16 @@ pub(crate) fn execute(program: &Program, abi: &Abi) -> Result<Run, String> {
                         break;
                     }
                 }
+                Op::Require {
+                    value,
+                    mask,
+                    is,
+                    message,
+                } => {
+                    if val(&r, *value) & mask != *is {
+                        return Err(message.clone());
+                    }
+                }
                 Op::Trap(message) => return Err(message.clone()),
                 Op::Source(_) => {}
                 other => return Err(format!("unexpected op {other:?}")),

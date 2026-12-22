@@ -204,3 +204,31 @@ main:
         }
     }
 }
+
+#[test]
+fn neon_reports_operands_that_do_not_fit() {
+    for (line, message) in [
+        ("vadd.i32 q0, q1, d2", "the register has the wrong size"),
+        ("vmull.s16 d0, d1, d2", "the register has the wrong size"),
+        ("vmla.i16 q0, q1, d2[4]", "the lane is past the register"),
+        ("vadd.i32 s0, s1, s2", "`vadd.i32` is not supported yet"),
+        ("vmull.p8 q0, d0, d1", "`vmull.p8` is not supported yet"),
+        (
+            "vld2.8 {d0, d1, d2}, [r0]",
+            "the register list doesn't fit this instruction",
+        ),
+        (
+            "vld2.8 {d0[1], d1[2]}, [r0]",
+            "every register must name the same lane",
+        ),
+    ] {
+        let found = super::compile(&format!("main:\n    {line}\n    bx lr\n")).unwrap_err();
+        assert_eq!(found.message, message, "{line}");
+    }
+}
+
+#[test]
+fn thumb_code_cannot_copy_pc() {
+    let found = super::compile("    .thumb\nmain:\n    mov r0, pc\n    bx lr\n").unwrap_err();
+    assert!(found.message.contains("use `adr`"), "{}", found.message);
+}

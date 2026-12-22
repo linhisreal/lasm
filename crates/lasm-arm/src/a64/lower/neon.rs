@@ -15,9 +15,9 @@ type Result<T> = std::result::Result<T, Diagnostic>;
 type Test = (IrCond, Value, Value);
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-struct Shape {
-    count: u8,
-    lane: u8,
+pub(crate) struct Shape {
+    pub(crate) count: u8,
+    pub(crate) lane: u8,
 }
 
 impl Shape {
@@ -41,7 +41,7 @@ fn mask(bits: u32) -> u32 {
     }
 }
 
-fn whole(v: Vreg) -> Words {
+pub(crate) fn whole(v: Vreg) -> Words {
     (0..4).map(|w| Value::Reg(word(v, w))).collect()
 }
 
@@ -178,7 +178,7 @@ impl Lowerer<'_> {
         Ok(true)
     }
 
-    fn arranged(&self, ops: &[Operand], i: usize) -> Result<(Vreg, Shape)> {
+    pub(crate) fn arranged(&self, ops: &[Operand], i: usize) -> Result<(Vreg, Shape)> {
         match ops.get(i) {
             Some(Operand::Vector(v @ Vreg { form, .. })) => match *form {
                 Form::Lanes(count, lane) => Ok((*v, Shape { count, lane })),
@@ -190,7 +190,7 @@ impl Lowerer<'_> {
     }
 
     // An operand all lanes read: a register's words, an element repeated, or `#0`.
-    fn operand(&mut self, ops: &[Operand], i: usize, shape: Shape) -> Result<Source> {
+    pub(crate) fn operand(&mut self, ops: &[Operand], i: usize, shape: Shape) -> Result<Source> {
         match ops.get(i) {
             Some(Operand::Vector(
                 e @ Vreg {
@@ -246,7 +246,7 @@ impl Lowerer<'_> {
         }
     }
 
-    fn lane(&mut self, source: &Source, lane: u8, i: u8, signed: bool) -> Words {
+    pub(crate) fn lane(&mut self, source: &Source, lane: u8, i: u8, signed: bool) -> Words {
         match source {
             Source::Lanes(words) => self.get(words, lane, i, signed),
             Source::Each(value) if lane < 4 => {
@@ -264,7 +264,7 @@ impl Lowerer<'_> {
     }
 
     /// The words of `out`, lane `k` given by `f`.
-    fn build(&mut self, out: Shape, mut f: impl FnMut(&mut Self, u8) -> Words) -> Words {
+    pub(crate) fn build(&mut self, out: Shape, mut f: impl FnMut(&mut Self, u8) -> Words) -> Words {
         let per = (4 / out.lane).max(1);
         let group = (out.lane as usize / 4).max(1);
         let mut words = Vec::new();
@@ -1360,7 +1360,9 @@ impl Lowerer<'_> {
         let Some(Operand::List(regs)) = ops.get(1) else {
             return Err(self.error_at(1, "expected a register list such as `{ v1.16b }`"));
         };
-        let table: Words = regs.iter().flat_map(|v| whole(*v)).collect();
+        let table: Words = (regs.iter())
+            .flat_map(|v| whole(*v).into_iter().take(v.bytes() as usize / 4))
+            .collect();
         let (m, _) = self.arranged(ops, 2)?;
         let index = Source::Lanes(whole(m));
         let acc = Source::Lanes(whole(d));
@@ -1534,7 +1536,7 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    fn load_lane(&mut self, base: Reg, offset: i32, lane: u8) -> Words {
+    pub(crate) fn load_lane(&mut self, base: Reg, offset: i32, lane: u8) -> Words {
         if lane == 8 {
             vec![
                 self.load_word(base, offset, 4),
@@ -1545,7 +1547,7 @@ impl Lowerer<'_> {
         }
     }
 
-    fn store_lane(&mut self, base: Reg, offset: i32, lane: u8, words: &[Value]) {
+    pub(crate) fn store_lane(&mut self, base: Reg, offset: i32, lane: u8, words: &[Value]) {
         let size = lane.min(4);
         for (w, &src) in words.iter().enumerate() {
             self.push(Op::Store {
@@ -1558,7 +1560,7 @@ impl Lowerer<'_> {
     }
 }
 
-enum Source {
+pub(crate) enum Source {
     /// A whole register's four words.
     Lanes(Words),
     /// One element's value, read by every lane.

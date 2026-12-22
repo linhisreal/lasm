@@ -5,6 +5,7 @@
 
 mod decode;
 mod lower;
+mod neon;
 mod vfp;
 
 use lasm_asm::sections::{Section, Sections};

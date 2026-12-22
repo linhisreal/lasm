@@ -169,8 +169,7 @@ impl Lowerer<'_> {
         let at = if pair { 2 } else { 1 };
         if let (false, Some(Operand::Literal(value))) = (pair, ops.get(1)) {
             self.count(ops, &[2])?;
-            let value = self.literal(value)?;
-            let mut words = self.imm(value, first.bytes() > 4);
+            let mut words = self.pooled(value, first.bytes() > 4)?;
             words.resize(first.bytes().div_ceil(4) as usize, ZERO);
             self.write_vector(first, &words);
             return Ok(());

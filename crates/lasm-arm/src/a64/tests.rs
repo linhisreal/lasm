@@ -360,7 +360,7 @@ fn reports_unknown_and_missing() {
     );
     let err = super::compile("main:\n    b nowhere\n").unwrap_err();
     assert!(err.message.contains("nowhere"), "{}", err.message);
-    let err = super::compile("main:\n    frecpe v0.4s, v1.4s\n").unwrap_err();
+    let err = super::compile("main:\n    sqrdmlah v0.4s, v1.4s, v2.4s\n").unwrap_err();
     assert!(err.message.contains("not supported yet"), "{}", err.message);
 }
 

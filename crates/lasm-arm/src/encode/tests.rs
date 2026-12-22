@@ -66,16 +66,19 @@ fn matches_gas(file: &str, isa: Isa, thumb: bool) {
 #[test]
 fn a64_codes() {
     matches_gas("a64", Isa::A64, false);
+    matches_gas("a64_simd", Isa::A64, false);
 }
 
 #[test]
 fn a32_codes() {
     matches_gas("a32", Isa::A32, false);
+    matches_gas("a32_simd", Isa::A32, false);
 }
 
 #[test]
 fn thumb_codes() {
     matches_gas("thumb", Isa::A32, true);
+    matches_gas("thumb_simd", Isa::A32, true);
 }
 
 #[test]

@@ -68,7 +68,7 @@ const LONG: &[&str] = &[
     "sabdl", "uabdl", "sabal", "uabal",
 ];
 const WIDE: &[&str] = &["saddw", "uaddw", "ssubw", "usubw"];
-const WIDEN: &[&str] = &["sshll", "ushll", "sxtl", "uxtl"];
+const WIDEN: &[&str] = &["sshll", "ushll", "sxtl", "uxtl", "shll"];
 const NARROW: &[&str] = &[
     "xtn", "sqxtn", "uqxtn", "sqxtun", "shrn", "rshrn", "sqshrn", "uqshrn", "sqshrun", "sqrshrn",
     "uqrshrn", "sqrshrun",
@@ -170,7 +170,7 @@ impl Lowerer<'_> {
                 self.pairwise(base, ops)?
             }
             "abs" | "neg" | "sqabs" | "sqneg" | "suqadd" | "usqadd" | "mvn" | "not" | "cnt"
-            | "rev16" | "rev32" | "rev64" | "clz" | "cls" => self.unary(base, ops)?,
+            | "rbit" | "rev16" | "rev32" | "rev64" | "clz" | "cls" => self.unary(base, ops)?,
             "shl" | "ushr" | "sshr" | "usra" | "ssra" | "srshr" | "urshr" | "srsra" | "ursra"
             | "sli" | "sri" => self.shift_lanes(base, ops)?,
             b if LONG.contains(&b) || WIDE.contains(&b) || WIDEN.contains(&b) => {
@@ -718,6 +718,14 @@ impl Lowerer<'_> {
                     })
                     .collect()
             }
+            "rbit" => {
+                let src = self.read_vector(n);
+                let words = Shape {
+                    count: src.len() as u8,
+                    lane: 4,
+                };
+                self.build(words, |s, k| vec![s.reverse_in_bytes(src[k as usize])])
+            }
             "rev16" | "rev32" | "rev64" => {
                 let container: u8 = mnemonic[3..].parse::<u8>().unwrap_or(64) / 8;
                 let group = container / shape.lane;
@@ -878,7 +886,14 @@ impl Lowerer<'_> {
             Some(self.operand(ops, 2, narrow)?)
         };
         let amount = if shifted && !alias {
-            self.int(ops, 2, 0, narrow.bits() as i64 - 1)? as u32
+            // `shll` shifts by the whole width of the source's lanes.
+            let bits = narrow.bits() as i64;
+            let (least, most) = if mnemonic == "shll" {
+                (bits, bits)
+            } else {
+                (0, bits - 1)
+            };
+            self.int(ops, 2, least, most)? as u32
         } else {
             0
         };

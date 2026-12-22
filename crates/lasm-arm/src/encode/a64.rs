@@ -1,4 +1,4 @@
-use super::{At, barrier, cond, signed, unsigned, x};
+use super::{At, barrier, cond, signed, simd, unsigned, x};
 use crate::a64::parser::{
     Extend, Form, Gpr, Instruction, Modifier, Offset, Operand, Reloc, SP, Shift, ZR,
 };
@@ -7,11 +7,11 @@ use Operand::{Imm, Mem, Reg};
 
 const WIDE: u32 = 0x8000_0000;
 
-fn sf(g: &Gpr) -> u32 {
+pub(super) fn sf(g: &Gpr) -> u32 {
     if g.wide { WIDE } else { 0 }
 }
 
-fn named_cond(o: &Operand) -> Option<u32> {
+pub(super) fn named_cond(o: &Operand) -> Option<u32> {
     match o {
         Operand::Sym(name, 0) => Cond::parse(&name.to_ascii_lowercase()).map(cond),
         _ => None,
@@ -503,6 +503,13 @@ pub(super) fn encode(i: &Instruction, at: &At) -> Option<u32> {
     };
     if let Some(c) = name.strip_prefix("b.") {
         return Some(0x5400_0000 | away(ops.first()?, 19)? << 5 | cond(Cond::parse(c)?));
+    }
+    let plain = name.starts_with("ldr") || name.starts_with("str") || {
+        ["ldu", "stu", "ldp", "stp", "ldn", "stn"].contains(&name.get(..3).unwrap_or(""))
+    };
+    let vector = |o: &Operand| matches!(o, Operand::Vector(_) | Operand::List(_));
+    if ops.iter().any(vector) && !plain {
+        return simd::encode(name, ops);
     }
     match name {
         "add" | "adds" | "sub" | "subs" | "cmp" | "cmn" | "neg" | "negs" => arith(name, ops, at),

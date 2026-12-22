@@ -1,0 +1,643 @@
+ef41e8a6 vadd.i8 d30, d17, d22
+ef1a48ec vadd.i16 q2, q13, q14
+ef7758a7 vadd.i64 d21, d23, d23
+ef04c8e2 vadd.s8 q6, q10, q9
+ef2e782e vadd.s32 d7, d14, d30
+ef72e860 vadd.s64 q15, q1, q8
+ef1d7829 vadd.u16 d7, d13, d25
+ef24e8c6 vadd.u32 q7, q10, q3
+ef563d81 vadd.f16 d19, d22, d1
+ef4aade0 vadd.f32 q13, q13, q8
+ff4248e6 vsub.i8 q10, q9, q11
+ff2ca88e vsub.i32 d10, d28, d14
+ff7868e2 vsub.i64 q11, q12, q9
+ff5f88a3 vsub.s16 d24, d31, d19
+ff6868c4 vsub.s32 q11, q12, q2
+ff027807 vsub.u8 d7, d2, d7
+ff5668e2 vsub.u16 q11, q11, q9
+ff7eb827 vsub.u64 d27, d14, d23
+ef7cad4a vsub.f16 q13, q6, q5
+ee39eb6f vsub.f64 d14, d9, d31
+ef193911 vmul.i16 d3, d9, d1
+ef6b5996 vmul.i32 d21, d27, d6
+ef0c8910 vmul.s8 d8, d12, d0
+ef1bb93c vmul.s16 d11, d28
+ef29991c vmul.s32 d9, d12
+ef4689d6 vmul.u8 q12, q11, q3
+ff9828e0 vmul.u16 q1, q12, d0[2]
+ffa8a86f vmul.u32 q5, q4, d15[1]
+ffda49eb vmul.f16 q10, q13, d3[3]
+ffa4c9c0 vmul.f32 q6, q10, d0[0]
+ff08a974 vmul.p8 q5, q4, q10
+ef11698a vmla.i16 d6, d17, d10
+ef64d92b vmla.i32 d29, d4, d27
+ef4d5982 vmla.s8 d21, d29, d2
+ef5779a8 vmla.s16 d23, d24
+ef2cc920 vmla.s32 d12, d16
+ef0cc9e0 vmla.u8 q6, q14, q8
+ff94a0e5 vmla.u16 q5, q10, d5[2]
+ffae80c4 vmla.u32 q4, q15, d4[0]
+ff9401c9 vmla.f16 q0, q10, d1[1]
+ffaea14f vmla.f32 q5, q7, d15[0]
+ff4c094a vmls.i8 q8, q6, q5
+ff96c4ed vmls.i16 q6, q11, d5[3]
+ffa2a46e vmls.i32 q5, q1, d14[1]
+ff5179ac vmls.s16 d23, d17, d28
+ff26f98c vmls.s32 d15, d22, d12
+ff477983 vmls.u8 d23, d23, d3
+ff166906 vmls.u16 d6, d6
+ff2ff92f vmls.u32 d15, d31
+ef366d1e vmls.f16 d6, d14
+ef622dbf vmls.f32 d18, d31
+ef09d620 vmax.s8 d13, d9, d16
+ef56a668 vmax.s16 q13, q3, q12
+ff41568d vmax.u8 d21, d17, d13
+ff128666 vmax.u16 q4, q1, q11
+ef551faa vmax.f16 d17, d21, d26
+ef02af62 vmax.f32 q5, q1, q9
+ef1d8617 vmin.s16 d8, d13, d7
+ef6c06fe vmin.s32 q8, q14, q15
+ff1086bd vmin.u16 d8, d16, d29
+ff6aa67c vmin.u32 q13, q5, q14
+ef295f24 vmin.f32 d5, d9, d20
+ef48a7e8 vabd.s8 q13, q12, q12
+ef20772c vabd.s32 d7, d0, d28
+ff4287e0 vabd.u8 q12, q9, q8
+ff22d7a3 vabd.u32 d13, d18, d19
+ff760dc4 vabd.f16 q8, q11, q2
+ef02c7b0 vaba.s8 d12, d18, d16
+ff43a716 vaba.u8 d26, d3, d6
+ff0fc83f vceq.i8 d12, d15, d31
+ff1608f8 vceq.i16 q0, q11, q12
+ff4b78bc vceq.s8 d23, d27, d28
+ff12c8f4 vceq.s16 q6, q9, q10
+ff4fe8b0 vceq.u8 d30, d31, d16
+ff5c285a vceq.u16 q9, q6, q5
+ef5e4e26 vceq.f16 d20, d14, d22
+ef46ee4e vceq.f32 q15, q3, q7
+ef5a932f vcgt.s16 d25, d10, d31
+ef24836a vcgt.s32 q4, q2, q13
+ff11a38c vcgt.u16 d10, d17, d12
+ff2ee3c2 vcgt.u32 q7, q15, q1
+ff200ead vcgt.f32 d0, d16, d29
+ef0483d0 vcge.s8 q4, q10, q0
+ef63a3b2 vcge.s32 d26, d19, d18
+ff46437a vcge.u8 q10, q3, q13
+ff232392 vcge.u32 d2, d19, d2
+ff160e6c vcge.f16 q0, q3, q14
+ef0dc32d vclt.s8 d12, d29, d13
+ef162360 vclt.s16 q1, q8, q3
+ff43130e vclt.u8 d17, d14, d3
+ff1ce3ec vclt.u16 q7, q14, q14
+ff742e21 vclt.f16 d18, d17, d4
+ff62ce4c vclt.f32 q14, q6, q1
+ef1ae3bd vcle.s16 d14, d29, d26
+ef60a3d0 vcle.s32 q13, q0, q8
+ff1ff314 vcle.u16 d15, d4, d15
+ff6843f8 vcle.u32 q10, q12, q12
+ff0dde84 vcle.f32 d13, d4, d29
+ff18cef8 vacge.f16 q6, q12, q12
+ff324e92 vacgt.f16 d4, d18, d2
+ff628ed6 vacgt.f32 q12, q9, q3
+ff4f6ebe vacle.f32 d22, d30, d31
+ff724e7a vaclt.f16 q10, q13, q1
+ef484895 vtst.i8 d20, d24, d5
+ef1e68d0 vtst.i16 q3, q15, q0
+ef0f883b vtst.s8 d8, d15, d27
+ef106856 vtst.s16 q3, q0, q3
+ef45c8bc vtst.u8 d28, d21, d28
+ef5ac85a vtst.u16 q14, q5, q5
+ef57e8b4 vtst.f16 d30, d23, d20
+ef604858 vtst.f32 q10, q0, q4
+ef55d83e vtst.16 d29, d5, d30
+ef660878 vtst.32 q8, q3, q12
+ef1b80b6 vqadd.s16 d8, d27, d22
+ef24405e vqadd.s32 q2, q2, q7
+ff0ef0be vqadd.u8 d15, d30, d30
+ff5ca0f8 vqadd.u16 q13, q14, q12
+ff3060b4 vqadd.u64 d6, d16, d20
+ef00225e vqsub.s8 q1, q0, q7
+ef2b2239 vqsub.s32 d2, d11, d25
+ef32c2dc vqsub.s64 q6, q9, q6
+ff5e829f vqsub.u16 d24, d30, d15
+ff6a027a vqsub.u32 q8, q5, q13
+ef4420af vhadd.s8 d18, d20, d31
+ef1ea0ce vhadd.s16 q5, q15, q7
+ff480023 vhadd.u8 d16, d8, d19
+ff14604c vhadd.u16 q3, q2, q6
+ef066189 vrhadd.s8 d6, d22, d9
+ef54c16c vrhadd.s16 q14, q2, q14
+ff4fc187 vrhadd.u8 d28, d31, d7
+ff5a21c2 vrhadd.u16 q9, q13, q1
+ef481226 vhsub.s8 d17, d8, d22
+ef5662ce vhsub.s16 q11, q11, q7
+ff47a22e vhsub.u8 d26, d7, d30
+ff1642c0 vhsub.u16 q2, q11, q0
+ef0734ab vshl.s8 d3, d27, d23
+ef1e44ce vshl.s16 q2, q7, q15
+ef7a54ab vshl.s64 d21, d27, d26
+ff42c4c0 vshl.u8 q14, q0, q9
+ff62f420 vshl.u32 d31, d16, d2
+ff7804c4 vshl.u64 q8, q2, q12
+ef10c433 vqshl.s16 d12, d19, d0
+ef2e6456 vqshl.s32 q3, q3, q7
+ff048438 vqshl.u8 d8, d24, d4
+ff1a0450 vqshl.u16 q0, q0, q5
+ff32e49c vqshl.u64 d14, d12, d18
+ef0805cc vrshl.s8 q0, q6, q12
+ef2d2522 vrshl.s32 d2, d18, d13
+ef3665c8 vrshl.s64 q3, q4, q11
+ff54050c vrshl.u16 d16, d12, d4
+ff2ee566 vrshl.u32 q7, q11, q7
+ef0a6535 vqrshl.s8 d6, d21, d10
+ef54e552 vqrshl.s16 q15, q1, q2
+ef717596 vqrshl.s64 d23, d6, d17
+ff0405d6 vqrshl.u8 q0, q3, q10
+ff22d5b5 vqrshl.u32 d13, d21, d18
+ff326550 vqrshl.u64 q3, q0, q1
+ef2f7b9c vpadd.i32 d7, d31, d12
+ef205b97 vpadd.s32 d5, d16, d7
+ef287b1b vpadd.u32 d7, d8, d11
+ef46eaa8 vpmax.s8 d30, d22, d24
+ff0feaa1 vpmax.u8 d14, d31, d17
+ff183f2e vpmax.f16 d3, d8, d30
+ef50ca33 vpmin.s16 d28, d0, d19
+ff185aba vpmin.u16 d5, d24, d26
+ff20af86 vpmin.f32 d10, d16, d6
+ff9e8cef vqdmulh.s16 q4, q15, d7[3]
+ffa20cc2 vqdmulh.s32 q0, q9, d2[0]
+ffd6cd44 vqrdmulh.s16 q14, q3, d4[0]
+ffec0dc1 vqrdmulh.s32 q8, q14, d1[0]
+ffd6ae6e vqrdmlah.s16 q13, q3, d6[3]
+ffeaee41 vqrdmlah.s32 q15, q5, d1[0]
+ffd64f6f vqrdmlsh.s16 q10, q3, d7[3]
+ffaaafe9 vqrdmlsh.s32 q5, q13, d9[1]
+ef43cc1f vfma.f32 d28, d3, d15
+ef706c91 vfms.f16 d22, d16, d1
+ef622c74 vfms.f32 q9, q1, q10
+ef52af76 vrecps.f16 q13, q1, q11
+ef389fb4 vrsqrts.f16 d9, d24, d20
+ef60effe vrsqrts.f32 q15, q8, q15
+ff061f32 vmaxnm.f32 d1, d6, d18
+ff773f92 vminnm.f16 d19, d23, d2
+ff260f50 vminnm.f32 q0, q3, q0
+ef02017a vand q0, q1, q13
+ff4c7137 veor d23, d12, d23
+ef1c2174 vbic q1, q6, q10
+ff5c4133 vbsl d20, d12, d19
+efc6600a vaddl.s8 q11, d6, d10
+ef8c422d vsubl.s8 q2, d12, d29
+efc00c05 vmull.s8 q8, d0, d5
+ffdeaca5 vmull.u16 q13, d30, d21
+ef8ae822 vmlal.s8 q7, d10, d18
+ff94c80c vmlal.u16 q6, d4, d12
+efdf26ed vmlsl.s16 q9, d31, d5[3]
+ffee6a05 vmlsl.u32 q11, d14, d5
+ff9f2724 vabdl.u16 q1, d15, d20
+ffd08520 vabal.u16 q12, d0, d16
+ef97092c vqdmlal.s16 q0, d7, d28
+efe54ba8 vqdmlsl.s32 q10, d21, d24
+ffdc81a3 vaddw.u16 q12, q14, d19
+ff92e327 vsubw.u16 q7, q1, d23
+ef9cf406 vaddhn.s32 d15, q6, q3
+efd89626 vsubhn.i32 d25, q4, q11
+ef9e36a4 vsubhn.u32 d3, q15, q10
+ffd81408 vraddhn.s32 d17, q4, q4
+ffd8068a vrsubhn.i32 d16, q12, q5
+ff9206a4 vrsubhn.u32 d0, q9, q10
+fff9230a vabs.s32 d18, d10
+eef03be8 vabs.f64 d19, d24
+ffb9e3cc vneg.s32 q7, q6
+fff0c707 vqabs.s8 d28, d7
+ffb06785 vqneg.s8 d6, d5
+fff0252d vcnt.i8 d18, d29
+fff0e50a vcnt.8 d30, d10
+ffb8648a vclz.i32 d6, d10
+ffb8c48b vclz.s32 d12, d11
+fff884aa vclz.u32 d24, d26
+ffb8140c vcls.s32 d1, d12
+ffb0910f vrev16.u8 d9, d15
+fff4c0a3 vrev32.i16 d28, d19
+fff050a8 vrev32.u8 d21, d24
+ffb0008f vrev32.8 d0, d15
+fff4c00a vrev64.i16 d28, d10
+fff4e025 vrev64.s16 d30, d21
+fff4502a vrev64.u16 d21, d26
+fff8f02f vrev64.f32 d31, d31
+fff85002 vrev64.32 d21, d2
+fff86208 vpaddl.s32 d22, d8
+ffb80289 vpaddl.u32 d0, d9
+ffb8f608 vpadal.s32 d15, d8
+ffb8b6a4 vpadal.u32 d11, d20
+ffbb352c vrecpe.f32 d3, d28
+ffbb25a8 vrsqrte.f32 d2, d24
+ffb2f00e vswp.i32 d15, d14
+fff2f003 vswp.s16 d31, d3
+fff2002b vswp.u8 d16, d27
+ffb2202b vswp.u64 d2, d27
+fff2600e vswp.8 d22, d14
+fff2a0a0 vtrn.i8 d26, d16
+ffb21081 vtrn.s8 d1, d1
+fff28081 vtrn.u8 d24, d1
+fff62081 vtrn.f16 d18, d1
+ffb6c085 vtrn.16 d12, d5
+ffb6d1a2 vzip.i16 d13, d18
+ffb67180 vzip.s16 d7, d0
+ffb69180 vzip.u16 d9, d0
+ffbac08e vzip.f32 d12, d14
+fffaf088 vzip.32 d31, d8
+fffa3088 vuzp.i32 d19, d8
+fffa5088 vuzp.s32 d21, d8
+ffbac082 vuzp.u32 d12, d2
+fff2b107 vuzp.8 d27, d7
+ffb095a7 vmvn.i8 d9, d23
+ffb035a4 vmvn.i64 d3, d20
+fff0d5aa vmvn.s32 d29, d26
+ffb035a4 vmvn.u16 d3, d20
+fff04581 vmvn.f16 d20, d1
+fff0f580 vmvn.p8 d31, d0
+fff055a0 vmvn.16 d21, d16
+ffba64ab vrintx.f32 d6, d27
+fffa8462 vrintn.f32 q12, q9
+fef82b6b vrinta.f64 d18, d27
+fff647a2 vrintp.f16 d20, d18
+ffb645c4 vrintz.f16 q2, q2
+ef2d11bd vmov d1, d29
+fff57107 vceq.i16 d23, d7, #0
+ffb59102 vceq.s16 d9, d2, #0
+fff59123 vceq.u16 d25, d19, #0
+ffb9450d vceq.f32 d4, d13, #0
+fff9f020 vcgt.s32 d31, d16, #0
+fff1c088 vcge.s8 d28, d8, #0
+ffb5348a vcge.f16 d3, d10, #0
+fff5c229 vclt.s16 d28, d25, #0
+fff9e625 vclt.f32 d30, d21, #0
+fff95180 vcle.s32 d21, d0, #0
+efc8e532 vshl.i8 d30, d18, #0
+ffc81519 vsli.i8 d17, d9, #0
+ff8f8415 vsri.i8 d8, d5, #1
+fff2630e vshll.i8 q11, d14, #8
+efbe00ec vext.i8 q0, q15, q14, #0
+efd9451b vshl.i16 d20, d11, #9
+ff941512 vsli.i16 d1, d2, #4
+ff9b3416 vsri.i16 d3, d6, #5
+efcb883a vshrn.i16 d24, q13, #5
+fff2720c vmovn.i16 d23, q6
+efba204c vext.i16 q1, q5, q6, #0
+effc653c vshl.i32 d22, d28, #28
+ffe0c518 vsli.i32 d28, d8, #0
+ffed5432 vsri.i32 d21, d18, #19
+ef9f9816 vshrn.i32 d9, q3, #1
+fff6e208 vmovn.i32 d30, q4
+efb8c462 vext.i32 q6, q4, q9, #1
+efbfa590 vshl.i64 d10, d0, #63
+ffbf7592 vsli.i64 d7, d2, #63
+ff80a492 vsri.i64 d10, d2, #64
+efa0f81a vshrn.i64 d15, q5, #32
+efbea042 vext.i64 q5, q7, q1, #0
+efc9e578 vshl.s8 q15, q12, #1
+ef8e077a vqshl.s8 q0, q13, #6
+ffcca67a vqshlu.s8 q13, q13, #4
+ff8ec552 vsli.s8 q6, q1, #6
+efcf6070 vshr.s8 q11, q8, #1
+ef8bc278 vrshr.s8 q6, q12, #5
+efcde170 vsra.s8 q15, q8, #3
+efc9837a vrsra.s8 q12, q13, #7
+ff89a470 vsri.s8 q5, q8, #7
+efb1d108 vext.s8 d13, d1, d8, #1
+efb8c34e vext.s8 q6, q4, q7, #3
+efd0855c vshl.s16 q12, q6, #0
+efd02774 vqshl.s16 q9, q10, #0
+ffd04654 vqshlu.s16 q10, q2, #0
+ff90a55c vsli.s16 q5, q6, #0
+ef9f605e vshr.s16 q3, q7, #1
+ef9f225c vrshr.s16 q1, q6, #1
+efdf4178 vsra.s16 q10, q12, #1
+ef9fc37e vrsra.s16 q6, q15, #1
+ff9f4452 vsri.s16 q2, q1, #1
+ef8fe854 vrshrn.s16 d14, q2, #1
+efcfd95e vqrshrn.s16 d29, q7, #1
+ffcf2876 vqrshrun.s16 d18, q11, #1
+ef902a3a vmovl.s16 q1, d26
+effae6a9 vext.s16 d30, d26, d25, #3
+eeae9b30 vdup.s16 q7, r9
+ffb7f227 vcvtp.s16.f16 d15, d23
+fff78264 vcvtp.s16.f16 q12, q10
+ffb74201 vcvtp.s16.f16 d4, d1
+efff953f vshl.s32 d25, d31, #31
+efff471b vqshl.s32 d20, d11, #31
+ffff6615 vqshlu.s32 d22, d5, #31
+ffff5539 vsli.s32 d21, d25, #31
+efa09013 vshr.s32 d9, d3, #32
+efa0d214 vrshr.s32 d13, d4, #32
+efa0c111 vsra.s32 d12, d1, #32
+efa01335 vrsra.s32 d1, d21, #32
+ffa04435 vsri.s32 d4, d21, #32
+efd0d816 vshrn.s32 d29, q3, #16
+efd0e93a vqshrn.s32 d30, q13, #16
+ffd0481a vqshrun.s32 d20, q5, #16
+ffba2328 vshll.s32 q1, d24, #32
+efbef485 vext.s32 d15, d30, d5, #1
+eeaabb10 vdup.s32 q5, r11
+febfd9e4 vcvtm.s32.f16 s26, s9
+ffbbc32c vcvtm.s32.f32 d12, d28
+ffbb6342 vcvtm.s32.f32 q3, q1
+febdaaef vcvtn.s32.f32 s20, s31
+ffbba32e vcvtm.s32.f32 d10, d30
+fefc4beb vcvta.s32.f64 s9, d27
+ef98f5bd vshl.s64 d15, d29, #24
+ef8e679c vqshl.s64 d6, d12, #14
+ff883690 vqshlu.s64 d3, d0, #8
+ffd515b7 vsli.s64 d17, d23, #21
+efaa00b5 vshr.s64 d0, d21, #22
+efb982b9 vrshr.s64 d8, d25, #7
+efb5f1be vsra.s64 d15, d30, #11
+efd413b6 vrsra.s64 d17, d22, #44
+ffa34491 vsri.s64 d4, d1, #29
+eff9983e vshrn.s64 d25, q15, #7
+efe4c938 vqshrn.s64 d28, q12, #28
+ffa79810 vqshrun.s64 d9, q0, #25
+fffac2a0 vqmovn.s64 d28, q8
+ef8a0537 vshl.u8 d0, d23, #2
+ffcbe716 vqshl.u8 d30, d6, #3
+ffce9516 vsli.u8 d25, d6, #6
+ffc9f013 vshr.u8 d31, d3, #7
+ffce6231 vrshr.u8 d22, d17, #2
+ff88c135 vsra.u8 d12, d21, #8
+ffcd431a vrsra.u8 d20, d10, #3
+ff8d9434 vsri.u8 d9, d20, #3
+ff8f2a37 vshll.u8 q1, d23, #7
+eeca7b10 vdup.u8 d10, r7
+fffd0c4c vdup.u8 q8, d12[6]
+efdf4556 vshl.u16 q10, q3, #15
+ff9f875c vqshl.u16 q4, q6, #15
+ff9fa578 vsli.u16 q5, q12, #15
+ffd0c056 vshr.u16 q14, q3, #16
+ff90025e vrshr.u16 q0, q7, #16
+ff90a17e vsra.u16 q5, q15, #16
+ff90635a vrsra.u16 q3, q5, #16
+ffd0e450 vsri.u16 q15, q0, #16
+ef888876 vrshrn.u16 d8, q11, #8
+ffc81976 vqrshrn.u16 d17, q11, #8
+fff2d2e2 vqmovn.u16 d29, q9
+efb0a066 vext.u16 q5, q0, q11, #0
+fff790a8 vcvta.u16.f16 d25, d24
+fff700ea vcvta.u16.f16 q8, q13
+ffb7b0a1 vcvta.u16.f16 d11, d17
+eebf5b46 vcvt.u16.f64 d5, d5, #4
+efff8550 vshl.u32 q12, q0, #31
+ffbf6770 vqshl.u32 q3, q8, #31
+ffffc574 vsli.u32 q14, q10, #31
+ffe0c05e vshr.u32 q14, q7, #32
+ffa0a272 vrshr.u32 q5, q9, #32
+ffa0617a vsra.u32 q3, q13, #32
+ffa04354 vrsra.u32 q2, q2, #32
+ffa0647a vsri.u32 q3, q13, #32
+ef907852 vrshrn.u32 d7, q1, #16
+ff90f97c vqrshrn.u32 d15, q14, #16
+fff622e6 vqmovn.u32 d18, q11
+efb4c4c0 vext.u32 q6, q10, q0, #1
+fefc0962 vcvta.u32.f16 s1, s5
+fffb10a0 vcvta.u32.f32 d17, d16
+ffbb20ca vcvta.u32.f32 q1, q5
+eebc0a6d vcvtr.u32.f32 s0, s27
+fffba0ad vcvta.u32.f32 d26, d29
+eebc3bcf vcvt.u32.f64 s6, d15
+eeff9bca vcvt.u32.f64 d25, d25, #12
+efff65d4 vshl.u64 q11, q2, #63
+ffbfc7fe vqshl.u64 q6, q15, #63
+ffbf45fa vsli.u64 q2, q13, #63
+ffc0a0d4 vshr.u64 q13, q2, #64
+ffc022f6 vrshr.u64 q9, q11, #64
+ff80c1fc vsra.u64 q6, q14, #64
+ff8043fc vrsra.u64 q2, q14, #64
+ffc0c4d0 vsri.u64 q14, q0, #64
+efa0485c vrshrn.u64 d4, q6, #32
+ffa0497a vqrshrn.u64 d4, q13, #32
+ff90c51b vsli.f16 d12, d11, #0
+ffdf941e vsri.f16 d25, d14, #1
+efb9100d vext.f16 d1, d9, d13, #0
+efb8a2c8 vext.f16 q5, q12, q4, #1
+fff7066c vcvt.f16.s16 q8, q14
+eeba39e8 vcvt.f16.s32 s6, s6, #15
+fff8bc3b vcvt.f16.u16 d27, d27, #8
+eef39b41 vcvtb.f16.f64 s19, d1
+ffe1055a vsli.f32 q8, q5, #1
+fff74470 vsri.f32 q10, q8, #9
+effc80e0 vext.f32 q12, q14, q8, #0
+fffb4621 vcvt.f32.s32 d20, d17
+ffbb2629 vcvt.f32.s32 d2, d25
+ffbb46cc vcvt.f32.u32 q2, q6
+ffba3e13 vcvt.f32.u32 d3, d3, #6
+eeb8cbc8 vcvt.f64.s32 d12, s16
+eebbcbed vcvt.f64.u32 d12, d12, #5
+ffcd9510 vsli.8 d25, d0, #5
+ffcd2418 vsri.8 d18, d8, #3
+efb67102 vext.8 d7, d6, d2, #1
+effac3ec vext.8 q14, q13, q14, #3
+ffd02572 vsli.16 q9, q9, #0
+ff9fa474 vsri.16 q5, q10, #1
+ee860b30 vdup.16 d6, r0
+ffb68c41 vdup.16 q4, d1[1]
+ffbf6576 vsli.32 q3, q11, #31
+ffa04470 vsri.32 q2, q8, #32
+eff8e4e2 vext.32 q15, q12, q9, #1
+fff66801 vtbl.8 d22, {d6}, d1
+ffbb9bab vtbl.8 d9, {d27, d28, d29, d30}, d27
+fc2f6851 vfmal.f16 q3, d15, d1
+ef80a910 vorr.i8 d10, #0
+ff878e1f vmov.i8 d8, #0xff
+efc03930 vand.i8 d19, #0x12ffff
+ef80e930 vand.i8 d14, #0x00ff00ff
+ef805811 vmov.i16 d5, #1
+ef853915 vorr.i16 d3, #0x55
+ffc7bb3f vand.i16 d27, #0xff
+ffc7d93f vand.i16 d29, #0xff00
+ef805930 vand.i16 d5, #0x12ffff
+ef80a930 vand.i16 d10, #0xffff
+efc1ba12 vmov.i16 d27, #0x1200
+efc0a010 vmov.i32 d26, #0
+efc07111 vorr.i32 d23, #1
+ff87801f vmov.i32 d8, #0xff
+ffc7531f vorr.i32 d21, #0xff00
+ff82961b vmov.i32 d9, #0xab000000
+ef81bd12 vmov.i32 d11, #0x12ffff
+ff874c1f vmov.i32 d4, #0xffff
+ff87db3f vand.i32 d13, #0x00ff00ff
+ffc7c13f vand.i32 d28, #0xffffff00
+ef800e30 vmov.i64 d0, #0
+efc08e32 vmov.i64 d24, #0xff00
+ef807e33 vmov.i64 d7, #0xffff
+ff825e3a vmov.i64 d5, #0xff00ff00ff00ff00
+ef80e950 vorr.i8 q7, #0
+ff872e5f vmov.i8 q1, #0xff
+efc04970 vand.i8 q10, #0x12ffff
+efc04970 vand.i8 q10, #0x00ff00ff
+ef80e851 vmov.i16 q7, #1
+ef85e955 vorr.i16 q7, #0x55
+ffc7eb7f vand.i16 q15, #0xff
+ffc7c97f vand.i16 q14, #0xff00
+ef800970 vand.i16 q0, #0x12ffff
+ef806970 vand.i16 q3, #0xffff
+efc16a52 vmov.i16 q11, #0x1200
+ef808050 vmov.i32 q4, #0
+efc0e151 vorr.i32 q15, #1
+ff87605f vmov.i32 q3, #0xff
+ffc7435f vorr.i32 q10, #0xff00
+ffc2a65b vmov.i32 q13, #0xab000000
+ef81cd52 vmov.i32 q6, #0x12ffff
+ff874c5f vmov.i32 q2, #0xffff
+ff872b7f vand.i32 q1, #0x00ff00ff
+ffc7a17f vand.i32 q13, #0xffffff00
+ef80ee70 vmov.i64 q7, #0
+ef80ae72 vmov.i64 q5, #0xff00
+ef804e73 vmov.i64 q2, #0xffff
+ffc26e7a vmov.i64 q11, #0xff00ff00ff00ff00
+efc79f10 vmov.f32 d25, #1.0
+ffc76f50 vmov.f32 q11, #-1.0
+eeb63900 vmov.f16 s6, #0.5
+eeb3ba0f vmov.f32 s22, #31.0
+eeb4db00 vmov.f64 d13, #0.125
+ffc48f1f vmov.f32 d24, #-0.2421875
+efc0ef58 vmov.f32 q15, #3.0
+ee79f94a vsub.f16 s31, s18, s20
+ee09f907 vmla.f16 s30, s18, s14
+eee7d984 vfma.f16 s27, s15, s8
+fec70927 vmaxnm.f16 s1, s14, s15
+fe7fc906 vselgt.f16 s25, s30, s12
+eeb4d9c4 vcmpe.f16 s26, s8
+fefba941 vrintm.f16 s21, s2
+eddb890c vldr.16 s17, [r11, #24]
+ee7cda66 vsub.f32 s27, s24, s13
+ee4dfa06 vmla.f32 s31, s26, s12
+eea7eaaa vfma.f32 s28, s15, s21
+fecc5a01 vmaxnm.f32 s11, s24, s2
+fe75ca06 vselgt.f32 s25, s10, s12
+eef4dac3 vcmpe.f32 s27, s6
+febb3a65 vrintm.f32 s6, s11
+eef5aac0 vcmpe.f32 s21, #0.0
+ee700b87 vadd.f64 d16, d7
+ee22ab6e vnmul.f64 d10, d2, d30
+ee14eb2e vnmls.f64 d14, d4, d30
+eed3ab0c vfnms.f64 d26, d3, d12
+fe29cb86 vselge.f64 d12, d25, d6
+eeb43b4f vcmp.f64 d3, d15
+feb86b63 vrinta.f64 d6, d19
+eeb5bbc0 vcmpe.f64 d11, #0
+edd41903 vldr.16 s3, [r4, #6]
+ee085a10 vmov s16, r5
+ec421a32 vmov s5, s6, r1, r2
+ee27ab30 vmov.16 d7[2], r10
+ee511b30 vmov.s8 r1, d1[1]
+eed00bd0 vmov.u8 r0, d16[2]
+ee959b30 vmov.u16 r9, d5[0]
+f923270f vld1.8 {d2}, [r3]
+f9235705 vld1.8 {d5}, [r3], r5
+f9234a2d vld1.8 {d4, d5}, [r3:128]!
+f963720d vld1.8 {d23, d24, d25, d26}, [r3]!
+f9a3302d vld1.8 {d3[1]}, [r3]!
+f9a33c2d vld1.8 {d3[], d4[]}, [r3]!
+f9e32c0d vld1.8 {d18[]}, [r3]!
+f923974f vld1.16 {d9}, [r3]
+f9239a45 vld1.16 {d9, d10}, [r3], r5
+f923665f vld1.16 {d6, d7, d8}, [r3:64]
+f923627f vld1.16 {d6, d7, d8, d9}, [r3:256]
+f9a37c4d vld1.16 {d7[]}, [r3]!
+f9a37c7f vld1.16 {d7[], d8[]}, [r3:16]
+f9a34c4d vld1.16 {d4[]}, [r3]!
+f923779f vld1.32 {d7}, [r3:64]
+f9230a8d vld1.32 {d0, d1}, [r3]!
+f9637685 vld1.32 {d23, d24, d25}, [r3], r5
+f96352ad vld1.32 {d21, d22, d23, d24}, [r3:128]!
+f9e36c8f vld1.32 {d22[]}, [r3]
+f9ed6ca5 vld1.32 {d22[], d23[]}, [sp], r5
+f9a31c8f vld1.32 {d1[]}, [r3]
+f96367c5 vld1.64 {d22}, [r3], r5
+f9231acf vld1.64 {d1, d2}, [r3]
+f923c6cd vld1.64 {d12, d13, d14}, [r3]!
+f96362df vld1.64 {d22, d23, d24, d25}, [r3:64]
+f923281f vld2.8 {d2, d3}, [r3:64]
+f923b92d vld2.8 {d11, d13}, [r3:128]!
+f963633f vld2.8 {d22, d23, d24, d25}, [r3:256]
+f9a3dd0d vld2.8 {d13[], d14[]}, [r3]!
+f9a3ed3f vld2.8 {d14[], d16[]}, [r3:16]
+f963294f vld2.16 {d18, d20}, [r3]
+f923f34d vld2.16 {d15, d16, d17, d18}, [r3]!
+f9a3458d vld2.16 {d4[2], d5[2]}, [r3]!
+f9a34d5f vld2.16 {d4[], d5[]}, [r3:32]
+f9a30d6d vld2.16 {d0[], d2[]}, [r3]!
+f963089f vld2.32 {d16, d17}, [r3:64]
+f923d9ad vld2.32 {d13, d15}, [r3:128]!
+f92323bf vld2.32 {d2, d3, d4, d5}, [r3:256]
+f9a3fd8d vld2.32 {d15[], d16[]}, [r3]!
+f9a3095f vld2.32 {d0[0], d2[0]}, [r3:64]
+f923640d vld3.8 {d6, d7, d8}, [r3]!
+f923251f vld3.8 {d2, d4, d6}, [r3:64]
+f9adae05 vld3.8 {d10[], d11[], d12[]}, [sp], r5
+f9236445 vld3.16 {d6, d7, d8}, [r3], r5
+f9a3460f vld3.16 {d4[0], d5[0], d6[0]}, [r3]
+f9e336af vld3.16 {d19[2], d21[2], d23[2]}, [r3]
+f923948f vld3.32 {d9, d10, d11}, [r3]
+f9633585 vld3.32 {d19, d21, d23}, [r3], r5
+f9a3ce8d vld3.32 {d12[], d13[], d14[]}, [r3]!
+f9a39ead vld3.32 {d9[], d11[], d13[]}, [r3]!
+f963102d vld4.8 {d17, d18, d19, d20}, [r3:128]!
+f963712d vld4.8 {d23, d25, d27, d29}, [r3:128]!
+f9a3cf0f vld4.8 {d12[], d13[], d14[], d15[]}, [r3]
+f9adff25 vld4.8 {d15[], d17[], d19[], d21[]}, [sp], r5
+f923206d vld4.16 {d2, d3, d4, d5}, [r3:128]!
+f963016d vld4.16 {d16, d18, d20, d22}, [r3:128]!
+f9e34f4f vld4.16 {d20[], d21[], d22[], d23[]}, [r3]
+f9ad27e5 vld4.16 {d2[3], d4[3], d6[3], d8[3]}, [sp], r5
+f963008f vld4.32 {d16, d17, d18, d19}, [r3]
+f923218f vld4.32 {d2, d4, d6, d8}, [r3]
+f9e34b8f vld4.32 {d20[1], d21[1], d22[1], d23[1]}, [r3]
+f9e34f8d vld4.32 {d20[], d21[], d22[], d23[]}, [r3]!
+f9ed0b45 vld4.32 {d16[0], d18[0], d20[0], d22[0]}, [sp], r5
+f9e30fbf vld4.32 {d16[], d18[], d20[], d22[]}, [r3:64]
+f943470f vst1.8 {d20}, [r3]
+f9033a05 vst1.8 {d3, d4}, [r3], r5
+f903361f vst1.8 {d3, d4, d5}, [r3:64]
+f903a23f vst1.8 {d10, d11, d12, d13}, [r3:256]
+f9cd6085 vst1.8 {d22[4]}, [sp], r5
+f903d74d vst1.16 {d13}, [r3]!
+f903ea5f vst1.16 {d14, d15}, [r3:64]
+f943024f vst1.16 {d16, d17, d18, d19}, [r3]
+f9c3748f vst1.16 {d23[2]}, [r3]
+f9cd4405 vst1.16 {d20[0]}, [sp], r5
+f943778f vst1.32 {d23}, [r3]
+f903fa85 vst1.32 {d15, d16}, [r3], r5
+f943769f vst1.32 {d23, d24, d25}, [r3:64]
+f903e2bf vst1.32 {d14, d15, d16, d17}, [r3:256]
+f9c3780d vst1.32 {d23[0]}, [r3]!
+f90377df vst1.64 {d7}, [r3:64]
+f903dacd vst1.64 {d13, d14}, [r3]!
+f94356c5 vst1.64 {d21, d22, d23}, [r3], r5
+f90332ed vst1.64 {d3, d4, d5, d6}, [r3:128]!
+f903582d vst2.8 {d5, d6}, [r3:128]!
+f903330f vst2.8 {d3, d4, d5, d6}, [r3]
+f9c3210f vst2.8 {d18[0], d19[0]}, [r3]
+f9031845 vst2.16 {d1, d2}, [r3], r5
+f903795f vst2.16 {d7, d9}, [r3:64]
+f903636d vst2.16 {d6, d7, d8, d9}, [r3:128]!
+f9c3756f vst2.16 {d23[1], d25[1]}, [r3]
+f9437885 vst2.32 {d23, d24}, [r3], r5
+f903299f vst2.32 {d2, d4}, [r3:64]
+f903f3ad vst2.32 {d15, d16, d17, d18}, [r3:128]!
+f983d9cf vst2.32 {d13[1], d15[1]}, [r3]
+f9435405 vst3.8 {d21, d22, d23}, [r3], r5
+f983624f vst3.8 {d6[2], d7[2], d8[2]}, [r3]
+f943745f vst3.16 {d23, d24, d25}, [r3:64]
+f983768d vst3.16 {d7[2], d8[2], d9[2]}, [r3]!
+f903348d vst3.32 {d3, d4, d5}, [r3]!
+f943259f vst3.32 {d18, d20, d22}, [r3:64]
+f9cd6ac5 vst3.32 {d22[1], d24[1], d26[1]}, [sp], r5
+f943203f vst4.8 {d18, d19, d20, d21}, [r3:256]
+f903213f vst4.8 {d2, d4, d6, d8}, [r3:256]
+f903c04d vst4.16 {d12, d13, d14, d15}, [r3]!
+f903014d vst4.16 {d0, d2, d4, d6}, [r3]!
+f983778d vst4.16 {d7[2], d8[2], d9[2], d10[2]}, [r3]!
+f983073f vst4.16 {d0[0], d2[0], d4[0], d6[0]}, [r3:64]
+f90370bf vst4.32 {d7, d8, d9, d10}, [r3:256]
+f90341bf vst4.32 {d4, d6, d8, d10}, [r3:256]
+f983bb4f vst4.32 {d11[0], d13[0], d15[0], d17[0]}, [r3]

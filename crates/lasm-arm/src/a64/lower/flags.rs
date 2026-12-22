@@ -48,6 +48,9 @@ impl Fusion {
 /// A condition as one IR comparison.
 pub(crate) type Test = (IrCond, Value, Value);
 
+/// The C flag's slot.
+pub(crate) const CARRY: Value = Value::Reg(Reg(NZCV + 2));
+
 const ALWAYS: Test = (IrCond::Eq, ZERO, ZERO);
 const NEVER: Test = (IrCond::Ne, ZERO, ZERO);
 
@@ -56,6 +59,20 @@ fn flag(n: u8) -> Value {
 }
 
 impl Lowerer<'_> {
+    /// `a + b + carry`, its carry out and its signed overflow.
+    pub(crate) fn add_carry(&mut self, a: Value, b: Value, carry: Value) -> (Value, Value, Value) {
+        let t = self.bin(BinOp::Add, a, b);
+        let c1 = self.set(IrCond::Ltu, t, a);
+        let r = self.bin(BinOp::Add, t, carry);
+        let c2 = self.set(IrCond::Ltu, r, t);
+        let c = self.bin(BinOp::Or, c1, c2);
+        let x = self.bin(BinOp::Xor, a, r);
+        let y = self.bin(BinOp::Xor, b, r);
+        let both = self.bin(BinOp::And, x, y);
+        let v = self.bin(BinOp::Srl, both, Value::Imm(31));
+        (r, c, v)
+    }
+
     /// N, Z, C and V of `r`, which is `a - b`, `a + b` or a logical result.
     pub(crate) fn nzcv_of(
         &mut self,

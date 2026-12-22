@@ -1008,3 +1008,26 @@ d503245f hint #34
 d503229f csdb
 f10043ff cmp sp, #16
 6b24807f cmp w3, w4, sxtb
+9a050083 adc x3, x4, x5
+3a050083 adcs w3, w4, w5
+da050083 sbc x3, x4, x5
+7a050083 sbcs w3, w4, w5
+da0503e3 ngc x3, x5
+7a0503e3 ngcs w3, w5
+dac014a3 cls x3, x5
+5ac014a3 cls w3, w5
+dac00ca3 rev64 x3, x5
+d503205f wfe
+d503207f wfi
+c87f10a3 ldxp x3, x4, [x5]
+887f10a3 ldxp w3, w4, [x5]
+c87f93e3 ldaxp x3, x4, [sp]
+c82210a3 stxp w2, x3, x4, [x5]
+882290a3 stlxp w2, w3, w4, [x5]
+d50b7a23 dc cvac, x3
+d50b7b23 dc cvau, x3
+d50b7c23 dc cvap, x3
+d50b7e23 dc civac, x3
+d50b7523 ic ivau, x3
+d53b0023 mrs x3, ctr_el0
+d53b00e3 mrs x3, dczid_el0

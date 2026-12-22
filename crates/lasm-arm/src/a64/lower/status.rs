@@ -153,7 +153,7 @@ impl Lowerer<'_> {
                 self.write(g, &[v, ZERO]);
             }
             ("nzcv", true) => {
-                let flags = std::array::from_fn(|n| Value::Reg(Reg(NZCV + n as u8)));
+                let flags = std::array::from_fn(|n| Value::Reg(Reg(NZCV + n as u16)));
                 let v = self.pack_nzcv(flags);
                 self.write(g, &[v, ZERO]);
             }

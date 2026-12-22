@@ -635,14 +635,14 @@ fn debug_accesses(program: &Program) -> String {
 }
 
 // The first slot of the register a word belongs to, as the names table keys it; none for a temp.
-fn register(program: &Program, value: &lasm_ir::Value) -> Option<u8> {
+fn register(program: &Program, value: &lasm_ir::Value) -> Option<u16> {
     let lasm_ir::Value::Reg(Reg(slot)) = *value else {
         return None;
     };
     if slot >= 96 {
         return None;
     }
-    let base = |n: u8| {
+    let base = |n: u16| {
         let name = &program.slots[n as usize].name;
         name.rsplit_once('_')
             .map_or(name.as_str(), |(b, _)| b)
@@ -676,13 +676,13 @@ fn debug_traps(program: &Program) -> String {
                     args,
                     ..
                 } if seen.insert((true, at)) => {
-                    let mut dividend: Vec<u8> = Vec::new();
+                    let mut dividend: Vec<u16> = Vec::new();
                     for r in args[..4].iter().rev().filter_map(|v| register(program, v)) {
                         if !dividend.contains(&r) {
                             dividend.push(r);
                         }
                     }
-                    let list: Vec<String> = dividend.iter().map(u8::to_string).collect();
+                    let list: Vec<String> = dividend.iter().map(u16::to_string).collect();
                     let mut fields = vec![format!("dividend = {{ {} }}", list.join(", "))];
                     if let Some(r) = register(program, &args[4]) {
                         fields.push(format!("divisor = {r}"));
@@ -700,13 +700,13 @@ fn debug_traps(program: &Program) -> String {
                     );
                 }
                 Op::Float { bits, args, .. } if seen.insert((false, at)) => {
-                    let mut regs: Vec<u8> = Vec::new();
+                    let mut regs: Vec<u16> = Vec::new();
                     for r in args.iter().filter_map(|v| register(program, v)) {
                         if !regs.contains(&r) {
                             regs.push(r);
                         }
                     }
-                    let list: Vec<String> = regs.iter().map(u8::to_string).collect();
+                    let list: Vec<String> = regs.iter().map(u16::to_string).collect();
                     let _ = writeln!(
                         floats,
                         "\t\t\t[{}] = {{ bits = {bits}, args = {{ {} }} }},",
@@ -739,9 +739,9 @@ fn debug_views(program: &Program) -> String {
     }
     out.push_str("\t\t},\n\t\tfloatViews = {\n");
     for b in &program.blocks {
-        let mut views: Vec<(Addr, u8, &str)> = Vec::new();
+        let mut views: Vec<(Addr, u16, &str)> = Vec::new();
         let (mut at, mut kind, mut slots) = (0, None, Vec::new());
-        let mut flush = |at: Addr, kind: Option<&'static str>, slots: &mut Vec<u8>| {
+        let mut flush = |at: Addr, kind: Option<&'static str>, slots: &mut Vec<u16>| {
             if let Some(kind) = kind {
                 for &slot in slots.iter() {
                     views.push((at, slot, kind));

@@ -54,7 +54,7 @@ pub(crate) const CARRY: Value = Value::Reg(Reg(NZCV + 2));
 const ALWAYS: Test = (IrCond::Eq, ZERO, ZERO);
 const NEVER: Test = (IrCond::Ne, ZERO, ZERO);
 
-fn flag(n: u8) -> Value {
+fn flag(n: u16) -> Value {
     Value::Reg(Reg(NZCV + n))
 }
 
@@ -122,11 +122,11 @@ impl Lowerer<'_> {
         // The fused form must still hold after this instruction, so it may not name a temp or
         // a register this instruction overwrites.
         let written: Vec<Reg> = slot(dst).map_or(Vec::new(), |lo| vec![lo, Reg(lo.0 + 1)]);
-        let keep = |words: &[Value], at: u8, this: &mut Self| -> Words {
+        let keep = |words: &[Value], at: u16, this: &mut Self| -> Words {
             (words.iter().enumerate())
                 .map(|(w, &v)| match v {
                     Value::Reg(reg) if reg.0 >= FIRST_TEMP || written.contains(&reg) => {
-                        let saved = Reg(SAVED + at + w as u8);
+                        let saved = Reg(SAVED + at + w as u16);
                         this.mov(saved, v);
                         Value::Reg(saved)
                     }
@@ -144,7 +144,7 @@ impl Lowerer<'_> {
         self.write(dst, r);
         let r_kept = r_kept.unwrap_or_else(|| self.read(dst));
         for (n, value) in flags.into_iter().enumerate() {
-            self.mov(Reg(NZCV + n as u8), value);
+            self.mov(Reg(NZCV + n as u16), value);
         }
         self.produced = Some(Some(Fusion {
             kind,
@@ -189,7 +189,7 @@ impl Lowerer<'_> {
         let saved = Reg(SAVED + 4);
         self.mov(saved, order);
         for (n, value) in flags.into_iter().enumerate() {
-            self.mov(Reg(NZCV + n as u8), value);
+            self.mov(Reg(NZCV + n as u16), value);
         }
         self.produced = Some(Some(Fusion {
             kind: Kind::Float,
@@ -202,7 +202,7 @@ impl Lowerer<'_> {
     /// Sets NZCV to given values, with no fused form.
     pub(crate) fn set_nzcv(&mut self, flags: [Value; 4]) {
         for (n, value) in flags.into_iter().enumerate() {
-            self.mov(Reg(NZCV + n as u8), value);
+            self.mov(Reg(NZCV + n as u16), value);
         }
         self.produced = Some(None);
     }

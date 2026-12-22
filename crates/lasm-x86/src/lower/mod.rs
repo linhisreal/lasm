@@ -27,20 +27,20 @@ use prelude::{PRELUDE, link_prelude};
 pub use string::Repeat;
 pub use string::string_op;
 
-const RAX: u8 = 0;
-const RCX: u8 = 2;
-const RSI: u8 = 12;
-pub const RDI: u8 = 14;
-const RDX: u8 = 4;
-pub const RSP: u8 = 8;
-const RBP: u8 = 10;
-pub const MXCSR: u8 = 102;
-pub const CONTROL: u8 = 103;
-const YMM_UPPER: u8 = 104;
-pub const SAVED_FLAGS: u8 = 168;
-const DIRECTION: u8 = 169;
-const FIRST_TEMP: u8 = 170;
-const LAST_TEMP: u8 = 255;
+const RAX: u16 = 0;
+const RCX: u16 = 2;
+const RSI: u16 = 12;
+pub const RDI: u16 = 14;
+const RDX: u16 = 4;
+pub const RSP: u16 = 8;
+const RBP: u16 = 10;
+pub const MXCSR: u16 = 102;
+pub const CONTROL: u16 = 103;
+const YMM_UPPER: u16 = 104;
+pub const SAVED_FLAGS: u16 = 168;
+const DIRECTION: u16 = 169;
+const FIRST_TEMP: u16 = 170;
+const LAST_TEMP: u16 = 255;
 
 pub fn lower(
     items: Vec<Item>,
@@ -90,7 +90,7 @@ const GPRS: [&str; 16] = [
 ];
 
 fn slots() -> Vec<Slot> {
-    (0..=255u8)
+    (0..=255u16)
         .map(|n| {
             let (name, kind) = match n {
                 0..32 => {
@@ -140,7 +140,8 @@ pub fn is_vector(operand: &Operand) -> bool {
 }
 
 // Words 4 to 7 are the ymm upper half.
-pub fn vector_slot(r: RegRef, i: u8) -> u8 {
+pub fn vector_slot(r: RegRef, i: u8) -> u16 {
+    let i = u16::from(i);
     if i < 4 {
         r.slot + i
     } else {
@@ -181,7 +182,7 @@ pub struct Lowerer<'a> {
     symbols: &'a HashMap<String, Addr>,
     pub tls_base: Addr,
     pub ops: Vec<Op>,
-    next_temp: u8,
+    next_temp: u16,
     items: &'a [Item],
     reads: Option<(usize, bool)>,
     saved: bool,
@@ -195,13 +196,13 @@ pub struct Lowerer<'a> {
     trap: Option<Block>,
     pub check_addresses: bool,
     direction: bool,
-    proven: HashSet<u8>,
+    proven: HashSet<u16>,
     pcs: &'a [Addr],
     retest: usize,
     pub access: Option<Access>,
 }
 
-fn gpr(slot: u8, size: u8) -> RegRef {
+fn gpr(slot: u16, size: u8) -> RegRef {
     RegRef {
         slot,
         size,
@@ -209,7 +210,7 @@ fn gpr(slot: u8, size: u8) -> RegRef {
     }
 }
 
-fn reg(slot: u8) -> Value {
+fn reg(slot: u16) -> Value {
     Value::Reg(Reg(slot))
 }
 
@@ -257,7 +258,7 @@ impl Lowerer<'_> {
         Value::Reg(dst)
     }
 
-    fn mov(&mut self, dst: u8, src: Value) {
+    fn mov(&mut self, dst: u16, src: Value) {
         self.push(Op::Mov { dst: Reg(dst), src });
     }
 

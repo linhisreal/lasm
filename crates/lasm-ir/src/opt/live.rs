@@ -1,9 +1,9 @@
 use std::collections::HashMap;
 
-use crate::{Addr, Block, Op, Program, Reg, SlotKind, Terminator, WideOp};
+use crate::{Addr, Block, MAX_SLOTS, Op, Program, Reg, SlotKind, Terminator, WideOp};
 
 #[derive(Clone, Copy, PartialEq, Eq, Default)]
-struct Live([u64; 4]);
+struct Live([u64; MAX_SLOTS / 64]);
 
 impl Live {
     fn has(&self, r: Reg) -> bool {
@@ -96,7 +96,7 @@ pub(crate) fn sweep(program: &mut Program) -> bool {
     let mut registers = Live::default();
     for (n, s) in program.slots.iter().enumerate() {
         if s.kind == SlotKind::Register {
-            registers.add(Reg(n as u8));
+            registers.add(Reg(n as u16));
         }
     }
     let registers = match &program.rewrites {

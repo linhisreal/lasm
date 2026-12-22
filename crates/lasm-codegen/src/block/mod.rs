@@ -3,7 +3,7 @@ mod walk;
 
 use std::fmt::Write;
 
-use lasm_ir::{Addr, Block, Op, Source, Terminator, Value};
+use lasm_ir::{Addr, Block, MAX_SLOTS, Op, Source, Terminator, Value};
 
 use crate::addr;
 use crate::branch::{comparison, if_then};
@@ -126,7 +126,7 @@ impl Emitter {
     }
 
     fn ops(&mut self, b: &Block, sources: &[Source]) -> String {
-        self.read = [false; 256];
+        self.read = [false; MAX_SLOTS];
         let later = self.later.get(&b.addr).cloned().unwrap_or_default();
         for r in b
             .ops

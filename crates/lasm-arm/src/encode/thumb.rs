@@ -1,7 +1,8 @@
-use super::a32::{extend, halves, list};
+use super::a32::{extend, halves, list, registers, status};
 use super::vfp;
 use super::{At, barrier, cond, neon, r, signed, unsigned};
-use crate::a32::decode::{Decoded, decode};
+use crate::a32::decode::{Decoded, decode, is_barrier, is_crypto, plain};
+use crate::a32::dsp::{self, Kind};
 use crate::a64::parser::{Gpr, Instruction, Modifier, Offset, Operand, PC, Reloc, SP, Shift};
 use crate::common::cond::Cond;
 use Operand::{Imm, Mem, Reg, Regs, Sym, Writeback};
@@ -269,11 +270,50 @@ fn exclusive(d: &Decoded, ops: &[Operand]) -> Option<u32> {
         ("ldrexb", [Reg(t)]) => 0xE8D0_0F4F | n | r(t) << 12,
         ("ldrexh", [Reg(t)]) => 0xE8D0_0F5F | n | r(t) << 12,
         ("ldrexd", [Reg(t), Reg(u)]) => 0xE8D0_007F | n | r(t) << 12 | r(u) << 8,
+        ("lda", [Reg(t)]) => 0xE8D0_0FAF | n | r(t) << 12,
+        ("ldab", [Reg(t)]) => 0xE8D0_0F8F | n | r(t) << 12,
+        ("ldah", [Reg(t)]) => 0xE8D0_0F9F | n | r(t) << 12,
+        ("stl", [Reg(t)]) => 0xE8C0_0FAF | n | r(t) << 12,
+        ("stlb", [Reg(t)]) => 0xE8C0_0F8F | n | r(t) << 12,
+        ("stlh", [Reg(t)]) => 0xE8C0_0F9F | n | r(t) << 12,
+        ("ldaex", [Reg(t)]) => 0xE8D0_0FEF | n | r(t) << 12,
+        ("ldaexb", [Reg(t)]) => 0xE8D0_0FCF | n | r(t) << 12,
+        ("ldaexh", [Reg(t)]) => 0xE8D0_0FDF | n | r(t) << 12,
+        ("ldaexd", [Reg(t), Reg(u)]) => 0xE8D0_00FF | n | r(t) << 12 | r(u) << 8,
+        ("stlex", [Reg(s), Reg(t)]) => 0xE8C0_0FE0 | n | r(t) << 12 | r(s),
+        ("stlexb", [Reg(s), Reg(t)]) => 0xE8C0_0FC0 | n | r(t) << 12 | r(s),
+        ("stlexh", [Reg(s), Reg(t)]) => 0xE8C0_0FD0 | n | r(t) << 12 | r(s),
+        ("stlexd", [Reg(s), Reg(t), Reg(u)]) => 0xE8C0_00F0 | n | r(t) << 12 | r(u) << 8 | r(s),
         ("strexb", [Reg(s), Reg(t)]) => 0xE8C0_0F40 | n | r(t) << 12 | r(s),
         ("strexh", [Reg(s), Reg(t)]) => 0xE8C0_0F50 | n | r(t) << 12 | r(s),
         ("strexd", [Reg(s), Reg(t), Reg(u)]) => 0xE8C0_0070 | n | r(t) << 12 | r(u) << 8 | r(s),
         _ => return None,
     })
+}
+
+fn unprivileged(base: &str, ops: &[Operand]) -> Option<u32> {
+    let [
+        Reg(t),
+        Mem {
+            base: n,
+            offset: Offset::Imm(by),
+            ..
+        },
+    ] = ops
+    else {
+        return None;
+    };
+    let code = match base {
+        "ldrt" => 0xF850_0E00,
+        "ldrbt" => 0xF810_0E00,
+        "ldrht" => 0xF830_0E00,
+        "ldrsbt" => 0xF910_0E00,
+        "ldrsht" => 0xF930_0E00,
+        "strt" => 0xF840_0E00,
+        "strbt" => 0xF800_0E00,
+        _ => 0xF820_0E00,
+    };
+    Some(code | r(n) << 16 | r(t) << 12 | unsigned(*by, 8)?)
 }
 
 fn wide_multiple(d: &Decoded, ops: &[Operand]) -> Option<u32> {
@@ -341,6 +381,53 @@ fn multiply(d: &Decoded, ops: &[Operand]) -> Option<u32> {
             }
         }
     }
+}
+
+fn parallel(d: &Decoded, ops: &[Operand]) -> Option<u32> {
+    let base = d.base;
+    let ([rd, rn, rm, ra], by) = registers(base, ops)?;
+    let plain = rn << 16 | rd << 8 | rm;
+    if let Some((signed, kind, op)) = dsp::parallel(base) {
+        let op = match op {
+            "add8" => 0,
+            "add16" => 1,
+            "asx" => 2,
+            "sub8" => 4,
+            "sub16" => 5,
+            _ => 6,
+        };
+        let kind = match kind {
+            Kind::Wrap => 0,
+            Kind::Saturate => 1,
+            Kind::Halve => 2,
+        };
+        return Some(0xFA80_F000 | op << 20 | u32::from(!signed) << 6 | kind << 4 | plain);
+    }
+    let crossed = u32::from(base.ends_with('x')) << 4;
+    let product = plain | ra << 12 | crossed;
+    // `rd` and `rn` are the low and high words here.
+    let long = rm << 16 | rd << 12 | rn << 8 | ra | crossed;
+    let pack = |by: u32| 0xEAC0_0000 | (by >> 2) << 12 | (by & 3) << 6;
+    Some(match base.trim_end_matches('x') {
+        "qadd" => 0xFA80_F080 | plain,
+        "qdadd" => 0xFA80_F090 | plain,
+        "qsub" => 0xFA80_F0A0 | plain,
+        "qdsub" => 0xFA80_F0B0 | plain,
+        "sel" => 0xFAA0_F080 | plain,
+        "pkhtb" if ops.len() == 4 => pack(by % 32) | 1 << 5 | plain,
+        "pkhtb" => pack(0) | rm << 16 | rd << 8 | rn,
+        "pkhbt" => pack(by) | plain,
+        "ssat16" => 0xF320_0000 | rn << 16 | rd << 8 | by,
+        "usat16" => 0xF3A0_0000 | rn << 16 | rd << 8 | by,
+        "sxtb16" | "sxtab16" => 0xFA20_F080 | (by / 8) << 4 | plain,
+        "uxtb16" | "uxtab16" => 0xFA30_F080 | (by / 8) << 4 | plain,
+        "smuad" | "smlad" => 0xFB20_0000 | product,
+        "smusd" | "smlsd" => 0xFB40_0000 | product,
+        "smlald" => 0xFBC0_00C0 | long,
+        "smlsld" => 0xFBD0_00C0 | long,
+        "usad8" | "usada8" => 0xFB70_0000 | product,
+        _ => return None,
+    })
 }
 
 /// A 32-bit branch's offset with its two bits folded into J1 and J2.
@@ -414,7 +501,14 @@ fn wide(d: &Decoded, i: &Instruction, at: &At) -> Option<u32> {
             base | r(rd) << 8 | spread(unsigned(by.abs(), 12)?)
         }
         "ldrd" | "strd" => doubleword(d, ops, at)?,
-        b if b.starts_with("ldrex") || b.starts_with("strex") => exclusive(d, ops)?,
+        b if ["ldrex", "strex", "lda", "stl"]
+            .iter()
+            .any(|x| b.starts_with(x)) =>
+        {
+            exclusive(d, ops)?
+        }
+        b if b.ends_with('t') && plain(b) != b => unprivileged(b, ops)?,
+        "mcr" if is_barrier(ops) => super::a32::barrier_code(ops)?,
         b if access(b).is_some() => wide_transfer(d, ops, at)?,
         b if b.starts_with("ldm") || b.starts_with("stm") || b == "push" || b == "pop" => {
             wide_multiple(d, ops)?
@@ -466,6 +560,7 @@ fn wide(d: &Decoded, i: &Instruction, at: &At) -> Option<u32> {
             };
             base | rn << 16 | rd << 8 | turn << 4 | rm
         }
+        b if dsp::BASES.contains(&b) => parallel(d, ops)?,
         "ssat" | "usat" => {
             let [Reg(rd), Imm(bits), Reg(n), rest @ ..] = ops else {
                 return None;
@@ -487,6 +582,10 @@ fn wide(d: &Decoded, i: &Instruction, at: &At) -> Option<u32> {
         }
         "mrs" => match ops {
             [Reg(rd), _] => 0xF3EF_8000 | r(rd) << 8,
+            _ => return None,
+        },
+        "msr" => match ops {
+            [Sym(name, 0), Reg(n)] => 0xF380_8000 | r(n) << 16 | u32::from(status(name)?) << 10,
             _ => return None,
         },
         "udf" => {
@@ -682,7 +781,7 @@ fn short_add(d: &Decoded, ops: &[Operand]) -> Option<u32> {
 
 fn hint(name: &str, ops: &[Operand], at: &At) -> Option<u32> {
     let plain = name.trim_end_matches(".w").trim_end_matches(".n");
-    let which = ["nop", "yield", "wfe", "wfi", "sev"];
+    let which = ["nop", "yield", "wfe", "wfi", "sev", "sevl"];
     if let Some(n) = which.iter().position(|h| *h == plain) {
         let n = n as u32;
         if n == 0 && at.old_nop && at.bytes == 2 {
@@ -703,6 +802,11 @@ fn hint(name: &str, ops: &[Operand], at: &At) -> Option<u32> {
         return Some(0xBF00 | first << 4 | mask | 1 << (3 - rest.len()));
     }
     Some(match plain {
+        "csdb" => 0xF3AF_8014,
+        "dbg" => match ops {
+            [Imm(n)] => 0xF3AF_80F0 | unsigned(*n, 4)?,
+            _ => return None,
+        },
         "dmb" => 0xF3BF_8F50 | barrier(ops)?,
         "dsb" => 0xF3BF_8F40 | barrier(ops)?,
         "isb" => 0xF3BF_8F6F,
@@ -751,7 +855,7 @@ pub(super) fn encode(i: &Instruction, at: &At) -> Option<u32> {
         let kind = castagnoli << 20 | size << 4;
         return Some(0xFAC0_F080 | kind | r(rn) << 16 | r(rd) << 8 | r(rm));
     }
-    if d.base.starts_with('v') || d.base.starts_with("aes") || d.base.starts_with("sha") {
+    if d.base.starts_with('v') || is_crypto(d.base) {
         return neon::encode(&d, &i.mnemonic, ops).map(neon::thumb);
     }
     if at.bytes == 2 {

@@ -8,6 +8,15 @@ type Step = ArmState.Step
 
 local extract = bit32.extract
 
+local PARALLEL: { [number]: string } = {
+	[0] = "add16",
+	[1] = "asx",
+	[2] = "sax",
+	[3] = "sub16",
+	[4] = "add8",
+	[7] = "sub8",
+}
+
 local A32 = {}
 
 --- Returns `decode(code, pc)`, which gives nil for what isn't an instruction it knows.
@@ -77,9 +86,6 @@ function A32.new(
 		local kind, loads = extract(code, 5, 2), extract(code, 20) == 1
 		local before, writes = extract(code, 24) == 1, extract(code, 21) == 1
 		local n, t = extract(code, 16, 4), extract(code, 12, 4)
-		if not before and writes then
-			return nil
-		end
 		local second = if extract(code, 22) == 1
 			then core.constant(extract(code, 8, 4) * 16 + extract(code, 0, 4))
 			else core.shifted(extract(code, 0, 4), 0, 0)
@@ -118,11 +124,10 @@ function A32.new(
 			return ArmState.trap("bkpt", extract(code, 8, 12) * 16 + m)
 		elseif kind == 0 and op == 0 and d ~= 15 then
 			return core.flags(d)
-		elseif kind == 0 and op == 1 and bit32.band(code, 0xFFFF0) == 0x8F000 then
-			return function()
-				ArmState.unpackFlags(r, r[ArmState.core(m)])
-				return nil
-			end
+		elseif kind == 0 and op == 1 and bit32.band(code, 0x3FFF0) == 0xF000 and n ~= 0 then
+			return core.setFlags(n // 4, core.shifted(m, 0, 0))
+		elseif kind == 5 then
+			return core.addSaturating(op >= 2, op % 2 == 1, d, m, n)
 		end
 		return nil
 	end
@@ -132,9 +137,22 @@ function A32.new(
 		local n, d = extract(code, 16, 4), extract(code, 12, 4)
 		local s, m = extract(code, 8, 4), extract(code, 0, 4)
 		local by = extract(code, 7, 5)
-		if op >= 8 and op <= 15 then
+		if op < 8 then
+			local group, name = op % 4, PARALLEL[kind]
+			return if group > 0 and name
+				then core.parallel(op < 4, group - 1, name, d, n, m)
+				else nil
+		elseif op <= 15 then
 			local signed = op < 12
-			if kind % 2 == 0 then
+			if op == 8 and kind % 2 == 0 then
+				return core.pack(kind % 4 == 2, d, n, core.shifted(m, extract(code, 6) * 2, by))
+			elseif op == 8 and kind == 5 then
+				return core.select(d, n, m)
+			elseif op % 4 == 0 and kind == 3 then
+				return core.extendHalves(signed, d, n, m, extract(code, 10, 2) * 8)
+			elseif op % 4 == 2 and kind == 1 then
+				return core.saturateHalves(signed, if signed then n + 1 else n, d, m)
+			elseif kind % 2 == 0 then
 				if op % 4 < 2 then
 					return nil
 				end
@@ -154,6 +172,12 @@ function A32.new(
 			return nil
 		elseif (op == 17 or op == 19) and kind == 0 then
 			return core.divide(op == 17, n, m, s)
+		elseif op == 16 and kind < 4 then
+			return core.multiplyBoth(kind % 2 == 1, kind >= 2, n, m, s, if d == 15 then nil else d)
+		elseif op == 20 and kind < 4 then
+			return core.addBothLong(kind % 2 == 1, kind >= 2, d, n, m, s)
+		elseif op == 24 and kind == 0 then
+			return core.distance(n, m, s, if d == 15 then nil else d)
 		elseif op == 21 and kind % 6 <= 1 then
 			local minus = kind >= 6
 			return core.multiplyHigh(
@@ -176,9 +200,6 @@ function A32.new(
 
 	local function single(code: number): Step?
 		local before, writes = extract(code, 24) == 1, extract(code, 21) == 1
-		if not before and writes then
-			return nil
-		end
 		local second = if extract(code, 25) == 1
 			then shifted(code)
 			else core.constant(extract(code, 0, 12))
@@ -212,6 +233,11 @@ function A32.new(
 				return core.data(13, false, d, 0, core.constant(constant))
 			elseif op == 10 then
 				return core.moveTop(d, constant)
+			end
+			if op == 9 and n % 4 == 0 and n > 0 and d == 15 then
+				local turn = extract(code, 8, 4) * 2
+				local word = bit32.rrotate(extract(code, 0, 8), turn)
+				return core.setFlags(n // 4, core.constant(word))
 			end
 			return if op == 9 and n == 0 then core.nothing() else nil
 		end
@@ -270,6 +296,8 @@ function A32.new(
 			return core.jump(to, if extract(code, 24) == 1 then core.link(4) else nil)
 		elseif extract(code, 24, 4) == 15 then
 			return core.syscall()
+		elseif core.isBarrier(code) then
+			return core.nothing()
 		end
 		return vector(code)
 	end

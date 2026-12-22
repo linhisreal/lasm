@@ -435,6 +435,18 @@ function Arm32.new(cpu: ArmState.Cpu)
 		end
 	end
 
+	local function stick(over: boolean)
+		if over then
+			r[ArmState.STICKY] = 1
+		end
+	end
+
+	-- `word`, any whole number, at the limit of `bits` signed bits it passed.
+	local function limited(word: number, bits: number): number
+		local most = 2 ^ (bits - 1)
+		return math.clamp(word, -most, most - 1)
+	end
+
 	--- `smulbt` and its kind, `smulwb` with `first` nil, each with a fourth register to add.
 	function core.multiplyHalves(
 		first: boolean?,
@@ -454,7 +466,9 @@ function Arm32.new(cpu: ArmState.Cpu)
 			else
 				product = Int32.mul(half(r[n], first), y)
 			end
-			r[d] = (product + (if a then r[a] else 0)) % TWO_32
+			local sum = Int32.signed(product) + (if a then Int32.signed(r[a]) else 0)
+			r[d] = sum % TWO_32
+			stick(sum ~= limited(sum, 32))
 			return nil
 		end
 	end
@@ -548,7 +562,195 @@ function Arm32.new(cpu: ArmState.Cpu)
 		return function()
 			local word = second()
 			word = if word >= SIGN then word - TWO_32 else word
-			r[d] = math.clamp(word, least, most) % TWO_32
+			local held = math.clamp(word, least, most)
+			r[d] = held % TWO_32
+			stick(held ~= word)
+			return nil
+		end
+	end
+
+	--- `ssat16` and `usat16`.
+	function core.saturateHalves(signed: boolean, bits: number, rd: number, rn: number): Step
+		local d, n = target(rd), source(rn)
+		local least = if signed then -(2 ^ (bits - 1)) else 0
+		local most = if signed then 2 ^ (bits - 1) - 1 else 2 ^ bits - 1
+		return function()
+			local out = 0
+			for low = 0, 16, 16 do
+				local word = ArmState.signed(r[n], low, 16)
+				local held = math.clamp(word, least, most)
+				stick(held ~= word)
+				out += held % 0x10000 * 2 ^ low
+			end
+			r[d] = out
+			return nil
+		end
+	end
+
+	--- `sadd8`, `uqasx` and the rest: `kind` wraps at 0, saturates at 1 and halves at 2. The halves
+	--- of the second source trade places in `asx`, which subtracts the low ones, and `sax`.
+	function core.parallel(
+		signed: boolean,
+		kind: number,
+		name: string,
+		rd: number,
+		rn: number,
+		rm: number
+	): Step
+		local d, n, m = target(rd), source(rn), source(rm)
+		local bits = if name == "add8" or name == "sub8" then 8 else 16
+		local crosses = name == "asx" or name == "sax"
+		return function()
+			local a, b = r[n], if crosses then bit32.rrotate(r[m], 16) else r[m]
+			local out, reached = 0, 0
+			for low = 0, 31, bits do
+				local x, y = extract(a, low, bits), extract(b, low, bits)
+				if signed then
+					x, y = ArmState.signed(a, low, bits), ArmState.signed(b, low, bits)
+				end
+				local minus = name == "sub8"
+					or name == "sub16"
+					or name == (if low == 0 then "asx" else "sax")
+				local sum = if minus then x - y else x + y
+				if kind == 0 then
+					if sum >= (if signed or minus then 0 else 2 ^ bits) then
+						reached += (2 ^ bits - 1) * 2 ^ low
+					end
+				elseif kind == 2 then
+					sum //= 2
+				elseif signed then
+					sum = limited(sum, bits)
+				else
+					sum = math.clamp(sum, 0, 2 ^ bits - 1)
+				end
+				out += sum % 2 ^ bits * 2 ^ low
+			end
+			r[d] = out
+			if kind == 0 then
+				r[ArmState.GREATER] = reached
+			end
+			return nil
+		end
+	end
+
+	--- `qadd`, `qsub`, `qdadd` and `qdsub`, whose first source is the one written first.
+	function core.addSaturating(
+		doubles: boolean,
+		minus: boolean,
+		rd: number,
+		rm: number,
+		rn: number
+	): Step
+		local d, m, n = target(rd), source(rm), source(rn)
+		return function()
+			local by = Int32.signed(r[n])
+			if doubles then
+				local held = limited(2 * by, 32)
+				stick(held ~= 2 * by)
+				by = held
+			end
+			local sum = Int32.signed(r[m]) + (if minus then -by else by)
+			local held = limited(sum, 32)
+			stick(held ~= sum)
+			r[d] = held % TWO_32
+			return nil
+		end
+	end
+
+	function core.select(rd: number, rn: number, rm: number): Step
+		local d, n, m = target(rd), source(rn), source(rm)
+		return function()
+			local mask = r[ArmState.GREATER]
+			r[d] = bit32.bor(bit32.band(r[n], mask), bit32.band(r[m], bit32.bnot(mask)))
+			return nil
+		end
+	end
+
+	--- `pkhbt`, and `pkhtb` with `topFirst`.
+	function core.pack(topFirst: boolean, rd: number, rn: number, second: Operand): Step
+		local d, n = target(rd), source(rn)
+		return function()
+			local a, b = r[n], (second())
+			local top, low = if topFirst then a else b, if topFirst then b else a
+			r[d] = top - top % 0x10000 + low % 0x10000
+			return nil
+		end
+	end
+
+	--- `sxtb16`, `uxtab16` and the like, where 15 for `rn` adds nothing.
+	function core.extendHalves(
+		signed: boolean,
+		rd: number,
+		rn: number,
+		rm: number,
+		turn: number
+	): Step
+		local d, m = target(rd), source(rm)
+		local n = if rn == 15 then ArmState.ZERO else source(rn)
+		return function()
+			local word, out = bit32.rrotate(r[m], turn), 0
+			for low = 0, 16, 16 do
+				local byte = if signed then ArmState.signed(word, low, 8) else extract(word, low, 8)
+				out += (extract(r[n], low, 16) + byte) % 0x10000 * 2 ^ low
+			end
+			r[d] = out
+			return nil
+		end
+	end
+
+	--- `usad8`, and `usada8` with a register to add.
+	function core.distance(rd: number, rn: number, rm: number, ra: number?): Step
+		local d, n, m, a = target(rd), source(rn), source(rm), if ra then source(ra) else nil
+		return function()
+			local sum = if a then r[a] else 0
+			for low = 0, 24, 8 do
+				sum += math.abs(extract(r[n], low, 8) - extract(r[m], low, 8))
+			end
+			r[d] = sum % TWO_32
+			return nil
+		end
+	end
+
+	-- The products of the two pairs of halves, added or subtracted.
+	local function products(a: number, b: number, crossed: boolean, minus: boolean): number
+		b = if crossed then bit32.rrotate(b, 16) else b
+		local low = ArmState.signed(a, 0, 16) * ArmState.signed(b, 0, 16)
+		local top = ArmState.signed(a, 16, 16) * ArmState.signed(b, 16, 16)
+		return if minus then low - top else low + top
+	end
+
+	--- `smuad` and `smusd`, and `smlad` and `smlsd` with a register to add.
+	function core.multiplyBoth(
+		crossed: boolean,
+		minus: boolean,
+		rd: number,
+		rn: number,
+		rm: number,
+		ra: number?
+	): Step
+		local d, n, m, a = target(rd), source(rn), source(rm), if ra then source(ra) else nil
+		return function()
+			local sum = products(r[n], r[m], crossed, minus)
+			sum += if a then Int32.signed(r[a]) else 0
+			r[d] = sum % TWO_32
+			stick(sum ~= limited(sum, 32))
+			return nil
+		end
+	end
+
+	--- `smlald` and `smlsld`.
+	function core.addBothLong(
+		crossed: boolean,
+		minus: boolean,
+		rl: number,
+		rh: number,
+		rn: number,
+		rm: number
+	): Step
+		local l, h, n, m = target(rl), target(rh), source(rn), source(rm)
+		return function()
+			local sum = products(r[n], r[m], crossed, minus)
+			r[l], r[h] = ArmState.add(r[l], r[h], sum % TWO_32, if sum < 0 then ONES else 0)
 			return nil
 		end
 	end
@@ -644,7 +846,36 @@ function Arm32.new(cpu: ArmState.Cpu)
 	function core.flags(rd: number): Step
 		local d = target(rd)
 		return function()
-			r[d] = ArmState.packFlags(r)
+			local word = ArmState.packFlags(r) + r[ArmState.STICKY] * 0x8000000
+			for byte = 0, 3 do
+				word += extract(r[ArmState.GREATER], 8 * byte) * 2 ^ (16 + byte)
+			end
+			r[d] = word
+			return nil
+		end
+	end
+
+	--- Whether this is `mcr` as a barrier from before Armv7.
+	function core.isBarrier(code: number): boolean
+		local kind = bit32.band(code, 0xFFF0FFF)
+		return kind == 0xE070F9A or kind == 0xE070FBA or kind == 0xE070F95
+	end
+
+	--- `msr`, where bit 0 of `fields` is for the GE flags and bit 1 for the others.
+	function core.setFlags(fields: number, second: Operand): Step
+		return function()
+			local word = (second())
+			if fields >= 2 then
+				ArmState.unpackFlags(r, word)
+				r[ArmState.STICKY] = extract(word, 27)
+			end
+			if fields % 2 == 1 then
+				local mask = 0
+				for byte = 0, 3 do
+					mask += extract(word, 16 + byte) * 0xFF * 2 ^ (8 * byte)
+				end
+				r[ArmState.GREATER] = mask
+			end
 			return nil
 		end
 	end

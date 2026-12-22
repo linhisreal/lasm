@@ -790,7 +790,7 @@ pub(crate) fn sizes(items: &[Item], user: usize) -> Vec<u32> {
 fn thumb_size(i: &Instruction, in_it: bool, to: &dyn Fn(&String) -> Option<usize>) -> Size {
     use Operand::{Imm, Mem, Reg, Regs, Sym, Writeback};
     let plain = i.mnemonic.trim_end_matches(".w").trim_end_matches(".n");
-    let hint = matches!(plain, "nop" | "yield" | "wfe" | "wfi" | "sev");
+    let hint = matches!(plain, "nop" | "yield" | "wfe" | "wfi" | "sev" | "sevl");
     if i.mnemonic.ends_with(".n") {
         return Size::Fixed(2);
     }

@@ -1,3 +1,4 @@
+use crate::a64::parser::Operand;
 use crate::common::cond::Cond;
 
 /// An A32 mnemonic split into its base, the `s` that sets flags, and its condition.
@@ -143,6 +144,7 @@ const BASES: &[(&str, bool)] = &[
     ("vrintx", false),
     ("vrintr", false),
     ("mrs", false),
+    ("msr", false),
     ("adr", false),
     ("clz", false),
     ("rev", false),
@@ -194,6 +196,29 @@ const BASES: &[(&str, bool)] = &[
     ("strexb", false),
     ("strexh", false),
     ("strexd", false),
+    ("lda", false),
+    ("ldab", false),
+    ("ldah", false),
+    ("ldaex", false),
+    ("ldaexb", false),
+    ("ldaexh", false),
+    ("ldaexd", false),
+    ("stl", false),
+    ("stlb", false),
+    ("stlh", false),
+    ("stlex", false),
+    ("stlexb", false),
+    ("stlexh", false),
+    ("stlexd", false),
+    ("ldrt", false),
+    ("ldrbt", false),
+    ("ldrht", false),
+    ("ldrsbt", false),
+    ("ldrsht", false),
+    ("strt", false),
+    ("strbt", false),
+    ("strht", false),
+    ("mcr", false),
     ("svc", false),
     ("swi", false),
     ("nop", false),
@@ -224,7 +249,10 @@ pub(crate) fn decode(mnemonic: &str) -> Option<Decoded> {
         }
     }
     let mut best: Option<Decoded> = None;
-    let neon = super::neon::BASES.iter().chain(super::extension::BASES);
+    let neon = super::neon::BASES
+        .iter()
+        .chain(super::extension::BASES)
+        .chain(super::dsp::BASES);
     let neon = neon.map(|&base| (base, false));
     for (base, takes_s) in BASES.iter().copied().chain(neon) {
         let Some(rest) = name.strip_prefix(base) else {
@@ -240,8 +268,39 @@ pub(crate) fn decode(mnemonic: &str) -> Option<Decoded> {
     best
 }
 
-fn is_crypto(head: &str) -> bool {
-    head.starts_with("aes") || head.starts_with("sha")
+/// The plain load or store that does what an ordered or unprivileged one does here.
+pub(crate) fn plain(base: &'static str) -> &'static str {
+    match base {
+        "lda" | "ldrt" => "ldr",
+        "ldab" | "ldrbt" => "ldrb",
+        "ldah" | "ldrht" => "ldrh",
+        "ldrsbt" => "ldrsb",
+        "ldrsht" => "ldrsh",
+        "stl" | "strt" => "str",
+        "stlb" | "strbt" => "strb",
+        "stlh" | "strht" => "strh",
+        "ldaex" => "ldrex",
+        "ldaexb" => "ldrexb",
+        "ldaexh" => "ldrexh",
+        "ldaexd" => "ldrexd",
+        "stlex" => "strex",
+        "stlexb" => "strexb",
+        "stlexh" => "strexh",
+        "stlexd" => "strexd",
+        other => other,
+    }
+}
+
+/// Whether `mcr` is one of the barriers from before Armv7.
+pub(crate) fn is_barrier(ops: &[Operand]) -> bool {
+    let named = |i: usize, name: &str| matches!(ops.get(i), Some(Operand::Sym(s, 0)) if s.eq_ignore_ascii_case(name));
+    let kind = matches!(ops.get(5), Some(Operand::Imm(4))) && (named(4, "c10") || named(4, "c5"))
+        || matches!(ops.get(5), Some(Operand::Imm(5))) && named(4, "c10");
+    named(0, "p15") && matches!(ops.get(1), Some(Operand::Imm(0))) && named(3, "c7") && kind
+}
+
+pub(crate) fn is_crypto(head: &str) -> bool {
+    head.starts_with("aes") || head.starts_with("sha1") || head.starts_with("sha2")
 }
 
 // `s`, a condition, both in either order, or nothing.

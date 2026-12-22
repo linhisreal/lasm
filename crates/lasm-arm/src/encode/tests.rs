@@ -54,7 +54,7 @@ fn matches_gas(file: &str, isa: Isa, thumb: bool) {
             wrong.push(format!("{source}: want {want}, got {got:?}"));
         }
     }
-    assert!(count > 100);
+    assert!(count > 20);
     assert!(
         wrong.is_empty(),
         "{} of {count} wrong:\n{}",
@@ -75,6 +75,8 @@ fn a32_codes() {
     matches_gas("a32", Isa::A32, false);
     matches_gas("a32_simd", Isa::A32, false);
     matches_gas("a32_ext", Isa::A32, false);
+    matches_gas("a32_dsp", Isa::A32, false);
+    matches_gas("a32_v8", Isa::A32, false);
 }
 
 #[test]
@@ -82,6 +84,8 @@ fn thumb_codes() {
     matches_gas("thumb", Isa::A32, true);
     matches_gas("thumb_simd", Isa::A32, true);
     matches_gas("thumb_ext", Isa::A32, true);
+    matches_gas("thumb_dsp", Isa::A32, true);
+    matches_gas("thumb_v8", Isa::A32, true);
 }
 
 #[test]

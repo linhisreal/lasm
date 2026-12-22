@@ -28,6 +28,9 @@ local ArmState = {
 	FPCR = 74,
 	FPSR = 75,
 	VECTORS = 76,
+	--- AArch32's GE flags, as a mask of whole bytes, and its Q flag.
+	GREATER = 3,
+	STICKY = 5,
 	--- AArch32's `pc` as an instruction reads it, where one that writes it leaves the value, and
 	--- the state of a Thumb `it` block.
 	PC = 260,

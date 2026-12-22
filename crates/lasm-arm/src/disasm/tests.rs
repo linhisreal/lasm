@@ -26,9 +26,13 @@ fn a64_codes() {
 #[test]
 fn a32_codes() {
     decodes("a32", Isa::A32, false, &["v"]);
+    decodes("a32_dsp", Isa::A32, false, &[]);
+    decodes("a32_v8", Isa::A32, false, &["csdb", "dbg", "mcr"]);
 }
 
 #[test]
 fn thumb_codes() {
     decodes("thumb", Isa::A32, true, &["v"]);
+    decodes("thumb_dsp", Isa::A32, true, &[]);
+    decodes("thumb_v8", Isa::A32, true, &["csdb", "dbg", "mcr"]);
 }

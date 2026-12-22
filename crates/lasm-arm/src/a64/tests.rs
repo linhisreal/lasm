@@ -726,6 +726,9 @@ fn only_code_that_needs_it_gets_the_native_layout() {
         "    ldr x0, =t\n    ldr x1, [x0, #8]\n    ldr w1, [x1]
     .data\nt:  .quad other, u\nu:  .quad other\n    .text",
         "    bl other\n    adr x1, other\n    str x1, [x0, #8]\n    ldr x2, [x0]\n    ldr x2, [x2]",
+        "    adr x3, other\n    mov x1, sp\n    mov x8, #64\n    svc #0\n    adr x0, other\n    mov x8, #93\n    svc #0",
+        "    ldr x0, =t\n    ldr x9, [x0, #8]\n    ldr x0, [x0]\n    blr x9
+    .data\nt:  .quad u, other\nu:  .quad 0\n    .text",
         "    adr x1, 1f\n    add x1, x1, w0, sxth #2\n    br x1\n1:  nop
     .section .rodata\n    .hword (1b - 1b) >> 2, (other - 1b) >> 2\n    .text",
     ];
@@ -760,10 +763,40 @@ fn only_code_that_needs_it_gets_the_native_layout() {
         "    bl other\n    ldr x2, =v\n    str x0, [x2]\n    adr x1, other\n    str x1, [x0, #8]
     ldr x3, =v\n    ldr x3, [x3]\n    ldr x1, [x3, #8]\n    ldr w0, [x1]
     .bss\nv:  .skip 8\n    .text",
+        // Passed to a function called through a pointer, in a register and on the stack.
+        "    adr x0, other\n    ldr x9, =t\n    ldr x9, [x9]\n    blr x9\n    ret
+get:\n    ldr w0, [x0]\n    ret\n    .data\nt:  .quad get\n    .text",
+        "    adr x0, other\n    adr x9, get\n    str x0, [sp, #-16]!\n    blr x9\n    ret
+get:\n    ldr x1, [sp]\n    ldr w0, [x1]\n    ret",
+        "    adr x9, get\n    blr x9\n    ldr w0, [x0]\n    ret\nget:\n    adr x0, other\n    ret",
+        "    bl get\n    ldr w0, [x1]\n    ret\nget:\n    b pair\npair:\n    adr x1, other\n    ret",
+        // Six pointers deep, and at the end of a list.
+        "    ldr x0, =a\n    ldr x0, [x0]\n    ldr x0, [x0, #8]\n    ldr x0, [x0]\n    ldr x0, [x0]
+    ldr x0, [x0, #8]\n    ldr w0, [x0]\n    ret\n    .data\na:  .quad b\nb:  .quad 0, c\nc:  .quad d
+d:  .quad e\ne:  .quad 0, other\n    .text",
+        "    ldr x0, =a\n1:  mov x1, x0\n    ldr x0, [x0]\n    cbnz x0, 1b\n    ldr x1, [x1, #8]
+    ldr w0, [x1]\n    .data\na:  .quad b, 0\nb:  .quad c, 0\nc:  .quad d, 0\nd:  .quad e, 0
+e:  .quad f, 0\nf:  .quad 0, other\n    .text",
+        // Worked out from other bits, or moved through a vector.
+        "    adr x1, other\n    eor x1, x1, x5\n    str x1, [sp]\n    ldr x2, [sp]\n    eor x2, x2, x5
+    ldr w0, [x2]",
+        "    adr x1, other\n    lsr x1, x1, #2\n    lsl x1, x1, #2\n    ldr w0, [x1]",
+        "    adr x1, other\n    fmov d0, x1\n    mov v0.d[1], x1\n    str q0, [sp]\n    ldr x2, [sp, #8]
+    ldr w0, [x2]",
+        "    adr x1, other\n    ldr x3, =mid
+    str x1, [x3]\n    ldr x2, =v\n    ldr x2, [x2, #8]\n    ldr w0, [x2]
+    .bss\nv:  .skip 16\n    .set mid, v + 8\n    .text",
     ];
     for body in native {
         assert_ne!(entry(body), lasm_ir::TEXT_BASE, "{body}");
     }
+}
+
+#[test]
+fn bss_is_aligned_after_code() {
+    let src = "main:\n    adr x1, main\n    ldr w1, [x1]\n    ldr x0, [x2, :lo12:v]\n    .bss\n    .p2align 3\nv:  .skip 8\n";
+    let program = super::compile(src).unwrap();
+    assert_eq!(program.data.len() % 16, 0);
 }
 
 #[test]
@@ -789,7 +822,7 @@ fn reading_code_lasm_cannot_encode_is_an_error() {
 fn a_got_load_is_encoded_as_the_relaxed_add() {
     let src = "main:\n    adr x1, main\n    ldr w0, [x1, x2]\n    adrp x3, :got:v\n    ldr x3, [x3, :got_lo12:v]\n    ret\n    .data\nv:  .word 1\n";
     let program = super::compile(src).unwrap();
-    let code = &program.data[program.data.len() - 12..];
+    let code = &program.data[(program.rodata.start - lasm_ir::DATA_BASE) as usize + 8..];
     assert_eq!(code[..4], 0x9000_0003u32.to_le_bytes());
     assert_eq!(code[4..8], 0x9100_0063u32.to_le_bytes());
 }

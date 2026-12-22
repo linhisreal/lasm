@@ -31,7 +31,7 @@ pub fn compile_report(src: &str) -> Result<lasm_ir::Program, Vec<lasm_ir::Diagno
     let items = resolve_local_labels(got(dots(items)), instruction_symbols).map_err(|d| vec![d])?;
     let native = native::plan(&items).needed;
     let items = if native {
-        native::arrange(items)
+        native::arrange(items, Isa::A32)
     } else {
         pools(tables(items))
     };

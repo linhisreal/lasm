@@ -14,6 +14,8 @@ Thumb-2 code compiles too, on its own or mixed with A32 through `.thumb`, `.thum
 
 Code may count bytes from `pc` by hand, in A32 and Thumb: `ldr r0, [pc, #8]`, `add pc, r0`, `mov lr, pc`, `b .+6`, or a callee that reads the data after the call through `lr`. lasm then gives every instruction the size GNU `as` would and keeps `.text` in memory with its literals in place. Instruction bytes themselves read as 0 there. Other programs keep the plain layout, 4 bytes per instruction.
 
+AArch64 `.text` may hold data: strings, literal pools (`ldr x0, 1f`, `ldr d0, =n`, `.ltorg`) and offset tables. Code can also work out where to jump, as in `adr x1, 1f; add x1, x1, x0, lsl #2; br x1`, `b .+8`, or a callee that steps `x30` past the data after the call.
+
 There is no libc. A small prelude has `memcpy memmove memset memcmp strlen`, the stack protector, `sqrt fabs fmin fmax floor ceil trunc rint lrint fma` and the `fe*` rounding and exception functions. AArch64 has all of these but the `fe*` functions. RISC-V also gets libgcc's 64-bit divide and soft-float helpers. AArch32 gets the memory and string functions, the stack protector, the run-time ABI's `__aeabi_` division, 64-bit shift and multiply, memory and floating-point helpers, and `sqrt fabs floor ceil trunc round rint nearbyint fmin fmax fma lround llround lrint llrint` with their `f` versions, in the float ABI the program uses, and libgcc's `__clz`, `__ctz`, `__ffs`, `__bswap`, `__popcount` and `__parity` helpers. A prelude function is only linked if the program calls it.
 
 Directives that only matter to a linker or debugger (`.globl .type .size .file .loc .cfi_*` and the like) are ignored. Every instruction takes 4 bytes, so code offsets you compute by hand can be off.

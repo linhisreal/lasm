@@ -16,6 +16,7 @@ use super::{sets_thumb, writes_pc};
 use crate::a64::lower::data::DIALECT;
 use crate::a64::lower::labels::named;
 use crate::a64::parser::{Gpr, Instruction, Item, Modifier, Offset, Operand, PC, SP, Shift};
+use crate::common::Isa;
 use crate::common::cond::Cond;
 
 const LR: u8 = 14;
@@ -37,13 +38,13 @@ pub(crate) struct Plan {
     pub(crate) inline_data: HashSet<usize>,
 }
 
-struct Line<'a> {
-    index: usize,
-    kind: &'a ItemKind<Instruction>,
+pub(crate) struct Line<'a> {
+    pub(crate) index: usize,
+    pub(crate) kind: &'a ItemKind<Instruction>,
     thumb: bool,
 }
 
-fn text(items: &[Item]) -> Vec<Line<'_>> {
+pub(crate) fn text(items: &[Item]) -> Vec<Line<'_>> {
     let mut sections = Sections::new();
     let mut thumb = false;
     let mut out = Vec::new();
@@ -61,7 +62,7 @@ fn text(items: &[Item]) -> Vec<Line<'_>> {
     out
 }
 
-fn is_align(name: &str) -> bool {
+pub(crate) fn is_align(name: &str) -> bool {
     matches!(name, ".align" | ".balign" | ".p2align")
 }
 
@@ -143,12 +144,19 @@ fn label_table(lines: &[Line], at: usize) -> bool {
     table.flatten().is_some_and(|args| args.iter().all(named))
 }
 
-/// Finds what in `items` depends on the byte layout of .text.
-pub(crate) fn plan(items: &[Item]) -> Plan {
-    let lines = text(items);
+pub(crate) struct Labels<'a> {
+    /// The ones in front of an instruction.
+    pub(crate) code: HashSet<&'a str>,
+    /// The ones data counts distances from.
+    pub(crate) measured: HashSet<&'a str>,
+    /// Data names an address past a code label.
+    pub(crate) inside: bool,
+}
+
+pub(crate) fn labels<'a>(items: &'a [Item], lines: &[Line<'a>]) -> Labels<'a> {
     let mut code: HashSet<&str> = HashSet::new();
     let mut pending: Vec<&str> = Vec::new();
-    for line in &lines {
+    for line in lines {
         match line.kind {
             ItemKind::Label(name) => pending.push(name),
             ItemKind::Instr(_) => code.extend(pending.drain(..)),
@@ -157,7 +165,7 @@ pub(crate) fn plan(items: &[Item]) -> Plan {
         }
     }
     let mut measured: HashSet<&str> = HashSet::new();
-    let mut plan = Plan::default();
+    let mut inside = false;
     let mut sections = Sections::new();
     for item in items {
         let skipped = sections.apply(item).unwrap_or(true) || sections.current == Section::Drop;
@@ -167,11 +175,30 @@ pub(crate) fn plan(items: &[Item]) -> Plan {
             for arg in args {
                 let Arg::Expr(e) = arg else { continue };
                 measured.extend(e.minus.as_deref());
-                let inside = e.minus.is_none() && !matches!(e.offset, 0 | 1);
-                plan.needed |= inside && e.sym.as_deref().is_some_and(|s| code.contains(s));
+                let past = e.minus.is_none() && !matches!(e.offset, 0 | 1);
+                inside |= past && e.sym.as_deref().is_some_and(|s| code.contains(s));
             }
         }
     }
+    Labels {
+        code,
+        measured,
+        inside,
+    }
+}
+
+/// Finds what in `items` depends on the byte layout of .text.
+pub(crate) fn plan(items: &[Item]) -> Plan {
+    let lines = text(items);
+    let Labels {
+        code,
+        measured,
+        inside,
+    } = labels(items, &lines);
+    let mut plan = Plan {
+        needed: inside,
+        ..Plan::default()
+    };
     let adds_to_pc = |i: &Instruction, d: &Decoded| {
         writes_pc(d, &i.operands) && !matches!(d.base, "mov" | "ldr" | "pop") && {
             !d.base.starts_with("ldm")
@@ -369,14 +396,14 @@ fn aligned(bytes: i64) -> ItemKind<Instruction> {
 }
 
 /// Puts .text in one piece after the other sections, with the literal pools `ldr r0, =x` fills.
-pub(crate) fn arrange(items: Vec<Item>) -> Vec<Item> {
+pub(crate) fn arrange(items: Vec<Item>, isa: Isa) -> Vec<Item> {
     let thumb1 = thumb1_only(&items);
     let mut sections = Sections::new();
     let mut thumb = false;
     let mut widest = 4;
     let mut rest = Vec::new();
     let mut out = Vec::new();
-    let mut pool: Vec<Operand> = Vec::new();
+    let mut pool: Vec<(Operand, u8)> = Vec::new();
     let mut last = None;
     let mut current = ".text".to_string();
     for item in items {
@@ -411,11 +438,13 @@ pub(crate) fn arrange(items: Vec<Item>) -> Vec<Item> {
         }
         match &item.kind {
             ItemKind::Instr(i) => {
-                if let Some(Operand::Literal(value)) = i.operands.get(1)
-                    && pooled(value, thumb, thumb1)
-                    && !pool.contains(value)
-                {
-                    pool.push(value.as_ref().clone());
+                if let Some(Operand::Literal(value)) = i.operands.get(1) {
+                    let size = match isa {
+                        Isa::A32 => pooled(value, thumb, thumb1).then_some(4),
+                        Isa::A64 => Some(crate::a64::native::literal_size(i)),
+                    };
+                    let entry = size.map(|size| (value.as_ref().clone(), size));
+                    pool.extend(entry.filter(|entry| !pool.contains(entry)));
                 }
             }
             ItemKind::Directive { name, .. } if matches!(name.as_str(), ".ltorg" | ".pool") => {
@@ -452,30 +481,42 @@ fn text_name(item: &Item) -> Option<String> {
     }
 }
 
-fn pool_label(value: &Operand) -> String {
-    format!("{POOL}{value:?}")
+fn pool_label(value: &Operand, size: u8) -> String {
+    format!("{POOL}{size}:{value:?}")
 }
 
-fn flush(pool: &mut Vec<Operand>, out: &mut Vec<Item>, at: &Item) {
-    if pool.is_empty() {
-        return;
-    }
-    out.push(made(at, aligned(4)));
-    for value in pool.drain(..) {
-        let e = match &value {
+fn flush(pool: &mut Vec<(Operand, u8)>, out: &mut Vec<Item>, at: &Item) {
+    // GAS keeps a pool for each size, smallest first.
+    pool.sort_by_key(|&(_, size)| size);
+    let mut last = 0;
+    for (value, size) in pool.drain(..) {
+        if size != last {
+            out.push(made(at, aligned(size.into())));
+            last = size;
+        }
+        let mut e = match &value {
             Operand::Sym(name, offset) => Expr {
                 sym: Some(name.clone()),
                 offset: *offset,
                 ..Expr::default()
             },
             Operand::Imm(v) => Expr {
-                offset: *v as u32 as i64,
+                offset: *v,
                 ..Expr::default()
             },
             _ => continue,
         };
-        out.push(made(at, ItemKind::Label(pool_label(&value))));
-        out.push(made(at, directive(".4byte", vec![Arg::Expr(e)])));
+        out.push(made(at, ItemKind::Label(pool_label(&value, size))));
+        if size == 4 {
+            if e.sym.is_none() {
+                e.offset = e.offset as u32 as i64;
+            }
+            out.push(made(at, directive(".4byte", vec![Arg::Expr(e)])));
+            continue;
+        }
+        let mut words = vec![Arg::Expr(e)];
+        words.resize_with(size as usize / 8, || Arg::Expr(Expr::default()));
+        out.push(made(at, directive(".8byte", words)));
     }
 }
 
@@ -613,7 +654,7 @@ pub(crate) fn sizes(items: &[Item], user: usize) -> Vec<u32> {
                 };
                 match &i.operands[..] {
                     [Operand::Reg(g), Operand::Literal(value)] => {
-                        let label = pool_label(value);
+                        let label = pool_label(value, 4);
                         let pool = (lines[at..].iter())
                             .position(|l| matches!(l.kind, ItemKind::Label(n) if *n == label));
                         match pool {

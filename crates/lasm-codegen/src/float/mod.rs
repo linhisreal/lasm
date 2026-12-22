@@ -484,6 +484,7 @@ impl Emitter {
             FloatOp::Integral => "integral",
             FloatOp::Widen => "widen",
             FloatOp::Narrow => "narrow",
+            FloatOp::Halve => "halve",
             FloatOp::Fma => "fma",
             FloatOp::Recip => "rcp",
             FloatOp::RecipSqrt => "rsqrt",

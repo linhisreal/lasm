@@ -1,11 +1,11 @@
-//! Scalar floating point on `s` and `d` registers, through `Op::Float`. Conversions to integers
+//! Scalar floating point on `h`, `s` and `d` registers, through `Op::Float`. Conversions to integers
 //! saturate and give 0 for NaN, as AArch64 does, and `fcmp` sets NZCV from the comparison.
 
 use lasm_ir::{BinOp, Cond as IrCond, Diagnostic, FloatOp, Op, Reg, Value};
 
 use super::flags::Test;
 use super::ops::{Lowerer, Words, ZERO};
-use super::status::TRACKED;
+use super::status::{ALTERNATIVE, FLUSH_HALF, TRACKED};
 use super::{FPCR, FPSR};
 use crate::a64::parser::{Form, Operand, Vreg};
 
@@ -18,6 +18,7 @@ pub(crate) const UP: u32 = 2;
 pub(crate) const ZERO_WARD: u32 = 3;
 pub(crate) const AWAY: u32 = 128;
 pub(crate) const NO_INEXACT: u32 = 32;
+pub(crate) const DAZ: u32 = 8;
 pub(crate) const SIGNALING: u32 = 16;
 /// `ArmFloat`'s min and max let a number beat a quiet NaN with this bit.
 pub(crate) const NUMBER: u32 = 64;
@@ -29,17 +30,31 @@ pub(crate) const CURRENT: u32 = 1 << 31;
 pub(crate) const IE: u32 = 1;
 pub(crate) const DE: u32 = 2;
 
-/// 2^63 as a float of `bits` bits, in words.
-fn two_63(bits: u8) -> Words {
-    if bits == 64 {
-        vec![ZERO, Value::Imm(0x43E0_0000)]
-    } else {
-        vec![Value::Imm(0x5F00_0000)]
+/// The sign, the exponent field and that field's lowest bit, in a float's top word.
+pub(crate) fn fields(bits: u8) -> (u32, u32, u32) {
+    match bits {
+        64 => (SIGN, 0x7FF0_0000, 0x0010_0000),
+        32 => (SIGN, 0x7F80_0000, 0x0080_0000),
+        _ => (0x8000, 0x7C00, 0x0400),
     }
 }
 
+/// `x` as a float of `bits` bits, in words. An f16 has to be zero or a normal number.
+pub(crate) fn float_words(x: f64, bits: u8) -> Words {
+    if bits == 64 {
+        let b = x.to_bits();
+        return vec![Value::Imm(b as u32), Value::Imm((b >> 32) as u32)];
+    }
+    let b = (x as f32).to_bits();
+    if bits == 32 {
+        return vec![Value::Imm(b)];
+    }
+    let size = (b & !SIGN) >> 13;
+    vec![Value::Imm(b >> 31 << 15 | size.saturating_sub(0x1C000))]
+}
+
 fn zeros(bits: u8) -> Words {
-    vec![ZERO; bits as usize / 32]
+    vec![ZERO; (bits as usize / 32).max(1)]
 }
 
 impl Lowerer<'_> {
@@ -63,7 +78,7 @@ impl Lowerer<'_> {
                 };
                 let mut r = self.fop(op, bits, [a, b].concat(), control);
                 if mnemonic == "fnmul" {
-                    r = self.negate(&r);
+                    r = self.negate(&r, bits);
                 }
                 self.write_vector(d, &r);
             }
@@ -75,10 +90,10 @@ impl Lowerer<'_> {
                     "fabs" => {
                         let mut r = a.clone();
                         let top = r.len() - 1;
-                        r[top] = self.bin(BinOp::And, a[top], Value::Imm(!SIGN));
+                        r[top] = self.bin(BinOp::And, a[top], Value::Imm(fields(bits).0 - 1));
                         r
                     }
-                    "fneg" => self.negate(&a),
+                    "fneg" => self.negate(&a, bits),
                     _ => self.fop(FloatOp::Sqrt, bits, a, None),
                 };
                 self.write_vector(d, &r);
@@ -147,13 +162,7 @@ impl Lowerer<'_> {
                 let Some(Operand::Float(x)) = ops.get(1) else {
                     unreachable!()
                 };
-                let words = if bits == 64 {
-                    let b = x.to_bits();
-                    vec![Value::Imm(b as u32), Value::Imm((b >> 32) as u32)]
-                } else {
-                    vec![Value::Imm((*x as f32).to_bits())]
-                };
-                self.write_vector(d, &words);
+                self.write_vector(d, &float_words(*x, bits));
             }
             "fcvt" => {
                 self.count(ops, &[2])?;
@@ -163,6 +172,9 @@ impl Lowerer<'_> {
                 let r = match (from, to) {
                     (32, 64) => self.fop(FloatOp::Widen, 32, a, None),
                     (64, 32) => self.fop(FloatOp::Narrow, 64, a, None),
+                    (16, 32) => self.fop(FloatOp::Widen, 16, a, None),
+                    (16, 64) => self.widen_twice(a),
+                    (_, 16) => self.fop(FloatOp::Halve, from, a, None),
                     _ => a,
                 };
                 self.write_vector(d, &r);
@@ -178,16 +190,20 @@ impl Lowerer<'_> {
                 self.count(ops, &[2, 3])?;
                 let (d, bits) = self.scalar(ops, 0)?;
                 let limit = self.integer_bits(ops, 1, bits);
-                let scale = self.fraction(ops, bits, limit, -1)?;
+                let fraction = self.fraction(ops, limit)?;
+                let signed = mnemonic == "scvtf";
                 let (x, wide) = match ops.get(1) {
                     Some(Operand::Reg(g)) => (self.read(*g), g.wide),
                     _ => {
                         let (v, from) = self.scalar(ops, 1)?;
-                        (self.read_vector(v), from == 64)
+                        let mut x = self.read_vector(v);
+                        if from == 16 {
+                            x = self.extend(&x, 2, signed, 1);
+                        }
+                        (x, from == 64)
                     }
                 };
-                let r = self.int_to_float(&x, wide, bits, mnemonic == "scvtf", None);
-                let r = self.scaled(r, bits, scale);
+                let r = self.fixed_to_float(&x, wide, bits, signed, None, fraction);
                 self.write_vector(d, &r);
             }
             "frintn" | "frinta" | "frintm" | "frintp" | "frintz" | "frintx" | "frinti" => {
@@ -230,11 +246,10 @@ impl Lowerer<'_> {
                 };
                 self.count(ops, &[2, 3])?;
                 let (_, bits) = self.scalar(ops, 1)?;
-                let mut a = self.fvalue(ops, 1, bits)?;
+                let a = self.fvalue(ops, 1, bits)?;
                 let limit = self.integer_bits(ops, 0, bits);
-                if let Some(p) = self.fraction(ops, bits, limit, 1)? {
-                    a = self.scaled_up(a, bits, p);
-                }
+                let fraction = self.fraction(ops, limit)?;
+                let (a, bits) = self.scaled_up(a, bits, fraction);
                 match ops.first() {
                     Some(Operand::Reg(g)) => {
                         let r = self.float_to_int(&a, bits, rounding, signed, g.wide);
@@ -242,7 +257,11 @@ impl Lowerer<'_> {
                     }
                     _ => {
                         let (d, to) = self.scalar(ops, 0)?;
-                        let r = self.float_to_int(&a, bits, rounding, signed, to == 64);
+                        let r = if to == 16 {
+                            self.float_to_half(&a, bits, rounding, signed)
+                        } else {
+                            self.float_to_int(&a, bits, rounding, signed, to == 64)
+                        };
                         self.write_vector(d, &r);
                     }
                 }
@@ -255,7 +274,7 @@ impl Lowerer<'_> {
         match ops.get(i) {
             Some(Operand::Vector(
                 v @ Vreg {
-                    form: Form::Scalar(bytes @ (4 | 8)),
+                    form: Form::Scalar(bytes @ (2 | 4 | 8)),
                     ..
                 },
             )) => Ok((*v, bytes * 8)),
@@ -263,11 +282,7 @@ impl Lowerer<'_> {
                 form: Form::Lanes(..),
                 ..
             })) => Err(self.error("vector floating point is not supported yet")),
-            Some(Operand::Vector(Vreg {
-                form: Form::Scalar(2),
-                ..
-            })) => Err(self.error_at(i, "half precision is not supported yet")),
-            _ => Err(self.error_at(i, "expected an `s` or `d` register")),
+            _ => Err(self.error_at(i, "expected an `h`, `s` or `d` register")),
         }
     }
 
@@ -283,7 +298,7 @@ impl Lowerer<'_> {
                 }
                 Ok(self.read_vector(v))
             }
-            _ => Err(self.error_at(i, "expected an `s` or `d` register")),
+            _ => Err(self.error_at(i, "expected an `h`, `s` or `d` register")),
         }
     }
 
@@ -311,13 +326,14 @@ impl Lowerer<'_> {
         control: Option<u32>,
     ) -> (Words, Option<Value>) {
         let results = match op {
-            FloatOp::Compare | FloatOp::Narrow => 1,
-            FloatOp::Truncate | FloatOp::Round | FloatOp::Widen => 2,
-            _ => bits as usize / 32,
+            FloatOp::Compare | FloatOp::Narrow | FloatOp::Halve => 1,
+            FloatOp::Truncate | FloatOp::Round => 2,
+            FloatOp::Widen => bits as usize / 16,
+            _ => (bits as usize / 32).max(1),
         };
         let mut dst: Vec<_> = (0..results).map(|_| self.temp()).collect();
         let mut raised = None;
-        if let Some(word) = self.control_word(op, control) {
+        if let Some(word) = self.control_word(op, bits, control) {
             args.push(word);
             if self.tracks || self.float_mode == 0 {
                 let r = self.temp();
@@ -335,7 +351,7 @@ impl Lowerer<'_> {
         (words, raised)
     }
 
-    fn control_word(&mut self, op: FloatOp, control: Option<u32>) -> Option<Value> {
+    fn control_word(&mut self, op: FloatOp, bits: u8, control: Option<u32>) -> Option<Value> {
         // Only the exceptions tell `fcmpe` from `fcmp`.
         let named =
             (control.map(|c| c & !CURRENT)).filter(|_| self.tracks || op != FloatOp::Compare);
@@ -343,7 +359,14 @@ impl Lowerer<'_> {
             && (self.tracks || !matches!(op, FloatOp::FromInt | FloatOp::Truncate))
         {
             let tracked = if self.tracks { TRACKED } else { 0 };
-            return Some(Value::Imm(named.unwrap_or(0) | self.float_mode | tracked));
+            let word = Value::Imm(named.unwrap_or(0) | self.float_mode | tracked);
+            if self.tracks && (bits == 16 || op == FloatOp::Halve) {
+                // NEON's fixed mode leaves these two to FPSCR.
+                let own = Value::Reg(Reg(FPCR));
+                let own = self.bin(BinOp::And, own, Value::Imm(FLUSH_HALF | ALTERNATIVE));
+                return Some(self.bin(BinOp::Or, own, word));
+            }
+            return Some(word);
         }
         if !self.tracks {
             return named.filter(|_| op != FloatOp::FromInt).map(Value::Imm);
@@ -362,22 +385,77 @@ impl Lowerer<'_> {
         })
     }
 
-    /// `x * p` for a power of two below 1, which is exact.
-    pub(crate) fn scaled(&mut self, x: Words, bits: u8, p: Option<Words>) -> Words {
-        match p {
-            Some(p) => self.quietly(|s| s.fop(FloatOp::Mul, bits, [x, p].concat(), None)),
-            None => x,
+    /// The integer `x` over 2^`fraction`, rounded once.
+    pub(crate) fn fixed_to_float(
+        &mut self,
+        x: &[Value],
+        wide: bool,
+        bits: u8,
+        signed: bool,
+        rounding: Option<u32>,
+        fraction: u8,
+    ) -> Words {
+        if bits == 16 {
+            return self.fixed_to_half(x, wide, signed, rounding, fraction);
         }
+        let r = self.int_to_float(x, wide, bits, signed, rounding);
+        if fraction == 0 {
+            return r;
+        }
+        // Exact, as the result is far from the smallest normal number.
+        let p = float_words(2f64.powi(-i32::from(fraction)), bits);
+        self.quietly(|s| s.fop(FloatOp::Mul, bits, [r, p].concat(), None))
     }
 
-    /// `x * p` for a power of two above 1; an overflow is left to the conversion that follows.
-    pub(crate) fn scaled_up(&mut self, x: Words, bits: u8, p: Words) -> Words {
+    // An f16 is too narrow to scale after the conversion, so the runtime does both at once.
+    fn fixed_to_half(
+        &mut self,
+        x: &[Value],
+        wide: bool,
+        signed: bool,
+        rounding: Option<u32>,
+        fraction: u8,
+    ) -> Words {
+        let shape = |intbits: u32, fraction: u8| Value::Imm(intbits + 256 * u32::from(fraction));
+        let args = if !wide {
+            vec![x[0], ZERO, shape(if signed { 32 } else { 64 }, fraction)]
+        } else if signed {
+            vec![x[0], x[1], shape(64, fraction)]
+        } else {
+            let (big, lo, hi) = self.below_2_63(x);
+            let less = shape(64, fraction.saturating_sub(1));
+            let shape = self.select(big, less, shape(64, fraction));
+            vec![lo, hi, shape]
+        };
+        self.fop(FloatOp::FromInt, 16, args, rounding)
+    }
+
+    /// `x * 2^fraction` to convert to an integer, with its width: an f16 becomes an f32. An
+    /// overflow is left to the conversion that follows.
+    pub(crate) fn scaled_up(&mut self, x: Words, bits: u8, fraction: u8) -> (Words, u8) {
+        let (x, bits) = if bits == 16 {
+            // This bit asks for the value alone: FZ16 flushes it, and AHP doesn't apply.
+            let control = Some(NO_INEXACT);
+            (self.fop_raised(FloatOp::Widen, 16, x, control).0, 32)
+        } else {
+            (x, bits)
+        };
+        if fraction == 0 {
+            return (x, bits);
+        }
+        let p = float_words(2f64.powi(i32::from(fraction)), bits);
         let (r, raised) = self.fop_raised(FloatOp::Mul, bits, [x, p].concat(), None);
         if let Some(raised) = raised.filter(|_| self.tracks) {
             let kept = self.bin(BinOp::And, raised, Value::Imm(IE | DE));
             self.raise(kept);
         }
-        r
+        (r, bits)
+    }
+
+    /// f16 to f64, where only the first step can raise anything.
+    pub(crate) fn widen_twice(&mut self, a: Words) -> Words {
+        let single = self.fop(FloatOp::Widen, 16, a, None);
+        self.quietly(|s| s.fop(FloatOp::Widen, 32, single, None))
     }
 
     // How wide operand `i`, a conversion's integer, is: a general register's own size.
@@ -397,31 +475,18 @@ impl Lowerer<'_> {
         vec![self.bin(BinOp::Or, r[0], inexact)]
     }
 
-    /// For a fixed-point conversion's `#fbits`, 2^(sign * fbits) as a float of `bits` bits.
-    pub(crate) fn fraction(
-        &self,
-        ops: &[Operand],
-        bits: u8,
-        limit: u8,
-        sign: i32,
-    ) -> Result<Option<Words>> {
-        let Some(_) = ops.get(2) else {
-            return Ok(None);
-        };
-        let n = self.int(ops, 2, 1, limit as i64)? as i32 * sign;
-        let x = 2f64.powi(n);
-        Ok(Some(if bits == 64 {
-            let b = x.to_bits();
-            vec![Value::Imm(b as u32), Value::Imm((b >> 32) as u32)]
-        } else {
-            vec![Value::Imm((x as f32).to_bits())]
-        }))
+    /// A fixed-point conversion's `#fbits`, or 0 without one.
+    pub(crate) fn fraction(&self, ops: &[Operand], limit: u8) -> Result<u8> {
+        match ops.get(2) {
+            Some(_) => Ok(self.int(ops, 2, 1, limit as i64)? as u8),
+            None => Ok(0),
+        }
     }
 
-    pub(crate) fn negate(&mut self, a: &[Value]) -> Words {
+    pub(crate) fn negate(&mut self, a: &[Value], bits: u8) -> Words {
         let mut r = a.to_vec();
         let top = r.len() - 1;
-        r[top] = self.bin(BinOp::Xor, a[top], Value::Imm(SIGN));
+        r[top] = self.bin(BinOp::Xor, a[top], Value::Imm(fields(bits).0));
         r
     }
 
@@ -453,7 +518,20 @@ impl Lowerer<'_> {
             let args = vec![lo, hi, Value::Imm(64)];
             return self.fop(FloatOp::FromInt, bits, args, rounding);
         }
-        // Above 2^63, convert half with the dropped bit kept as a sticky bit, then double it.
+        // Above 2^63, convert half, then double it.
+        let (big, arg_lo, arg_hi) = self.below_2_63(x);
+        let args = vec![arg_lo, arg_hi, Value::Imm(64)];
+        let r = self.fop(FloatOp::FromInt, bits, args, rounding);
+        let twice = [r.clone(), r.clone()].concat();
+        let doubled = self.quietly(|s| s.fop(FloatOp::Add, bits, twice, None));
+        (r.iter().zip(&doubled))
+            .map(|(&one, &two)| self.select(big, two, one))
+            .collect()
+    }
+
+    // `x`, halved from 2^63 up with the dropped bit kept as a sticky bit, and the test for that.
+    fn below_2_63(&mut self, x: &[Value]) -> (Test, Value, Value) {
+        let (lo, hi) = (x[0], x[1]);
         let big = (IrCond::Lt, hi, ZERO);
         let down = self.bin(BinOp::Srl, lo, Value::Imm(1));
         let carried = self.bin(BinOp::Sll, hi, Value::Imm(31));
@@ -463,13 +541,7 @@ impl Lowerer<'_> {
         let half_hi = self.bin(BinOp::Srl, hi, Value::Imm(1));
         let arg_lo = self.select(big, half_lo, lo);
         let arg_hi = self.select(big, half_hi, hi);
-        let args = vec![arg_lo, arg_hi, Value::Imm(64)];
-        let r = self.fop(FloatOp::FromInt, bits, args, rounding);
-        let twice = [r.clone(), r.clone()].concat();
-        let doubled = self.quietly(|s| s.fop(FloatOp::Add, bits, twice, None));
-        (r.iter().zip(&doubled))
-            .map(|(&one, &two)| self.select(big, two, one))
-            .collect()
+        (big, arg_lo, arg_hi)
     }
 
     // Rounds `a` to an integer and saturates it to the register; NaN gives 0.
@@ -526,7 +598,7 @@ impl Lowerer<'_> {
             }
             (false, true) => {
                 // From 2^63 up, round `a - 2^63`, which is exact there, and set the top bit.
-                let limit = two_63(bits);
+                let limit = float_words(2f64.powi(63), bits);
                 let args = [a.to_vec(), limit].concat();
                 let above = self.quietly(|s| s.fop(FloatOp::Compare, bits, args.clone(), None))[0];
                 let shifted = self.quietly(|s| s.fop(FloatOp::Sub, bits, args, None));

@@ -5,10 +5,13 @@ use lasm_ir::{BinOp, Cond as IrCond, Diagnostic, FloatOp, Op, Reg, Value};
 
 use super::decode::Decoded;
 use crate::a64::lower::NZCV;
-use crate::a64::lower::float::{AWAY, CURRENT, DOWN, NO_INEXACT, NUMBER, SIGNALING, UP, ZERO_WARD};
+use crate::a64::lower::float::{
+    AWAY, CURRENT, DOWN, NO_INEXACT, NUMBER, SIGNALING, UP, ZERO_WARD, fields, float_words,
+};
 use crate::a64::lower::ops::{Lowerer, Words, ZERO};
 use crate::a64::lower::xlo;
 use crate::a64::parser::{Form, Operand, Vreg};
+use crate::common::cond::Cond;
 
 type Result<T> = std::result::Result<T, Diagnostic>;
 
@@ -19,6 +22,7 @@ const WRITTEN: u32 = 4;
 
 fn float_bits(kind: &str) -> Option<u8> {
     match kind {
+        "f16" => Some(16),
         "f32" => Some(32),
         "f64" => Some(64),
         _ => None,
@@ -36,21 +40,12 @@ fn rounding(letter: u8) -> u32 {
     }
 }
 
-fn constant(x: f64, bits: u8) -> Words {
-    if bits == 64 {
-        let b = x.to_bits();
-        vec![Value::Imm(b as u32), Value::Imm((b >> 32) as u32)]
-    } else {
-        vec![Value::Imm((x as f32).to_bits())]
-    }
-}
-
 impl Lowerer<'_> {
     pub(crate) fn vfp(&mut self, d: &Decoded, ops: &[Operand]) -> Result<()> {
         let mnemonic = self.mnemonic().to_string();
         let types: Vec<&str> = mnemonic.split('.').skip(1).collect();
         match d.base {
-            "vldr" | "vstr" => return self.vfp_transfer(d.base == "vldr", ops),
+            "vldr" | "vstr" => return self.vfp_transfer(d.base == "vldr", &types, ops),
             "vpush" | "vpop" | "vldm" | "vldmia" | "vldmdb" | "vstm" | "vstmia" | "vstmdb" => {
                 return self.vfp_multiple(d.base, ops);
             }
@@ -59,6 +54,20 @@ impl Lowerer<'_> {
             }
             "vmrs" | "vmsr" => return self.vfp_status(d.base, ops),
             "vmov" => return self.vfp_move(&types, ops),
+            "vcvtb" | "vcvtt" => return self.vfp_convert_half(d.base == "vcvtt", &types, ops),
+            "vmovx" | "vins" => {
+                self.count(ops, &[2])?;
+                let to = self.vfp_half(ops, 0, d.base == "vins")?;
+                let from = self.vfp_half(ops, 1, d.base == "vmovx")?;
+                let half = self.read_vector(from);
+                if d.base == "vins" {
+                    self.write_vector(to, &half);
+                } else {
+                    let to = self.vfp_register(ops, 0, 16)?;
+                    self.write_vector(to, &half);
+                }
+                return Ok(());
+            }
             _ if self.is_neon(d, &types, ops) => return self.vneon(d, &types, ops),
             "vcvt" | "vcvtr" | "vcvta" | "vcvtn" | "vcvtp" | "vcvtm" => {
                 return self.vfp_convert(d.base, &types, ops);
@@ -74,13 +83,24 @@ impl Lowerer<'_> {
             self.count(ops, &[2])?;
             let a = self.vfp_read(ops, 0, bits)?;
             let b = match ops.get(1) {
-                Some(Operand::Imm(0)) => constant(0.0, bits),
-                Some(Operand::Float(x)) if *x == 0.0 => constant(0.0, bits),
+                Some(Operand::Imm(0)) => float_words(0.0, bits),
+                Some(Operand::Float(x)) if *x == 0.0 => float_words(0.0, bits),
                 _ => self.vfp_read(ops, 1, bits)?,
             };
             let control = (d.base == "vcmpe").then_some(SIGNALING);
             let order = self.fop(FloatOp::Compare, bits, [a, b].concat(), control)[0];
             self.mov(Reg(FPSCR), order);
+            return Ok(());
+        }
+        if let Some(condition) = d.base.strip_prefix("vsel") {
+            self.count(ops, &[3])?;
+            let dst = self.vfp_register(ops, 0, bits)?;
+            let a = self.vfp_read(ops, 1, bits)?;
+            let b = self.vfp_read(ops, 2, bits)?;
+            let condition = Cond::parse(condition).unwrap_or(Cond::Al);
+            let test = self.test(condition);
+            let r = self.choose(test, &a, &b);
+            self.write_vector(dst, &r);
             return Ok(());
         }
         let unary = matches!(d.base, "vabs" | "vneg" | "vsqrt") || d.base.starts_with("vrint");
@@ -99,9 +119,9 @@ impl Lowerer<'_> {
                 let mut r = a;
                 let top = r.len() - 1;
                 r[top] = if d.base == "vabs" {
-                    self.bin(BinOp::And, r[top], Value::Imm(0x7FFF_FFFF))
+                    self.bin(BinOp::And, r[top], Value::Imm(fields(bits).0 - 1))
                 } else {
-                    self.bin(BinOp::Xor, r[top], Value::Imm(0x8000_0000))
+                    self.bin(BinOp::Xor, r[top], Value::Imm(fields(bits).0))
                 };
                 r
             }
@@ -115,7 +135,7 @@ impl Lowerer<'_> {
                 };
                 let r = self.fop(op, bits, [a, b].concat(), None);
                 if d.base == "vnmul" {
-                    self.negate(&r)
+                    self.negate(&r, bits)
                 } else {
                     r
                 }
@@ -131,12 +151,12 @@ impl Lowerer<'_> {
             "vmla" | "vmls" | "vnmla" | "vnmls" => {
                 // These round the product, then the sum.
                 let mut product = self.fop(FloatOp::Mul, bits, [a, b].concat(), None);
-                let mut acc = self.read_vector(dst);
+                let mut acc = self.vfp_read(ops, 0, bits)?;
                 if matches!(d.base, "vmls" | "vnmla") {
-                    product = self.negate(&product);
+                    product = self.negate(&product, bits);
                 }
                 if d.base.starts_with("vn") {
-                    acc = self.negate(&acc);
+                    acc = self.negate(&acc, bits);
                 }
                 self.fop(FloatOp::Add, bits, [acc, product].concat(), None)
             }
@@ -148,7 +168,7 @@ impl Lowerer<'_> {
                     "vfnma" => 3,
                     _ => 2,
                 };
-                let acc = self.read_vector(dst);
+                let acc = self.vfp_read(ops, 0, bits)?;
                 let args = [a, b, acc, vec![Value::Imm(neg)]].concat();
                 self.fop(FloatOp::Fma, bits, args, None)
             }
@@ -166,7 +186,8 @@ impl Lowerer<'_> {
 
     fn vfp_register(&self, ops: &[Operand], i: usize, bits: u8) -> Result<Vreg> {
         match ops.get(i) {
-            Some(Operand::Vector(v)) if v.bytes() * 8 == bits => Ok(*v),
+            // An f16 fills its `s` register, with zeros above it.
+            Some(Operand::Vector(v)) if v.bytes() * 8 == bits.max(32) => Ok(*v),
             _ => {
                 let kind = if bits == 64 { "a `d`" } else { "an `s`" };
                 Err(self.error_at(i, format!("expected {kind} register")))
@@ -175,8 +196,52 @@ impl Lowerer<'_> {
     }
 
     fn vfp_read(&mut self, ops: &[Operand], i: usize, bits: u8) -> Result<Words> {
-        let v = self.vfp_register(ops, i, bits)?;
+        let v = if bits == 16 {
+            self.vfp_half(ops, i, false)?
+        } else {
+            self.vfp_register(ops, i, bits)?
+        };
         Ok(self.read_vector(v))
+    }
+
+    /// The top or bottom half of an `s` register.
+    fn vfp_half(&self, ops: &[Operand], i: usize, top: bool) -> Result<Vreg> {
+        let v = self.vfp_register(ops, i, 32)?;
+        let word = match v.form {
+            Form::Element(_, word) => word,
+            _ => 0,
+        };
+        Ok(Vreg {
+            n: v.n,
+            form: Form::Element(2, 2 * word + top as u8),
+        })
+    }
+
+    /// `vcvtb` and `vcvtt`: between an f32 or f64 and one half of an `s` register.
+    fn vfp_convert_half(&mut self, top: bool, types: &[&str], ops: &[Operand]) -> Result<()> {
+        self.count(ops, &[2])?;
+        match *types {
+            ["f16", from @ ("f32" | "f64")] => {
+                let bits = if from == "f64" { 64 } else { 32 };
+                let to = self.vfp_half(ops, 0, top)?;
+                let a = self.vfp_read(ops, 1, bits)?;
+                let r = self.fop(FloatOp::Halve, bits, a, None);
+                self.write_vector(to, &r);
+            }
+            [to @ ("f32" | "f64"), "f16"] => {
+                let from = self.vfp_half(ops, 1, top)?;
+                let a = self.read_vector(from);
+                let (r, bits) = if to == "f64" {
+                    (self.widen_twice(a), 64)
+                } else {
+                    (self.fop(FloatOp::Widen, 16, a, None), 32)
+                };
+                let to = self.vfp_register(ops, 0, bits)?;
+                self.write_vector(to, &r);
+            }
+            _ => return Err(self.error("expected `.f16` and `.f32` or `.f64`")),
+        }
+        Ok(())
     }
 
     fn vfp_move(&mut self, types: &[&str], ops: &[Operand]) -> Result<()> {
@@ -186,12 +251,13 @@ impl Lowerer<'_> {
             let v = *v;
             let bytes = v.bytes();
             let words = match (types, &ops[1]) {
+                (["f16"], Operand::Float(x)) if bytes == 4 => float_words(*x, 16),
                 ([kind], Operand::Float(x)) if float_bits(kind).is_some() => {
-                    let lane = constant(*x, float_bits(kind).unwrap_or(32));
+                    let lane = float_words(*x, float_bits(kind).unwrap_or(32));
                     self.replicate(&lane, lane.len() as u8 * 4, bytes)
                 }
                 ([kind], Operand::Imm(n)) if float_bits(kind).is_some() => {
-                    let lane = constant(*n as f64, float_bits(kind).unwrap_or(32));
+                    let lane = float_words(*n as f64, float_bits(kind).unwrap_or(32));
                     self.replicate(&lane, lane.len() as u8 * 4, bytes)
                 }
                 ([kind], Operand::Imm(n)) if bytes >= 8 => {
@@ -200,6 +266,22 @@ impl Lowerer<'_> {
                 _ => return Err(self.error_at(1, "expected a floating-point immediate")),
             };
             self.write_vector(v, &words);
+            return Ok(());
+        }
+        if types == ["f16"] {
+            match ops {
+                [Operand::Vector(_), Operand::Reg(g)] => {
+                    let to = self.vfp_register(ops, 0, 16)?;
+                    let word = self.read(*g)[0];
+                    let half = self.bin(BinOp::And, word, Value::Imm(0xFFFF));
+                    self.write_vector(to, &[half]);
+                }
+                [Operand::Reg(g), Operand::Vector(_)] => {
+                    let half = self.vfp_read(ops, 1, 16)?;
+                    self.write(*g, &half);
+                }
+                _ => return Err(self.error("`vmov.f16` takes the wrong operands")),
+            }
             return Ok(());
         }
         // Core registers and VFP words, copied in order from one side to the other.
@@ -311,43 +393,35 @@ impl Lowerer<'_> {
                 let signed = from.starts_with('s');
                 let half = from.ends_with("16");
                 // A fixed-point source is the low part of the destination's own register.
-                let scale = self.fraction(ops, 32, if half { 16 } else { 32 }, -1)?;
-                let mut x = match (&scale, ops.get(1)) {
-                    (Some(_), Some(Operand::Vector(v))) => self.read_vector(*v)[0],
+                let fraction = self.fraction(ops, if half { 16 } else { 32 })?;
+                let mut x = match ops.get(1) {
+                    Some(Operand::Vector(v)) if fraction > 0 => self.read_vector(*v)[0],
                     _ if half => return Err(self.error("this conversion needs `#fbits`")),
                     _ => self.vfp_read(ops, 1, 32)?[0],
                 };
                 if half {
                     x = self.extend(&[x], 2, signed, 1)[0];
                 }
-                let scale = scale.and(match ops.get(2) {
-                    Some(Operand::Imm(n)) => Some(constant(2f64.powi(-(*n as i32)), bits)),
-                    _ => None,
-                });
                 // A fixed-point source always rounds to nearest.
-                let r = self.int_to_float(&[x], false, bits, signed, scale.is_some().then_some(0));
-                self.scaled(r, bits, scale)
+                let rounding = (fraction > 0).then_some(0);
+                self.fixed_to_float(&[x], false, bits, signed, rounding, fraction)
             }
             (None, Some(bits)) if matches!(to, "s32" | "u32" | "s16" | "u16") => {
                 let signed = to.starts_with('s');
                 let half = to.ends_with("16");
-                let mut a = self.vfp_read(ops, 1, bits)?;
-                let fixed = self
-                    .fraction(ops, 32, if half { 16 } else { 32 }, 1)?
-                    .is_some();
-                if let (true, Some(Operand::Imm(n))) = (fixed, ops.get(2)) {
-                    let p = constant(2f64.powi(*n as i32), bits);
-                    a = self.scaled_up(a, bits, p);
-                } else if half {
+                let a = self.vfp_read(ops, 1, bits)?;
+                let fraction = self.fraction(ops, if half { 16 } else { 32 })?;
+                if half && fraction == 0 {
                     return Err(self.error("this conversion needs `#fbits`"));
                 }
+                let (a, bits) = self.scaled_up(a, bits, fraction);
                 let mode = base.as_bytes().get(4).map(|&letter| rounding(letter));
                 let r = if half {
                     self.float_to_half(&a, bits, mode, signed)
                 } else {
                     self.float_to_int(&a, bits, mode, signed, false)
                 };
-                if fixed && bits == 64 {
+                if fraction > 0 && bits == 64 {
                     // The result fills the `d` register it came from.
                     let high = if signed {
                         self.bin(BinOp::Sra, r[0], Value::Imm(31))
@@ -424,7 +498,7 @@ impl Lowerer<'_> {
         r
     }
 
-    fn vfp_transfer(&mut self, load: bool, ops: &[Operand]) -> Result<()> {
+    fn vfp_transfer(&mut self, load: bool, types: &[&str], ops: &[Operand]) -> Result<()> {
         let v = match ops.first() {
             Some(Operand::Vector(v)) if matches!(v.form, Form::Element(4 | 8, _)) => *v,
             _ => return Err(self.error_at(0, "expected an `s` or `d` register")),
@@ -443,6 +517,17 @@ impl Lowerer<'_> {
                 (base, offset)
             }
         };
+        if types == ["16"] {
+            let to = self.vfp_register(ops, 0, 16)?;
+            if load {
+                let half = self.load_lane(base, offset, 2);
+                self.write_vector(to, &half);
+            } else {
+                let half = self.vfp_read(ops, 0, 16)?;
+                self.store_lane(base, offset, 2, &half);
+            }
+            return Ok(());
+        }
         self.move_words(load, &[v], base, offset);
         Ok(())
     }

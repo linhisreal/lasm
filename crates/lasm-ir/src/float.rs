@@ -1,4 +1,5 @@
-/// IEEE ops on bit patterns: an f64 is two words, low first, an f32 one. `a..` is one operand.
+/// IEEE ops on bit patterns: an f64 is two words, low first, an f32 one, and an f16 the low half
+/// of one. `a..` is one operand.
 /// An optional last word is the control word; with it, the raised exceptions follow the result.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FloatOp {
@@ -14,7 +15,8 @@ pub enum FloatOp {
     Sqrt,
     /// One word: 0 greater, 1 less, 2 equal, 3 unordered.
     Compare,
-    /// `[lo, hi, intbits]`, a signed integer.
+    /// `[lo, hi, intbits]`, a signed integer. For an f16, `intbits` also holds 256 times the
+    /// number of fraction bits.
     FromInt,
     /// `[a.., intbits]` to `[lo, hi]`; NaN or out of range gives the most negative value.
     Truncate,
@@ -22,10 +24,12 @@ pub enum FloatOp {
     Round,
     /// Rounds to an integral float; always takes a control word.
     Integral,
-    /// f32 to f64.
+    /// f32 to f64, or f16 to f32.
     Widen,
     /// f64 to f32.
     Narrow,
+    /// f32 or f64 to f16.
+    Halve,
     /// `[a.., b.., c.., neg]`: `a * b + c` rounded once; `neg` negates the product (1) or `c` (2).
     Fma,
     /// `rcpss`: ignores the control word and raises nothing.
@@ -42,6 +46,7 @@ impl FloatOp {
             FloatOp::Sqrt
             | FloatOp::Widen
             | FloatOp::Narrow
+            | FloatOp::Halve
             | FloatOp::Integral
             | FloatOp::Recip
             | FloatOp::RecipSqrt => w,

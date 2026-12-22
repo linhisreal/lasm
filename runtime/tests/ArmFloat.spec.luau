@@ -63,6 +63,25 @@ return {
 		)
 		words("default NaN", { 0x7FC00000, 0 }, ArmFloat.add32(0xFFC00123, 0, word + 0x4000))
 	end,
+	half = function()
+		for w = 0, 0xFFFF do
+			if bit32.band(w, 0x7FFF) <= 0x7C00 then
+				local back = ArmFloat.halve32((ArmFloat.widen16(w)))
+				if back ~= w then
+					error(`{w} came back as {back}`)
+				end
+			end
+		end
+		words("1 + 2^-11 ties to even", { 0x3C00 }, ArmFloat.add16(0x3C00, 0x1000))
+		words("1 + 3 * 2^-11 ties up", { 0x3C02 }, ArmFloat.add16(0x3C01, 0x1000))
+		words("65519 to f16", { 0x7BFF }, ArmFloat.halve32(0x477FEF00))
+		words("65520 to f16", { 0x7C00 }, ArmFloat.halve32(0x477FF000))
+		words("65536 to AHP", { 0x7C00, 0 }, ArmFloat.halve32(0x47800000, 0x28000))
+		words("a NaN keeps its sign", { 0xFE01 }, ArmFloat.mul16(0xFC01, 0x3C00))
+		words("fma rounds once", { 0x3C01 }, ArmFloat.fma16(0x3C01, 0x3C00, 0x0001, 0))
+		words("FZ16 raises nothing for an operand", { 0, 0 }, ArmFloat.add16(1, 0, 0x30000))
+		words("3 / 2^2 at once", { 0x3A00, 0 }, ArmFloat.fromInt16(3, 0, 32 + 2 * 256, 0x20000))
+	end,
 	minMax = function()
 		words("fmin NaN, 1", { 0, 0x7FF80000 }, ArmFloat.min64(0, 0x7FF80000, 0, 0x3FF00000, 0))
 		words("fminnm NaN, 1", { 0, 0x3FF00000 }, ArmFloat.min64(0, 0x7FF80000, 0, 0x3FF00000, 64))

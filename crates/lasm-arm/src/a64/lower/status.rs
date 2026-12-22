@@ -13,6 +13,12 @@ type Result<T> = std::result::Result<T, Diagnostic>;
 const DEFAULT_NAN: u32 = 1 << 25;
 const FLUSH: u32 = 1 << 24;
 const SATURATED: u32 = 1 << 27;
+const FLUSH_16: u32 = 1 << 19;
+const ALTERNATIVE_16: u32 = 1 << 26;
+/// In the control word: f16 as numbers all the way up, without infinities and NaNs, and f16
+/// denormals as zero.
+pub(crate) const ALTERNATIVE: u32 = 1 << 15;
+pub(crate) const FLUSH_HALF: u32 = 1 << 16;
 /// In the control word: the flags are read back, so none may be skipped.
 pub(crate) const TRACKED: u32 = 1 << 17;
 
@@ -72,12 +78,15 @@ impl Lowerer<'_> {
     }
 
     fn gathered(&mut self, v: Value, moves: &[(u32, u32)], start: u32) -> Value {
-        let mut all = Value::Imm(start);
-        for &(from, to) in moves {
-            let part = self.moved(v, from, to);
-            all = self.bin(BinOp::Or, all, part);
-        }
-        all
+        let gathered = self.settled(1, |s| {
+            let mut all = Value::Imm(start);
+            for &(from, to) in moves {
+                let part = s.moved(v, from, to);
+                all = s.bin(BinOp::Or, all, part);
+            }
+            vec![all]
+        });
+        gathered[0]
     }
 
     /// FPCR from the control word: rounding up is 1 and down 2 there, the other way round here.
@@ -87,6 +96,8 @@ impl Lowerer<'_> {
             (2, 1 << 22),
             (4, FLUSH),
             (1 << 14, DEFAULT_NAN),
+            (ALTERNATIVE, ALTERNATIVE_16),
+            (FLUSH_HALF, FLUSH_16),
         ];
         self.gathered(Value::Reg(Reg(FPCR)), &moves, 0)
     }
@@ -98,6 +109,8 @@ impl Lowerer<'_> {
             (FLUSH, 4),
             (FLUSH, 8),
             (DEFAULT_NAN, 1 << 14),
+            (ALTERNATIVE_16, ALTERNATIVE),
+            (FLUSH_16, FLUSH_HALF),
         ];
         let word = self.gathered(v, &moves, TRACKED);
         self.mov(Reg(FPCR), word);

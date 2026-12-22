@@ -1,5 +1,6 @@
 use lasm_ir::{Access, BinOp, Cond as IrCond, Diagnostic, Op, Reg, Terminator, Value, WideOp};
 
+use super::extension::plain;
 use super::flags::{CARRY, Kind};
 use super::ops::{Lowerer, Words, ZERO, slot};
 use super::{END_OF_TEXT, X8, X30, xlo};
@@ -12,9 +13,37 @@ type Result<T> = std::result::Result<T, Diagnostic>;
 pub(crate) type Writeback = Option<(Gpr, i64)>;
 
 const NOTHING: &[&str] = &[
-    "nop", "hint", "bti", "paciasp", "autiasp", "pacibsp", "autibsp", "paciaz", "autiaz", "pacibz",
-    "autibz", "xpaclri", "yield", "dmb", "dsb", "isb", "prfm", "prfum", "clrex", "sevl", "sev",
-    "csdb", "ssbb", "wfe", "wfi",
+    "nop",
+    "hint",
+    "bti",
+    "paciasp",
+    "autiasp",
+    "pacibsp",
+    "autibsp",
+    "paciaz",
+    "autiaz",
+    "pacibz",
+    "autibz",
+    "xpaclri",
+    "yield",
+    "dmb",
+    "dsb",
+    "isb",
+    "prfm",
+    "prfum",
+    "clrex",
+    "sevl",
+    "sev",
+    "csdb",
+    "ssbb",
+    "sb",
+    "dgh",
+    "pacia1716",
+    "pacib1716",
+    "autia1716",
+    "autib1716",
+    "wfe",
+    "wfi",
 ];
 
 fn mask(width: u32) -> i64 {
@@ -27,6 +56,7 @@ fn mask(width: u32) -> i64 {
 
 impl Lowerer<'_> {
     pub(crate) fn instr(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<Option<Terminator>> {
+        let mnemonic = plain(mnemonic);
         if ops
             .iter()
             .any(|o| matches!(o, Operand::Vector(_) | Operand::List(_)))
@@ -42,7 +72,7 @@ impl Lowerer<'_> {
         if NOTHING.contains(&mnemonic) {
             return Ok(None);
         }
-        if self.atomic(mnemonic, ops)? {
+        if self.atomic(mnemonic, ops)? || self.general_extension(mnemonic, ops)? {
             return Ok(None);
         }
         match mnemonic {
@@ -157,7 +187,8 @@ impl Lowerer<'_> {
             "br" | "blr" | "ret" => {
                 let base = match ops {
                     [] if mnemonic == "ret" => xlo(30),
-                    [_] => slot(self.reg(ops, 0)?)
+                    // `braa` names what the signature was made with too.
+                    [_] | [_, Operand::Reg(_)] => slot(self.reg(ops, 0)?)
                         .ok_or_else(|| self.error_at(0, "cannot jump through the zero register"))?,
                     _ => return Err(self.error(format!("`{mnemonic}` takes 1 operand"))),
                 };

@@ -4,6 +4,7 @@
 //! A64's `sp`, and the A32 instructions are lowered on the same helpers.
 
 pub(crate) mod decode;
+pub(crate) mod extension;
 mod lower;
 pub(crate) mod native;
 mod neon;

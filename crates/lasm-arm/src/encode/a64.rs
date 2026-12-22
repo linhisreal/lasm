@@ -1,4 +1,4 @@
-use super::{At, barrier, cond, signed, simd, unsigned, x};
+use super::{At, barrier, cond, extension, signed, simd, unsigned, x};
 use crate::a64::parser::{
     Extend, Form, Gpr, Instruction, Modifier, Offset, Operand, Reloc, SP, Shift, ZR,
 };
@@ -451,7 +451,12 @@ fn hint(name: &str, ops: &[Operand]) -> Option<u32> {
             "wfi" => 3,
             "sev" => 4,
             "sevl" => 5,
+            "dgh" => 6,
             "xpaclri" => 7,
+            "pacia1716" => 8,
+            "pacib1716" => 10,
+            "autia1716" => 12,
+            "autib1716" => 14,
             "csdb" => 20,
             "paciaz" => 24,
             "paciasp" => 25,
@@ -509,7 +514,7 @@ pub(super) fn encode(i: &Instruction, at: &At) -> Option<u32> {
     };
     let vector = |o: &Operand| matches!(o, Operand::Vector(_) | Operand::List(_));
     if ops.iter().any(vector) && !plain {
-        return simd::encode(name, ops);
+        return extension::vector(name, ops).or_else(|| simd::encode(name, ops));
     }
     match name {
         "add" | "adds" | "sub" | "subs" | "cmp" | "cmn" | "neg" | "negs" => arith(name, ops, at),
@@ -713,6 +718,7 @@ pub(super) fn encode(i: &Instruction, at: &At) -> Option<u32> {
             transfer(name, ops, at)
         }
         "ldp" | "stp" | "ldnp" | "stnp" | "ldpsw" => pair(name, ops),
-        _ => hint(name, ops).or_else(|| atomic(name, ops)),
+        _ => (hint(name, ops).or_else(|| extension::general(name, ops)))
+            .or_else(|| atomic(name, ops)),
     }
 }

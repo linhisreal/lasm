@@ -18,7 +18,7 @@ type Result<T> = std::result::Result<T, Diagnostic>;
 /// The last `vcmp`'s order, in the slot A64 uses for x0's high word, until `vmrs` reads it.
 pub(crate) const FPSCR: u8 = 1;
 /// `vmsr` leaves the NZCV it wrote there instead, plus this.
-const WRITTEN: u32 = 4;
+pub(crate) const WRITTEN: u32 = 4;
 
 fn float_bits(kind: &str) -> Option<u8> {
     match kind {

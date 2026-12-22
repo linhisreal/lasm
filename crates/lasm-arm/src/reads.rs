@@ -19,6 +19,7 @@ use lasm_asm::{Arg, ItemKind};
 
 use crate::a32::decode::decode;
 use crate::a32::native::{Line, is_data};
+use crate::a64::lower::extension::plain;
 use crate::a64::lower::labels::named;
 use crate::a64::parser::{GOT_SLOT, Instruction, Item, Offset, Operand, PC, Reloc, SP};
 use crate::common::Isa;
@@ -140,7 +141,7 @@ struct Search<'a> {
 /// The name without condition and width, and whether the instruction always runs.
 fn base(i: &Instruction, isa: Isa) -> (&str, bool) {
     if isa == Isa::A64 {
-        return (&i.mnemonic, true);
+        return (plain(&i.mnemonic), true);
     }
     match decode(&i.mnemonic) {
         Some(d) => (d.base, d.cond == Cond::Al),

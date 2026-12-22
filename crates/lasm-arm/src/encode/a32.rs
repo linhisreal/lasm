@@ -472,7 +472,15 @@ pub(super) fn encode(i: &Instruction, at: &At) -> Option<u32> {
             multiply(&d, ops)?
         }
         b if vfp::is_transfer(b) && !i.mnemonic.ends_with(".16") => vfp::encode(&d, ops, at)?,
-        b if b.starts_with('v') => {
+        b if b.starts_with("crc") => {
+            let [Reg(rd), Reg(rn), Reg(rm)] = ops else {
+                return None;
+            };
+            let (size, castagnoli) = checksum(b);
+            let kind = size << 21 | castagnoli << 9;
+            0x0100_0040 | kind | r(rn) << 16 | r(rd) << 12 | r(rm)
+        }
+        b if b.starts_with('v') || b.starts_with("aes") || b.starts_with("sha") => {
             let code = neon::encode(&d, &i.mnemonic, ops)?;
             // The top bits are set only in the ones that take no condition.
             if code >> 28 != 0 {
@@ -483,6 +491,16 @@ pub(super) fn encode(i: &Instruction, at: &At) -> Option<u32> {
         _ => data(&d, ops)?,
     };
     always(code)
+}
+
+/// The size of `crc32b` and the rest, and whether it is a `crc32c` one.
+pub(super) fn checksum(base: &str) -> (u32, u32) {
+    let size = match base.as_bytes()[base.len() - 1] {
+        b'b' => 0,
+        b'h' => 1,
+        _ => 2,
+    };
+    (size, u32::from(base.starts_with("crc32c")))
 }
 
 /// The registers of `uxtab rd, rn, rm, ror #n` and its kind, and the rotation in bytes.

@@ -78,6 +78,60 @@ const BASES: &[(&str, bool)] = &[
     ("stmfd", false),
     ("push", false),
     ("pop", false),
+    ("vld1", false),
+    ("vst1", false),
+    ("vand", false),
+    ("vorr", false),
+    ("veor", false),
+    ("vbic", false),
+    ("vorn", false),
+    ("vmvn", false),
+    ("vldr", false),
+    ("vstr", false),
+    ("vpush", false),
+    ("vpop", false),
+    ("vldm", false),
+    ("vldmia", false),
+    ("vldmdb", false),
+    ("vstm", false),
+    ("vstmia", false),
+    ("vstmdb", false),
+    ("vmrs", false),
+    ("vmsr", false),
+    ("vmov", false),
+    ("vcvt", false),
+    ("vcvtr", false),
+    ("vcvta", false),
+    ("vcvtn", false),
+    ("vcvtp", false),
+    ("vcvtm", false),
+    ("vcmp", false),
+    ("vcmpe", false),
+    ("vadd", false),
+    ("vsub", false),
+    ("vmul", false),
+    ("vdiv", false),
+    ("vnmul", false),
+    ("vabs", false),
+    ("vneg", false),
+    ("vsqrt", false),
+    ("vmla", false),
+    ("vmls", false),
+    ("vnmla", false),
+    ("vnmls", false),
+    ("vfma", false),
+    ("vfms", false),
+    ("vfnma", false),
+    ("vfnms", false),
+    ("vmaxnm", false),
+    ("vminnm", false),
+    ("vrinta", false),
+    ("vrintn", false),
+    ("vrintp", false),
+    ("vrintm", false),
+    ("vrintz", false),
+    ("vrintx", false),
+    ("vrintr", false),
     ("mrs", false),
     ("adr", false),
     ("clz", false),
@@ -122,6 +176,11 @@ const BASES: &[(&str, bool)] = &[
 /// Splits `mnemonic`; the longest base that leaves a valid `s` and condition wins, so `bls` is
 /// `b` + `ls` and `bleq` is `bl` + `eq`.
 pub(crate) fn decode(mnemonic: &str) -> Option<Decoded> {
+    // A type such as `.f32` follows the condition, as in `vaddeq.f32`.
+    let mnemonic = match mnemonic.split_once('.') {
+        Some((head, _)) if mnemonic.starts_with('v') => head,
+        _ => mnemonic,
+    };
     let name = mnemonic
         .strip_suffix(".w")
         .or_else(|| mnemonic.strip_suffix(".n"))
@@ -169,6 +228,9 @@ pub(crate) fn selects(base: &str) -> bool {
         "b" | "bl" | "bx" | "blx" | "svc" | "swi" | "udf" | "bkpt" | "push" | "pop"
     ) && !base.starts_with("ld")
         && !base.starts_with("st")
+        && !base.starts_with("vld")
+        && !base.starts_with("vst")
+        && !matches!(base, "vpush" | "vpop")
 }
 
 #[cfg(test)]

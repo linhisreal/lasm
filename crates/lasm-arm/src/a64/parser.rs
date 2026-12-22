@@ -147,6 +147,8 @@ pub enum Operand {
     Literal(Box<Operand>),
     /// `{ v0.4s, v1.4s }`, or `{ v0.s, v1.s }[1]` with each register an element.
     List(Vec<Vreg>),
+    /// A32's `d0[1]`: a lane whose size the mnemonic gives.
+    Lane(Vreg, u8),
     /// An A32 register list such as `{r4-r7, lr}`, in register order.
     Regs(Vec<Gpr>),
     /// An A32 base register with `!`, which `ldm` and `stm` update.
@@ -269,6 +271,26 @@ fn vector_register(name: &str) -> Option<(u8, Option<Form>)> {
     }
 }
 
+/// A32's `s0`-`s31`, `d0`-`d31` and `q0`-`q15`, as the parts of A64's `vN` they share.
+fn a32_vector(name: &str) -> Option<Vreg> {
+    let lower = name.to_ascii_lowercase();
+    let (kind, digits) = lower.split_at_checked(1)?;
+    if digits.is_empty() || !digits.chars().all(|c| c.is_ascii_digit()) {
+        return None;
+    }
+    let n: u8 = digits.parse().ok()?;
+    a32_vector_numbered(lane_bytes(kind).filter(|b| *b >= 4)?, n)
+}
+
+fn a32_vector_numbered(bytes: u8, n: u8) -> Option<Vreg> {
+    let per = 16 / bytes;
+    let form = match bytes {
+        16 => Form::Lanes(2, 8),
+        _ => Form::Element(bytes, n % per),
+    };
+    (n < if bytes == 16 { 16 } else { 32 }).then_some(Vreg { n: n / per, form })
+}
+
 fn looks_like_a32_register(name: &str) -> bool {
     let mut chars = name.chars();
     matches!(chars.next(), Some('r' | 'R'))
@@ -348,7 +370,6 @@ const SKIPPED: &[&str] = &[
     "thumb_func",
     "code",
     "fpu",
-    "eabi_attribute",
     "fnstart",
     "fnend",
     "save",
@@ -626,6 +647,9 @@ impl Parser<'_> {
             }
             Tok::LBrace if self.isa == Isa::A32 => {
                 self.pos += 1;
+                if matches!(&self.peek().tok, Tok::Ident(name) if a32_vector(name).is_some()) {
+                    return self.a32_vector_list();
+                }
                 self.gpr_list()
             }
             Tok::LBrace => {
@@ -653,6 +677,19 @@ impl Parser<'_> {
                         return Ok(Operand::Writeback(reg));
                     }
                     return Ok(Operand::Reg(reg));
+                }
+                if let Some(v) = a32_vector(&name).filter(|_| self.isa == Isa::A32) {
+                    self.pos += 1;
+                    if self.peek().tok != Tok::LBracket {
+                        return Ok(Operand::Vector(v));
+                    }
+                    self.pos += 1;
+                    let Tok::Int(index @ 0..8) = self.next().tok else {
+                        self.pos -= 1;
+                        return Err(self.error("expected a lane index"));
+                    };
+                    self.expect(Tok::RBracket, "`]`")?;
+                    return Ok(Operand::Lane(v, index as u8));
                 }
                 if self.isa == Isa::A32 && looks_like_a32_register(&name) {
                     return Err(err(&format!("unknown register `{name}`")));
@@ -689,6 +726,47 @@ impl Parser<'_> {
             }
             _ => self.value(),
         }
+    }
+
+    // `{d8-d11, d14}`.
+    fn a32_vector_list(&mut self) -> Result<Operand, Diagnostic> {
+        let mut regs = Vec::new();
+        loop {
+            let first = self.a32_vector_next()?;
+            regs.push(first);
+            if self.peek().tok == Tok::Minus {
+                self.pos += 1;
+                let last = self.a32_vector_next()?;
+                let number = |v: Vreg| match v.form {
+                    Form::Element(bytes, index) => v.n * (16 / bytes) + index,
+                    _ => v.n,
+                };
+                if last.bytes() != first.bytes() || number(last) < number(first) {
+                    return Err(self.error("a register range must go up"));
+                }
+                regs.extend(
+                    (number(first) + 1..=number(last))
+                        .filter_map(|n| a32_vector_numbered(first.bytes(), n)),
+                );
+            }
+            match self.next().tok {
+                Tok::Comma => {}
+                Tok::RBrace => return Ok(Operand::List(regs)),
+                _ => {
+                    self.pos -= 1;
+                    return Err(self.error("expected `,` or `}`"));
+                }
+            }
+        }
+    }
+
+    fn a32_vector_next(&mut self) -> Result<Vreg, Diagnostic> {
+        let Tok::Ident(name) = self.peek().tok.clone() else {
+            return Err(self.error("expected an `s` or `d` register"));
+        };
+        let v = a32_vector(&name).ok_or_else(|| self.error("expected an `s` or `d` register"))?;
+        self.pos += 1;
+        Ok(v)
     }
 
     // `{r4-r7, lr}`, sorted by register number as `ldm` and `stm` use them.
@@ -972,6 +1050,11 @@ impl Parser<'_> {
             .register_at(0)
             .ok_or_else(|| self.error("expected a base register"))?;
         self.pos += 1;
+        // `[r0:64]` promises an alignment, which changes nothing here.
+        if self.isa == Isa::A32 && self.peek().tok == Tok::Colon {
+            self.pos += 1;
+            self.number()?;
+        }
         let offset = if self.peek().tok == Tok::Comma {
             self.pos += 1;
             let sign = match self.peek().tok {

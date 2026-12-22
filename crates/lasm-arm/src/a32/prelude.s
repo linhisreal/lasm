@@ -215,3 +215,645 @@ __aeabi_memclr4:
 
 __aeabi_memclr8:
     b __aeabi_memclr
+
+@ Floats for programs built without a float unit: values in r0-r3, as the run-time ABI says.
+
+__aeabi_fadd:
+    vmov s0, r0
+    vmov s1, r1
+    vadd.f32 s0, s0, s1
+    vmov r0, s0
+    bx lr
+
+__aeabi_fsub:
+    vmov s0, r0
+    vmov s1, r1
+    vsub.f32 s0, s0, s1
+    vmov r0, s0
+    bx lr
+
+__aeabi_frsub:
+    vmov s0, r0
+    vmov s1, r1
+    vsub.f32 s0, s1, s0
+    vmov r0, s0
+    bx lr
+
+__aeabi_fmul:
+    vmov s0, r0
+    vmov s1, r1
+    vmul.f32 s0, s0, s1
+    vmov r0, s0
+    bx lr
+
+__aeabi_fdiv:
+    vmov s0, r0
+    vmov s1, r1
+    vdiv.f32 s0, s0, s1
+    vmov r0, s0
+    bx lr
+
+__aeabi_fcmpeq:
+    vmov s0, r0
+    vmov s1, r1
+    vcmp.f32 s0, s1
+    vmrs APSR_nzcv, fpscr
+    mov r0, #0
+    moveq r0, #1
+    bx lr
+
+__aeabi_fcmplt:
+    vmov s0, r0
+    vmov s1, r1
+    vcmp.f32 s0, s1
+    vmrs APSR_nzcv, fpscr
+    mov r0, #0
+    movmi r0, #1
+    bx lr
+
+__aeabi_fcmple:
+    vmov s0, r0
+    vmov s1, r1
+    vcmp.f32 s0, s1
+    vmrs APSR_nzcv, fpscr
+    mov r0, #0
+    movls r0, #1
+    bx lr
+
+__aeabi_fcmpge:
+    vmov s0, r0
+    vmov s1, r1
+    vcmp.f32 s0, s1
+    vmrs APSR_nzcv, fpscr
+    mov r0, #0
+    movge r0, #1
+    bx lr
+
+__aeabi_fcmpgt:
+    vmov s0, r0
+    vmov s1, r1
+    vcmp.f32 s0, s1
+    vmrs APSR_nzcv, fpscr
+    mov r0, #0
+    movgt r0, #1
+    bx lr
+
+__aeabi_fcmpun:
+    vmov s0, r0
+    vmov s1, r1
+    vcmp.f32 s0, s1
+    vmrs APSR_nzcv, fpscr
+    mov r0, #0
+    movvs r0, #1
+    bx lr
+
+__aeabi_cfcmpeq:
+    vmov s0, r0
+    vmov s1, r1
+    vcmp.f32 s0, s1
+    vmrs APSR_nzcv, fpscr
+    bx lr
+
+__aeabi_cfcmple:
+    vmov s0, r0
+    vmov s1, r1
+    vcmp.f32 s0, s1
+    vmrs APSR_nzcv, fpscr
+    bx lr
+
+__aeabi_cfrcmple:
+    vmov s0, r0
+    vmov s1, r1
+    vcmp.f32 s1, s0
+    vmrs APSR_nzcv, fpscr
+    bx lr
+
+__aeabi_f2iz:
+    vmov s0, r0
+    vcvt.s32.f32 s0, s0
+    vmov r0, s0
+    bx lr
+
+__aeabi_f2uiz:
+    vmov s0, r0
+    vcvt.u32.f32 s0, s0
+    vmov r0, s0
+    bx lr
+
+__aeabi_i2f:
+    vmov s0, r0
+    vcvt.f32.s32 s0, s0
+    vmov r0, s0
+    bx lr
+
+__aeabi_ui2f:
+    vmov s0, r0
+    vcvt.f32.u32 s0, s0
+    vmov r0, s0
+    bx lr
+
+__aeabi_l2f:
+    __lasm_l2f
+    bx lr
+
+__aeabi_ul2f:
+    __lasm_ul2f
+    bx lr
+
+__aeabi_f2lz:
+    __lasm_f2lz
+    bx lr
+
+__aeabi_f2ulz:
+    __lasm_f2ulz
+    bx lr
+
+__aeabi_dadd:
+    vmov d0, r0, r1
+    vmov d1, r2, r3
+    vadd.f64 d0, d0, d1
+    vmov r0, r1, d0
+    bx lr
+
+__aeabi_dsub:
+    vmov d0, r0, r1
+    vmov d1, r2, r3
+    vsub.f64 d0, d0, d1
+    vmov r0, r1, d0
+    bx lr
+
+__aeabi_drsub:
+    vmov d0, r0, r1
+    vmov d1, r2, r3
+    vsub.f64 d0, d1, d0
+    vmov r0, r1, d0
+    bx lr
+
+__aeabi_dmul:
+    vmov d0, r0, r1
+    vmov d1, r2, r3
+    vmul.f64 d0, d0, d1
+    vmov r0, r1, d0
+    bx lr
+
+__aeabi_ddiv:
+    vmov d0, r0, r1
+    vmov d1, r2, r3
+    vdiv.f64 d0, d0, d1
+    vmov r0, r1, d0
+    bx lr
+
+__aeabi_dcmpeq:
+    vmov d0, r0, r1
+    vmov d1, r2, r3
+    vcmp.f64 d0, d1
+    vmrs APSR_nzcv, fpscr
+    mov r0, #0
+    moveq r0, #1
+    bx lr
+
+__aeabi_dcmplt:
+    vmov d0, r0, r1
+    vmov d1, r2, r3
+    vcmp.f64 d0, d1
+    vmrs APSR_nzcv, fpscr
+    mov r0, #0
+    movmi r0, #1
+    bx lr
+
+__aeabi_dcmple:
+    vmov d0, r0, r1
+    vmov d1, r2, r3
+    vcmp.f64 d0, d1
+    vmrs APSR_nzcv, fpscr
+    mov r0, #0
+    movls r0, #1
+    bx lr
+
+__aeabi_dcmpge:
+    vmov d0, r0, r1
+    vmov d1, r2, r3
+    vcmp.f64 d0, d1
+    vmrs APSR_nzcv, fpscr
+    mov r0, #0
+    movge r0, #1
+    bx lr
+
+__aeabi_dcmpgt:
+    vmov d0, r0, r1
+    vmov d1, r2, r3
+    vcmp.f64 d0, d1
+    vmrs APSR_nzcv, fpscr
+    mov r0, #0
+    movgt r0, #1
+    bx lr
+
+__aeabi_dcmpun:
+    vmov d0, r0, r1
+    vmov d1, r2, r3
+    vcmp.f64 d0, d1
+    vmrs APSR_nzcv, fpscr
+    mov r0, #0
+    movvs r0, #1
+    bx lr
+
+__aeabi_cdcmpeq:
+    vmov d0, r0, r1
+    vmov d1, r2, r3
+    vcmp.f64 d0, d1
+    vmrs APSR_nzcv, fpscr
+    bx lr
+
+__aeabi_cdcmple:
+    vmov d0, r0, r1
+    vmov d1, r2, r3
+    vcmp.f64 d0, d1
+    vmrs APSR_nzcv, fpscr
+    bx lr
+
+__aeabi_cdrcmple:
+    vmov d0, r0, r1
+    vmov d1, r2, r3
+    vcmp.f64 d1, d0
+    vmrs APSR_nzcv, fpscr
+    bx lr
+
+__aeabi_d2iz:
+    vmov d0, r0, r1
+    vcvt.s32.f64 s0, d0
+    vmov r0, s0
+    bx lr
+
+__aeabi_d2uiz:
+    vmov d0, r0, r1
+    vcvt.u32.f64 s0, d0
+    vmov r0, s0
+    bx lr
+
+__aeabi_i2d:
+    vmov s0, r0
+    vcvt.f64.s32 d0, s0
+    vmov r0, r1, d0
+    bx lr
+
+__aeabi_ui2d:
+    vmov s0, r0
+    vcvt.f64.u32 d0, s0
+    vmov r0, r1, d0
+    bx lr
+
+__aeabi_l2d:
+    __lasm_l2d
+    bx lr
+
+__aeabi_ul2d:
+    __lasm_ul2d
+    bx lr
+
+__aeabi_d2lz:
+    __lasm_d2lz
+    bx lr
+
+__aeabi_d2ulz:
+    __lasm_d2ulz
+    bx lr
+
+__aeabi_f2d:
+    vmov s0, r0
+    vcvt.f64.f32 d0, s0
+    vmov r0, r1, d0
+    bx lr
+
+__aeabi_d2f:
+    vmov d0, r0, r1
+    vcvt.f32.f64 s0, d0
+    vmov r0, s0
+    bx lr
+
+@ The math functions, in s0/d0 and up; a `.soft` one takes and returns core registers.
+
+sqrt:
+    vsqrt.f64 d0, d0
+    bx lr
+
+sqrt.soft:
+    vmov d0, r0, r1
+    vsqrt.f64 d0, d0
+    vmov r0, r1, d0
+    bx lr
+
+sqrtf:
+    vsqrt.f32 s0, s0
+    bx lr
+
+sqrtf.soft:
+    vmov s0, r0
+    vsqrt.f32 s0, s0
+    vmov r0, s0
+    bx lr
+
+fabs:
+    vabs.f64 d0, d0
+    bx lr
+
+fabs.soft:
+    vmov d0, r0, r1
+    vabs.f64 d0, d0
+    vmov r0, r1, d0
+    bx lr
+
+fabsf:
+    vabs.f32 s0, s0
+    bx lr
+
+fabsf.soft:
+    vmov s0, r0
+    vabs.f32 s0, s0
+    vmov r0, s0
+    bx lr
+
+floor:
+    vrintm.f64 d0, d0
+    bx lr
+
+floor.soft:
+    vmov d0, r0, r1
+    vrintm.f64 d0, d0
+    vmov r0, r1, d0
+    bx lr
+
+floorf:
+    vrintm.f32 s0, s0
+    bx lr
+
+floorf.soft:
+    vmov s0, r0
+    vrintm.f32 s0, s0
+    vmov r0, s0
+    bx lr
+
+ceil:
+    vrintp.f64 d0, d0
+    bx lr
+
+ceil.soft:
+    vmov d0, r0, r1
+    vrintp.f64 d0, d0
+    vmov r0, r1, d0
+    bx lr
+
+ceilf:
+    vrintp.f32 s0, s0
+    bx lr
+
+ceilf.soft:
+    vmov s0, r0
+    vrintp.f32 s0, s0
+    vmov r0, s0
+    bx lr
+
+trunc:
+    vrintz.f64 d0, d0
+    bx lr
+
+trunc.soft:
+    vmov d0, r0, r1
+    vrintz.f64 d0, d0
+    vmov r0, r1, d0
+    bx lr
+
+truncf:
+    vrintz.f32 s0, s0
+    bx lr
+
+truncf.soft:
+    vmov s0, r0
+    vrintz.f32 s0, s0
+    vmov r0, s0
+    bx lr
+
+round:
+    vrinta.f64 d0, d0
+    bx lr
+
+round.soft:
+    vmov d0, r0, r1
+    vrinta.f64 d0, d0
+    vmov r0, r1, d0
+    bx lr
+
+roundf:
+    vrinta.f32 s0, s0
+    bx lr
+
+roundf.soft:
+    vmov s0, r0
+    vrinta.f32 s0, s0
+    vmov r0, s0
+    bx lr
+
+rint:
+    vrintx.f64 d0, d0
+    bx lr
+
+rint.soft:
+    vmov d0, r0, r1
+    vrintx.f64 d0, d0
+    vmov r0, r1, d0
+    bx lr
+
+rintf:
+    vrintx.f32 s0, s0
+    bx lr
+
+rintf.soft:
+    vmov s0, r0
+    vrintx.f32 s0, s0
+    vmov r0, s0
+    bx lr
+
+nearbyint:
+    vrintr.f64 d0, d0
+    bx lr
+
+nearbyint.soft:
+    vmov d0, r0, r1
+    vrintr.f64 d0, d0
+    vmov r0, r1, d0
+    bx lr
+
+nearbyintf:
+    vrintr.f32 s0, s0
+    bx lr
+
+nearbyintf.soft:
+    vmov s0, r0
+    vrintr.f32 s0, s0
+    vmov r0, s0
+    bx lr
+
+fmin:
+    vminnm.f64 d0, d0, d1
+    bx lr
+
+fmin.soft:
+    vmov d0, r0, r1
+    vmov d1, r2, r3
+    vminnm.f64 d0, d0, d1
+    vmov r0, r1, d0
+    bx lr
+
+fminf:
+    vminnm.f32 s0, s0, s1
+    bx lr
+
+fminf.soft:
+    vmov s0, r0
+    vmov s1, r1
+    vminnm.f32 s0, s0, s1
+    vmov r0, s0
+    bx lr
+
+fmax:
+    vmaxnm.f64 d0, d0, d1
+    bx lr
+
+fmax.soft:
+    vmov d0, r0, r1
+    vmov d1, r2, r3
+    vmaxnm.f64 d0, d0, d1
+    vmov r0, r1, d0
+    bx lr
+
+fmaxf:
+    vmaxnm.f32 s0, s0, s1
+    bx lr
+
+fmaxf.soft:
+    vmov s0, r0
+    vmov s1, r1
+    vmaxnm.f32 s0, s0, s1
+    vmov r0, s0
+    bx lr
+
+fma:
+    vfma.f64 d2, d0, d1
+    vmov.f64 d0, d2
+    bx lr
+
+fma.soft:
+    vmov d0, r0, r1
+    vmov d1, r2, r3
+    vldr d2, [sp]
+    vfma.f64 d2, d0, d1
+    vmov r0, r1, d2
+    bx lr
+
+fmaf:
+    vfma.f32 s2, s0, s1
+    vmov.f32 s0, s2
+    bx lr
+
+fmaf.soft:
+    vmov s0, r0
+    vmov s1, r1
+    vmov s2, r2
+    vfma.f32 s2, s0, s1
+    vmov r0, s2
+    bx lr
+
+lround:
+    vcvta.s32.f64 s0, d0
+    vmov r0, s0
+    bx lr
+
+lround.soft:
+    vmov d0, r0, r1
+    vcvta.s32.f64 s0, d0
+    vmov r0, s0
+    bx lr
+
+llround:
+    vrinta.f64 d0, d0
+    vmov r0, r1, d0
+    __lasm_d2lz
+    bx lr
+
+llround.soft:
+    vmov d0, r0, r1
+    vrinta.f64 d0, d0
+    vmov r0, r1, d0
+    __lasm_d2lz
+    bx lr
+
+lroundf:
+    vcvta.s32.f32 s0, s0
+    vmov r0, s0
+    bx lr
+
+lroundf.soft:
+    vmov s0, r0
+    vcvta.s32.f32 s0, s0
+    vmov r0, s0
+    bx lr
+
+llroundf:
+    vrinta.f32 s0, s0
+    vmov r0, s0
+    __lasm_f2lz
+    bx lr
+
+llroundf.soft:
+    vmov s0, r0
+    vrinta.f32 s0, s0
+    vmov r0, s0
+    __lasm_f2lz
+    bx lr
+
+lrint:
+    vcvtr.s32.f64 s0, d0
+    vmov r0, s0
+    bx lr
+
+lrint.soft:
+    vmov d0, r0, r1
+    vcvtr.s32.f64 s0, d0
+    vmov r0, s0
+    bx lr
+
+llrint:
+    vrintx.f64 d0, d0
+    vmov r0, r1, d0
+    __lasm_d2lz
+    bx lr
+
+llrint.soft:
+    vmov d0, r0, r1
+    vrintx.f64 d0, d0
+    vmov r0, r1, d0
+    __lasm_d2lz
+    bx lr
+
+lrintf:
+    vcvtr.s32.f32 s0, s0
+    vmov r0, s0
+    bx lr
+
+lrintf.soft:
+    vmov s0, r0
+    vcvtr.s32.f32 s0, s0
+    vmov r0, s0
+    bx lr
+
+llrintf:
+    vrintx.f32 s0, s0
+    vmov r0, s0
+    __lasm_f2lz
+    bx lr
+
+llrintf.soft:
+    vmov s0, r0
+    vrintx.f32 s0, s0
+    vmov r0, s0
+    __lasm_f2lz
+    bx lr

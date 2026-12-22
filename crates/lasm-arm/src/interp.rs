@@ -101,12 +101,20 @@ fn float(op: FloatOp, bits: u8, a: &[u32]) -> Vec<u32> {
             f64::from(f32::from_bits(a[i]))
         }
     };
-    let put = |x: f64, nans: &[f64]| -> Vec<u32> {
+    let signaling = |i: usize| {
+        get(i).is_nan()
+            && if wide {
+                a[w * i + 1] >> 19 & 1 == 0
+            } else {
+                a[i] >> 22 & 1 == 0
+            }
+    };
+    // `nans` pairs each operand with its index: the first signaling NaN wins, then the first quiet.
+    let put = |x: f64, nans: &[(f64, usize)]| -> Vec<u32> {
         let x = if x.is_nan() {
-            nans.iter()
-                .find(|n| n.is_nan())
-                .copied()
-                .unwrap_or(f64::NAN)
+            (nans.iter().find(|n| signaling(n.1)))
+                .or(nans.iter().find(|n| n.0.is_nan()))
+                .map_or(f64::NAN, |n| n.0)
         } else {
             x
         };
@@ -140,13 +148,13 @@ fn float(op: FloatOp, bits: u8, a: &[u32]) -> Vec<u32> {
     };
     let (x, y) = (get(0), get(1));
     let mut r = match op {
-        FloatOp::Add => put(x + y, &[x, y]),
-        FloatOp::Sub => put(x - y, &[x, y]),
-        FloatOp::Mul => put(x * y, &[x, y]),
-        FloatOp::Div => put(x / y, &[x, y]),
-        FloatOp::Sqrt => put(x.sqrt(), &[x]),
+        FloatOp::Add => put(x + y, &[(x, 0), (y, 1)]),
+        FloatOp::Sub => put(x - y, &[(x, 0), (y, 1)]),
+        FloatOp::Mul => put(x * y, &[(x, 0), (y, 1)]),
+        FloatOp::Div => put(x / y, &[(x, 0), (y, 1)]),
+        FloatOp::Sqrt => put(x.sqrt(), &[(x, 0)]),
         FloatOp::Min | FloatOp::Max => {
-            let number = control & 64 != 0;
+            let number = control & 64 != 0 && !signaling(0) && !signaling(1);
             let pick = if x.is_nan() || y.is_nan() {
                 match (number, x.is_nan(), y.is_nan()) {
                     (true, true, false) => y,
@@ -164,7 +172,7 @@ fn float(op: FloatOp, bits: u8, a: &[u32]) -> Vec<u32> {
             } else {
                 y
             };
-            put(pick, &[x, y])
+            put(pick, &[(x, 0), (y, 1)])
         }
         FloatOp::Compare => vec![match x.partial_cmp(&y) {
             Some(std::cmp::Ordering::Greater) => 0,
@@ -184,7 +192,7 @@ fn float(op: FloatOp, bits: u8, a: &[u32]) -> Vec<u32> {
         }
         FloatOp::Truncate => to_int(x.trunc()),
         FloatOp::Round => to_int(round(x)),
-        FloatOp::Integral => put(round(x), &[x]),
+        FloatOp::Integral => put(round(x), &[(x, 0)]),
         FloatOp::Widen => {
             let b = x.to_bits();
             vec![b as u32, (b >> 32) as u32]
@@ -199,7 +207,7 @@ fn float(op: FloatOp, bits: u8, a: &[u32]) -> Vec<u32> {
             } else {
                 f64::from((p as f32).mul_add(y as f32, c as f32))
             };
-            put(v, &[c, p, y])
+            put(v, &[(c, 2), (p, 0), (y, 1)])
         }
         FloatOp::Recip | FloatOp::RecipSqrt => unreachable!("AArch64 has no x86 approximations"),
     };

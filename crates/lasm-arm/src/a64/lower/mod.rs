@@ -1,7 +1,7 @@
 mod atomic;
 pub(crate) mod data;
 pub(crate) mod flags;
-mod float;
+pub(crate) mod float;
 pub(crate) mod instr;
 mod labels;
 pub(crate) mod layout;
@@ -77,6 +77,10 @@ pub fn lower(items: Vec<Item>, src: &str, isa: Isa) -> Result<Program, Vec<Diagn
         }
         if let Some(minus) = &e.minus {
             value = value.wrapping_sub(addr(minus)? as i64);
+        }
+        // A32 addresses are 32 bits, so a difference of them wraps.
+        if isa == Isa::A32 && e.sym.is_some() && e.minus.is_some() {
+            value = value as i32 as i64;
         }
         Ok(value >> e.shift)
     };

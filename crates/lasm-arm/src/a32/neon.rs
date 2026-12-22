@@ -35,8 +35,8 @@ pub(crate) const BASES: &[&str] = &[
     "vrev16", "vrev32", "vrev64", "vext", "vdup", "vswp", "vtrn", "vzip", "vuzp", "vtbl", "vtbx",
     "vqdmulh", "vqrdmulh", "vqrdmlah", "vqrdmlsh", "vqdmull", "vqdmlal", "vqdmlsl", "vaddhn",
     "vsubhn", "vraddhn", "vrsubhn", "vqshl", "vqshlu", "vrshl", "vqrshl", "vqshrn", "vqshrun",
-    "vqrshrn", "vqrshrun", "vqabs", "vqneg", "vrecpe", "vrsqrte", "vrecps", "vrsqrts", "vld1",
-    "vld2", "vld3", "vld4", "vst1", "vst2", "vst3", "vst4",
+    "vqrshrn", "vqrshrun", "vqabs", "vqneg", "vrecpe", "vrsqrte", "vrecps", "vrsqrts", "vfmal",
+    "vfmsl", "vld1", "vld2", "vld3", "vld4", "vst1", "vst2", "vst3", "vst4",
 ];
 
 /// `v` as a `d` or `q` register split into `lane`-byte lanes.
@@ -117,6 +117,9 @@ impl Lowerer<'_> {
         }
         match base {
             "vdup" => return self.neon_dup(lane, ops),
+            "vfmal" | "vfmsl" if kind == "f16" => {
+                return self.neon_multiply_add_halves(base == "vfmsl", ops);
+            }
             "vswp" | "vtrn" | "vzip" | "vuzp" => return self.neon_exchange(base, lane, ops),
             _ => {}
         }
@@ -364,6 +367,43 @@ impl Lowerer<'_> {
             let bits = shape.bits() as u8;
             let p = s.fop(FloatOp::Mul, bits, [x, y].concat(), None);
             s.fop(op, bits, [z, p].concat(), None)
+        });
+        self.write_vector(d, &r);
+        Ok(())
+    }
+
+    // `vfmal.f16 q0, d2, d4` or `vfmal.f16 d0, s2, s5[1]`.
+    fn neon_multiply_add_halves(&mut self, minus: bool, ops: &[Operand]) -> Result<()> {
+        self.count(ops, &[3])?;
+        let d = self.neon_register(ops, 0, 4)?;
+        let from = d.bytes() / 2;
+        let mut lanes = Vec::new();
+        for k in 0..from / 2 {
+            for i in [1, 2] {
+                let (v, k) = match ops[i] {
+                    Operand::Vector(v) => (v, k),
+                    Operand::Lane(v, index) if i == 2 && 2 * index < from => (v, index),
+                    _ => return Err(self.error_at(i, "expected a register")),
+                };
+                match v.form {
+                    Form::Element(bytes, at) if bytes == from => lanes.push(Vreg {
+                        n: v.n,
+                        form: Form::Element(2, at * (bytes / 2) + k),
+                    }),
+                    _ => return Err(self.error_at(i, "the register has the wrong size")),
+                }
+            }
+        }
+        let acc = Source::Lanes(whole(d));
+        let shape = Shape {
+            count: from / 2,
+            lane: 4,
+        };
+        let r = self.build(shape, |s, k| {
+            let x = s.read_vector(lanes[2 * k as usize]);
+            let y = s.read_vector(lanes[2 * k as usize + 1]);
+            let z = s.lane(&acc, 4, k, false);
+            s.multiply_add_halves(x, y, z, minus)
         });
         self.write_vector(d, &r);
         Ok(())

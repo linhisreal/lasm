@@ -21,7 +21,12 @@ pub enum Tok {
     Star,
     Slash,
     Equals,
+    Shl,
     Shr,
+    Or,
+    And,
+    Caret,
+    Tilde,
     End,
 }
 
@@ -98,8 +103,12 @@ fn lex_line(
                 push(out, Tok::Shr);
                 i += 2;
             }
+            '<' if chars.get(i + 1) == Some(&'<') => {
+                push(out, Tok::Shl);
+                i += 2;
+            }
             ',' | ':' | '[' | ']' | '{' | '}' | '(' | ')' | '!' | '#' | '+' | '-' | '*' | '/'
-            | '=' => {
+            | '=' | '|' | '&' | '^' | '~' => {
                 let tok = match c {
                     ',' => Tok::Comma,
                     ':' => Tok::Colon,
@@ -115,6 +124,10 @@ fn lex_line(
                     '-' => Tok::Minus,
                     '*' => Tok::Star,
                     '/' => Tok::Slash,
+                    '|' => Tok::Or,
+                    '&' => Tok::And,
+                    '^' => Tok::Caret,
+                    '~' => Tok::Tilde,
                     _ => Tok::Equals,
                 };
                 push(out, tok);

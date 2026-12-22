@@ -176,26 +176,42 @@ __aeabi_lasr:
     bx lr
 
 __aeabi_memcpy:
-__aeabi_memcpy4:
-__aeabi_memcpy8:
     b memcpy
 
+__aeabi_memcpy4:
+    b __aeabi_memcpy
+
+__aeabi_memcpy8:
+    b __aeabi_memcpy
+
 __aeabi_memmove:
-__aeabi_memmove4:
-__aeabi_memmove8:
     b memmove
 
+__aeabi_memmove4:
+    b __aeabi_memmove
+
+__aeabi_memmove8:
+    b __aeabi_memmove
+
 __aeabi_memset:
-__aeabi_memset4:
-__aeabi_memset8:
     mov r3, r1
     mov r1, r2
     mov r2, r3
     b memset
 
+__aeabi_memset4:
+    b __aeabi_memset
+
+__aeabi_memset8:
+    b __aeabi_memset
+
 __aeabi_memclr:
-__aeabi_memclr4:
-__aeabi_memclr8:
     mov r2, r1
     mov r1, #0
     b memset
+
+__aeabi_memclr4:
+    b __aeabi_memclr
+
+__aeabi_memclr8:
+    b __aeabi_memclr

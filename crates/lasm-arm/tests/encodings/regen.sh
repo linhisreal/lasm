@@ -45,7 +45,7 @@ regen thumb_ext 1 "$v86\n.thumb" arm-linux-gnueabihf-as
 v8='.syntax unified\n.arch armv8-a'
 regen a32_v8 0 "$v8\n.arm" arm-linux-gnueabihf-as
 regen thumb_v8 1 "$v8\n.thumb" arm-linux-gnueabihf-as
-v9='.arch armv8.6-a+cssc+mops'
+v9='.arch armv8.6-a+cssc+mops+pauth'
 regen a64_v9 0 "$v9" aarch64-linux-gnu-as
 bf='.syntax unified\n.arch armv8.6-a\n.fpu crypto-neon-fp-armv8'
 regen a32_bf16 0 "$bf\n.arm" arm-linux-gnueabihf-as

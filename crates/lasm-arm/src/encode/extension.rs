@@ -75,6 +75,7 @@ const GENERAL: Table = &[
     ("blrab", 0xD73F_0C00),
     ("xpaci", 0xDAC1_43E0),
     ("xpacd", 0xDAC1_47E0),
+    ("pacga", 0x9AC0_3000),
     ("smax", 0x1AC0_6000),
     ("umax", 0x1AC0_6400),
     ("smin", 0x1AC0_6800),

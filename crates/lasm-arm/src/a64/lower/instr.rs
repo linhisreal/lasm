@@ -13,37 +13,8 @@ type Result<T> = std::result::Result<T, Diagnostic>;
 pub(crate) type Writeback = Option<(Gpr, i64)>;
 
 const NOTHING: &[&str] = &[
-    "nop",
-    "hint",
-    "bti",
-    "paciasp",
-    "autiasp",
-    "pacibsp",
-    "autibsp",
-    "paciaz",
-    "autiaz",
-    "pacibz",
-    "autibz",
-    "xpaclri",
-    "yield",
-    "dmb",
-    "dsb",
-    "isb",
-    "prfm",
-    "prfum",
-    "clrex",
-    "sevl",
-    "sev",
-    "csdb",
-    "ssbb",
-    "sb",
-    "dgh",
-    "pacia1716",
-    "pacib1716",
-    "autia1716",
-    "autib1716",
-    "wfe",
-    "wfi",
+    "nop", "hint", "bti", "yield", "dmb", "dsb", "isb", "prfm", "prfum", "clrex", "sevl", "sev",
+    "csdb", "ssbb", "sb", "dgh", "wfe", "wfi",
 ];
 
 fn mask(width: u32) -> i64 {
@@ -56,6 +27,9 @@ fn mask(width: u32) -> i64 {
 
 impl Lowerer<'_> {
     pub(crate) fn instr(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<Option<Terminator>> {
+        if self.signature(mnemonic, ops)? {
+            return Ok(None);
+        }
         let mnemonic = plain(mnemonic);
         if ops
             .iter()

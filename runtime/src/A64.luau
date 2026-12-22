@@ -4,6 +4,7 @@ local A64Vector = require("./A64Vector")
 local ArmState = require("./ArmState")
 local Int32 = require("./Int32")
 local Int64 = require("./Int64")
+local Sign = require("./Sign")
 
 local TWO_32 = 4294967296
 local SIGN, ONES = 0x80000000, 0xFFFFFFFF
@@ -309,16 +310,47 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 		return nil
 	end
 
+	-- Signs the pointer in `d`, or checks it and takes the signature off.
+	local function authentic(d: number, with: number, key: number, checks: boolean): Step
+		return function()
+			local lo, hi, mlo, mhi = r[d], r[d + 1], r[with], r[with + 1]
+			r[d + 1] = if checks
+				then Sign.check(lo, hi, mlo, mhi, key, d // 2)
+				else Sign.turn(lo, hi, mlo, mhi, key)
+			return nil
+		end
+	end
+
+	-- The hints that sign: `paciasp` and the like, by number.
+	local function signs(number: number): Step?
+		if number == 7 then
+			return function()
+				r[61] = Sign.strip(r[61], 0)
+				return nil
+			end
+		elseif number >= 8 and number < 16 and number % 2 == 0 then
+			return authentic(34, 32, number // 2 % 2, number >= 12)
+		elseif number >= 24 and number < 32 then
+			local with = if number % 2 == 1 then SP else ZERO
+			return authentic(60, with, number // 2 % 2, number >= 28)
+		end
+		return nil
+	end
+
 	local function oneSource(code: number, wide: boolean, d: number, n: number): Step?
 		local op = extract(code, 10, 6)
 		if extract(code, 16, 5) == 1 and wide then
-			-- What signs or checks a pointer leaves it as it is; `xpaci` and `xpacd` do too.
-			if op > 17 then
+			local key = op % 4
+			if op > 17 or d == NONE or (op >= 8 and extract(code, 5, 5) ~= 31) then
 				return nil
+			elseif op >= 16 then
+				return function()
+					r[d + 1] = Sign.strip(r[d + 1], 2 * key)
+					return nil
+				end
 			end
-			return function()
-				return nil
-			end
+			local with = if op >= 8 then ZERO else 2 * extract(code, 5, 5)
+			return authentic(d, with, key, op % 8 >= 4)
 		elseif extract(code, 16, 5) ~= 0 or op > 8 or (op == 3 and not wide) then
 			return nil
 		elseif op == 6 then
@@ -581,6 +613,13 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 					r[d], r[d + 1] = lo, if wide then hi else 0
 					return nil
 				end
+			elseif by == 12 and wide then
+				local with = if extract(code, 16, 5) == 31 then SP else m
+				return function()
+					local high = Sign.generic(r[n], r[n + 1], r[with], r[with + 1])
+					r[d], r[d + 1] = 0, high
+					return nil
+				end
 			elseif by >= 24 and by <= 27 then
 				return picked(by - 24, wide, d, n, register(m, wide))
 			elseif by >= 16 and by <= 23 then
@@ -641,7 +680,7 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 				if t ~= 31 then
 					return nil
 				end
-				return function()
+				return signs(extract(code, 5, 7)) or function()
 					return nil
 				end
 			elseif field == 0x33 and t == 31 then
@@ -741,7 +780,7 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 			end
 		elseif extract(code, 25, 7) == 0x6B then
 			local opc = extract(code, 21, 4)
-			-- Bit 11 marks the forms that check a signature, which is empty here.
+			-- Bit 11 marks the forms that check a signature.
 			local checks = extract(code, 11, 5) == 1 + 30
 			if
 				extract(code, 16, 5) ~= 31
@@ -754,12 +793,25 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 			if base == 2 and extract(code, 10, 6) ~= 0 then
 				at = 60
 			end
+			local with, key = ZERO, extract(code, 10)
+			if base == 2 then
+				with = SP
+			elseif opc >= 8 then
+				with = 2 * extract(code, 0, 5)
+			end
+			local function check()
+				if checks then
+					Sign.check(r[at], r[at + 1], r[with], r[with + 1], key, at // 2)
+				end
+			end
 			if base == 0 or base == 2 then
 				return function()
+					check()
 					return r[at]
 				end
 			elseif base == 1 then
 				return function()
+					check()
 					local to = r[at]
 					r[60], r[61] = pc + 4, 0
 					return to
@@ -864,10 +916,12 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 				-- `ldraa` and `ldrab`
 				local by = signed(code, 22, 1) * 4096 + extract(code, 12, 9) * 8
 				local to = target(t)
-				local load = ArmState.loader(cpu, 8, false)
+				local load, key = ArmState.loader(cpu, 8, false), 2 + extract(code, 23)
 				return function()
+					local high = Sign.check(r[n], r[n + 1], 0, 0, key, n // 2)
 					local lo, hi = load(r[n], by)
 					if mode == 3 then
+						r[n + 1] = high
 						advance(n, by)
 					end
 					r[to], r[to + 1] = lo, hi

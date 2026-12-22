@@ -2,7 +2,7 @@
 
 mod describe;
 mod lexer;
-mod lower;
+pub(crate) mod lower;
 pub mod parser;
 
 /// Compiles AArch64 assembly to lasm IR.
@@ -12,7 +12,11 @@ pub fn compile(src: &str) -> Result<lasm_ir::Program, lasm_ir::Diagnostic> {
 
 /// Like `compile`, reporting every instruction that fails, up to `lasm_ir::MAX_PROBLEMS`.
 pub fn compile_report(src: &str) -> Result<lasm_ir::Program, Vec<lasm_ir::Diagnostic>> {
-    lower::lower(parser::parse(src).map_err(|d| vec![d])?, src)
+    lower::lower(
+        parser::parse(src).map_err(|d| vec![d])?,
+        src,
+        crate::common::Isa::A64,
+    )
 }
 
 /// How many directives in `src` do nothing, for the build-error footer; 0 if it doesn't parse.

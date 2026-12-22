@@ -2,9 +2,10 @@ use std::collections::HashMap;
 
 use lasm_ir::{Access, Addr, BinOp, Cond as IrCond, Diagnostic, Op, Reg, Value, WideOp};
 
-use super::flags::Fusion;
+use super::flags::{Fusion, Test};
 use super::{FIRST_TEMP, LAST_TEMP, SP, xlo};
-use crate::a64::parser::{Extend, Gpr, Instruction, Item, ItemKind, Shift, ZR};
+use crate::a64::parser::{Extend, Gpr, Instruction, Item, ItemKind, PC, Shift, ZR};
+use crate::common::Isa;
 
 /// A register value as its words, low first: one for a `w` register, two for an `x` register.
 pub(crate) type Words = Vec<Value>;
@@ -23,12 +24,15 @@ pub(crate) struct Lowerer<'a> {
     /// `Some` once this instruction writes the flags, holding what fused readers may use.
     pub(crate) produced: Option<Option<Fusion>>,
     pub(crate) access: Option<Access>,
+    pub(crate) isa: Isa,
+    /// While set, register writes happen only where the test holds: an A32 conditional instruction.
+    pub(crate) guard: Option<Test>,
 }
 
 /// The slot of a general register's low word; `None` for the zero register.
 pub(crate) fn slot(g: Gpr) -> Option<Reg> {
     match g.n {
-        ZR => None,
+        ZR | PC => None,
         crate::a64::parser::SP => Some(Reg(SP)),
         n => Some(xlo(n)),
     }
@@ -50,6 +54,8 @@ impl<'a> Lowerer<'a> {
             fusion,
             produced: None,
             access: None,
+            isa: Isa::A64,
+            guard: None,
         }
     }
 
@@ -117,8 +123,19 @@ impl<'a> Lowerer<'a> {
     }
 
     pub(crate) fn mov(&mut self, dst: Reg, src: Value) {
-        if Value::Reg(dst) != src {
-            self.push(Op::Mov { dst, src });
+        if Value::Reg(dst) == src {
+            return;
+        }
+        match self.guard {
+            Some((cond, a, b)) if dst.0 < FIRST_TEMP => self.push(Op::Select {
+                dst,
+                cond,
+                a,
+                b,
+                then: src,
+                otherwise: Value::Reg(dst),
+            }),
+            _ => self.push(Op::Mov { dst, src }),
         }
     }
 
@@ -165,6 +182,9 @@ impl<'a> Lowerer<'a> {
     // Registers.
 
     pub(crate) fn read(&self, g: Gpr) -> Words {
+        if g.n == PC {
+            return vec![Value::Imm(self.pc.wrapping_add(8))];
+        }
         let words = if g.wide { 2 } else { 1 };
         match slot(g) {
             None => vec![ZERO; words],
@@ -178,6 +198,10 @@ impl<'a> Lowerer<'a> {
     pub(crate) fn write(&mut self, g: Gpr, words: &[Value]) {
         let Some(lo) = slot(g) else { return };
         self.mov(lo, words[0]);
+        // A32 registers are one word; their high slots are never read.
+        if self.isa == Isa::A32 {
+            return;
+        }
         let hi = if g.wide {
             words.get(1).copied().unwrap_or(ZERO)
         } else {

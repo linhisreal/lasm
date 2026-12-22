@@ -40,6 +40,7 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
         Arch::Riscv32 => "riscv32",
         Arch::X86_64 => "x86_64",
         Arch::Aarch64 => "aarch64",
+        Arch::Arm => "arm",
     };
     let mut emitter = Emitter::new(program, options.debug);
     if options.comments {

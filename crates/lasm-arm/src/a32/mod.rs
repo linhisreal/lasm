@@ -1,0 +1,98 @@
+//! AArch32 (A32) assembly in GNU unified syntax, as `gcc -S` and `clang -S` write it.
+//!
+//! It shares the A64 parser and lowering: `rN` lives in the low slot of A64's `xN`, `sp` in
+//! A64's `sp`, and the A32 instructions are lowered on the same helpers.
+
+mod decode;
+mod lower;
+
+use lasm_ir::{Slot, SlotKind};
+
+use crate::a64::lower::{FIRST_TEMP, LAST_TEMP, NZCV};
+use crate::a64::parser::{self, Instruction, Operand, PC};
+use crate::common::Isa;
+use decode::{Decoded, decode};
+
+/// Compiles A32 assembly to lasm IR.
+pub fn compile(src: &str) -> Result<lasm_ir::Program, lasm_ir::Diagnostic> {
+    compile_report(src).map_err(|mut problems| problems.swap_remove(0))
+}
+
+/// Like `compile`, reporting every instruction that fails, up to `lasm_ir::MAX_PROBLEMS`.
+pub fn compile_report(src: &str) -> Result<lasm_ir::Program, Vec<lasm_ir::Diagnostic>> {
+    let items = parser::parse_as(src, Isa::A32).map_err(|d| vec![d])?;
+    crate::a64::lower::lower(items, src, Isa::A32)
+}
+
+/// How many directives in `src` do nothing, for the build-error footer; 0 if it doesn't parse.
+pub fn ignored_directives(src: &str) -> usize {
+    parser::parse_as(src, Isa::A32).map_or(0, |items| crate::a64::lower::ignored(&items))
+}
+
+/// Cleans a compiled program with the IR passes in `lasm_ir::opt`.
+pub fn optimize(program: &mut lasm_ir::Program) {
+    lasm_ir::opt::run(program);
+}
+
+pub(crate) fn is_call(mnemonic: &str) -> bool {
+    decode(mnemonic).is_some_and(|d| matches!(d.base, "bl" | "blx"))
+}
+
+/// Whether `instr` leaves its block: a branch, a write to `pc`, or a conditional instruction
+/// that skips itself by leaving for the next one.
+pub(crate) fn ends_block(instr: &Instruction) -> bool {
+    let Some(d) = decode(&instr.mnemonic) else {
+        return false;
+    };
+    matches!(d.base, "b" | "bl" | "bx" | "blx") || writes_pc(&d, &instr.operands) || skips(&d)
+}
+
+/// A conditional instruction that can't run as selects, so it leaves early when the test fails.
+pub(crate) fn skips(d: &Decoded) -> bool {
+    d.cond != crate::common::cond::Cond::Al && !decode::selects(d.base)
+}
+
+pub(crate) fn writes_pc(d: &Decoded, ops: &[Operand]) -> bool {
+    let is_pc = |o: Option<&Operand>| matches!(o, Some(Operand::Reg(g)) if g.n == PC);
+    match d.base {
+        "pop" => matches!(ops.first(), Some(Operand::Regs(regs)) if regs.iter().any(|g| g.n == PC)),
+        b if b.starts_with("ldm") => {
+            matches!(ops.get(1), Some(Operand::Regs(regs)) if regs.iter().any(|g| g.n == PC))
+        }
+        "cmp" | "cmn" | "tst" | "teq" => false,
+        b if b.starts_with("st") || b == "push" => false,
+        _ => is_pc(ops.first()),
+    }
+}
+
+pub(crate) fn slots() -> Vec<Slot> {
+    let mut slots = crate::a64::lower::slots(Isa::A64);
+    let roles = |n: u8| -> Option<&'static str> {
+        Some(match n {
+            0 => "return value / 1st argument",
+            1 => "2nd argument",
+            2 => "3rd argument",
+            3 => "4th argument",
+            7 => "syscall number",
+            11 => "frame pointer",
+            14 => "return address",
+            _ => return None,
+        })
+    };
+    // A64's x15 to x30 and the x13 slot go unused: A32 has 15 registers and sp sits in A64's.
+    for n in (0..13u8).chain([14]) {
+        slots[2 * n as usize] = Slot {
+            name: format!("r{n}"),
+            kind: SlotKind::Register,
+            role: roles(n),
+        };
+        slots[2 * n as usize + 1].name = format!("r{n}_hi");
+    }
+    debug_assert_eq!(slots[NZCV as usize].name, "n");
+    debug_assert_eq!(slots[FIRST_TEMP as usize].kind, SlotKind::Temp);
+    debug_assert_eq!(slots.len(), LAST_TEMP as usize + 1);
+    slots
+}
+
+#[cfg(test)]
+mod tests;

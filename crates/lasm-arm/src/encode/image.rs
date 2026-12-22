@@ -22,6 +22,8 @@ pub(crate) struct Image<'a> {
     thumb: HashSet<Addr>,
     /// What the program loads of its own code: one place, or everything from an address on.
     read: Vec<(Addr, bool)>,
+    /// Whether the machine code may run, once the program has changed some of it.
+    runs: bool,
 }
 
 impl<'a> Image<'a> {
@@ -92,6 +94,7 @@ impl<'a> Image<'a> {
             user,
             thumb,
             read,
+            runs: plan.rewrites,
         }
     }
 
@@ -100,7 +103,7 @@ impl<'a> Image<'a> {
         self.pools.get(&index).copied()
     }
 
-    /// The machine code of the instruction at `pc`, or zeros for one lasm can't encode.
+    /// The machine code of the instruction at `pc`, or of an undefined one if lasm can't encode it.
     pub(crate) fn instruction(
         &self,
         i: &Instruction,
@@ -136,7 +139,13 @@ impl<'a> Image<'a> {
                 i.mnemonic
             ));
         }
-        Ok(vec![0; bytes as usize])
+        // Zeros are an `andeq` on A32, which would run as if nothing were missing.
+        Ok(match (self.runs && self.isa == Isa::A32, thumb, bytes) {
+            (true, true, 2) => vec![0x00, 0xDE],
+            (true, true, _) => vec![0xF0, 0xF7, 0x00, 0xA0],
+            (true, false, _) => vec![0xF0, 0x00, 0xF0, 0xE7],
+            _ => vec![0; bytes as usize],
+        })
     }
 
     /// What an alignment directive puts in the `bytes` it skips.

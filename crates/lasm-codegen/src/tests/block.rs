@@ -60,6 +60,7 @@ fn long_wide_lines_wrap_like_stylua() {
         data_labels: Vec::new(),
         exit: Reg(10),
         copies: Vec::new(),
+        rewrites: None,
         flags: None,
         blocks: vec![Block {
             addr: 0x8000_0000,
@@ -94,6 +95,7 @@ fn trap_raises_error() {
         data_labels: Vec::new(),
         exit: Reg(10),
         copies: Vec::new(),
+        rewrites: None,
         flags: None,
         blocks: vec![Block {
             addr: 0x8000_0000,
@@ -121,6 +123,7 @@ fn trap_message_is_escaped() {
         data_labels: Vec::new(),
         exit: Reg(10),
         copies: Vec::new(),
+        rewrites: None,
         flags: None,
         blocks: vec![Block {
             addr: 0x8000_0000,
@@ -380,4 +383,50 @@ fn large_constants_read_as_small_negatives_or_hex() {
     assert!(out.contains("s1 = 0xFFFFFFFF"), "{out}");
     assert!(out.contains("s1 = 65535"), "{out}");
     assert!(!out.contains("4294967295"), "{out}");
+}
+
+#[test]
+fn a_program_that_changes_its_code_says_what_each_block_runs() {
+    let five = Op::Mov {
+        dst: Reg(0),
+        src: Value::Imm(5),
+    };
+    let mut p = named(2, 0..0, vec![Op::Source(0), five, Op::Source(1)]);
+    let instruction = |addr| Source {
+        addr,
+        line: 1,
+        text: String::new(),
+        note: None,
+        access: None,
+        call: false,
+    };
+    p.sources = vec![instruction(0x1000), instruction(0x1002)];
+    p.blocks[0].addr = 0x1000;
+    p.blocks[0].term = Terminator::JumpIndirect {
+        base: Reg(1),
+        offset: 0,
+        link: None,
+    };
+    p.entry = 0x1000;
+    p.rodata = 0x1000..0x1006;
+    p.rewrites = Some(Rewrites {
+        state: vec![Reg(0), Reg(1)],
+        odd: std::iter::once(0x1000..0x1006).collect(),
+    });
+    let out = emit(&p, "test.s", &PLAIN);
+    assert!(out.contains("odd = { 0x00001000, 0x00001006 },"), "{out}");
+    assert!(
+        out.contains("[0x00001000] = { 0x00001000, 0x00001006 },"),
+        "{out}"
+    );
+    assert!(
+        out.contains("rt.save = function()") && out.contains("r[0] = s0"),
+        "{out}"
+    );
+    assert!(
+        out.contains("rt.load = function()") && out.contains("s0 = r[0]"),
+        "{out}"
+    );
+    // The low bit of the address says which kind of code is there.
+    assert!(out.contains("return r[1]\n"), "{out}");
 }

@@ -141,6 +141,7 @@ __aeabi_lmul:
 
 @ Thumb-1 switches: the table after the call holds distances, and only `lr` may change.
 __gnu_thumb1_case_sqi:
+    bic lr, lr, #1
     push {r1}
     ldrsb r1, [lr, r0]
     add lr, lr, r1, lsl #1
@@ -148,6 +149,7 @@ __gnu_thumb1_case_sqi:
     bx lr
 
 __gnu_thumb1_case_uqi:
+    bic lr, lr, #1
     push {r1}
     ldrb r1, [lr, r0]
     add lr, lr, r1, lsl #1
@@ -155,6 +157,7 @@ __gnu_thumb1_case_uqi:
     bx lr
 
 __gnu_thumb1_case_shi:
+    bic lr, lr, #1
     push {r0, r1}
     add r1, lr, r0, lsl #1
     ldrsh r1, [r1]
@@ -163,6 +166,7 @@ __gnu_thumb1_case_shi:
     bx lr
 
 __gnu_thumb1_case_uhi:
+    bic lr, lr, #1
     push {r0, r1}
     add r1, lr, r0, lsl #1
     ldrh r1, [r1]
@@ -171,6 +175,7 @@ __gnu_thumb1_case_uhi:
     bx lr
 
 __gnu_thumb1_case_si:
+    bic lr, lr, #1
     push {r0, r1}
     add r1, lr, #3
     bic r1, r1, #3

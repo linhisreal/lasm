@@ -205,6 +205,12 @@ pub(crate) fn is_alias(name: &str) -> bool {
     matches!(name, ".set" | ".equ" | ".equiv")
 }
 
+/// Whether the code after `instr` may have been changed by then: on A32 a system call flushes.
+pub(crate) fn synchronizes(instr: &Instruction, isa: Isa) -> bool {
+    let (name, _) = crate::reads::base(instr, isa);
+    name == "isb" || isa == Isa::A32 && matches!(name, "svc" | "swi")
+}
+
 pub(crate) fn ends_block(instr: &Instruction, isa: Isa) -> bool {
     let mnemonic = instr.mnemonic.as_str();
     if isa == Isa::A32 {

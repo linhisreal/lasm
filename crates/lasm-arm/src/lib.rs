@@ -8,3 +8,4 @@ mod encode;
 #[cfg(test)]
 mod interp;
 mod reads;
+mod rewrites;

@@ -99,7 +99,15 @@ pub(crate) fn sweep(program: &mut Program) -> bool {
             registers.add(Reg(n as u8));
         }
     }
-    let registers = registers.intersect(read);
+    let registers = match &program.rewrites {
+        None => registers.intersect(read),
+        Some(rewrites) => {
+            let mut state = Live::default();
+            rewrites.state.iter().for_each(|&r| state.add(r));
+            state
+        }
+    };
+    let rewrites = program.rewrites.is_some();
     let index: HashMap<Addr, usize> = program
         .blocks
         .iter()
@@ -123,7 +131,9 @@ pub(crate) fn sweep(program: &mut Program) -> bool {
         })
         .collect();
     let mut live_in = vec![Live::default(); program.blocks.len()];
+    // Any block may be replaced, so what the next one reads doesn't matter.
     let live_out = |live_in: &[Live], i: usize| match &successors[i] {
+        _ if rewrites => registers,
         None => registers,
         Some(next) => {
             let mut out = Live::default();
@@ -136,6 +146,7 @@ pub(crate) fn sweep(program: &mut Program) -> bool {
     let at = |live_in: &[Live], t: Addr| {
         index
             .get(&t)
+            .filter(|_| !rewrites)
             .map_or(registers, |&s| live_in[s].intersect(registers))
     };
     loop {

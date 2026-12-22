@@ -8,6 +8,7 @@ local Simd = require("./Simd")
 local Dump = require("./Dump")
 local Memory = require("./Memory")
 local Syscalls = require("./Syscalls")
+local Unseen = require("./Unseen")
 
 export type Handler = Syscalls.Handler
 
@@ -23,6 +24,8 @@ export type Program = {
 	rodata: { base: number, size: number }?,
 	-- For each entry into the code, the bytes a copy has to match to be run as the original.
 	copies: { { entry: number, base: number, size: number } }?,
+	-- For a program that may run code it writes, or change its own.
+	rewrites: Unseen.Rewrites?,
 	debug: Debug?,
 	blocks: (
 		regs: { [number]: number },
@@ -59,6 +62,8 @@ local DEFAULT_YIELD_EVERY = 10000
 
 -- The code whose copy is at `addr`, comparing the bytes anew each time since they may change.
 local function original(program: Program, mem: buffer, addr: number): number?
+	-- Thumb code is entered at an odd address.
+	addr -= addr % 2
 	for _, copy in program.copies or {} do
 		local from, to = copy.base, addr + copy.base - copy.entry
 		if to < program.dataBase or to + copy.size > buffer.len(mem) then
@@ -193,6 +198,7 @@ local function run(program: Program, options: RunOptions?): RunResult
 		local addr = (base + offset) % 4294967296
 		return addr >= lowest and addr + size <= memorySize
 	end
+	local unseen: Unseen.Unseen? = nil
 	local atStore = at
 	if rodata or tracking then
 		local first = if rodata then rodata.base else 0
@@ -202,6 +208,9 @@ local function run(program: Program, options: RunOptions?): RunResult
 			if addr < lowest or addr + size > memorySize then
 				outside(addr, size, true)
 			elseif addr < past and addr + size > first then
+				if unseen and unseen.store(addr, size) then
+					return addr
+				end
 				local message = string.format("lasm: write to read-only memory at 0x%08x", addr)
 				fault =
 					{ kind = "readOnly", addr = addr, size = size, store = true, message = message }
@@ -233,6 +242,11 @@ local function run(program: Program, options: RunOptions?): RunResult
 		bridge = opts.bridge,
 		store = function(addr: number, size: number): number
 			return atStore(addr, 0, size)
+		end,
+		protect = function(addr: number, size: number, open: boolean)
+			if unseen then
+				unseen.protect(addr, size, open)
+			end
 		end,
 		free = program.dataBase + #program.data + program.bssSize,
 		stack = function(): number
@@ -351,6 +365,26 @@ local function run(program: Program, options: RunOptions?): RunResult
 		end
 	end
 
+	if program.rewrites then
+		local arm = program.arch == "arm"
+		unseen = Unseen.new(arm, program.data, program.dataBase, program.rewrites, blocks, {
+			r = regs,
+			m = mem,
+			at = at,
+			atStore = atStore,
+			fp = ArmFloat :: any,
+			simd = Simd :: any,
+			sys = sys,
+			clock = clock,
+		}, rt)
+	end
+
+	local beyond: (number) -> (() -> (number?, number?))? = if unseen
+		then (unseen :: Unseen.Unseen).block
+		else function()
+			return nil
+		end
+
 	-- A bad jump is reported in the block that made it, not at its target.
 	local jumpedFrom: number? = nil
 	local maxTurns = opts.maxTurns
@@ -364,10 +398,13 @@ local function run(program: Program, options: RunOptions?): RunResult
 			local block = blocks[pc]
 			if not block then
 				local entry = original(program, mem, pc)
-				if entry then
+				if entry and blocks[entry] then
 					pc = entry
 					block = blocks[pc]
 				end
+			end
+			if not block then
+				block = beyond(pc)
 			end
 			if not block then
 				local message =
@@ -379,7 +416,9 @@ local function run(program: Program, options: RunOptions?): RunResult
 			-- A block that loops in its function says how many turns it ran.
 			local nextPc, turns = block()
 			if profile then
-				profile[pc] = (profile[pc] or 0) + (turns or 1)
+				-- Thumb code may be entered at an odd address.
+				local entry = pc - pc % 2
+				profile[entry] = (profile[entry] or 0) + (turns or 1)
 			end
 			left -= turns or 1
 			if nextPc == nil then
@@ -421,9 +460,10 @@ local function run(program: Program, options: RunOptions?): RunResult
 	flush()
 	if not ok then
 		local message = tostring(err)
-		local block = jumpedFrom or pc
+		local unseenAt = if unseen then unseen.at() else nil
+		local block = jumpedFrom or unseenAt or pc
 		local position = rt.position
-		local pos = if position and not jumpedFrom then position() else nil
+		local pos = if position and not jumpedFrom and not unseenAt then position() else nil
 		local found, where = pcall(Dump.where, program, block, pos)
 		if found and where then
 			local report = opts.report

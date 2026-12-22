@@ -868,6 +868,7 @@ pub(super) fn encode(d: &Decoded, mnemonic: &str, ops: &[Operand]) -> Option<u32
         [Vector(d), Vector(m), Float(_) | Imm(0)] if base.starts_with("vc") && base != "vcvt" => {
             two(base, types, d, m)
         }
+        [Vector(d), Float(_) | Imm(0)] if base.starts_with("vc") => two(base, types, d, d),
         [Vector(d), Vector(m), Imm(by)] => shift(base, kind, d, m, *by),
         [Vector(d), Imm(by)] => shift(base, kind, d, d, *by),
         [Vector(d), Vector(n), m] if base.starts_with("vfm") && base.ends_with('l') => {

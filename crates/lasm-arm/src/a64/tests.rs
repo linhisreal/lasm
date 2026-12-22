@@ -433,6 +433,7 @@ fn programs() {
                     | "half"
                     | "bf16"
                     | "memory_tags"
+                    | "syscall_pointers"
                     | "tags_code"
                     | "halves"
                     | "fmlal"

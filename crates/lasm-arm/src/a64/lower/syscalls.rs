@@ -24,7 +24,12 @@ pub(crate) fn narrow_syscalls(block: &mut Block, isa: Isa) {
                 _ => continue,
             };
             *reads = match isa {
-                Isa::A64 => (0..args).map(xlo).chain([Reg(X8), Reg(X8 + 1)]).collect(),
+                Isa::A64 => (0..args)
+                    .map(xlo)
+                    .chain([Reg(X8), Reg(X8 + 1)])
+                    // The runtime refuses a pointer that isn't an address.
+                    .chain((n == write).then_some(Reg(xlo(1).0 + 1)))
+                    .collect(),
                 Isa::A32 => (0..args).map(xlo).chain([number_slot]).collect(),
             };
             if !result {

@@ -145,9 +145,10 @@ function A32Vector.new(cpu: ArmState.Cpu, core: Arm32.Core): Decoder
 		local other = bits == 64
 		if narrows then
 			local d, m = place(code, 12, 22, false), place(code, 0, 5, other)
-			local f = plain.convert(bits, 16)
+			local brain = bits == 16
+			local f = if brain then plain.brain else plain.convert(bits, 16)
 			return function()
-				local half = f(read(m, bits))
+				local half = f(read(m, if brain then 32 else bits))
 				r[d] = bit32.replace(r[d], half, top, 16)
 				return nil
 			end
@@ -201,7 +202,7 @@ function A32Vector.new(cpu: ArmState.Cpu, core: Arm32.Core): Decoder
 				else plain.convert(bits, bits)
 			return apply(d, m, bits, bits, f)
 		elseif kind <= 3 then
-			return if bits == 16 then nil else halves(code, bits)
+			return if bits == 16 and kind == 2 then nil else halves(code, bits)
 		elseif kind <= 5 then
 			local order = plain.compare(bits, second)
 			return function()
@@ -826,7 +827,9 @@ function A32Vector.new(cpu: ArmState.Cpu, core: Arm32.Core): Decoder
 		elseif op == 7 then
 			return extension.crypto(if second then "sha256su0" else "sha1su1", d, m, m)
 		elseif op == 12 or op == 14 then
-			if second or bits ~= 16 then
+			if op == 12 and bits == 16 and second then
+				return vector.brainNarrow(false, false, d, m)
+			elseif second or bits ~= 16 then
 				return nil
 			elseif op == 12 then
 				return vector.floatNarrow(16, false, false, d, m, false)
@@ -889,7 +892,24 @@ function A32Vector.new(cpu: ArmState.Cpu, core: Arm32.Core): Decoder
 		local by, second = extract(code, 23) * 8 + extract(code, 20, 2), extract(code, 4) == 1
 		local kind, element = extract(code, 8, 4), extract(code, 25) == 1
 		local half = VECTORS + 2 * extract(code, 0, 4)
-		if element then
+		if by == 0 and (kind == 13 or (kind == 12 and not element and bytes == 16)) then
+			local pair = if element then extract(code, 5) else nil
+			return extension.brain(
+				kind == 12,
+				bytes,
+				false,
+				d,
+				n,
+				if element then half else m,
+				pair
+			)
+		elseif by == 3 and kind == 8 and second then
+			-- `vfmab` and `vfmat`, where bit 6 isn't the size.
+			local index = extract(code, 3) + 2 * extract(code, 5)
+			local from = if element then VECTORS + 2 * extract(code, 0, 3) else m
+			local top = extract(code, 6)
+			return vector.brainLong(d, n, from, top, if element then index else nil)
+		elseif element then
 			if kind == 13 and (by % 8 == 2 or by % 8 == 0) and by >= 2 then
 				-- `vsdot` and `vudot`, or `vusdot` and `vsudot`.
 				local mixed = by >= 8

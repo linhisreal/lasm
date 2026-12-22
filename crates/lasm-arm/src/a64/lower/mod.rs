@@ -1,4 +1,5 @@
 mod atomic;
+pub(crate) mod copy;
 pub(crate) mod data;
 pub(crate) mod extension;
 pub(crate) mod flags;
@@ -111,6 +112,7 @@ pub fn lower(
         crate::encode::Image::new(items, user, isa, &plan, &layout.symbols, &layout.addresses)
     });
     let mut stubs = Vec::new();
+    let mut blocks_inside = Vec::new();
     let mut falls = false;
     problems.extend(early.into_iter().map(locate));
     let mut data = Vec::new();
@@ -274,6 +276,7 @@ pub fn lower(
                     && !layout.block_starts.contains(&pc)
                     && let (lowerer, Ok(term)) = make(None)
                 {
+                    blocks_inside.extend(lowerer.extra);
                     let mut ops = lowerer.ops;
                     ops.insert(0, Op::Source(sources.len() as u32));
                     stubs.push(Block {
@@ -299,6 +302,7 @@ pub fn lower(
                         continue;
                     }
                 };
+                blocks_inside.extend(lowerer.extra.take());
                 fusion = lowerer.fusion_after(&ops);
                 let access: Option<Access> = lowerer.access;
                 ops.insert(0, Op::Source(sources.len() as u32));
@@ -339,6 +343,7 @@ pub fn lower(
         return Err(lasm_asm::tidy(problems));
     }
     builder.finish(pc);
+    builder.blocks.append(&mut blocks_inside);
     let mut taken = {
         let is_code = |at| {
             if native {

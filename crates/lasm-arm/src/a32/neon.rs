@@ -228,7 +228,7 @@ impl Lowerer<'_> {
             }
             _ => {}
         }
-        if self.neon(&name, &ops)? {
+        if self.extension(&name, &ops)? || self.neon(&name, &ops)? {
             Ok(())
         } else {
             Err(unsupported(self))
@@ -337,6 +337,7 @@ impl Lowerer<'_> {
             "vrintn" | "vrinta" | "vrintm" | "vrintp" | "vrintz" if float => either(&base[1..]),
             "vcvt" | "vcvta" | "vcvtn" | "vcvtm" | "vcvtp" => match types {
                 ["f16", "f32"] if base == "vcvt" => Some(("fcvtn".into(), Narrow, false)),
+                ["bf16", "f32"] if base == "vcvt" => Some(("bfcvtn".into(), Narrow, false)),
                 ["f32", "f16"] if base == "vcvt" => Some(("fcvtl".into(), Long, false)),
                 ["f32", from @ ("s32" | "u32")] | ["f16", from @ ("s16" | "u16")]
                     if base == "vcvt" =>

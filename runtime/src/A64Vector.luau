@@ -200,6 +200,9 @@ function A64Vector.new(cpu: ArmState.Cpu)
 			f = unit.neg(bits)
 		elseif op == 3 then
 			f = unit.one("sqrt", bits)
+		elseif op == 6 and bits == 64 then
+			-- `bfcvt` has the type of a double and reads a single.
+			bits, to, f = 32, 16, unit.brain
 		elseif op < 8 then
 			to = TYPES[op - 4]
 			if not to or to == bits then
@@ -484,6 +487,11 @@ function A64Vector.new(cpu: ArmState.Cpu)
 				return nil
 			end
 			return extension.complex(op // 2, bits, bytes, d, n, slot(m), index)
+		elseif op == 15 and not u and size == 1 and not one then
+			return extension.brain(false, bytes, true, d, n, slot(m), h * 2 + l)
+		elseif op == 15 and not u and size == 3 and not one then
+			local index = h * 4 + l * 2 + m // 16
+			return vector.brainLong(d, n, slot(m % 16), bytes // 16, index)
 		elseif op == 14 or (op == 15 and not u) then
 			if one or (op == 14 and size ~= 2) or size % 2 == 1 then
 				return nil
@@ -583,7 +591,9 @@ function A64Vector.new(cpu: ArmState.Cpu)
 		local bits, high = 8 * 2 ^ size, bytes == 16 and not one
 		local alt = size >= 2
 		if op == 22 or op == 23 then
-			if alt or (one and not (u and op == 22)) then
+			if op == 22 and size == 2 and not u and not one then
+				return vector.brainNarrow(high, true, d, n)
+			elseif alt or (one and not (u and op == 22)) then
 				return nil
 			elseif op == 23 then
 				return if u then nil else vector.floatLong(16 * 2 ^ size, high, true, d, n)
@@ -695,6 +705,12 @@ function A64Vector.new(cpu: ArmState.Cpu)
 				return vector.doubledAdd(op == 1, bits, size8, true, d, n, m)
 			elseif one then
 				return nil
+			elseif op == 15 and u and size == 1 then
+				return extension.brain(false, bytes, true, d, n, m)
+			elseif op == 13 and u and size == 1 and bytes == 16 then
+				return extension.brain(true, bytes, true, d, n, m)
+			elseif op == 15 and u and size == 3 then
+				return vector.brainLong(d, n, m, bytes // 16)
 			elseif (op == 2 or (op == 3 and not u)) and size == 2 then
 				return extension.dot(op == 2 and not u, op == 3 or not u, bytes, true, d, n, m)
 			elseif (op == 4 or (op == 5 and not u)) and size == 2 and bytes == 16 then

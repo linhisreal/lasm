@@ -270,7 +270,7 @@ impl Lowerer<'_> {
         Ok(true)
     }
 
-    fn scalar(&self, ops: &[Operand], i: usize) -> Result<(Vreg, u8)> {
+    pub(crate) fn scalar(&self, ops: &[Operand], i: usize) -> Result<(Vreg, u8)> {
         match ops.get(i) {
             Some(Operand::Vector(
                 v @ Vreg {
@@ -287,7 +287,7 @@ impl Lowerer<'_> {
     }
 
     // A float operand of `bits` bits, where `#0.0` is allowed for a comparison.
-    fn fvalue(&mut self, ops: &[Operand], i: usize, bits: u8) -> Result<Words> {
+    pub(crate) fn fvalue(&mut self, ops: &[Operand], i: usize, bits: u8) -> Result<Words> {
         match ops.get(i) {
             Some(Operand::Float(x)) if *x == 0.0 => Ok(zeros(bits)),
             Some(Operand::Imm(0)) => Ok(zeros(bits)),
@@ -326,7 +326,7 @@ impl Lowerer<'_> {
         control: Option<u32>,
     ) -> (Words, Option<Value>) {
         let results = match op {
-            FloatOp::Compare | FloatOp::Narrow | FloatOp::Halve => 1,
+            FloatOp::Compare | FloatOp::Narrow | FloatOp::Halve | FloatOp::Brain => 1,
             FloatOp::Truncate | FloatOp::Round => 2,
             FloatOp::Widen => bits as usize / 16,
             _ => (bits as usize / 32).max(1),

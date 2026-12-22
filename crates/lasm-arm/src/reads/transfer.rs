@@ -37,6 +37,10 @@ impl Piece {
 }
 
 impl Transfer {
+    pub(super) fn size(&self) -> u32 {
+        self.pieces.iter().map(|p| p.size as u32).sum()
+    }
+
     /// The places with the value `past` bytes from the first address; all of them for `None`.
     pub(super) fn at(&self, past: Option<i64>) -> Vec<Place> {
         let mut out = Vec::new();

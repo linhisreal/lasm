@@ -319,6 +319,16 @@ pub fn lower(
         };
         taken(items, &layout.symbols, isa, &is_code)
     };
+    let copies = if plan.reads.is_empty() {
+        Vec::new()
+    } else {
+        let place = |index: usize| {
+            let bytes = sizes.as_ref().map_or(4, |s| s[index]);
+            let pool = image.as_ref().and_then(|image| image.pool(index));
+            (layout.addresses[index], bytes, pool)
+        };
+        crate::reads::copies(&items[..user], isa, &layout.symbols, &place, &taken)
+    };
     if native {
         let starts: HashSet<Addr> = builder.blocks.iter().map(|b| b.addr).collect();
         stubs.retain(|b| !starts.contains(&b.addr));
@@ -361,6 +371,7 @@ pub fn lower(
         taken,
         data_labels,
         exit: xlo(0),
+        copies,
         flags: None,
     })
 }

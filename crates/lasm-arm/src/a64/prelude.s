@@ -147,6 +147,9 @@ __stack_chk_fail:
     .ascii "stack smashing detected\n"
     .text
 
+__clear_cache:
+    ret
+
 __stack_chk_guard:
     .xword 0x5c1e2f8e4b712d93
 

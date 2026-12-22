@@ -34,7 +34,81 @@ local function capture(): ({ string }, (string) -> ())
 	end
 end
 
+-- A function of eight bytes at 0x1000 that adds one to x0, and a copy of it at 0x1010 that
+-- `change` may write to before the jump there.
+local function copied(change: (m: buffer) -> ()): Runtime.RunResult
+	local p = aarch64(function(r, m)
+		return {
+			[ENTRY] = function(): number?
+				buffer.copy(m, 0x1010, m, 0x1000, 8)
+				change(m)
+				r[60] = ENTRY + 4
+				return 0x1010
+			end,
+			[ENTRY + 4] = function(): number?
+				return 0
+			end,
+			[0x1000] = function(): number?
+				r[0] += 1
+				return r[60]
+			end,
+		}
+	end, "abcdefgh")
+	p.bssSize = 64
+	p.copies = { { entry = 0x1000, base = 0x1000, size = 8 } }
+	return Runtime.run(p)
+end
+
+-- What mmap returns in x0 for a length and flags, twice over.
+local function mapped(length: number, flags: number, memorySize: number?): (number, number)
+	local first, second = 0, 0
+	Runtime.run(
+		aarch64(function(r, _, sys)
+			local function map(): number
+				r[2], r[3], r[6], r[16], r[17] = length, 0, flags, 222, 0
+				sys()
+				return r[0]
+			end
+			return {
+				[ENTRY] = function(): number?
+					first = map()
+					second = map()
+					return 0
+				end,
+			}
+		end, "data"),
+		{ memorySize = memorySize }
+	)
+	return first, second
+end
+
 return {
+	a_copy_of_a_function_runs_as_the_original = function()
+		expect.eq(copied(function() end).exitCode, 1)
+	end,
+
+	a_changed_copy_does_not_run = function()
+		expect.errors(function()
+			copied(function(m)
+				buffer.writeu8(m, 0x1017, 0)
+			end)
+		end, "lasm: jump to 0x00001010, which is not an instruction")
+	end,
+
+	mmap_gives_fresh_pages = function()
+		local first, second = mapped(5000, 0x22)
+		expect.eq(first, 0x2000)
+		expect.eq(second, 0x4000)
+	end,
+
+	mmap_reports_what_it_cannot_do = function()
+		expect.eq(mapped(0, 0x22), -22 % 4294967296)
+		expect.eq(mapped(4096, 0x32), -22 % 4294967296)
+		expect.eq(mapped(4096, 0x02), -9 % 4294967296)
+		expect.eq(mapped(0x100000, 0x22), -12 % 4294967296)
+		expect.eq(mapped(4096, 0x22, 0x10000), -12 % 4294967296)
+	end,
+
 	result_counts_turns_and_output_and_logs_syscalls = function()
 		local lines, log = capture()
 		local _, stdout = capture()

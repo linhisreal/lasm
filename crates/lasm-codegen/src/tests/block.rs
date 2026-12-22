@@ -59,6 +59,7 @@ fn long_wide_lines_wrap_like_stylua() {
         taken: Vec::new(),
         data_labels: Vec::new(),
         exit: Reg(10),
+        copies: Vec::new(),
         flags: None,
         blocks: vec![Block {
             addr: 0x8000_0000,
@@ -92,6 +93,7 @@ fn trap_raises_error() {
         taken: Vec::new(),
         data_labels: Vec::new(),
         exit: Reg(10),
+        copies: Vec::new(),
         flags: None,
         blocks: vec![Block {
             addr: 0x8000_0000,
@@ -118,6 +120,7 @@ fn trap_message_is_escaped() {
         taken: Vec::new(),
         data_labels: Vec::new(),
         exit: Reg(10),
+        copies: Vec::new(),
         flags: None,
         blocks: vec![Block {
             addr: 0x8000_0000,

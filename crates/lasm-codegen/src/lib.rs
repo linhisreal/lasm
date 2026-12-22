@@ -146,6 +146,19 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
             end - base
         );
     }
+    if !program.copies.is_empty() {
+        out.push_str("\tcopies = {\n");
+        for (at, range) in &program.copies {
+            let _ = writeln!(
+                out,
+                "\t\t{{ entry = {}, base = {}, size = {} }},",
+                addr(*at),
+                addr(range.start),
+                range.end - range.start
+            );
+        }
+        out.push_str("\t},\n");
+    }
     out.push_str(&debug_table(program, source_name, options, &regions));
     let _ = writeln!(
         out,

@@ -95,6 +95,11 @@ impl<'a> Image<'a> {
         }
     }
 
+    /// Where the literal is that the instruction loads.
+    pub(crate) fn pool(&self, index: usize) -> Option<Addr> {
+        self.pools.get(&index).copied()
+    }
+
     /// The machine code of the instruction at `pc`, or zeros for one lasm can't encode.
     pub(crate) fn instruction(
         &self,

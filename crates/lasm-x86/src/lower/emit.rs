@@ -233,6 +233,7 @@ pub(crate) fn emit(
         taken: taken(items, symbols),
         data_labels: lasm_asm::data::data_labels(symbols),
         exit: Reg(0),
+        copies: Vec::new(),
         flags: Some((Reg(SAVED_FLAGS), &["CF", "ZF", "SF", "OF", "PF"])),
     })
 }

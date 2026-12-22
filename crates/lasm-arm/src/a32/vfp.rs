@@ -1,11 +1,11 @@
 //! VFP on `s` and `d` registers. They share A64's vector slots: `sN` is word N of the bank and
 //! `dN` words 2N and 2N+1, so a write never touches a neighbour.
 
-use lasm_ir::{BinOp, Diagnostic, FloatOp, Op, Reg, Value};
+use lasm_ir::{BinOp, Cond as IrCond, Diagnostic, FloatOp, Op, Reg, Value};
 
 use super::decode::Decoded;
 use crate::a64::lower::NZCV;
-use crate::a64::lower::float::{AWAY, DOWN, NUMBER, UP, ZERO_WARD};
+use crate::a64::lower::float::{AWAY, CURRENT, DOWN, NO_INEXACT, NUMBER, SIGNALING, UP, ZERO_WARD};
 use crate::a64::lower::ops::{Lowerer, Words, ZERO};
 use crate::a64::lower::xlo;
 use crate::a64::parser::{Form, Operand, Vreg};
@@ -14,8 +14,8 @@ type Result<T> = std::result::Result<T, Diagnostic>;
 
 /// The last `vcmp`'s order, in the slot A64 uses for x0's high word, until `vmrs` reads it.
 pub(crate) const FPSCR: u8 = 1;
-
-const SIGNALING: u32 = 16;
+/// `vmsr` leaves the NZCV it wrote there instead, plus this.
+const WRITTEN: u32 = 4;
 
 fn float_bits(kind: &str) -> Option<u8> {
     match kind {
@@ -31,7 +31,8 @@ fn rounding(letter: u8) -> u32 {
         b'm' => DOWN,
         b'p' => UP,
         b'z' => ZERO_WARD,
-        _ => 0,
+        b'n' => 0,
+        _ => CURRENT,
     }
 }
 
@@ -152,7 +153,10 @@ impl Lowerer<'_> {
                 self.fop(FloatOp::Fma, bits, args, None)
             }
             _ => {
-                let mode = rounding(d.base.as_bytes()[5]);
+                let mut mode = rounding(d.base.as_bytes()[5]);
+                if d.base != "vrintx" {
+                    mode |= NO_INEXACT;
+                }
                 self.fop(FloatOp::Integral, bits, a, Some(mode))
             }
         };
@@ -303,34 +307,49 @@ impl Lowerer<'_> {
                 let a = self.vfp_read(ops, 1, 64)?;
                 self.fop(FloatOp::Narrow, 64, a, None)
             }
-            (Some(bits), None) if matches!(from, "s32" | "u32") => {
-                // A fixed-point source is the low word of the destination's own register.
-                let scale = self.fraction(ops, 32, -1)?.map(|_| ());
-                let x = match (scale, ops.get(1)) {
-                    (Some(()), Some(Operand::Vector(v))) => self.read_vector(*v)[0],
+            (Some(bits), None) if matches!(from, "s32" | "u32" | "s16" | "u16") => {
+                let signed = from.starts_with('s');
+                let half = from.ends_with("16");
+                // A fixed-point source is the low part of the destination's own register.
+                let scale = self.fraction(ops, 32, if half { 16 } else { 32 }, -1)?;
+                let mut x = match (&scale, ops.get(1)) {
+                    (Some(_), Some(Operand::Vector(v))) => self.read_vector(*v)[0],
+                    _ if half => return Err(self.error("this conversion needs `#fbits`")),
                     _ => self.vfp_read(ops, 1, 32)?[0],
                 };
-                let mut r = self.int_to_float(&[x], false, bits, from == "s32");
-                if scale.is_some()
-                    && let Some(Operand::Imm(n)) = ops.get(2)
-                {
-                    let p = constant(2f64.powi(-(*n as i32)), bits);
-                    r = self.fop(FloatOp::Mul, bits, [r, p].concat(), None);
+                if half {
+                    x = self.extend(&[x], 2, signed, 1)[0];
                 }
-                r
+                let scale = scale.and(match ops.get(2) {
+                    Some(Operand::Imm(n)) => Some(constant(2f64.powi(-(*n as i32)), bits)),
+                    _ => None,
+                });
+                // A fixed-point source always rounds to nearest.
+                let r = self.int_to_float(&[x], false, bits, signed, scale.is_some().then_some(0));
+                self.scaled(r, bits, scale)
             }
-            (None, Some(bits)) if matches!(to, "s32" | "u32") => {
+            (None, Some(bits)) if matches!(to, "s32" | "u32" | "s16" | "u16") => {
+                let signed = to.starts_with('s');
+                let half = to.ends_with("16");
                 let mut a = self.vfp_read(ops, 1, bits)?;
-                let fixed = self.fraction(ops, 32, 1)?.is_some();
+                let fixed = self
+                    .fraction(ops, 32, if half { 16 } else { 32 }, 1)?
+                    .is_some();
                 if let (true, Some(Operand::Imm(n))) = (fixed, ops.get(2)) {
                     let p = constant(2f64.powi(*n as i32), bits);
-                    a = self.fop(FloatOp::Mul, bits, [a, p].concat(), None);
+                    a = self.scaled_up(a, bits, p);
+                } else if half {
+                    return Err(self.error("this conversion needs `#fbits`"));
                 }
                 let mode = base.as_bytes().get(4).map(|&letter| rounding(letter));
-                let r = self.float_to_int(&a, bits, mode, to == "s32", false);
+                let r = if half {
+                    self.float_to_half(&a, bits, mode, signed)
+                } else {
+                    self.float_to_int(&a, bits, mode, signed, false)
+                };
                 if fixed && bits == 64 {
                     // The result fills the `d` register it came from.
-                    let high = if to == "s32" {
+                    let high = if signed {
                         self.bin(BinOp::Sra, r[0], Value::Imm(31))
                     } else {
                         ZERO
@@ -353,17 +372,44 @@ impl Lowerer<'_> {
     fn vfp_status(&mut self, base: &str, ops: &[Operand]) -> Result<()> {
         self.count(ops, &[2])?;
         let named = |i: usize, name: &str| matches!(ops.get(i), Some(Operand::Sym(s, 0)) if s.eq_ignore_ascii_case(name));
-        if base == "vmsr" || !named(1, "fpscr") {
-            return Err(self.error("only `vmrs` from `fpscr` is supported yet"));
+        let write = base == "vmsr";
+        if !named(1 - write as usize, "fpscr") {
+            return Err(self.error("only `fpscr` is supported yet"));
         }
-        let order = Value::Reg(Reg(FPSCR));
-        let flags = self.compared(order);
+        let order = Reg(FPSCR);
+        if write {
+            let v = self.read(self.reg(ops, 1)?)[0];
+            self.write_fpcr(v);
+            self.write_fpsr(v);
+            let flags = self.bin(BinOp::Srl, v, Value::Imm(28));
+            let flags = self.bin(BinOp::Add, flags, Value::Imm(WRITTEN));
+            self.mov(order, flags);
+            return Ok(());
+        }
+        let order = Value::Reg(order);
+        let mut flags = self.compared(order);
+        if self.tracks {
+            let given = self.bin(BinOp::Sub, order, Value::Imm(WRITTEN));
+            for (n, flag) in flags.iter_mut().enumerate() {
+                let bit = self.bin(BinOp::Srl, given, Value::Imm(3 - n as u32));
+                let bit = self.bin(BinOp::And, bit, Value::Imm(1));
+                *flag = self.select((IrCond::Ltu, order, Value::Imm(WRITTEN)), *flag, bit);
+            }
+        }
         if named(0, "apsr_nzcv") {
-            self.produce_order(order, flags);
+            if self.tracks {
+                self.set_nzcv(flags);
+            } else {
+                self.produce_order(order, flags);
+            }
             return Ok(());
         }
         let rt = self.reg(ops, 0)?;
-        let r = self.pack_nzcv(flags);
+        let mut r = self.pack_nzcv(flags);
+        for part in [Self::read_fpcr, Self::read_fpsr] {
+            let part = part(self);
+            r = self.bin(BinOp::Or, r, part);
+        }
         self.write(rt, &[r]);
         Ok(())
     }
@@ -515,10 +561,10 @@ impl Lowerer<'_> {
     pub(crate) fn convert64(&mut self, mnemonic: &str) -> bool {
         let r = |n| Value::Reg(xlo(n));
         let out = match mnemonic {
-            ".l2d" => self.int_to_float(&[r(0), r(1)], true, 64, true),
-            ".ul2d" => self.int_to_float(&[r(0), r(1)], true, 64, false),
-            ".l2f" => self.int_to_float(&[r(0), r(1)], true, 32, true),
-            ".ul2f" => self.int_to_float(&[r(0), r(1)], true, 32, false),
+            ".l2d" => self.int_to_float(&[r(0), r(1)], true, 64, true, None),
+            ".ul2d" => self.int_to_float(&[r(0), r(1)], true, 64, false, None),
+            ".l2f" => self.int_to_float(&[r(0), r(1)], true, 32, true, None),
+            ".ul2f" => self.int_to_float(&[r(0), r(1)], true, 32, false, None),
             ".d2lz" => self.float_to_int(&[r(0), r(1)], 64, None, true, true),
             ".d2ulz" => self.float_to_int(&[r(0), r(1)], 64, None, false, true),
             ".f2lz" => self.float_to_int(&[r(0)], 32, None, true, true),

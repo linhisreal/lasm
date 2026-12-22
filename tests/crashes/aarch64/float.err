@@ -1,0 +1,31 @@
+✕ float.s crashed  aarch64 · debug build
+
+error: 4-byte read at 0x00000007, below the start of data
+  --> line 8, in main
+
+     7 │ fmul d0, d0, d0
+  ▶  8 │ ldr x0, [x3, #8]
+     9 │ ret
+
+cause
+  address = 0x000008 + x3
+
+      0x0000000000000008     offset
+    + 0xffffffffffffffff     x3 (set on line 5)
+    ────────────────────
+      0x0000000000000007     the low 32 bits; 3 KiB below the start of data
+
+  memory  0x000000 █░░░░░░░░░░░░░░░░░██ 0x100000
+                   ^ data            ^ stack
+
+backtrace
+  main      crashed at line 8
+
+registers (nonzero)
+  x3  0xffffffffffffffff      4th argument
+  sp  0x100000                stack
+
+float registers
+  v0  6.25
+  v1  0xbf400000 0x00000000 0x00000000 0x00000000
+  v2  0x00000003 0x00000003 0x00000003 0x00000003

@@ -718,6 +718,11 @@ fn only_code_that_needs_it_gets_the_native_layout() {
         "    add x1, x1, #4\n    ldr x0, [x1]\n    blr x0",
         "    adr x0, other\n    bl other\n    ldr x1, [x2]",
         "    adrp x0, :got:other\n    ldr x0, [x0, :got_lo12:other]\n    br x0",
+        "    ldr x0, =t\n    ldr x1, [x0, x2, lsl #3]\n    blr x1\n    ldr x3, [x0]
+    .data\nt:  .quad other, main\n    .text",
+        "    ldr x0, =t\n    ldr x1, [x0, #8]\n    ldr w1, [x1]
+    .data\nt:  .quad other, u\nu:  .quad other\n    .text",
+        "    bl other\n    adr x1, other\n    str x1, [x0, #8]\n    ldr x2, [x0]\n    ldr x2, [x2]",
         "    adr x1, 1f\n    add x1, x1, w0, sxth #2\n    br x1\n1:  nop
     .section .rodata\n    .hword (1b - 1b) >> 2, (other - 1b) >> 2\n    .text",
     ];
@@ -737,6 +742,21 @@ fn only_code_that_needs_it_gets_the_native_layout() {
         "    adr x0, other\n    bl sum\n    ret\nsum:\n    ldr w1, [x0], #4\n    cbnz w1, sum",
         "    adr x1, other\n    bl memcpy",
         "    adrp x0, :got:other\n    ldr x0, [x0, :got_lo12:other]\n    ldr w0, [x0]",
+        "    ldr x0, =t\n    ldr x1, [x0, x2, lsl #3]\n    ldr w0, [x1]
+    .data\nt:  .quad 0, other\n    .text",
+        "    adrp x0, t\n    ldr x1, [x0, :lo12:t]\n    ldr x1, [x1, #8]\n    ldr w0, [x1]
+    .data\nu:  .quad 0, other\nt:  .quad u\n    .text",
+        "    ldr x0, =t\n    ldp x1, x2, [x0, #16]\n    ldrb w0, [x2]
+    .data\nt:  .quad 1, 2\n    .quad 3, other\n    .text",
+        "    adr x1, other\n    ldr x2, =v\n    str x1, [x2, #8]\n    ldr x3, =v + 8
+    ldr x4, [x3]\n    ldr w0, [x4]\n    .bss\nv:  .skip 16\n    .text",
+        "    adr x1, other\n    str x1, [sp, #16]\n    add x0, sp, #8\n    bl 1f\n    ret
+1:  ldr x1, [x0, #8]\n    ldr w0, [x1]",
+        "    bl other\n    adr x1, other\n    str x1, [x0, #8]\n    mov x20, x0\n    bl other
+    ldr x1, [x20, #8]\n    ldr w0, [x1]",
+        "    bl other\n    ldr x2, =v\n    str x0, [x2]\n    adr x1, other\n    str x1, [x0, #8]
+    ldr x3, =v\n    ldr x3, [x3]\n    ldr x1, [x3, #8]\n    ldr w0, [x1]
+    .bss\nv:  .skip 8\n    .text",
     ];
     for body in native {
         assert_ne!(entry(body), lasm_ir::TEXT_BASE, "{body}");

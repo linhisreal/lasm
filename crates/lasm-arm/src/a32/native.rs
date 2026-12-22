@@ -339,7 +339,7 @@ pub(crate) fn plan(items: &[Item]) -> Plan {
             None => plan.open = true,
         }
     }
-    plan.reads = reads(&lines, &code, Isa::A32);
+    plan.reads = reads(items, &lines, &code, Isa::A32);
     plan.needed |= !plan.reads.is_empty();
     plan
 }

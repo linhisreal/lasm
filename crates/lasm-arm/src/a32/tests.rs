@@ -520,6 +520,15 @@ fn reading_code_gets_the_native_layout() {
 1: .word _GLOBAL_OFFSET_TABLE_-(0b+8)\n2: .word other(GOT)",
         " ldr r1, 1f\n.Lp: ldr r1, [pc, r1]\n ldr r0, [r1]\n bx lr\n1:\n.Lt: .word other(GOT_PREL)-((.Lp+8)-.Lt)",
         " ldr r1, 1f\n0: add r1, pc, r1\n ldrb r0, [r1], #1\n bx lr\n1: .word other-(0b+8)\n2:",
+        " ldr r2, =t\n ldr r1, [r2, r3, lsl #2]\n ldrh r0, [r1]\n bx lr\n .data\nt: .word 0, other\n .text",
+        " ldr r2, =t\n ldm r2!, {r3, r4}\n ldr r5, [r2, #4]\n ldr r0, [r5]\n bx lr\n .data
+t: .word 0, 1, 2, other\n .text",
+        " ldr r1, =other\n push {r1, r2}\n pop {r3, r4}\n ldr r0, [r3]",
+        " ldr r1, =t\n vldmia r1, {d16-d17}\n vst1.32 {d16-d17}, [sp]\n ldr r3, [sp, #12]\n ldr r0, [r3]
+ bx lr\n .data\nt: .word 0, 1, 2, other\n .text",
+        " ldr r1, =t\n mov r0, sp\n mov r2, #8\n bl memcpy\n ldr r3, [sp, #4]\n ldr r0, [r3]\n bx lr
+ .data\nt: .word 0, other\n .text",
+        " bl get\n ldr r0, [r0]\n bx lr\nget: ldr r0, =other\n bx lr",
     ] {
         assert_ne!(entry(body), lasm_ir::TEXT_BASE, "{body}");
     }

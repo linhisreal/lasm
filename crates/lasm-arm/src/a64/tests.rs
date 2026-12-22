@@ -730,7 +730,7 @@ fn reports_unknown_and_missing() {
     );
     let err = super::compile("main:\n    b nowhere\n").unwrap_err();
     assert!(err.message.contains("nowhere"), "{}", err.message);
-    let err = super::compile("main:\n    fadd v0.4s, v1.4s, v2.4s\n").unwrap_err();
+    let err = super::compile("main:\n    frecpe v0.4s, v1.4s\n").unwrap_err();
     assert!(err.message.contains("not supported yet"), "{}", err.message);
 }
 
@@ -937,4 +937,18 @@ fn prelude_math_functions() {
         ),
         (-2i64) as u64
     );
+}
+
+#[test]
+fn fixed_point_conversions_scale_by_a_power_of_two() {
+    assert_eq!(
+        returns("    mov w1, #10\n    scvtf s0, w1, #2\n    fmov w0, s0"),
+        2.5f32.to_bits() as u64
+    );
+    assert_eq!(
+        returns("    mov x1, #-3\n    scvtf d0, x1, #1\n    fmov x0, d0"),
+        (-1.5f64).to_bits()
+    );
+    assert_eq!(returns("    fmov d0, #2.75\n    fcvtzs w0, d0, #3"), 22);
+    assert_eq!(returns("    fmov s0, #1.5\n    fcvtzu x0, s0, #4"), 24);
 }

@@ -27,7 +27,10 @@ fn mask(width: u32) -> i64 {
 
 impl Lowerer<'_> {
     pub(crate) fn instr(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<Option<Terminator>> {
-        if ops.iter().any(|o| matches!(o, Operand::Vector(_))) {
+        if ops
+            .iter()
+            .any(|o| matches!(o, Operand::Vector(_) | Operand::List(_)))
+        {
             self.vector(mnemonic, ops)?;
             return Ok(None);
         }

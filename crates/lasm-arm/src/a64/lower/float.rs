@@ -8,16 +8,16 @@ use crate::a64::parser::{Form, Operand, Vreg};
 
 type Result<T> = std::result::Result<T, Diagnostic>;
 
-const SIGN: u32 = 0x8000_0000;
+pub(crate) const SIGN: u32 = 0x8000_0000;
 /// The control word's bits: rounding down, up, toward zero, ties away, and no inexact.
-const DOWN: u32 = 1;
-const UP: u32 = 2;
-const ZERO_WARD: u32 = 3;
-const AWAY: u32 = 128;
-const NO_INEXACT: u32 = 32;
+pub(crate) const DOWN: u32 = 1;
+pub(crate) const UP: u32 = 2;
+pub(crate) const ZERO_WARD: u32 = 3;
+pub(crate) const AWAY: u32 = 128;
+pub(crate) const NO_INEXACT: u32 = 32;
 const SIGNALING: u32 = 16;
 /// `ArmFloat`'s min and max let a number beat a quiet NaN with this bit.
-const NUMBER: u32 = 64;
+pub(crate) const NUMBER: u32 = 64;
 
 /// 2^63 as a float of `bits` bits, in words.
 fn two_63(bits: u8) -> Words {
@@ -158,8 +158,9 @@ impl Lowerer<'_> {
                 self.write_vector(d, &r);
             }
             "scvtf" | "ucvtf" => {
-                self.count(ops, &[2])?;
+                self.count(ops, &[2, 3])?;
                 let (d, bits) = self.scalar(ops, 0)?;
+                let scale = self.fraction(ops, bits, -1)?;
                 let (x, wide) = match ops.get(1) {
                     Some(Operand::Reg(g)) => (self.read(*g), g.wide),
                     _ => {
@@ -167,7 +168,10 @@ impl Lowerer<'_> {
                         (self.read_vector(v), from == 64)
                     }
                 };
-                let r = self.int_to_float(&x, wide, bits, mnemonic == "scvtf");
+                let mut r = self.int_to_float(&x, wide, bits, mnemonic == "scvtf");
+                if let Some(p) = scale {
+                    r = self.fop(FloatOp::Mul, bits, [r, p].concat(), None);
+                }
                 self.write_vector(d, &r);
             }
             "frintn" | "frinta" | "frintm" | "frintp" | "frintz" | "frintx" | "frinti" => {
@@ -207,9 +211,12 @@ impl Lowerer<'_> {
                     'u' => false,
                     _ => return Ok(false),
                 };
-                self.count(ops, &[2])?;
+                self.count(ops, &[2, 3])?;
                 let (_, bits) = self.scalar(ops, 1)?;
-                let a = self.fvalue(ops, 1, bits)?;
+                let mut a = self.fvalue(ops, 1, bits)?;
+                if let Some(p) = self.fraction(ops, bits, 1)? {
+                    a = self.fop(FloatOp::Mul, bits, [a, p].concat(), None);
+                }
                 match ops.first() {
                     Some(Operand::Reg(g)) => {
                         let r = self.float_to_int(&a, bits, rounding, signed, g.wide);
@@ -290,6 +297,21 @@ impl Lowerer<'_> {
         words
     }
 
+    /// For a fixed-point conversion's `#fbits`, 2^(sign * fbits) as a float of `bits` bits.
+    pub(crate) fn fraction(&self, ops: &[Operand], bits: u8, sign: i32) -> Result<Option<Words>> {
+        let Some(_) = ops.get(2) else {
+            return Ok(None);
+        };
+        let n = self.int(ops, 2, 1, bits as i64)? as i32 * sign;
+        let x = 2f64.powi(n);
+        Ok(Some(if bits == 64 {
+            let b = x.to_bits();
+            vec![Value::Imm(b as u32), Value::Imm((b >> 32) as u32)]
+        } else {
+            vec![Value::Imm((x as f32).to_bits())]
+        }))
+    }
+
     fn negate(&mut self, a: &[Value]) -> Words {
         let mut r = a.to_vec();
         let top = r.len() - 1;
@@ -306,7 +328,13 @@ impl Lowerer<'_> {
         [n, z, c, v]
     }
 
-    fn int_to_float(&mut self, x: &[Value], wide: bool, bits: u8, signed: bool) -> Words {
+    pub(crate) fn int_to_float(
+        &mut self,
+        x: &[Value],
+        wide: bool,
+        bits: u8,
+        signed: bool,
+    ) -> Words {
         if !wide {
             let intbits = if signed { 32 } else { 64 };
             let args = vec![x[0], ZERO, Value::Imm(intbits)];
@@ -336,7 +364,7 @@ impl Lowerer<'_> {
     }
 
     // Rounds `a` to an integer and saturates it to the register; NaN gives 0.
-    fn float_to_int(
+    pub(crate) fn float_to_int(
         &mut self,
         a: &[Value],
         bits: u8,

@@ -102,6 +102,16 @@ impl<'a> Lowerer<'a> {
         t
     }
 
+    /// Where the next temp comes from, for `release`.
+    pub(crate) fn mark(&self) -> u8 {
+        self.next_temp
+    }
+
+    /// Hands the temps taken since `mark` out again; nothing may read them after this.
+    pub(crate) fn release(&mut self, mark: u8) {
+        self.next_temp = mark;
+    }
+
     pub(crate) fn push(&mut self, op: Op) {
         self.ops.push(op);
     }

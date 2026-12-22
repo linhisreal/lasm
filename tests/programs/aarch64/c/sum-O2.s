@@ -1,27 +1,46 @@
 # exit: 4
 	.text
 	.file	"sum.c"
-	.globl	main                            // -- Begin function main
+	.section	.rodata.cst8,"aM",@progbits,8
+	.p2align	3, 0x0                          // -- Begin function main
+.LCPI0_0:
+	.byte	56                              // 0x38
+	.byte	52                              // 0x34
+	.byte	53                              // 0x35
+	.byte	54                              // 0x36
+	.zero	1
+	.zero	1
+	.zero	1
+	.zero	1
+.LCPI0_1:
+	.byte	49                              // 0x31
+	.byte	48                              // 0x30
+	.byte	57                              // 0x39
+	.byte	57                              // 0x39
+	.byte	54                              // 0x36
+	.byte	51                              // 0x33
+	.byte	53                              // 0x35
+	.byte	48                              // 0x30
+	.text
+	.globl	main
 	.p2align	2
 	.type	main,@function
 main:                                   // @main
 // %bb.0:
 	sub	sp, sp, #32
-	mov	x10, #12337                     // =0x3031
-	mov	w9, #13368                      // =0x3438
-	mov	w8, #2610                       // =0xa32
-	movk	x10, #14649, lsl #16
-	movk	w9, #13877, lsl #16
-	strh	w8, [sp, #30]
-	movk	x10, #13110, lsl #32
+	adrp	x8, .LCPI0_0
+	adrp	x10, .LCPI0_1
+	mov	w9, #2610                       // =0xa32
+	ldr	d0, [x8, :lo12:.LCPI0_0]
+	ldr	d1, [x10, :lo12:.LCPI0_1]
+	strh	w9, [sp, #30]
 	add	x8, sp, #8
-	stur	w9, [sp, #26]
-	movk	x10, #12341, lsl #48
 	mov	w0, #1                          // =0x1
-	add	x1, x8, #10
-	stur	x10, [sp, #18]
-	mov	w8, #64                         // =0x40
 	mov	w2, #14                         // =0xe
+	stur	s0, [sp, #26]
+	add	x1, x8, #10
+	mov	w8, #64                         // =0x40
+	stur	d1, [sp, #18]
 	//APP
 	svc	#0
 	//NO_APP

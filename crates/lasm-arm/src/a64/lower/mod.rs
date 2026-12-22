@@ -3,7 +3,7 @@ pub(crate) mod data;
 pub(crate) mod flags;
 pub(crate) mod float;
 pub(crate) mod instr;
-mod labels;
+pub(crate) mod labels;
 pub(crate) mod layout;
 pub(crate) mod neon;
 pub(crate) mod ops;
@@ -12,6 +12,8 @@ mod saturate;
 mod syscalls;
 mod vector;
 
+use std::collections::{HashMap, HashSet};
+
 use lasm_asm::blocks::BlockBuilder;
 use lasm_asm::data::{bss_directive, data_directive, text_directive};
 use lasm_asm::labels::resolve_local_labels;
@@ -19,15 +21,16 @@ use lasm_asm::or_next;
 use lasm_asm::prelude::locate;
 use lasm_asm::sections::{Section, Sections};
 use lasm_ir::{
-    Access, Arch, Diagnostic, Op, Program, Reg, Slot, SlotKind, Source, TEXT_BASE, source_text,
+    Access, Addr, Arch, Block, DATA_BASE, Diagnostic, Op, Program, Reg, Slot, SlotKind, Source,
+    TEXT_BASE, Terminator, source_text,
 };
 
-use crate::a64::parser::{Expr, Instruction, Item, ItemKind};
+use crate::a64::parser::{Arg, Expr, Instruction, Item, ItemKind};
 use crate::common::Isa;
 use data::DIALECT;
 use flags::Fusion;
 use labels::{instruction_symbols, taken};
-use layout::{common, is_alias, layout};
+use layout::{common, is_alias, layout, native_directive};
 use ops::Lowerer;
 use prelude::link_prelude;
 use syscalls::narrow_syscalls;
@@ -52,13 +55,42 @@ pub(crate) const LAST_TEMP: u8 = 255;
 // The parser reads a name starting with `.` as a directive, so no source can write this.
 pub(crate) const END_OF_TEXT: &str = ".end_of_text";
 
-pub fn lower(items: Vec<Item>, src: &str, isa: Isa) -> Result<Program, Vec<Diagnostic>> {
+/// `native` puts .text in the data image, laid out as an assembler would.
+pub fn lower(
+    items: Vec<Item>,
+    src: &str,
+    isa: Isa,
+    native: bool,
+) -> Result<Program, Vec<Diagnostic>> {
     let one = |d: Diagnostic| vec![d];
     let mut problems = Vec::new();
     let user = items.len();
     let items = link_prelude(items, isa);
     let items = &resolve_local_labels(items, instruction_symbols).map_err(one)?;
-    let (layout, early) = layout(items, isa);
+    let sizes = native.then(|| crate::a32::native::sizes(items, user));
+    let (mut layout, early) = layout(items, isa, sizes.as_deref());
+    let plan = match native {
+        true => crate::a32::native::plan(&items[..user]),
+        false => Default::default(),
+    };
+    let code: HashSet<Addr> = match native {
+        true => (items.iter().zip(&layout.addresses))
+            .filter(|(item, _)| matches!(item.kind, ItemKind::Instr(_)))
+            .map(|(_, at)| *at)
+            .collect(),
+        false => HashSet::new(),
+    };
+    let (mut landings, computed) =
+        crate::a32::native::reached(&plan, &items[..user], &|i| layout.addresses[i]);
+    landings.retain(|at| code.contains(at));
+    let open = plan.open || computed.iter().any(|at| code.contains(at));
+    if native {
+        landings.extend(offsets(items, &layout.symbols).filter(|at| code.contains(at)));
+        layout.block_starts.extend(&landings);
+    }
+    let layout = layout;
+    let mut stubs = Vec::new();
+    let mut falls = false;
     problems.extend(early.into_iter().map(locate));
     let mut data = Vec::new();
     let mut bss_size = 0;
@@ -94,6 +126,7 @@ pub fn lower(items: Vec<Item>, src: &str, isa: Isa) -> Result<Program, Vec<Diagn
     let interworks = isa == Isa::A32
         && (items[..user.min(items.len())].iter())
             .any(|i| crate::a32::sets_thumb(&i.kind) == Some(true));
+    let odd_links = !plan.inline_data.is_empty() && interworks;
     let mut thumb = false;
 
     for (index, item) in items.iter().enumerate() {
@@ -101,11 +134,15 @@ pub fn lower(items: Vec<Item>, src: &str, isa: Isa) -> Result<Program, Vec<Diagn
             continue;
         }
         let section = sections.current;
+        if native && section == Section::Text {
+            pc = DATA_BASE + data.len() as Addr;
+        }
+        let bytes = sizes.as_ref().map_or(4, |s| s[index]);
         // The prelude is A32 code, whatever the program ends in.
         thumb = index < user && crate::a32::sets_thumb(&item.kind).unwrap_or(thumb);
         match &item.kind {
             ItemKind::Label(name) => {
-                if section == Section::Text {
+                if section == Section::Text && layout.block_starts.contains(&pc) {
                     labels.push((pc, shown_label(name)));
                 }
             }
@@ -119,6 +156,30 @@ pub fn lower(items: Vec<Item>, src: &str, isa: Isa) -> Result<Program, Vec<Diagn
                     continue;
                 }
                 match section {
+                    Section::Text if native => {
+                        let done = native_directive(item, name, args, &mut data, bytes, &resolve);
+                        or_next!(problems, done.map_err(locate));
+                        if crate::a32::native::is_data(name) {
+                            if falls {
+                                let message = "lasm: ran into data in .text".to_string();
+                                builder.split(pc);
+                                builder.push(
+                                    pc,
+                                    vec![Op::Trap(message)],
+                                    Some(Terminator::EndOfText),
+                                );
+                                fusion = None;
+                            }
+                            falls = false;
+                        } else if bytes > 0
+                            && code.contains(&(pc + bytes))
+                            && (open || layout.block_starts.contains(&pc))
+                        {
+                            builder.split(pc);
+                            builder.push(pc, Vec::new(), Some(Terminator::Next(pc + bytes)));
+                            fusion = None;
+                        }
+                    }
                     Section::Text => or_next!(
                         problems,
                         text_directive(&DIALECT, item, name).map_err(locate)
@@ -145,20 +206,44 @@ pub fn lower(items: Vec<Item>, src: &str, isa: Isa) -> Result<Program, Vec<Diagn
                     builder.split(pc);
                     fusion = None;
                 }
-                let mut lowerer = Lowerer::new(item, pc, &layout.symbols, fusion.take());
-                lowerer.isa = isa;
-                lowerer.thumb = thumb;
-                lowerer.interworks = interworks;
-                let lowered = match isa {
-                    Isa::A64 => lowerer.instr(mnemonic, operands),
-                    Isa::A32 => lowerer.a32(mnemonic, operands),
+                let make = |fusion| {
+                    let mut lowerer = Lowerer::new(item, pc, &layout.symbols, fusion);
+                    lowerer.isa = isa;
+                    lowerer.thumb = thumb;
+                    lowerer.interworks = interworks;
+                    lowerer.odd_links = odd_links;
+                    lowerer.next = pc + bytes;
+                    // The data after such a call starts at `lr`, with the Thumb bit as on hardware.
+                    let odd = thumb && plan.inline_data.contains(&index);
+                    lowerer.link = lowerer.next | u32::from(odd);
+                    let lowered = match isa {
+                        Isa::A64 => lowerer.instr(mnemonic, operands),
+                        Isa::A32 => lowerer.a32(mnemonic, operands),
+                    };
+                    (lowerer, lowered)
                 };
+                if open
+                    && !layout.block_starts.contains(&pc)
+                    && let (lowerer, Ok(term)) = make(None)
+                {
+                    let mut ops = lowerer.ops;
+                    ops.insert(0, Op::Source(sources.len() as u32));
+                    stubs.push(Block {
+                        addr: pc,
+                        ops,
+                        term: term.unwrap_or(Terminator::Next(pc + bytes)),
+                    });
+                }
+                let (mut lowerer, lowered) = make(fusion.take());
                 let (mut ops, term) = match lowered {
                     Ok(term) => (std::mem::take(&mut lowerer.ops), term),
                     Err(d) => {
                         let labels = &items[..user.min(items.len())];
                         problems.push(lasm_asm::near::suggest_label(locate(d), labels));
-                        pc += 4;
+                        pc += bytes;
+                        if native {
+                            data.resize(data.len() + bytes as usize, 0);
+                        }
                         continue;
                     }
                 };
@@ -192,8 +277,12 @@ pub fn lower(items: Vec<Item>, src: &str, isa: Isa) -> Result<Program, Vec<Diagn
                     access,
                     call,
                 });
+                falls = call || matches!(term, None | Some(Terminator::Branch { .. }));
                 builder.push(pc, ops, term);
-                pc += 4;
+                pc += bytes;
+                if native {
+                    data.resize(data.len() + bytes as usize, 0);
+                }
             }
         }
     }
@@ -201,6 +290,28 @@ pub fn lower(items: Vec<Item>, src: &str, isa: Isa) -> Result<Program, Vec<Diagn
         return Err(lasm_asm::tidy(problems));
     }
     builder.finish(pc);
+    let mut taken = {
+        let is_code = |at| {
+            if native {
+                code.contains(&at)
+            } else {
+                at >= TEXT_BASE
+            }
+        };
+        taken(items, &layout.symbols, isa, &is_code)
+    };
+    if native {
+        let starts: HashSet<Addr> = builder.blocks.iter().map(|b| b.addr).collect();
+        stubs.retain(|b| !starts.contains(&b.addr));
+        taken.extend(landings);
+        taken.extend(stubs.iter().map(|b| b.addr));
+        if open {
+            taken.extend(starts.iter().filter(|at| code.contains(at)));
+        }
+        taken.sort_unstable();
+        taken.dedup();
+        builder.blocks.append(&mut stubs);
+    }
     for block in &mut builder.blocks {
         narrow_syscalls(block, isa);
     }
@@ -208,7 +319,10 @@ pub fn lower(items: Vec<Item>, src: &str, isa: Isa) -> Result<Program, Vec<Diagn
     let entry = ["_start", "main"]
         .iter()
         .find_map(|name| layout.symbols.get(*name).copied())
+        .or_else(|| sources.first().map(|s: &Source| s.addr))
         .unwrap_or(TEXT_BASE);
+    let mut data_labels = lasm_asm::data::data_labels(&layout.symbols);
+    data_labels.retain(|(at, name)| !layout.block_starts.contains(at) && !name.contains("#pool"));
     Ok(Program {
         arch: match isa {
             Isa::A64 => Arch::Aarch64,
@@ -222,10 +336,32 @@ pub fn lower(items: Vec<Item>, src: &str, isa: Isa) -> Result<Program, Vec<Diagn
         slots: slots(isa),
         sources,
         labels,
-        taken: taken(items, &layout.symbols, isa),
-        data_labels: lasm_asm::data::data_labels(&layout.symbols),
+        taken,
+        data_labels,
         exit: xlo(0),
         flags: None,
+    })
+}
+
+// Addresses the source names as a label plus a number.
+fn offsets<'a>(
+    items: &'a [Item],
+    symbols: &'a HashMap<String, Addr>,
+) -> impl Iterator<Item = Addr> + 'a {
+    items.iter().flat_map(move |item| {
+        let named: Vec<(&String, i64)> = match &item.kind {
+            ItemKind::Instr(i) => i.operands.iter().filter_map(labels::named).collect(),
+            ItemKind::Directive { args, .. } => (args.iter())
+                .filter_map(|a| match a {
+                    Arg::Expr(e) if e.minus.is_none() => Some((e.sym.as_ref()?, e.offset)),
+                    _ => None,
+                })
+                .collect(),
+            ItemKind::Label(_) => Vec::new(),
+        };
+        (named.into_iter())
+            .filter(|(_, offset)| *offset != 0)
+            .filter_map(|(name, offset)| Some(symbols.get(name)?.wrapping_add(offset as u32) & !1))
     })
 }
 

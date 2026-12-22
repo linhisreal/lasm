@@ -5,16 +5,18 @@
 
 mod decode;
 mod lower;
+pub(crate) mod native;
 mod neon;
 mod vfp;
 
+use lasm_asm::labels::resolve_local_labels;
 use lasm_asm::sections::{Section, Sections};
 use lasm_asm::{Arg, Expr, Item, ItemKind};
 use lasm_ir::{Slot, SlotKind};
 
-use crate::a64::lower::data::DIALECT;
+use crate::a64::lower::labels::{dots, instruction_symbols};
 use crate::a64::lower::{FIRST_TEMP, LAST_TEMP, NZCV, VECTORS};
-use crate::a64::parser::{self, Instruction, Offset, Operand, PC};
+use crate::a64::parser::{self, GOT, GOT_SLOT, Instruction, Offset, Operand, PC};
 use crate::common::Isa;
 use decode::{Decoded, decode};
 
@@ -26,7 +28,14 @@ pub fn compile(src: &str) -> Result<lasm_ir::Program, lasm_ir::Diagnostic> {
 /// Like `compile`, reporting every instruction that fails, up to `lasm_ir::MAX_PROBLEMS`.
 pub fn compile_report(src: &str) -> Result<lasm_ir::Program, Vec<lasm_ir::Diagnostic>> {
     let items = parser::parse_as(src, Isa::A32).map_err(|d| vec![d])?;
-    crate::a64::lower::lower(pools(tables(items)), src, Isa::A32)
+    let items = resolve_local_labels(got(dots(items)), instruction_symbols).map_err(|d| vec![d])?;
+    let native = native::plan(&items).needed;
+    let items = if native {
+        native::arrange(items)
+    } else {
+        pools(tables(items))
+    };
+    crate::a64::lower::lower(items, src, Isa::A32, native)
 }
 
 /// Whether a directive switches to Thumb code (`true`) or back to A32 (`false`).
@@ -42,7 +51,58 @@ pub(crate) fn sets_thumb(kind: &parser::ItemKind) -> Option<bool> {
     }
 }
 
-/// Turns the offset table after `tbb [pc, r0]` into one of addresses: lasm's instructions take
+/// Adds the global offset table PIC code reads: a word for each symbol named with `(GOT)`.
+fn got(mut items: Vec<parser::Item>) -> Vec<parser::Item> {
+    let mut slots: Vec<(String, u32)> = Vec::new();
+    let mut used = false;
+    for item in &items {
+        let ItemKind::Directive { args, .. } = &item.kind else {
+            continue;
+        };
+        for arg in args {
+            let Arg::Expr(e) = arg else { continue };
+            for name in [&e.sym, &e.minus].into_iter().flatten() {
+                used |= name == GOT;
+                if name.ends_with(GOT_SLOT) && slots.iter().all(|(slot, _)| slot != name) {
+                    slots.push((name.clone(), item.line));
+                }
+            }
+        }
+    }
+    if slots.is_empty() && !used {
+        return items;
+    }
+    let mut add = |line, kind| {
+        items.push(Item {
+            line,
+            col: 0,
+            kind,
+            operand_cols: Vec::new(),
+        })
+    };
+    let directive = |name: &str, args| ItemKind::Directive {
+        name: name.into(),
+        args,
+    };
+    let expr = |sym, offset| {
+        vec![Arg::Expr(Expr {
+            sym,
+            offset,
+            ..Expr::default()
+        })]
+    };
+    add(0, directive(".data", Vec::new()));
+    add(0, directive(".p2align", expr(None, 2)));
+    add(0, ItemKind::Label(GOT.into()));
+    for (slot, line) in slots {
+        let symbol = slot.trim_end_matches(GOT_SLOT).to_string();
+        add(line, ItemKind::Label(slot));
+        add(line, directive(".4byte", expr(Some(symbol), 0)));
+    }
+    items
+}
+
+/// Turns the offset table after `tbb [pc, r0]` into one of addresses: these instructions take
 /// 4 bytes each, so an offset that fits a byte in Thumb code may not fit here.
 fn tables(items: Vec<parser::Item>) -> Vec<parser::Item> {
     let mut out: Vec<parser::Item> = Vec::with_capacity(items.len());
@@ -114,21 +174,6 @@ fn tables(items: Vec<parser::Item>) -> Vec<parser::Item> {
 /// Moves data written in .text, such as literal pools, into .rodata with the labels and
 /// alignment just before it, since text addresses have no memory behind them.
 fn pools(items: Vec<parser::Item>) -> Vec<parser::Item> {
-    let data = |name: &str| {
-        DIALECT.widths.iter().any(|(w, _)| *w == name)
-            || matches!(
-                name,
-                ".ascii"
-                    | ".asciz"
-                    | ".string"
-                    | ".space"
-                    | ".zero"
-                    | ".skip"
-                    | ".float"
-                    | ".single"
-                    | ".double"
-            )
-    };
     let section = |name: &str, at: &parser::Item| Item {
         line: at.line,
         col: at.col,
@@ -164,7 +209,7 @@ fn pools(items: Vec<parser::Item>) -> Vec<parser::Item> {
             {
                 pending.push(item)
             }
-            ItemKind::Directive { name, .. } if data(name) => {
+            ItemKind::Directive { name, .. } if native::is_data(name) => {
                 if !moved {
                     out.push(section(".pushsection", &item));
                     moved = true;

@@ -31,6 +31,12 @@ pub(crate) struct Lowerer<'a> {
     pub(crate) thumb: bool,
     /// The program has Thumb code, so a branch through a register may carry the Thumb bit.
     pub(crate) interworks: bool,
+    /// Jumps to registers drop the Thumb bit even through `lr`, which calls set.
+    pub(crate) odd_links: bool,
+    /// The address after this instruction.
+    pub(crate) next: Addr,
+    /// What a call leaves in `lr`.
+    pub(crate) link: Addr,
     pub(crate) float_mode: u32,
 }
 
@@ -63,6 +69,9 @@ impl<'a> Lowerer<'a> {
             guard: None,
             thumb: false,
             interworks: false,
+            odd_links: false,
+            next: pc + 4,
+            link: pc + 4,
             float_mode: 0,
         }
     }
@@ -190,7 +199,7 @@ impl<'a> Lowerer<'a> {
     // Registers.
 
     pub(crate) fn pc_value(&self) -> u32 {
-        self.pc.wrapping_add(if self.thumb { 4 } else { 8 })
+        crate::a32::native::pc_value(self.pc, self.thumb, false)
     }
 
     pub(crate) fn read(&self, g: Gpr) -> Words {

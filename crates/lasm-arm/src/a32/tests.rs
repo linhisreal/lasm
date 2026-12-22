@@ -176,13 +176,6 @@ fn add_pc_jumps_into_a_branch_table() {
 }
 
 #[test]
-fn loads_based_on_pc_need_a_label() {
-    let err = super::compile("main:\n    ldr r0, [pc, #4]\n    bx lr\n").unwrap_err();
-    assert_eq!(err.line, 2);
-    assert!(err.message.contains("label"), "{}", err.message);
-}
-
-#[test]
 fn every_memory_helper_name_links() {
     for f in ["memcpy", "memmove", "memset", "memclr"] {
         for size in ["", "4", "8"] {
@@ -232,7 +225,241 @@ fn neon_reports_operands_that_do_not_fit() {
 }
 
 #[test]
-fn thumb_code_cannot_copy_pc() {
-    let found = super::compile("    .thumb\nmain:\n    mov r0, pc\n    bx lr\n").unwrap_err();
-    assert!(found.message.contains("use `adr`"), "{}", found.message);
+fn a_dot_is_the_address_of_its_own_line() {
+    let src = "
+    .data
+    .word 7
+    .set .LANCHOR0, . + 0
+    .word 11, 12
+gap: .word ., . - .LANCHOR0
+    .text
+main:
+    ldr r1, =.LANCHOR0
+    ldr r0, [r1, #4]
+    ldr r1, =gap
+    ldr r2, [r1]
+    sub r2, r2, r1
+    ldr r1, [r1, #4]
+    add r0, r0, r1
+    add r0, r0, r2
+    bx lr
+";
+    assert_eq!(run(src).unwrap().exit, 12 + 12);
+}
+
+#[test]
+fn pic_code_reads_the_got() {
+    let src = "
+    .data
+g:  .word 40
+    .text
+main:
+    push {r4, lr}
+    ldr r4, .L4
+    ldr r2, .L4+4
+.LPIC0:
+    add r4, pc, r4
+    ldr r2, [r4, r2]
+    ldr r0, [r2]
+    ldr r3, .L4+8
+    add r3, r4, r3
+    ldr r3, [r3]
+    add r0, r0, r3
+    ldr r3, .Lclang
+.LPC0_0:
+    ldr r3, [pc, r3]
+    blx r3
+    bl two(PLT)
+    pop {r4, pc}
+two:
+    add r0, r0, #2
+    bx lr
+    .align 2
+.L4:
+    .word _GLOBAL_OFFSET_TABLE_-(.LPIC0+8)
+    .word g(GOT)
+    .word g(GOTOFF)
+.Lclang:
+.Ltmp0:
+    .long two(GOT_PREL)-((.LPC0_0+8)-.Ltmp0)
+";
+    assert_eq!(run(src).unwrap().exit, 84);
+}
+
+#[test]
+fn libgcc_bit_helpers_link() {
+    for (body, expected) in [
+        ("mov r0, #0x1000\n bl __clzsi2", 19),
+        ("mov r0, #1\n mov r1, #0\n bl __clzdi2", 63),
+        ("mov r0, #0\n mov r1, #8\n bl __clzdi2", 28),
+        ("mov r0, #0x1000\n bl __ctzsi2", 12),
+        ("mov r0, #0\n mov r1, #8\n bl __ctzdi2", 35),
+        ("mov r0, #6\n mov r1, #0\n bl __ctzdi2", 1),
+        ("mov r0, #0x05000000\n bl __bswapsi2", 5),
+        ("mov r0, #0\n mov r1, #0x05000000\n bl __bswapdi2", 5),
+        ("mvn r0, #15\n bl __popcountsi2", 28),
+        ("mvn r0, #15\n mov r1, #3\n bl __popcountdi2", 30),
+        ("mov r0, #7\n bl __paritysi2", 1),
+        ("mov r0, #7\n mov r1, #1\n bl __paritydi2", 0),
+        ("mov r0, #0\n bl __ffssi2", 0),
+        ("mov r0, #8\n bl __ffssi2", 4),
+        ("mov r0, #0\n mov r1, #1\n bl __ffsdi2", 33),
+        ("mov r0, #0\n mov r1, #0\n bl __ffsdi2", 0),
+    ] {
+        let src = format!("main:\n push {{r4, lr}}\n {body}\n pop {{r4, pc}}\n");
+        assert_eq!(run(&src).map(|r| r.exit), Ok(expected), "{body}");
+    }
+}
+
+/// The sizes GNU as gives these with -march=armv7ve.
+#[test]
+fn thumb_instructions_have_the_assemblers_size() {
+    let cases = [
+        (
+            2,
+            "
+            adds r0, r1, r2
+            add r0, r0, r8
+            add r8, r8, r1
+            adds r0, r1, #7
+            adds r0, r0, #255
+            add r0, sp, #1020
+            add sp, sp, #508
+            sub sp, #8
+            ands r0, r0, r1
+            ands r0, r1, r0
+            subs r0, r1, r0
+            rsbs r0, r1, #0
+            muls r0, r1, r0
+            lsls r0, r1, #31
+            lsls r0, r0, r1
+            rors r0, r0, r1
+            movs r0, #255
+            mov r0, r8
+            mvns r0, r1
+            cmp r0, #255
+            cmp r8, r0
+            tst r0, r1
+            uxtb r0, r1
+            rev r0, r1
+            ldr r0, [r2, #124]
+            ldr r0, [sp, #1020]
+            ldrb r0, [r2, #31]
+            ldrh r0, [r2, #62]
+            ldrsb r0, [r2, r1]
+            push {r1, lr}
+            pop {r1, pc}
+            ldmia r0!, {r1}
+            stmia r0!, {r1, r2}
+            ldmia sp!, {r1, r2}
+            nop
+            bx lr
+            blx r3
+            udf #1
+            svc #0
+            add r0, pc, #4
+            add r0, pc
+            add r8, pc
+            ldr r0, [pc, #4]
+            mov r0, pc
+            b near
+            beq near
+            cbz r0, near
+            ldr r0, =0x12345678
+",
+        ),
+        (
+            4,
+            "
+            add r0, r1, r2
+            adds r0, r1, #8
+            adds r0, r0, #256
+            add r0, sp, #6
+            add sp, sp, #512
+            and r0, r0, r1
+            mul r0, r1, r0
+            lsl r0, r1, #3
+            rors r0, r1, #1
+            mov r0, #5
+            movs r0, r8
+            cmp r0, #256
+            cmp r8, #1
+            teq r0, r1
+            uxtb r0, r8
+            clz r0, r1
+            ldr r0, [r2, #128]
+            ldrb r0, [r2, #32]
+            ldrh r0, [r2, #1]
+            ldrsb r0, [r2]
+            str r0, [r2], #4
+            ldrd r0, r1, [r2]
+            push {r8}
+            pop {r1, lr}
+            ldmia r0, {r1, r2}
+            stmdb sp!, {r1, lr}
+            nop.w
+            dmb ish
+            movw r0, #4
+            udiv r0, r1, r2
+            vadd.f32 s0, s1, s2
+            add.w r0, r0, r1
+            ldr r8, [pc, #4]
+            bl near
+            b.w near
+            ldr r0, =5
+            ldr r0, =0x1234
+            ldr r8, =0x12345678
+",
+        ),
+    ];
+    for (want, code) in cases {
+        for line in code.lines().filter(|l| !l.trim().is_empty()) {
+            let src = format!(".thumb\nmain:\n{line}\nnear: nop\n");
+            let items = crate::a64::parser::parse_as(&src, crate::common::Isa::A32).unwrap();
+            let items = super::native::arrange(items);
+            let at = items
+                .iter()
+                .position(|i| matches!(i.kind, lasm_asm::ItemKind::Instr(_)))
+                .unwrap();
+            let sizes = super::native::sizes(&items, items.len());
+            assert_eq!(sizes[at], want, "{line}");
+        }
+    }
+}
+
+#[test]
+fn an_undefined_got_symbol_names_its_line() {
+    let src = "
+main:
+    ldr r0, .L1
+    bx lr
+.L1:
+    .word nowhere(GOT)
+";
+    assert!(run(src).unwrap_err().starts_with("6:"));
+}
+
+#[test]
+fn code_without_pc_arithmetic_keeps_the_plain_layout() {
+    let plain = super::compile(".thumb\nmain:\n movs r0, #1\n bx lr\n").unwrap();
+    assert_eq!(plain.entry, lasm_ir::TEXT_BASE);
+    let native = super::compile(".thumb\nmain:\n mov r0, pc\n bx lr\n").unwrap();
+    assert_eq!(native.entry, lasm_ir::DATA_BASE);
+}
+
+#[test]
+fn no_two_blocks_share_an_address() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/programs/arm/pc.s");
+    let program = super::compile(&std::fs::read_to_string(root).unwrap()).unwrap();
+    let mut seen = std::collections::HashSet::new();
+    for b in &program.blocks {
+        assert!(seen.insert(b.addr), "two blocks at {:#x}", b.addr);
+    }
+}
+
+#[test]
+fn running_into_data_in_text_traps() {
+    let src = "main:\n add r1, pc, #0\n mov r0, #1\n .word 7\n bx lr\n";
+    let error = run(src).unwrap_err();
+    assert!(error.contains("ran into data"), "{error}");
 }

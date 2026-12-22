@@ -1,6 +1,6 @@
 #!/bin/sh
-# Regenerates the clang output next to each .c file, and each .out from a run under qemu-arm.
-# Needs clang with the ARM target, ld.lld and qemu-arm. The native build gets its own
+# Regenerates the clang and GCC output next to each .c file, and each .out from a run under
+# qemu-arm. Needs clang with the ARM target, ld.lld, arm-linux-gnueabihf-gcc and qemu-arm. The native build gets its own
 # division and memory helpers, so lasm's prelude is checked against separate code.
 set -e
 cd "$(dirname "$0")"
@@ -52,6 +52,22 @@ for src in *.c; do
             emit "$name-soft-$opt.s" "-$opt -mfloat-abi=soft"
         done
     fi
+    gcc_emit() {
+        arm-linux-gnueabihf-gcc -S -ffreestanding -fno-builtin -fno-stack-protector \
+            -fomit-frame-pointer $flags $2 -o "$1.tmp" "$src"
+        { [ -n "$exit_line" ] && echo "$exit_line"; cat "$1.tmp"; } > "$1"
+        rm "$1.tmp"
+    }
+    v7="-march=armv7-a+neon -mfpu=neon-vfpv4"
+    gcc_emit "$name-gcc-O2.s" "-O2 $v7 -marm"
+    gcc_emit "$name-gcc-thumb-Os.s" "-Os $v7 -mthumb"
+    case $name in
+    jumps | switch | tables)
+        gcc_emit "$name-gcc-pic-O2.s" "-O2 $v7 -mthumb -fPIC"
+        gcc_emit "$name-gcc-v4-O1.s" "-O1 -march=armv4t -marm -mfloat-abi=soft"
+        gcc_emit "$name-gcc-thumb1-O2.s" "-O2 -march=armv6s-m -mthumb -mfloat-abi=soft"
+        ;;
+    esac
     clang $target -O1 -ffreestanding -nostdlib -static -fuse-ld=lld -fno-builtin $flags \
         -o "$native/$name" -Wl,-e,start "$native/helpers.s" -x c - <<C
 #include "$PWD/$src"

@@ -361,6 +361,27 @@ return {
 		)
 	end,
 
+	crash_debug_finds_return_addresses_in_a_native_layout = function()
+		local program = debugFib()
+		local debug = program.debug :: Dump.Debug
+		program.data = string.rep("\0", 0x80)
+		debug.dataLabels = {}
+		debug.labels = { [0x1000] = "main" }
+		debug.source = { [0x1000] = 3, [0x1002] = 4, [0x1006] = 5, [0x100A] = 6 }
+		debug.calls = { [0x1000] = true, [0x1006] = true }
+		local state = debugState()
+		local mem = buffer.create(0x100000)
+		state.regs[8] = 0xfffc0
+		buffer.writeu32(mem, 0xfffc0, 0x1002)
+		buffer.writeu32(mem, 0xfffc8, 0x100A)
+		buffer.writeu32(mem, 0xfffd0, 0x1006)
+		state.memory = mem
+		local text = Dump.crash(program, 0x80000054, OUT_OF_BOUNDS, state, 0x100000)
+		has(text, "0x1002   return to main after line 3\n")
+		has(text, "0x100a   return to main after line 5\n")
+		has(text, "0x1006   main+6\n")
+	end,
+
 	paint_colors_a_dump_like_build_errors = function()
 		local text = table.concat({
 			"✕ a.s crashed  x86-64 · debug build",

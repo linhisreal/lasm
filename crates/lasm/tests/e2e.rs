@@ -790,3 +790,73 @@ fn only_lanes_that_are_on_check_their_tag() {
         assert!(err.contains(fault.unwrap_or("")), "{access}: {err}");
     }
 }
+
+#[test]
+fn an_address_with_a_signature_stops_the_program() {
+    let dir = std::env::temp_dir().join(format!("lasm-e2e-signed-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    // Run where it is, and as a copy the program makes, which the runtime interprets.
+    let copied = "mov x0, #0\n mov x1, #4096\n mov x2, #7\n mov x3, #0x22\n mov x4, #-1\n mov x5, #0\n mov x8, #222\n svc #0\n mov x20, x0\n adr x1, work\n mov x2, #(end - work)\n1: ldr w3, [x1], #4\n str w3, [x0], #4\n subs x2, x2, #4\n b.ne 1b\n ic ivau, x20\n dsb ish\n isb\n mov x1, x19\n br x20\n";
+    let cases = [
+        ("ldr x0, [x1]", None),
+        ("eor x1, x1, x18\n ldr x0, [x1]", Some("x1")),
+        ("eor x1, x1, x18\n str x0, [x1, #8]!", Some("x1")),
+        ("mov x2, #-1\n ldr x0, [x1, x2, lsl #3]", None),
+        ("mov x3, #0\n ldr x0, [x3, x18, lsl #1]", Some("x3")),
+        ("eor x1, x1, x18\n mov sp, x1\n ldr x0, [sp]", Some("sp")),
+        ("eor x1, x1, x18\n prfm pldl1keep, [x1]", None),
+        ("adr x2, f\n eor x2, x2, x18\n br x2", Some("x2")),
+        (
+            "eor x1, x1, x18\n mov x4, #0\n cpyfp [x19]!, [x1]!, x4!",
+            None,
+        ),
+        (
+            "eor x1, x1, x18\n mov x4, #8\n cpyfp [x19]!, [x1]!, x4!",
+            Some("x1"),
+        ),
+        ("pacdza x1\n autdza x1\n ldr x0, [x1]", None),
+    ];
+    let lanes = [
+        (
+            "ptrue p0.d\n eor x1, x1, x18\n dup z1.d, x1\n ld1d {z0.d}, p0/z, [z1.d]",
+            Some("z1"),
+        ),
+        (
+            "ptrue p0.d, vl1\n index z1.d, x1, x18\n ld1d {z0.d}, p0/z, [z1.d]",
+            None,
+        ),
+        (
+            "pfalse p0.b\n eor x1, x1, x18\n st1d {z0.d}, p0, [x1]",
+            None,
+        ),
+        (
+            "ptrue p0.d\n setffr\n index z1.d, x1, x18\n ldff1d {z0.d}, p0/z, [z1.d]\n rdffr p1.b\n cntp x0, p0, p1.d\n sub x0, x0, #1\n cbnz x0, bad",
+            None,
+        ),
+    ];
+    let runs = (cases.iter().map(|c| (c, "")))
+        .chain(cases.iter().map(|c| (c, copied)))
+        .chain(lanes.iter().map(|c| (c, "")));
+    for (n, ((body, bad), before)) in runs.enumerate() {
+        let (input, output) = (dir.join(format!("{n}.s")), dir.join(format!("{n}.luau")));
+        let src = format!(
+            "main:\n ldr x19, =numbers\n mov x1, x19\n mov x18, #1 << 50\n{before}work: pacda x9, x9\n {body}\nf: mov x0, #7\n mov x8, #93\n svc #0\nend:\nbad: brk #0\n .data\n .balign 16\n .skip 16\nnumbers: .quad 1, 2, 3\n"
+        );
+        fs::write(&input, src).unwrap();
+        assert!(build_for("aarch64", &input, &output).status.success());
+        let ran = Command::new("lune")
+            .args(["run", "runtime/tests/run-program"])
+            .arg(&output)
+            .current_dir(root())
+            .output()
+            .unwrap();
+        let err = String::from_utf8_lossy(&ran.stderr);
+        match bad {
+            None => assert_eq!(ran.status.code(), Some(7), "{body}: {err}"),
+            Some(name) => {
+                let want = format!("the pointer in {name} has a signature or isn't an address");
+                assert!(err.contains(&want), "{body}: {err}");
+            }
+        }
+    }
+}

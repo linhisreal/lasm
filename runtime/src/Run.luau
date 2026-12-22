@@ -7,6 +7,7 @@ local ArmFloat = require("./ArmFloat")
 local Simd = require("./Simd")
 local Dump = require("./Dump")
 local Memory = require("./Memory")
+local Sign = require("./Sign")
 local Syscalls = require("./Syscalls")
 local Tags = require("./Tags")
 local Unseen = require("./Unseen")
@@ -25,6 +26,8 @@ export type Program = {
 	rodata: { base: number, size: number }?,
 	-- Whether the program uses memory tags.
 	tags: boolean?,
+	-- Whether the program signs pointers.
+	signed: boolean?,
 	-- For each entry into the code, the bytes a copy has to match to be run as the original.
 	copies: { { entry: number, base: number, size: number } }?,
 	-- For a program that may run code it writes, or change its own.
@@ -276,6 +279,7 @@ local function run(program: Program, options: RunOptions?): RunResult
 		span = span,
 		clock = clock,
 		Tags = tags,
+		pointer = Sign.address,
 		position = nil :: (() -> number)?,
 	}
 	local blocks = program.blocks(regs, mem, sys, rt)
@@ -383,6 +387,7 @@ local function run(program: Program, options: RunOptions?): RunResult
 			sys = sys,
 			clock = clock,
 			tags = tags,
+			signed = program.signed,
 		}, rt)
 	end
 

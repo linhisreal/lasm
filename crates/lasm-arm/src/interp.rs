@@ -425,6 +425,14 @@ pub(crate) fn execute(program: &Program, abi: &Abi) -> Result<Run, String> {
                     let at = addr(&r, base.0, *offset, size)?;
                     mem[at..at + size].copy_from_slice(&val(&r, *src).to_le_bytes()[..size]);
                 }
+                Op::Pointer { name, args } => {
+                    let a = args.map(|v| u64::from(val(&r, v)));
+                    let offset = (a[2] | a[3] << 32) << a[4];
+                    let sum = (a[0] | a[1] << 32).wrapping_add(offset);
+                    if sum >> 32 & 0xFF_FFFF != 0 {
+                        return Err(format!("{name} holds {sum:#018x}, not an address"));
+                    }
+                }
                 Op::Wide { op, dst, args } => {
                     let args: Vec<u32> = args.iter().map(|&v| val(&r, v)).collect();
                     for (d, v) in dst.iter().zip(wide(*op, &args)?) {

@@ -140,6 +140,13 @@ pub enum Op {
         dst: Vec<Reg>,
         args: Vec<Value>,
     },
+    /// Stops the program unless bits 55:32 of a 64-bit address are zero. `args` is the base's two
+    /// words, the two of an offset, and how far left the offset is shifted; `name` is the register
+    /// to name.
+    Pointer {
+        name: String,
+        args: [Value; 5],
+    },
     /// Memory tags, kept by the runtime's `Tags` module. See [`TagOp`].
     Tag {
         op: TagOp,
@@ -223,6 +230,7 @@ impl Op {
             | Op::Float { args, .. }
             | Op::Simd { args, .. }
             | Op::Tag { args, .. } => regs(args),
+            Op::Pointer { args, .. } => regs(args),
             Op::Trap(_) | Op::Clock { .. } | Op::Source(_) => Vec::new(),
         }
     }
@@ -245,6 +253,7 @@ impl Op {
             | Op::Clock { dst } => dst.clone(),
             Op::Store { .. }
             | Op::StoreIf { .. }
+            | Op::Pointer { .. }
             | Op::Trap(_)
             | Op::Exit { .. }
             | Op::Source(_) => Vec::new(),

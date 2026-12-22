@@ -21,6 +21,7 @@ pub(crate) fn forward(block: &mut Block, rom: &Rom, mut held: HashMap<Reg, Value
             let pays = match (&*op, &with) {
                 (Op::Bin { .. } | Op::Set { .. } | Op::Select { .. }, Op::Mov { .. }) => true,
                 (Op::Bin { op: BinOp::Mul, .. }, Op::Bin { .. }) => true,
+                (Op::Pointer { .. }, Op::Pointer { args, .. }) => args[1] == Value::Imm(0),
                 (Op::LoadIf { .. }, Op::Load { .. } | Op::Mov { .. }) => true,
                 (
                     Op::StoreIf { .. },
@@ -157,6 +158,7 @@ pub(crate) fn forward(block: &mut Block, rom: &Rom, mut held: HashMap<Reg, Value
             known.insert(dst, src);
         }
     }
+    drop_checked(&mut block.ops);
     block.ops.retain(|op| match *op {
         Op::Mov {
             dst,
@@ -271,8 +273,28 @@ fn substitute(op: &mut Op, known: &HashMap<Reg, Value>) {
         | Op::Tag { args, .. } => {
             args.iter_mut().for_each(v);
         }
+        Op::Pointer { args, .. } => args.iter_mut().for_each(v),
         Op::Syscall { .. } | Op::Trap(_) | Op::Clock { .. } | Op::Source(_) => {}
     }
+}
+
+// Once a base passed, it passes at any fixed distance: an offset that brings the upper bits back
+// to zero for one distance leaves an address out of range for another, which the access reports.
+fn drop_checked(ops: &mut Vec<Op>) {
+    let mut passed: Vec<[Value; 5]> = Vec::new();
+    ops.retain(|op| {
+        if let Op::Pointer { args, .. } = op {
+            let fixed = matches!(args[3], Value::Imm(0 | u32::MAX));
+            let known = |p: &[Value; 5]| p == args || fixed && p[1] == args[1] && p[0] == args[0];
+            if fixed && args[1] == Value::Imm(0) || passed.iter().any(known) {
+                return false;
+            }
+            passed.push(*args);
+        }
+        let writes = op.writes();
+        passed.retain(|p| !writes.iter().any(|&w| p.contains(&Value::Reg(w))));
+        true
+    });
 }
 
 fn fold(op: &mut Op) {

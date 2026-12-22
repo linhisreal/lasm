@@ -21,7 +21,7 @@ pub(crate) enum Kind {
 }
 
 impl Kind {
-    fn sets(self) -> bool {
+    pub(crate) fn sets(self) -> bool {
         matches!(self, Kind::Set | Kind::SetTag)
     }
 }

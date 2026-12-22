@@ -3,5 +3,7 @@
 pub mod a32;
 pub mod a64;
 mod common;
+mod encode;
 #[cfg(test)]
 mod interp;
+mod reads;

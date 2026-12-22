@@ -63,7 +63,10 @@ impl Lowerer<'_> {
             return Ok(None);
         }
         let plain = mnemonic.trim_end_matches(".w").trim_end_matches(".n");
-        if NOTHING.contains(&plain) {
+        // The instructions an `it` covers carry their conditions themselves.
+        let it = (plain.strip_prefix("it"))
+            .is_some_and(|r| r.len() < 4 && r.trim_matches(['t', 'e']).is_empty());
+        if it || NOTHING.contains(&plain) {
             return Ok(None);
         }
         let d = decode(mnemonic)
@@ -104,6 +107,10 @@ impl Lowerer<'_> {
     }
 
     fn a32_body(&mut self, d: &Decoded, ops: &[Operand]) -> Result<Option<Terminator>> {
+        if self.thumb && d.base == "mov" && matches!(ops.get(1), Some(Operand::Reg(g)) if g.n == PC)
+        {
+            return Err(self.error("Thumb code can't copy `pc`; use `adr` with a label"));
+        }
         match d.base {
             "and" | "eor" | "orr" | "orn" | "bic" | "add" | "adc" | "sub" | "sbc" | "rsb"
             | "rsc" | "mov" | "mvn" | "tst" | "teq" | "cmp" | "cmn" | "neg" => self.data(d, ops),
@@ -169,6 +176,22 @@ impl Lowerer<'_> {
                 self.mov(xlo(LR.n), Value::Imm(self.pc + 4));
                 Ok(Some(Terminator::Jump(target)))
             }
+            "cbz" | "cbnz" => {
+                self.count(ops, &[2])?;
+                let a = self.read(self.reg(ops, 0)?)[0];
+                Ok(Some(Terminator::Branch {
+                    cond: if d.base == "cbz" {
+                        IrCond::Eq
+                    } else {
+                        IrCond::Ne
+                    },
+                    a,
+                    b: ZERO,
+                    target: self.target(ops, 1)?,
+                    fallthrough: self.pc + 4,
+                }))
+            }
+            "tbb" | "tbh" => self.table_branch(d.base == "tbh", ops),
             "bx" | "blx" => {
                 self.count(ops, &[1])?;
                 if d.base == "blx" && !matches!(ops.first(), Some(Operand::Reg(_))) {
@@ -180,6 +203,12 @@ impl Lowerer<'_> {
                 let base = match slot(rm) {
                     Some(r) => r,
                     None => self.value_reg(self.read(rm)[0]),
+                };
+                let base = if self.interworks && rm.n != LR.n {
+                    let even = self.bin(BinOp::And, Value::Reg(base), Value::Imm(!1));
+                    self.value_reg(even)
+                } else {
+                    base
                 };
                 let link = (d.base == "blx").then_some((xlo(LR.n), self.pc + 4));
                 Ok(Some(Terminator::JumpIndirect {
@@ -733,6 +762,33 @@ impl Lowerer<'_> {
         Ok(None)
     }
 
+    // `tables` in a32/mod.rs has turned a table after `[pc, r0]` into addresses; one behind
+    // another base register still holds halfword offsets.
+    fn table_branch(&mut self, halves: bool, ops: &[Operand]) -> Result<Option<Terminator>> {
+        let target = match ops {
+            [Operand::Sym(table, _), Operand::Reg(index)] => {
+                let start = self.symbol(0, table, 0)?;
+                let index = self.read(*index)[0];
+                let at = self.bin(BinOp::Sll, index, Value::Imm(2));
+                let at = self.bin(BinOp::Add, at, Value::Imm(start));
+                let at = self.value_reg(at);
+                self.load_word(at, 0, 4)
+            }
+            _ => {
+                let (base, offset, _) = self.a32_address(ops, 0)?;
+                let entry = self.load_word(base, offset, if halves { 2 } else { 1 });
+                let bytes = self.bin(BinOp::Sll, entry, Value::Imm(1));
+                self.bin(BinOp::Add, bytes, Value::Imm(self.pc_value()))
+            }
+        };
+        let base = self.value_reg(target);
+        Ok(Some(Terminator::JumpIndirect {
+            base,
+            offset: 0,
+            link: None,
+        }))
+    }
+
     // An index register with its optional shift, as a value.
     fn index(&mut self, g: Gpr, m: Option<Modifier>, at: usize) -> Result<Value> {
         let x = self.read(g)[0];
@@ -762,7 +818,7 @@ impl Lowerer<'_> {
                     "load from a label, as in `ldr r0, label`, rather than from `pc`",
                 ));
             }
-            None => self.value_reg(Value::Imm((self.pc & !3).wrapping_add(8))),
+            None => self.value_reg(Value::Imm(self.pc_value())),
         };
         let post_shift = match ops.get(at + 2) {
             Some(Operand::Modifier(m)) => Some(*m),

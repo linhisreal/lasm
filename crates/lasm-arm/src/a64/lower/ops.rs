@@ -27,6 +27,10 @@ pub(crate) struct Lowerer<'a> {
     pub(crate) isa: Isa,
     /// While set, register writes happen only where the test holds: an A32 conditional instruction.
     pub(crate) guard: Option<Test>,
+    /// This instruction is Thumb, so `pc` reads 4 ahead instead of 8.
+    pub(crate) thumb: bool,
+    /// The program has Thumb code, so a branch through a register may carry the Thumb bit.
+    pub(crate) interworks: bool,
 }
 
 /// The slot of a general register's low word; `None` for the zero register.
@@ -56,6 +60,8 @@ impl<'a> Lowerer<'a> {
             access: None,
             isa: Isa::A64,
             guard: None,
+            thumb: false,
+            interworks: false,
         }
     }
 
@@ -181,9 +187,13 @@ impl<'a> Lowerer<'a> {
 
     // Registers.
 
+    pub(crate) fn pc_value(&self) -> u32 {
+        self.pc.wrapping_add(if self.thumb { 4 } else { 8 })
+    }
+
     pub(crate) fn read(&self, g: Gpr) -> Words {
         if g.n == PC {
-            return vec![Value::Imm(self.pc.wrapping_add(8))];
+            return vec![Value::Imm(self.pc_value())];
         }
         let words = if g.wide { 2 } else { 1 };
         match slot(g) {

@@ -726,6 +726,19 @@ fn lse_atomics_read_modify_write() {
 }
 
 #[test]
+fn halves_change_places_within_one_register() {
+    let shifted = |op: &str| {
+        let src = format!(
+            "main:\n    mov x0, #0x1234\n    movk x0, #7, lsl #32\n    {op}\n    lsr x1, x0, #32\n    add x0, x0, x1, lsl #4\n    ret\n"
+        );
+        run(&src).unwrap().exit
+    };
+    assert_eq!(shifted("lsl x0, x0, #32"), 0x12340);
+    assert_eq!(shifted("ror x0, x0, #32"), 0x12347);
+    assert_eq!(shifted("lsr x0, x0, #32"), 7);
+}
+
+#[test]
 fn a_branch_takes_its_condition_without_a_dot() {
     let src = "
 main:

@@ -13,11 +13,15 @@ use crate::common::Isa;
 
 /// Compiles AArch64 assembly to lasm IR.
 pub fn compile(src: &str) -> Result<lasm_ir::Program, lasm_ir::Diagnostic> {
-    compile_report(src).map_err(|mut problems| problems.swap_remove(0))
+    compile_report(src, 128).map_err(|mut problems| problems.swap_remove(0))
 }
 
 /// Like `compile`, reporting every instruction that fails, up to `lasm_ir::MAX_PROBLEMS`.
-pub fn compile_report(src: &str) -> Result<lasm_ir::Program, Vec<lasm_ir::Diagnostic>> {
+/// SVE vectors have `vector_bits` bits, 128 or 256.
+pub fn compile_report(
+    src: &str,
+    vector_bits: u32,
+) -> Result<lasm_ir::Program, Vec<lasm_ir::Diagnostic>> {
     let items = lower::labels::dots(parser::parse(src).map_err(|d| vec![d])?);
     let items =
         resolve_local_labels(items, lower::labels::instruction_symbols).map_err(|d| vec![d])?;
@@ -27,7 +31,7 @@ pub fn compile_report(src: &str) -> Result<lasm_ir::Program, Vec<lasm_ir::Diagno
     } else {
         items
     };
-    lower::lower(items, src, Isa::A64, native)
+    lower::lower(items, src, Isa::A64, native, (vector_bits / 8) as u8)
 }
 
 /// How many directives in `src` do nothing, for the build-error footer; 0 if it doesn't parse.

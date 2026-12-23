@@ -233,6 +233,7 @@ pub fn lower(
         copies: Vec::new(),
         rewrites: None,
         flags: None,
+        vector: None,
     })
 }
 

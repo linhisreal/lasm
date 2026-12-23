@@ -4,9 +4,9 @@
 use lasm_ir::{BinOp, Cond as IrCond, FloatOp, Value};
 
 use super::super::float::{IE, IEEE, SIGN, fields};
-use super::super::neon::{Source, whole};
+use super::super::neon::Source;
 use super::super::ops::{Lowerer, Words, ZERO};
-use super::{Result, shape};
+use super::Result;
 use crate::a64::parser::Operand;
 
 impl Lowerer<'_> {
@@ -25,12 +25,12 @@ impl Lowerer<'_> {
         let governor = self.governor(ops, 1);
         let (to, from) = (self.zlane(ops, 0)?, self.zlane(ops, 2)?);
         let lane = to.max(from);
-        let source = Source::Lanes(whole(self.zreg(ops, 2)?));
+        let source = Source::Lanes(self.all(self.zreg(ops, 2)?));
         let per = lane / from;
         let signed = matches!(mnemonic, "scvtf" | "fcvtzs");
-        let old = Source::Lanes(whole(d));
+        let old = Source::Lanes(self.all(d));
         let words = self.under(governor, lane, |s| {
-            s.build(shape(lane), |s, k| {
+            s.build(s.shape(lane), |s, k| {
                 let at = k * per + if reads_top { per - 1 } else { 0 };
                 let x = s.lane(&source, from, at, mnemonic == "scvtf");
                 let r = s.converted(mnemonic, &x, from, to);

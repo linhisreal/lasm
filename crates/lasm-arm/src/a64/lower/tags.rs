@@ -7,7 +7,7 @@ use lasm_ir::{BinOp, Cond as IrCond, Diagnostic, Op, Reg, TagOp, Value};
 use super::copy;
 use super::flags::Kind;
 use super::ops::{Lowerer, Words, ZERO, slot};
-use super::{FIRST_TEMP, LAST_TEMP};
+use super::{FIRST_TEMP, LAST_TEMP, sve};
 use crate::a64::parser::{Gpr, Item, Offset, Operand, SP, ZR};
 
 type Result<T> = std::result::Result<T, Diagnostic>;
@@ -267,7 +267,10 @@ impl Lowerer<'_> {
         let past = (ops
             .iter()
             .flat_map(|op| op.reads().into_iter().chain(op.writes())))
-        .filter(|r| (FIRST_TEMP..LAST_TEMP).contains(&r.0))
+        .filter(|r| {
+            (FIRST_TEMP..LAST_TEMP).contains(&r.0)
+                || (sve::MORE_TEMPS..sve::LONG_SLOTS).contains(&r.0)
+        })
         .map(|r| r.0 + 1);
         let mark = past.max().unwrap_or(FIRST_TEMP).max(self.mark());
         self.release(mark);

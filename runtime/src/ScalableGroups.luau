@@ -14,8 +14,7 @@ type Lane = ScalableState.Lane
 type Decode = (name: string, ops: { Operand }) -> Step?
 type Steps = (how: string, ops: { Operand }, lanes: number) -> (() -> number, boolean)
 
-local ALL, EVERY = ScalableState.ALL, ScalableState.EVERY
-local ZA, ZT0 = ScalableTiles.ZA, ScalableTiles.ZT0
+local ZT0 = ScalableTiles.ZT0
 
 -- Vectors past `z31`, for what an instruction reads or writes on the way, and the masks after them.
 local SCRATCH, EXTRA, MASKS = 32, 36, 244
@@ -79,9 +78,13 @@ function ScalableGroups.new(
 ): Decode
 	local r, slot, unit, vector = state.r, state.slot, state.unit, state.vector
 	local lanes, m, za = state.lanes, tiles.m, tiles.za
+	local SIZE, ALL, EVERY, WORDS = state.size, state.all, state.every, state.words
+	local ZA, BITS = SIZE * SIZE, 8 * SIZE
 
 	local function copy(to: number, from: number)
-		r[to], r[to + 1], r[to + 2], r[to + 3] = r[from], r[from + 1], r[from + 2], r[from + 3]
+		for _, w in WORDS do
+			r[to + w] = r[from + w]
+		end
 	end
 
 	-- Runs `each`, which leaves its results in the scratch vectors, then writes them to a list.
@@ -103,7 +106,7 @@ function ScalableGroups.new(
 
 	-- Every lane of a list, by its place in all of them.
 	local function spread(d: Operand, f: Lane): Step
-		local each, per = {}, 128 // d.bits
+		local each, per = {}, BITS // d.bits
 		for k = 0, d.count - 1 do
 			local to = slot(vectorAt(SCRATCH + k, d.bits))
 			table.insert(
@@ -121,10 +124,10 @@ function ScalableGroups.new(
 		local all: { Lane } = {}
 		for _, op in from do
 			for k = 0, op.count - 1 do
-				table.insert(all, vector.lane(slot(member(op, k)), bits, signed))
+				table.insert(all, state.lane(slot(member(op, k)), bits, signed))
 			end
 		end
-		local per = 128 // bits
+		local per = BITS // bits
 		return function(k)
 			return all[k // per + 1](k % per)
 		end, #all
@@ -133,22 +136,22 @@ function ScalableGroups.new(
 	-- Where the first row `za.s[w8, 1, vgx2]` names is. Each of the `groups` starts at the same row
 	-- of its own part of `za`.
 	local function rows(op: Operand, groups: number): () -> number
-		local by, index, apart = 2 * (op.by :: number), op.index :: number, 16 // groups
+		local by, index, apart = 2 * (op.by :: number), op.index :: number, SIZE // groups
 		return function()
 			local k = (r[by] + index) % apart
-			return za + 16 * (k - k % op.slices)
+			return za + SIZE * (k - k % op.slices)
 		end
 	end
 
 	local function load(to: number, at: number)
-		for w = 0, 3 do
-			r[to + w] = buffer.readu32(m, at + 4 * w)
+		for k, w in WORDS do
+			r[to + w] = buffer.readu32(m, at + 4 * k - 4)
 		end
 	end
 
 	local function store(at: number, from: number)
-		for w = 0, 3 do
-			buffer.writeu32(m, at + 4 * w, r[from + w])
+		for k, w in WORDS do
+			buffer.writeu32(m, at + 4 * k - 4, r[from + w])
 		end
 	end
 
@@ -170,7 +173,7 @@ function ScalableGroups.new(
 					if out then
 						load(each[k], row)
 						if name == "movaz" then
-							buffer.fill(m, row, 0, 16)
+							buffer.fill(m, row, 0, SIZE)
 						end
 					else
 						store(row, each[k])
@@ -180,25 +183,25 @@ function ScalableGroups.new(
 			end
 		end
 		local bits = tile.bits
-		if tile.slices > 128 // bits then
+		if tile.slices > BITS // bits then
 			return nil
 		end
-		-- A slice of 128-bit lanes goes in two parts.
+		-- Lanes of 128 bits go in two parts.
 		local size = math.min(bits, 64)
 		local each: { Step } = {}
 		for k = 0, count - 1 do
 			local start, apart = tiles.slice(tile, k)
 			local reg = slot(member(z, k))
-			local lane = vector.lane(reg, size, false)
+			local lane = state.lane(reg, size, false)
 			local function place(i: number): number
-				return if bits == 128 then 8 * i else i * apart
+				return if bits == 128 then i // 2 * apart + i % 2 * 8 else i * apart
 			end
 			table.insert(each, function()
 				local at = start()
-				for i = 0, 128 // size - 1 do
+				for i = 0, BITS // size - 1 do
 					if out then
 						local lo, hi = tiles.read(at + place(i), size)
-						vector.insert(reg, size, i, lo, hi)
+						state.insert(reg, size, i, lo, hi)
 						if name == "movaz" then
 							tiles.write(at + place(i), size, 0, 0)
 						end
@@ -220,15 +223,15 @@ function ScalableGroups.new(
 
 	-- What isn't a number becomes the default NaN.
 	local function settled(at: number, bits: number, brain: boolean)
-		local lane = vector.lane(at, bits, false)
-		for k = 0, 128 // bits - 1 do
+		local lane = state.lane(at, bits, false)
+		for k = 0, BITS // bits - 1 do
 			local lo, hi = lane(k)
 			if brain then
 				if lo % 0x8000 > 0x7F80 then
-					vector.insert(at, 16, k, 0x7FC0, 0)
+					state.insert(at, 16, k, 0x7FC0, 0)
 				end
 			else
-				vector.insert(at, bits, k, ArmUnit.settled(lo, hi, bits))
+				state.insert(at, bits, k, ArmUnit.settled(lo, hi, bits))
 			end
 		end
 	end
@@ -238,11 +241,13 @@ function ScalableGroups.new(
 		local signs, way = string.match(name, "^([su]+)ml([as])ll$")
 		local first, second =
 			string.sub(signs :: string, 1, 1) == "s", signs == "s" or signs == "us"
-		local x, y = lanes(n, n.bits, first), lanes(b, n.bits, second)
+		local x, y = lanes(n, n.bits, first), state.lane(slot(b), n.bits, second)
 		local c = lanes(old, old.bits, false)
 		return state.lanesInto(old, nil, old.bits, function(k)
 			local alo, ahi = x(4 * k + i)
-			local blo, bhi = y(4 * k + i)
+			-- An index counts from the start of each 128 bits.
+			local blo, bhi =
+				y(if b.index then (k - k % (128 // old.bits)) * 4 + b.index else 4 * k + i)
 			local clo, chi = c(k)
 			alo, ahi = ArmState.mul(alo, ahi, blo, bhi)
 			return (if way == "s" then ArmState.sub else ArmState.add)(clo, chi, alo, ahi)
@@ -300,7 +305,7 @@ function ScalableGroups.new(
 				if not step then
 					return nil
 				end
-				table.insert(each, { step = step, row = 16 * (k * (16 // groups) + i) })
+				table.insert(each, { step = step, row = SIZE * (k * (SIZE // groups) + i) })
 			end
 		end
 		local function run()
@@ -322,7 +327,7 @@ function ScalableGroups.new(
 	local function narrowed(name: string, ops: { Operand }): Step?
 		local d, n, by = ops[1], ops[2], if ops[3] then ops[3].value else 0
 		local bits, count = d.bits, n.count
-		local wide, per = bits * count, 128 // (bits * count)
+		local wide, per = bits * count, BITS // (bits * count)
 		local base, turns = string.gsub(name, "n$", "")
 		local signed = string.sub(base, 1, 1) == "s"
 		local toSigned = signed and string.sub(base, -1) ~= "u"
@@ -346,7 +351,7 @@ function ScalableGroups.new(
 	local function onLists(name: string, ops: { Operand }): Step?
 		local d, n = ops[1], ops[2]
 		local bits, count = d.bits, d.count
-		local per = 128 // bits
+		local per = BITS // bits
 		local from = table.move(ops, 2, #ops, 1, {})
 		if name == "zip" or name == "uzp" then
 			if per < count then
@@ -364,7 +369,9 @@ function ScalableGroups.new(
 		elseif name == "fcvtl" or name == "fcvt" then
 			local get, widen = lanes(n, 16, false), unit.convert(16, 32, true)
 			return spread(d, function(k)
-				return widen(get(if name == "fcvtl" then k % 4 * 2 + k // 4 else k))
+				return widen(
+					get(if name == "fcvtl" then k % (SIZE // 4) * 2 + k // (SIZE // 4) else k)
+				)
 			end)
 		end
 		local each: { Step } = {}
@@ -394,9 +401,9 @@ function ScalableGroups.new(
 		if size == 0 then
 			return 0
 		end
-		local bytes = (value % 0x80 - size) // 2
-		local first = 2 ^ math.clamp(bytes - 16 * k, 0, 16) - 1
-		if value >= 0x8000 then
+		local bytes = (value % (8 * SIZE) - size) // 2
+		local first = 2 ^ math.clamp(bytes - SIZE * k, 0, SIZE) - 1
+		if bit32.extract(value, 15) == 1 then
 			first = ALL - first
 		end
 		return bit32.band(first, EVERY[8 * size])
@@ -406,15 +413,15 @@ function ScalableGroups.new(
 		local reg, pn, mem = ops[1], slot(ops[2]), ops[3]
 		local bits, count = reg.bits, reg.count
 		local size, loads = bits // 8, string.sub(name, 1, 2) == "ld"
-		local at = memory.place(mem, bits, size, 16)
+		local at = memory.place(mem, bits, size, SIZE)
 		local each: { Step } = {}
 		for k = 0, count - 1 do
-			local from, on, first = slot(member(reg, k)), MASKS + k, k * 128 // bits
+			local from, on, first = slot(member(reg, k)), MASKS + k, k * BITS // bits
 			if loads then
 				local get = memory.loads(at, size, false, 1, first)
 				table.insert(each, state.put(from, bits, on, true, get))
 			else
-				local lane = vector.lane(from, bits, false)
+				local lane = state.lane(from, bits, false)
 				table.insert(each, function()
 					memory.store(at, size, on, bits, 1, first, lane)
 					return nil
@@ -441,9 +448,16 @@ function ScalableGroups.new(
 		local d = ops[1]
 		local to, bits = slot(d), d.bits
 		local size, groups = bits // 8, if d.kind == "pn" then ops[4].value else 2
-		local total = groups * 128 // bits
+		local total = groups * BITS // bits
 		local left, down = steps(string.sub(name, 6), ops, total)
 		local flags = ArmState.NZCV
+		local function flag(some: number)
+			local all = some == total
+			r[flags] = if down and all or not down and some > 0 then 1 else 0
+			r[flags + 1] = if some == 0 then 1 else 0
+			r[flags + 2] = if down and some == 0 or not down and not all then 1 else 0
+			r[flags + 3] = 0
+		end
 		if d.kind == "pn" then
 			return function()
 				local some = left()
@@ -451,24 +465,19 @@ function ScalableGroups.new(
 				local count = if down then total - some elseif all then 0 else some
 				local turned = if down or all then 0x8000 else 0
 				r[to] = if some == 0 then 0 else turned + 2 * size * count + size
-				r[flags] = if down and all or not down and some > 0 then 1 else 0
-				r[flags + 1] = if some == 0 then 1 else 0
-				r[flags + 2] = if down and some == 0 or not down and not all then 1 else 0
-				r[flags + 3] = 0
+				flag(some)
 				return nil
 			end
 		end
 		local other = slot(ScalableState.neighbour(d, 1))
 		return function()
-			local bytes = left() * size
-			local first = 2 ^ bytes - 1
-			if down then
-				first = 2 ^ 32 - 2 ^ (32 - bytes)
+			local some = left()
+			flag(some)
+			for k = 0, 1 do
+				local bytes = math.clamp(some * size - SIZE * (if down then 1 - k else k), 0, SIZE)
+				local first = if down then ALL + 1 - 2 ^ (SIZE - bytes) else 2 ^ bytes - 1
+				r[if k == 0 then to else other] = bit32.band(first, EVERY[bits])
 			end
-			local every = EVERY[bits] * 0x10001
-			local value = bit32.band(first, every)
-			state.test(every, value)
-			r[to], r[other] = value % 0x10000, value // 0x10000
 			return nil
 		end
 	end
@@ -477,7 +486,7 @@ function ScalableGroups.new(
 	local function movedMask(d: Operand, n: Operand): Step
 		local to, from = slot(d), slot(n)
 		local p = if d.kind == "p" then d else n
-		local count, size = 128 // p.bits, p.bits // 8
+		local count, size = BITS // p.bits, p.bits // 8
 		local part = (if d.kind == "p" then n.index else d.index) or 0
 		return function()
 			local value = 0
@@ -494,7 +503,10 @@ function ScalableGroups.new(
 				r[to] = bit32.replace(r[to], value, part * count, count)
 			else
 				-- Only the first part clears the others.
-				r[to], r[to + 1], r[to + 2], r[to + 3] = value, 0, 0, 0
+				for _, w in WORDS do
+					r[to + w] = 0
+				end
+				r[to] = value
 			end
 			return nil
 		end
@@ -585,9 +597,13 @@ function ScalableGroups.new(
 					if name == "ldr" then
 						r[MASKS], r[MASKS + 1], r[MASKS + 2], r[MASKS + 3] =
 							memory.loadRow(place.spot(k))
-						store(at + 16 * k, MASKS)
+						for w = 0, 3 do
+							buffer.writeu32(m, at + 16 * k + 4 * w, r[MASKS + w])
+						end
 					else
-						load(MASKS, at + 16 * k)
+						for w = 0, 3 do
+							r[MASKS + w] = buffer.readu32(m, at + 16 * k + 4 * w)
+						end
 						memory.storeRow(
 							place.spot(k),
 							r[MASKS],
@@ -603,11 +619,11 @@ function ScalableGroups.new(
 		-- Numbers of 2 or 4 bits pick from the 16 words.
 		local bits = if name == "luti2" then 2 else 4
 		local from, index = slot(ops[3]), ops[3].index :: number
-		local all = d.count * 128 // d.bits
-		local first = index % (128 // (bits * all)) * all
+		local all = d.count * BITS // d.bits
+		local first = index % (BITS // (bits * all)) * all
 		return spread(d, function(k)
 			local spot = (first + k) * bits
-			local i = bit32.extract(r[from + spot // 32], spot % 32, bits)
+			local i = bit32.extract(r[from + WORDS[spot // 32 + 1]], spot % 32, bits)
 			return tiles.read(at + 4 * i, d.bits), 0
 		end)
 	end
@@ -624,7 +640,7 @@ function ScalableGroups.new(
 			return function()
 				local at = start()
 				for k = 0, first.count - 1 do
-					buffer.fill(m, at + k * (ZA // first.count), 0, 16 * first.slices)
+					buffer.fill(m, at + k * (ZA // first.count), 0, SIZE * first.slices)
 				end
 				return nil
 			end

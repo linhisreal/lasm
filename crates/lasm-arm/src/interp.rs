@@ -334,7 +334,7 @@ fn wide(op: WideOp, a: &[u32]) -> Result<Vec<u32>, String> {
 }
 
 pub(crate) fn execute(program: &Program, abi: &Abi) -> Result<Run, String> {
-    let mut r = vec![0u32; 256];
+    let mut r = vec![0u32; lasm_ir::MAX_SLOTS];
     let mut mem = vec![0u8; MEMORY];
     let mut out = Vec::new();
     let base = DATA_BASE as usize;

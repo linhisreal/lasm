@@ -236,5 +236,6 @@ pub(crate) fn emit(
         copies: Vec::new(),
         rewrites: None,
         flags: Some((Reg(SAVED_FLAGS), &["CF", "ZF", "SF", "OF", "PF"])),
+        vector: None,
     })
 }

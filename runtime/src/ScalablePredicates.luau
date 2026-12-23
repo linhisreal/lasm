@@ -9,7 +9,7 @@ type Operand = ScalableCode.Operand
 
 local TWO_32 = 4294967296
 local SIGN, ONES = 0x80000000, 0xFFFFFFFF
-local FFR, ALL, EVERY = ScalableState.FFR, ScalableState.ALL, ScalableState.EVERY
+local FFR = ScalableState.FFR
 
 local add, sub, below, less = ArmState.add, ArmState.sub, ArmState.below, ArmState.less
 
@@ -64,12 +64,13 @@ end
 
 function ScalablePredicates.new(state: ScalableState.State)
 	local r, slot, test, vector = state.r, state.slot, state.test, state.vector
+	local SIZE, ALL, EVERY = state.size, state.all, state.every
 
 	local function tests(name: string, ops: { Operand }): Step?
 		local d, p, n = ops[1], ops[2], ops[3]
 		if name == "ptrue" or name == "ptrues" then
 			local to, bits = slot(d), d.bits
-			local some = pattern(p, 128 // bits) * bits // 8
+			local some = pattern(p, 8 * SIZE // bits) * bits // 8
 			local value = bit32.band(2 ^ some - 1, EVERY[bits])
 			return function()
 				r[to] = value
@@ -173,7 +174,7 @@ function ScalablePredicates.new(state: ScalableState.State)
 		local to, size = slot(d), bits // 8
 		return function()
 			local value = 0
-			for k = 0, 16 // size - 1 do
+			for k = 0, SIZE // size - 1 do
 				local from, i = f(k)
 				value += bit32.extract(r[from], i * size, size) * 2 ^ (k * size)
 			end
@@ -248,20 +249,21 @@ function ScalablePredicates.new(state: ScalableState.State)
 			local a, b, by = slot(p), slot(n), 2 * (n.by :: number)
 			local size, at = n.bits // 8, n.index :: number
 			return function()
-				local k = (r[by] + at) % (16 // size)
+				local k = (r[by] + at) % (SIZE // size)
 				r[to] = if bit32.extract(r[b], k * size) == 1 then r[a] else 0
 				return nil
 			end
 		elseif base == "rev" then
-			local a, last = slot(p), 128 // d.bits - 1
+			local a, last = slot(p), 8 * SIZE // d.bits - 1
 			return arranged(d, d.bits, function(k)
 				return a, last - k
 			end)
 		elseif base == "punpklo" or base == "punpkhi" then
-			local a, from = slot(p), if base == "punpkhi" then 8 else 0
+			local a, some = slot(p), SIZE // 2
+			local from = if base == "punpkhi" then some else 0
 			return function()
 				local value = 0
-				for k = 0, 7 do
+				for k = 0, some - 1 do
 					value += bit32.extract(r[a], from + k) * 4 ^ k
 				end
 				r[to] = value
@@ -272,7 +274,8 @@ function ScalablePredicates.new(state: ScalableState.State)
 		if not kind then
 			return nil
 		end
-		local a, b, odd, half = slot(p), slot(n), if second == "2" then 1 else 0, 64 // d.bits
+		local a, b, odd = slot(p), slot(n), if second == "2" then 1 else 0
+		local half = 4 * SIZE // d.bits
 		return arranged(d, d.bits, function(k)
 			if kind == "uzp" then
 				return if k < half then a else b, k % half * 2 + odd
@@ -344,12 +347,12 @@ function ScalablePredicates.new(state: ScalableState.State)
 
 	local function counting(how: string, ops: { Operand }): Step
 		local to, size, every = slot(ops[1]), ops[1].bits // 8, EVERY[ops[1].bits]
-		local left, down = steps(how, ops, 16 // size)
+		local left, down = steps(how, ops, SIZE // size)
 		return function()
 			local some = left()
 			local value = bit32.band(2 ^ (some * size) - 1, every)
 			if down then
-				value = bit32.band(ALL + 1 - 2 ^ (16 - some * size), every)
+				value = bit32.band(ALL + 1 - 2 ^ (SIZE - some * size), every)
 			end
 			r[to] = value
 			test(every, value)
@@ -391,8 +394,9 @@ function ScalablePredicates.new(state: ScalableState.State)
 		local bits = ops[1].bits
 		local a, b = state.lanes(ops[3], bits, false), state.lanes(ops[4], bits, false)
 		return state.flagged(ops[1], ops[2], bits, true, function(k)
-			local x = a(k)
-			for i = 0, 128 // bits - 1 do
+			-- Each 128 bits look at their own.
+			local x, part = a(k), 128 // bits
+			for i = k - k % part, k - k % part + part - 1 do
 				if b(i) == x then
 					return wants
 				end
@@ -406,7 +410,7 @@ function ScalablePredicates.new(state: ScalableState.State)
 		local d, n = ops[1], ops[2]
 		local size = string.match(name, "([vp]l)$")
 		if size then
-			local by = ops[#ops].value * (if size == "vl" then 16 else 2)
+			local by = ops[#ops].value * (if size == "vl" then SIZE else SIZE // 8)
 			local reads = string.sub(name, 1, 2) == "rd"
 			local to, from =
 				if reads then state.target(d) else slot(d, true),
@@ -435,7 +439,7 @@ function ScalablePredicates.new(state: ScalableState.State)
 				at += 1
 			end
 			local times = if ops[at + 1] then ops[at + 1].value else 1
-			local fixed = pattern(ops[at], 128 // (bits :: number)) * times
+			local fixed = pattern(ops[at], 8 * SIZE // (bits :: number)) * times
 			by = function()
 				return fixed
 			end

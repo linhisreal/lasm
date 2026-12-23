@@ -4,10 +4,10 @@ use lasm_ir::{BinOp, Cond as IrCond, FloatOp, Op, Reg, Value};
 
 use super::super::FPCR;
 use super::super::float::{NO_INEXACT, UE, fields, float_words};
-use super::super::neon::{Source, mask, whole};
+use super::super::neon::{Source, mask};
 use super::super::ops::{Lowerer, Words, ZERO};
 use super::super::status::{ALTERNATIVE, FLUSH_HALF};
-use super::{Result, plain, shape};
+use super::{Result, SHORT, plain};
 use crate::a64::parser::{Form, Operand, Shift, Vreg};
 
 /// The fraction bits of 2^(i / 32) and 2^(i / 64), which `fexpa` looks up.
@@ -169,7 +169,7 @@ impl Lowerer<'_> {
                 let sum = self.source(ops, 0, 4)?;
                 let a = self.source(ops, 1, 2)?;
                 let (b, one) = self.grouped(ops, 2, 2)?;
-                self.build(shape(4), |s, k| {
+                self.build(self.shape(4), |s, k| {
                     let pairs = [0, 1].map(|i| {
                         let x = s.lane(&a, 2, 2 * k + i, false)[0];
                         vec![x, s.lane(&b, 2, 2 * one.unwrap_or(k) + i, false)[0]]
@@ -208,7 +208,7 @@ impl Lowerer<'_> {
                 }
                 let from = [self.source(ops, 1, lane)?, self.source(ops, 2, lane)?];
                 let saturates = mnemonic == "sqcadd";
-                self.build(shape(lane), |s, k| {
+                self.build(self.shape(lane), |s, k| {
                     let x = s.lane(&from[0], lane, k, saturates);
                     let y = s.lane(&from[1], lane, k ^ 1, saturates);
                     let add = (turn == 1) == (k % 2 == 1);
@@ -221,21 +221,21 @@ impl Lowerer<'_> {
             }
             "fmmla" => {
                 self.count(ops, &[3])?;
-                if lane != 4 {
+                if lane != 4 && self.span == SHORT {
                     return Err(self.error("`fmmla` on doubles needs vectors of 256 bits"));
                 }
                 let from = self.sources(ops, 0, lane)?;
-                self.build(shape(4), |s, k| {
+                self.build(self.shape(lane), |s, k| {
                     let (row, column) = (k / 2 * 2, k % 2 * 2);
                     let mut products = Words::new();
                     for i in 0..2 {
-                        let x = s.lane(&from[1], 4, row + i, false);
-                        let y = s.lane(&from[2], 4, column + i, false);
-                        products.extend(s.fop(FloatOp::Mul, 32, [x, y].concat(), None));
+                        let x = s.lane(&from[1], lane, row + i, false);
+                        let y = s.lane(&from[2], lane, column + i, false);
+                        products.extend(s.fop(FloatOp::Mul, bits, [x, y].concat(), None));
                     }
-                    let sum = s.fop(FloatOp::Add, 32, products, None);
-                    let z = s.lane(&from[0], 4, k, false);
-                    s.fop(FloatOp::Add, 32, [z, sum].concat(), None)
+                    let sum = s.fop(FloatOp::Add, bits, products, None);
+                    let z = s.lane(&from[0], lane, k, false);
+                    s.fop(FloatOp::Add, bits, [z, sum].concat(), None)
                 })
             }
             "fexpa" => {
@@ -250,7 +250,7 @@ impl Lowerer<'_> {
                 debug_assert_eq!(low % 32, fraction);
                 let tables = (&POWERS_16[..], &POWERS_32[..], &POWERS_64[..]);
                 let entries: Vec<Words> = (0..1 << index).map(|i| entry(lane, i, tables)).collect();
-                self.build(shape(lane), |s, k| {
+                self.build(self.shape(lane), |s, k| {
                     let x = s.lane(&from, lane, k, false)[0];
                     let i = s.bin(BinOp::And, x, Value::Imm(mask(index)));
                     let mut r = s.chosen(&entries, i);
@@ -266,7 +266,7 @@ impl Lowerer<'_> {
                 self.count(ops, &[3])?;
                 let from = self.sources(ops, 1, lane)?;
                 let (sign, exponent, _) = fields(bits);
-                self.build(shape(lane), |s, k| {
+                self.build(self.shape(lane), |s, k| {
                     let x = s.lane(&from[0], lane, k, false);
                     let how = s.lane(&from[1], lane, k, false)[0];
                     let odd = s.bin(BinOp::And, how, Value::Imm(1));
@@ -298,7 +298,7 @@ impl Lowerer<'_> {
                 let from = self.sources(&ops[1..3], 0, lane)?;
                 let tables = (&STEPS_16[..], &STEPS_32[..], &STEPS_64[..]);
                 let (sine, cosine) = (entry(lane, step, tables), entry(lane, step + 8, tables));
-                self.build(shape(lane), |s, k| {
+                self.build(self.shape(lane), |s, k| {
                     let x = s.lane(&from[0], lane, k, false);
                     let y = s.lane(&from[1], lane, k, false);
                     let sign = s.bin(BinOp::And, y[y.len() - 1], Value::Imm(fields(bits).0));
@@ -311,7 +311,7 @@ impl Lowerer<'_> {
                 self.count(ops, &[4])?;
                 let from = self.sources(ops, 2, lane)?;
                 self.under(governor, lane, |s| {
-                    s.build(shape(lane), |s, k| {
+                    s.build(s.shape(lane), |s, k| {
                         let x = s.lane(&from[0], lane, k, false);
                         let by = s.lane(&from[1], lane, k, true);
                         s.scaled_float(&x, &by, bits)
@@ -371,12 +371,12 @@ impl Lowerer<'_> {
             } if from == lane => {
                 let all = Vreg {
                     n,
-                    form: Form::Lanes(16 / lane, lane),
+                    form: Form::Lanes(SHORT / lane, lane),
                 };
-                if index * lane >= 16 {
+                if index * lane >= SHORT {
                     return Err(self.error_at(i, format!("lane {index} is past the register")));
                 }
-                Ok((Source::Lanes(whole(all)), Some(index)))
+                Ok((Source::Lanes(self.all(all)), Some(index)))
             }
             _ => Ok((self.source(ops, i, lane)?, None)),
         }
@@ -411,7 +411,7 @@ impl Lowerer<'_> {
         let acc = self.source(ops, 0, lane)?;
         let a = self.source(ops, 1, 2)?;
         let (b, one) = self.grouped(ops, 2, 2)?;
-        Ok(self.build(shape(lane), |s, k| {
+        Ok(self.build(self.shape(lane), |s, k| {
             let mut sum = s.lane(&acc, lane, k, false);
             for i in 0..per {
                 sum = s.settled(words, |s| {
@@ -440,7 +440,7 @@ impl Lowerer<'_> {
         let (b, one) = self.grouped(ops, 2, lane)?;
         let minus = matches!(turn, 0 | 3);
         let words = usize::from(out / 4);
-        Ok(self.build(shape(out), |s, k| {
+        Ok(self.build(self.shape(out), |s, k| {
             let mut sum = s.lane(&acc, out, k, false);
             for i in 0..4 {
                 sum = s.settled(words, |s| {
@@ -469,7 +469,7 @@ impl Lowerer<'_> {
         let a = self.source(ops, 1, lane)?;
         let (b, one) = self.grouped(ops, 2, lane)?;
         let odd = turn & 1;
-        Ok(self.build(shape(lane), |s, k| {
+        Ok(self.build(self.shape(lane), |s, k| {
             let (pair, imaginary) = (k / 2, k % 2);
             let z = s.lane(&acc, lane, k, true);
             let x = s.lane(&a, lane, 2 * pair + odd, true);

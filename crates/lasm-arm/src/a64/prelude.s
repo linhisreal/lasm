@@ -153,34 +153,3 @@ __clear_cache:
 __stack_chk_guard:
     .xword 0x5c1e2f8e4b712d93
 
-fesetround:
-    tst w0, #0xff3fffff
-    b.ne 1f
-    mrs x1, fpcr
-    bic x1, x1, #0xc00000
-    orr x1, x1, x0
-    msr fpcr, x1
-    mov w0, #0
-    ret
-1:
-    mov w0, #1
-    ret
-
-fegetround:
-    mrs x0, fpcr
-    and w0, w0, #0xc00000
-    ret
-
-fetestexcept:
-    mrs x1, fpsr
-    and w0, w0, w1
-    and w0, w0, #0x1f
-    ret
-
-feclearexcept:
-    mrs x1, fpsr
-    and w0, w0, #0x1f
-    bic w1, w1, w0
-    msr fpsr, x1
-    mov w0, #0
-    ret

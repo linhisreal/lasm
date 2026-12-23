@@ -255,17 +255,20 @@ __attribute__((noinline)) int __lasm_digits(const value *v, char *text, int *poi
     return digits;
 }
 
-// Rounds to `keep` digits, ties to even. Returns how many there are now.
-INLINE int cut(char *text, int n, int keep, int *point)
+// Rounds to `keep` digits. Returns how many there are now.
+INLINE int cut(char *text, int n, int keep, int *point, int lean)
 {
     if (keep >= n)
         return n;
     if (keep < 0) {
-        text[0] = '0';
-        return 0;
+        text[0] = lean > 0 ? '1' : '0';
+        *point -= lean > 0 ? keep - 1 : 0;
+        return lean > 0;
     }
-    int up = text[keep] > '5';
-    if (text[keep] == '5') {
+    int up = !lean && text[keep] > '5';
+    for (int i = keep; i < n && lean > 0 && !up; i++)
+        up = text[i] != '0';
+    if (!lean && text[keep] == '5') {
         up = keep && (text[keep - 1] & 1);
         for (int i = keep + 1; i < n && !up; i++)
             up = text[i] != '0';
@@ -298,11 +301,11 @@ __attribute__((noinline)) void __lasm_float(out *o, const value *v, int kind, in
     }
     if (precision < 0)
         precision = 6;
-    int point, n = __lasm_digits(v, text, &point), zero = text[0] == '0', ends = 0;
+    int point, n = __lasm_digits(v, text, &point), zero = text[0] == '0', ends = 0, lean = leaning(v->minus);
     if (kind == 'g') {
         if (!precision)
             precision = 1;
-        n = cut(text, n, precision, &point);
+        n = cut(text, n, precision, &point, lean);
         if (n > precision)
             n = precision;
         if (!(flags & HASH))
@@ -319,7 +322,7 @@ __attribute__((noinline)) void __lasm_float(out *o, const value *v, int kind, in
     } else {
         long keep = kind == 'e' ? precision + 1 : point + precision;
         if (kind == 'e' || !zero) {
-            n = cut(text, n, keep > n ? n : keep, &point);
+            n = cut(text, n, keep > n ? n : keep, &point, lean);
             if (kind == 'e' && n > precision + 1)
                 n = precision + 1;
         }
@@ -396,10 +399,10 @@ __attribute__((noinline)) void __lasm_hexfloat(out *o, const value *v, int flags
             keep--;
     else if (precision < count) {
         keep = precision;
-        int rest = digit[keep], more = 0, odd = keep ? digit[keep - 1] & 1 : first & 1;
+        int rest = digit[keep], more = 0, lean = leaning(v->minus), odd = keep ? digit[keep - 1] & 1 : first & 1;
         for (int i = keep + 1; i < count; i++)
             more |= digit[i];
-        if (rest > 8 || (rest == 8 && (more || odd))) {
+        if (lean ? lean > 0 && (rest || more) : rest > 8 || (rest == 8 && (more || odd))) {
             int i = keep;
             while (i && digit[i - 1] == 15)
                 digit[--i] = 0;

@@ -8,6 +8,14 @@ typedef __builtin_va_list va_list;
 
 #define INLINE static inline __attribute__((always_inline))
 
+int __lasm_rounding(void);
+// Where a number that has to be cut goes: 1 away from zero, -1 to it, 0 to the nearest.
+INLINE int leaning(int minus)
+{
+    int way = __lasm_rounding();
+    return !way ? 0 : way == 3 || (way == 1) != !!minus ? -1 : 1;
+}
+
 INLINE long call6(long n, long a, long b, long c, long d, long e, long f)
 {
 #if defined(__x86_64__)

@@ -1302,6 +1302,20 @@ TWO(atan2) TWO(copysign) TWO(fdim) TWO(fmax) TWO(fmin) TWO(fmod) TWO(hypot) TWO(
 TWO(pow) TWO(remainder)
 TO(int, ilogb) TO(long, lrint) TO(long, lround) TO(long long, llrint) TO(long long, llround)
 SCALE(ldexp, int) SCALE(scalbn, int) SCALE(scalbln, long) SCALE(frexp, int *) SCALE(modf, double *)
+ONE(j0) ONE(j1) ONE(y0) ONE(y1)
+double jnl(int n, double x) { return jn(n, x); }
+double ynl(int n, double x) { return yn(n, x); }
+double nexttoward(double x, double y) { return nextafter(x, y); }
+double nexttowardl(double x, double y) { return nextafter(x, y); }
+float nexttowardf(float x, double y)
+{
+    if (x != x || y != y)
+        return x + y;
+    return x == y ? (float)y : nextafterf(x, x < y ? __builtin_inff() : -__builtin_inff());
+}
+double remquol(double x, double y, int *q) { return remquo(x, y, q); }
+void sincosl(double x, double *s, double *c) { sincos(x, s, c); }
+double lgammal_r(double x, int *sign) { return lgamma_r(x, sign); }
 double fma(double, double, double);
 double fmal(double x, double y, double z) { return fma(x, y, z); }
 #endif

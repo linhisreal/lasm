@@ -5,7 +5,7 @@ use super::{
     string_op,
 };
 use crate::flags;
-use crate::parser::{Mem, Operand};
+use crate::parser::{Mem, Operand, is_mask};
 use crate::sse;
 use crate::x87;
 
@@ -25,6 +25,19 @@ impl Lowerer<'_> {
         if ops.iter().any(x87::is_stacked) || x87::handles(mnemonic) {
             return self.x87(instr).map(|()| None);
         }
+        let base = |op: &Operand| match op {
+            Operand::Mem(mem) => mem.base,
+            _ => None,
+        };
+        if let Some(i) =
+            (ops.iter()).position(|op| base(op).is_some_and(|b| b.size >= 16 || is_mask(b)))
+        {
+            return Err(self.error_at(i, "the base of an address must be a general register"));
+        }
+        if self.wide && crate::avx512::needs(mnemonic, &self.evex.decor, ops) {
+            return self.avx512(instr).map(|()| None);
+        }
+        self.check_avx(instr)?;
         match mnemonic {
             "nop" | "endbr64" => {}
             "std" | "cld" => {

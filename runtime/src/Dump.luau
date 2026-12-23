@@ -266,7 +266,7 @@ end
 
 local function words(program: Program, slot: number): number
 	if program.arch == "x86_64" then
-		return if slot < 32 then 2 else 4
+		return if slot < 32 or (slot >= 260 and slot < 276) then 2 else 4
 	elseif program.arch == "aarch64" then
 		return if slot < 64 then 2 elseif slot >= 76 then 4 else 1
 	elseif program.arch == "arm" then
@@ -879,7 +879,7 @@ local function registers(
 		if (program.arch == "aarch64" or program.arch == "arm") and slot >= 64 and slot < 68 then
 			any = false
 		end
-		if any and slot < limit then
+		if any and (slot < limit or roles[slot] == "mask") then
 			local lo, hi = values[1], values[2] or 0
 			local text = if hi == 0
 				then string.format("0x%x", lo)

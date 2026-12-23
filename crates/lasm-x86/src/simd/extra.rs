@@ -197,13 +197,14 @@ impl Lowerer<'_> {
         self.expect_operands(ops, &[3])?;
         let imm = self.imm(ops.get(2), 2)? as u32;
         if !is_vector(&ops[1]) {
-            return Err(self.error_at(1, "`vcvtps2ph` reads an xmm or ymm register"));
+            return Err(self.error_at(1, "`vcvtps2ph` reads a vector register"));
         }
         let size = width(&ops[1..2]);
         let source = self.read(&ops[1], size)?;
-        let (keep, set) = if imm & 4 != 0 { (!4, 0) } else { (!7, imm & 3) };
+        let (keep, set): (u32, u32) = if imm & 4 != 0 { (!4, 0) } else { (!7, imm & 3) };
         let mode = if self.mxcsr {
-            let kept = self.bin(BinOp::And, reg(CONTROL), Value::Imm(keep));
+            let traps = if self.evex.decor.sae { 0x3F00 } else { 0 };
+            let kept = self.bin(BinOp::And, reg(CONTROL), Value::Imm(keep & !traps));
             vec![self.bin(BinOp::Or, kept, Value::Imm(set))]
         } else if set != 0 {
             vec![Value::Imm(set)]
@@ -223,13 +224,17 @@ impl Lowerer<'_> {
             })
             .collect();
         match &ops[0] {
-            Operand::Reg(r) if r.size == 16 => {
-                words.resize(4, ZERO);
-                self.finish(*r, &words, true);
+            Operand::Reg(r) if r.size == (size / 2).max(16) => {
+                self.evex.lanes = Some(size as usize / 4);
+                words.resize(words.len().max(4), ZERO);
+                self.finish(self.redirected(*r), &words, true);
                 Ok(())
             }
             Operand::Mem(_) => self.write(&ops[0], size / 2, &words),
-            _ => Err(self.error_at(0, "`vcvtps2ph` writes an xmm register or memory")),
+            _ => Err(self.error_at(
+                0,
+                "`vcvtps2ph` writes a vector register half as wide, or memory",
+            )),
         }
     }
 }

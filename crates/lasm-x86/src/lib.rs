@@ -1,3 +1,4 @@
+mod avx512;
 mod describe;
 mod flags;
 #[cfg(test)]

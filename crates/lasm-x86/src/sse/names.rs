@@ -239,7 +239,7 @@ pub(crate) fn fused(name: &str) -> Option<(&str, [u32; 2], u8, bool)> {
 pub(crate) fn base(mnemonic: &str) -> Option<(&str, bool, Option<u8>)> {
     let mut name = mnemonic;
     let mut src = None;
-    for (suffix, size) in [('x', 16), ('y', 32)] {
+    for (suffix, size) in [('x', 16), ('y', 32), ('z', 64)] {
         if let Some(trimmed) = mnemonic.strip_suffix(suffix)
             && matches!(trimmed, "vcvtpd2ps" | "vcvttpd2dq" | "vcvtpd2dq")
         {

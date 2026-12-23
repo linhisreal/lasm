@@ -103,6 +103,12 @@ pub enum SimdOp {
     AesKeyGen,
     /// `[a.., b.., imm]`: `pclmulqdq`.
     ClMul,
+    /// Each byte times the other in AES's field.
+    GfMul,
+    /// `[a.., m.., n]`: each byte of `a` times the 8x8 bit matrix in the 64-bit half of `m`
+    /// beside it, xor `n`; the inverse form first replaces the byte by its inverse.
+    GfAffine,
+    GfAffineInverse,
     /// `[crc, lo, hi]` to one word: CRC-32C of the low `bits`, as `crc32`.
     Crc,
     /// The same with the polynomial of zip and Ethernet: ARM's `crc32b` and its other sizes.

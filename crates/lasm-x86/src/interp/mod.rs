@@ -5,7 +5,7 @@ mod simd;
 mod tests;
 
 use float::float;
-use lasm_ir::{BinOp, Cond, DATA_BASE, Op, Program, Terminator, Value, WideOp};
+use lasm_ir::{BinOp, Cond, DATA_BASE, Op, Program, SimdOp, Terminator, Value, WideOp};
 use simd::simd;
 use std::collections::HashMap;
 
@@ -385,6 +385,21 @@ fn step(m: &mut Machine, op: &Op) -> Result<bool, String> {
             dst,
             args,
         } => {
+            if matches!(
+                op,
+                SimdOp::Sha1C
+                    | SimdOp::Sha1P
+                    | SimdOp::Sha1M
+                    | SimdOp::Sha256H
+                    | SimdOp::Sha256H2
+                    | SimdOp::Sha256Su0
+                    | SimdOp::Sha256Su1
+                    | SimdOp::GfMul
+                    | SimdOp::GfAffine
+                    | SimdOp::GfAffineInverse
+            ) {
+                return Err(format!("only the end-to-end tests run {op:?}"));
+            }
             let args: Vec<u32> = args.iter().map(|&v| val(m, v)).collect();
             for (d, v) in dst.iter().zip(simd(*op, *bits as u32, &args)) {
                 m.r[d.0 as usize] = v;

@@ -210,6 +210,7 @@ fn known(name: &str) -> bool {
         || NAMED.contains(&name)
         || MOVES.contains(&name)
         || PACKED_CONVERSIONS.contains(&name)
+        || crate::simd::HASHES.contains(&name)
         || crate::simd::entry(name).is_some_and(|e| !e.vex_only)
 }
 
@@ -250,8 +251,9 @@ pub(crate) fn base(mnemonic: &str) -> Option<(&str, bool, Option<u8>)> {
         return Some((name, false, src));
     }
     let rest = name.strip_prefix('v')?;
-    (known(rest)
+    ((known(rest) && !crate::simd::HASHES.contains(&rest))
         || VEX_ONLY.contains(&rest)
+        || crate::simd::VEX_EXTRAS.contains(&rest)
         || crate::simd::entry(rest).is_some()
         || fused(rest).is_some())
     .then_some((rest, true, src))

@@ -1043,6 +1043,27 @@ function Float.integral32(w: number, word: number): (number, number)
 	return (integralExact(F32, decode(F32, w, 0, c.daz), c)), raised(c)
 end
 
+--- An f16 is an exact f32. A NaN keeps its sign and payload, quieted.
+function Float.widen16(w: number, word: number?): (number, number)
+	local size = bit32.band(w, 0x7FFF)
+	local sign = (w - size) * 0x10000
+	if size > 0x7C00 then
+		local c = control(word or 0)
+		if size < 0x7E00 then
+			raise(c, IE)
+		end
+		return sign + 0x7FC00000 + (size % 0x200) * 0x2000, raised(c)
+	elseif size == 0x7C00 then
+		return sign + 0x7F800000, 0
+	elseif size >= 0x400 then
+		return sign + (size + 0x1C000) * 0x2000, 0
+	elseif size == 0 then
+		return sign, 0
+	end
+	local top = 31 - bit32.countlz(size)
+	return sign + (top + 103) * 0x800000 + (size - 2 ^ top) * 2 ^ (23 - top), 0
+end
+
 --- Converts between widths. A NaN keeps its sign and the top of its payload, quieted.
 function Float.widen32(w: number, word: number?): (number, number, number)
 	if word then

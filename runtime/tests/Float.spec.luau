@@ -203,4 +203,9 @@ return {
 			words(`rsqrt {i}`, { rsqrt[i], 0 }, Float.rsqrt32(x))
 		end
 	end,
+	widenHalf = function()
+		words("largest", { 0x477FE000, 0 }, Float.widen16(0x7BFF))
+		words("smallest", { 0xB3800000, 0 }, Float.widen16(0x8001))
+		words("signaling NaN", { 0xFFC02000, 1 }, Float.widen16(0xFC01, 32))
+	end,
 }

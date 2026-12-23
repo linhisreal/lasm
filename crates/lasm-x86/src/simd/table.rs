@@ -204,6 +204,9 @@ const TABLE: &[(&str, Entry)] = &[
     ("aesimc", e(S::AesImc, 8, Unary)),
     ("aeskeygenassist", e(S::AesKeyGen, 8, UnaryImm)),
     ("pclmulqdq", e(S::ClMul, 64, BinaryImm)),
+    ("gf2p8mulb", e(S::GfMul, 8, Binary)),
+    ("gf2p8affineqb", e(S::GfAffine, 8, BinaryImm)),
+    ("gf2p8affineinvqb", e(S::GfAffineInverse, 8, BinaryImm)),
     (
         "pcmpestri",
         e(

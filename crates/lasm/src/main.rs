@@ -58,6 +58,10 @@ enum Command {
         /// AArch64 and RISC-V: the size of a scalable vector register.
         #[arg(long, value_enum, default_value = "128")]
         vector_bits: VectorBits,
+        /// AArch64 and AArch32: put the code in memory, for programs that read it in a way lasm
+        /// doesn't see.
+        #[arg(long)]
+        code_in_memory: bool,
         /// Print build errors as JSON on stdout.
         #[arg(long)]
         json: bool,
@@ -82,6 +86,10 @@ enum Command {
         /// AArch64 and RISC-V: the size of a scalable vector register.
         #[arg(long, value_enum, default_value = "128")]
         vector_bits: VectorBits,
+        /// AArch64 and AArch32: put the code in memory, for programs that read it in a way lasm
+        /// doesn't see.
+        #[arg(long)]
+        code_in_memory: bool,
     },
 }
 
@@ -133,17 +141,30 @@ fn run(cli: Cli) -> Result<()> {
         json,
         no_opt,
         vector_bits,
+        code_in_memory,
     } = cli.command
     {
-        return dump(
-            &input,
-            arch,
-            &show,
-            only.as_deref(),
-            json,
-            !no_opt,
-            vector_bits,
-        );
+        let source = read(&input)?;
+        let program = match arch {
+            Arch::Riscv => lasm_riscv::compile_report(&source, None, vector_bits as u32),
+            Arch::X86_64 => lasm_x86::compile_report(&source, false, false),
+            Arch::Aarch64 => {
+                lasm_arm::a64::compile_report(&source, vector_bits as u32, code_in_memory)
+            }
+            Arch::Arm => lasm_arm::a32::compile_report(&source, code_in_memory),
+        };
+        return match program {
+            Ok(lowered) => dump(
+                &input,
+                &source,
+                lowered,
+                &show,
+                only.as_deref(),
+                json,
+                !no_opt,
+            ),
+            Err(problems) => Err(failed(&input, arch, &source, &problems, json)),
+        };
     }
     let Command::Build {
         inputs,
@@ -157,6 +178,7 @@ fn run(cli: Cli) -> Result<()> {
         debug,
         float_abi,
         vector_bits,
+        code_in_memory,
         json,
     } = cli.command
     else {
@@ -170,6 +192,7 @@ fn run(cli: Cli) -> Result<()> {
         check_addresses,
         debug,
         vector_bits,
+        code_in_memory,
         float_abi: float_abi.map(|abi| match abi {
             FloatAbi::Soft => lasm_riscv::FloatAbi::Soft,
             FloatAbi::Double => lasm_riscv::FloatAbi::Double,
@@ -214,20 +237,28 @@ struct Switches {
     check_addresses: bool,
     debug: bool,
     vector_bits: VectorBits,
+    code_in_memory: bool,
     float_abi: Option<lasm_riscv::FloatAbi>,
+}
+
+fn read(input: &Path) -> Result<String> {
+    fs::read_to_string(input).with_context(|| format!("error: reading {}", input.display()))
 }
 
 fn build(input: &Path, output: &Path, arch: Arch, switches: &Switches) -> Result<()> {
     let start = Instant::now();
-    let source =
-        fs::read_to_string(input).with_context(|| format!("error: reading {}", input.display()))?;
+    let source = read(input)?;
     let program = match arch {
         Arch::Riscv => {
             lasm_riscv::compile_report(&source, switches.float_abi, switches.vector_bits as u32)
         }
         Arch::X86_64 => lasm_x86::compile_report(&source, switches.check_addresses, switches.debug),
-        Arch::Aarch64 => lasm_arm::a64::compile_report(&source, switches.vector_bits as u32),
-        Arch::Arm => lasm_arm::a32::compile_report(&source),
+        Arch::Aarch64 => lasm_arm::a64::compile_report(
+            &source,
+            switches.vector_bits as u32,
+            switches.code_in_memory,
+        ),
+        Arch::Arm => lasm_arm::a32::compile_report(&source, switches.code_in_memory),
     };
     let program = match program {
         Ok(program) => program,
@@ -313,25 +344,13 @@ fn failed(
 
 fn dump(
     input: &Path,
-    arch: Arch,
+    source: &str,
+    lowered: lasm_ir::Program,
     views: &[dump::View],
     only: Option<&str>,
     json: bool,
     optimize: bool,
-    vector_bits: VectorBits,
 ) -> Result<()> {
-    let source =
-        fs::read_to_string(input).with_context(|| format!("error: reading {}", input.display()))?;
-    let program = match arch {
-        Arch::Riscv => lasm_riscv::compile_report(&source, None, vector_bits as u32),
-        Arch::X86_64 => lasm_x86::compile_report(&source, false, false),
-        Arch::Aarch64 => lasm_arm::a64::compile_report(&source, vector_bits as u32),
-        Arch::Arm => lasm_arm::a32::compile_report(&source),
-    };
-    let lowered = match program {
-        Ok(program) => program,
-        Err(problems) => return Err(failed(input, arch, &source, &problems, json)),
-    };
     let mut program = lowered.clone();
     let mut passes = Vec::new();
     if optimize && views.contains(&dump::View::Passes) {

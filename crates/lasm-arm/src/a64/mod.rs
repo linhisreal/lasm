@@ -13,19 +13,21 @@ use crate::common::Isa;
 
 /// Compiles AArch64 assembly to lasm IR.
 pub fn compile(src: &str) -> Result<lasm_ir::Program, lasm_ir::Diagnostic> {
-    compile_report(src, 128).map_err(|mut problems| problems.swap_remove(0))
+    compile_report(src, 128, false).map_err(|mut problems| problems.swap_remove(0))
 }
 
 /// Like `compile`, reporting every instruction that fails, up to `lasm_ir::MAX_PROBLEMS`.
-/// SVE vectors have `vector_bits` bits, 128 or 256.
+/// SVE vectors have `vector_bits` bits, 128 or 256. With `in_memory` the code is in memory even
+/// if nothing seems to load from it.
 pub fn compile_report(
     src: &str,
     vector_bits: u32,
+    in_memory: bool,
 ) -> Result<lasm_ir::Program, Vec<lasm_ir::Diagnostic>> {
     let items = lower::labels::dots(parser::parse(src).map_err(|d| vec![d])?);
     let items =
         resolve_local_labels(items, lower::labels::instruction_symbols).map_err(|d| vec![d])?;
-    let native = native::plan(&items).needed;
+    let native = in_memory || native::plan(&items).needed;
     let items = if native {
         crate::a32::native::arrange(items, Isa::A64)
     } else {

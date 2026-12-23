@@ -15,94 +15,94 @@
 	.section	.rodata.str1.4,"aMS",%progbits,1
 	.align	2
 .LC0:
-	.ascii	"%d + %d = %lf\000"
-	.align	2
-.LC1:
 	.ascii	"%d\000"
 	.align	2
+.LC1:
+	.ascii	" %d\012\000"
+	.align	2
 .LC2:
-	.ascii	" %d %d %g\012\000"
+	.ascii	"%d + %d = %lf\000"
 	.align	2
 .LC3:
-	.ascii	"%5s\000"
+	.ascii	" %d %d %g\012\000"
 	.align	2
 .LC4:
-	.ascii	" %s\000"
+	.ascii	"%5s\000"
 	.align	2
 .LC5:
-	.ascii	" %c\000"
+	.ascii	" %s\000"
 	.align	2
 .LC6:
-	.ascii	" %d\000"
+	.ascii	" %c\000"
 	.align	2
 .LC7:
-	.ascii	" %c\012\000"
+	.ascii	" %d\000"
 	.align	2
 .LC8:
-	.ascii	"%ld %s\000"
+	.ascii	" %c\012\000"
 	.align	2
 .LC9:
-	.ascii	"%ld %d\012\000"
+	.ascii	"%ld %s\000"
 	.align	2
 .LC10:
-	.ascii	"%d %d\012\000"
+	.ascii	"%ld %d\012\000"
 	.align	2
 .LC11:
-	.ascii	"lasm-test.txt\000"
+	.ascii	"%d %d\012\000"
 	.align	2
 .LC12:
-	.ascii	"r\000"
+	.ascii	"lasm-test.txt\000"
 	.align	2
 .LC13:
-	.ascii	"%d %s\012\000"
+	.ascii	"r\000"
 	.align	2
 .LC14:
-	.ascii	"w+\000"
+	.ascii	"%d %s\012\000"
 	.align	2
 .LC15:
-	.ascii	"first line\012second %d %x\012last\000"
+	.ascii	"w+\000"
 	.align	2
 .LC16:
-	.ascii	"%d\012\000"
+	.ascii	"first line\012second %d %x\012last\000"
 	.align	2
 .LC17:
-	.ascii	"%s\000"
+	.ascii	"%d\012\000"
 	.align	2
 .LC18:
-	.ascii	"second %d %x\000"
+	.ascii	"%s\000"
 	.align	2
 .LC19:
-	.ascii	" %d %d %ld\012\000"
+	.ascii	"second %d %x\000"
 	.align	2
 .LC20:
-	.ascii	" %s %d %d\012\000"
+	.ascii	" %d %d %ld\012\000"
 	.align	2
 .LC21:
-	.ascii	"LINE\000"
+	.ascii	" %s %d %d\012\000"
 	.align	2
 .LC22:
-	.ascii	"a\000"
+	.ascii	"LINE\000"
 	.align	2
 .LC23:
-	.ascii	"!\012\000"
+	.ascii	"a\000"
 	.align	2
 .LC24:
-	.ascii	"%ld\012\000"
+	.ascii	"!\012\000"
 	.align	2
 .LC25:
-	.ascii	"lasm-test-2.txt\000"
+	.ascii	"%ld\012\000"
 	.align	2
 .LC26:
-	.ascii	"[%s]\000"
+	.ascii	"lasm-test-2.txt\000"
 	.align	2
 .LC27:
-	.ascii	"x\000"
+	.ascii	"[%s]\000"
 	.align	2
 .LC28:
-	.ascii	"\012%d\000"
+	.ascii	"x\000"
 	.align	2
 .LC29:
-	.ascii	" %d\012\000"
+	.ascii	"\012%d\000"
 	.align	2
 .LC30:
 	.ascii	"%s, %s, %s\012\000"
@@ -118,70 +118,93 @@ main:
 	@ args = 0, pretend = 0, frame = 96
 	@ frame_needed = 0, uses_anonymous_args = 0
 	push	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
-	movs	r5, #0
-	ldr	r0, .L8
+	movs	r0, #0
+	ldr	r5, .L8
+	ldr	r4, .L8+4
 	sub	sp, sp, #108
-	ldr	r6, .L8+4
-	add	r8, sp, #16
-	add	r3, sp, #32
-	add	r2, sp, #20
-	mov	r1, r8
-.LPIC1:
-	add	r6, pc
 .LPIC0:
-	add	r0, pc
-	strd	r5, r5, [sp, #8]
-	add	r7, sp, #28
-	strd	r5, r5, [sp, #24]
-	bl	scanf(PLT)
+	add	r5, pc
+	bl	fflush(PLT)
+.LPIC1:
+	add	r4, pc
+	mov	r2, r5
+	movs	r3, #13
+	movs	r1, #1
+	movs	r0, #4
+	add	r8, sp, #16
+	bl	syscall(PLT)
 	mov	r1, r0
-	mov	r0, r6
+	mov	r0, r4
+	ldr	r6, .L8+8
 	bl	printf(PLT)
-	ldr	r0, .L8+8
-	ldrd	r2, [sp, #32]
-	strd	r2, [sp]
-.LPIC2:
-	add	r0, pc
+	mov	r2, r5
+	movs	r3, #1
+	movs	r1, #99
+	movs	r0, #4
 	add	r5, sp, #40
-	ldrd	r1, r2, [sp, #16]
-	bl	printf(PLT)
+	bl	syscall(PLT)
+	mov	r1, r0
 	ldr	r0, .L8+12
-	mov	r1, r5
-	ldr	r4, .L8+16
+.LPIC11:
+	add	r6, pc
+	add	r7, sp, #28
 .LPIC3:
 	add	r0, pc
+	bl	printf(PLT)
+	ldr	r0, .L8+16
+	add	r3, sp, #32
+	add	r2, sp, #20
+	movs	r1, #0
+.LPIC4:
+	add	r0, pc
+	strd	r1, r1, [sp, #8]
+	strd	r1, r1, [sp, #24]
+	mov	r1, r8
 	bl	scanf(PLT)
 	mov	r1, r0
-	mov	r0, r6
-.LPIC7:
-	add	r4, pc
+	mov	r0, r4
 	bl	printf(PLT)
 	ldr	r0, .L8+20
+	ldrd	r2, [sp, #32]
+	strd	r2, [sp]
+.LPIC6:
+	add	r0, pc
+	ldrd	r1, r2, [sp, #16]
+	bl	printf(PLT)
+	ldr	r0, .L8+24
 	mov	r1, r5
-	add	r6, sp, #24
-.LPIC5:
+.LPIC7:
+	add	r0, pc
+	bl	scanf(PLT)
+	mov	r1, r0
+	mov	r0, r4
+	bl	printf(PLT)
+	ldr	r0, .L8+28
+	mov	r1, r5
+.LPIC9:
 	add	r0, pc
 	bl	printf(PLT)
 	bl	getchar(PLT)
 	mov	r1, r0
-	ldr	r0, .L8+24
-.LPIC6:
+	ldr	r0, .L8+32
+.LPIC10:
 	add	r0, pc
 	bl	printf(PLT)
-	ldr	r3, .L8+28
+	ldr	r3, .L8+36
 	movs	r0, #33
-	ldr	r4, [r4, r3]
+	ldr	r4, [r6, r3]
+	add	r6, sp, #24
 	ldr	r1, [r4]
 	bl	ungetc(PLT)
 	mov	r1, r0
-	ldr	r0, .L8+32
-.LPIC8:
+	ldr	r0, .L8+40
+.LPIC12:
 	add	r0, pc
 	bl	printf(PLT)
 	bl	getchar(PLT)
 	mov	r1, r0
-	ldr	r0, .L8+36
-.LPIC9:
+	ldr	r0, .L8+44
+.LPIC13:
 	add	r0, pc
 	bl	printf(PLT)
 	ldr	r2, [r4]
@@ -189,9 +212,9 @@ main:
 	mov	r0, r6
 	bl	getline(PLT)
 	mov	r1, r0
-	ldr	r0, .L8+40
+	ldr	r0, .L8+48
 	ldr	r2, [sp, #24]
-.LPIC10:
+.LPIC14:
 	add	r0, pc
 	bl	printf(PLT)
 	ldr	r2, [r4]
@@ -201,8 +224,8 @@ main:
 	ldr	r3, [sp, #24]
 	mov	r1, r0
 	add	r3, r3, r0
-	ldr	r0, .L8+44
-.LPIC11:
+	ldr	r0, .L8+52
+.LPIC15:
 	add	r0, pc
 	ldrb	r2, [r3, #-1]	@ zero_extendqisi2
 	sub	r2, #121
@@ -216,37 +239,37 @@ main:
 	bl	getchar(PLT)
 	adds	r3, r0, #1
 	bne	.L3
-	ldr	r7, .L8+48
+	ldr	r7, .L8+56
 	ldr	r0, [r4]
-.LPIC12:
+.LPIC16:
 	add	r7, pc
 	bl	feof(PLT)
 	mov	r1, r8
 	mov	r4, r0
 	mov	r0, r7
-	ldr	r6, .L8+52
+	ldr	r6, .L8+60
 	bl	scanf(PLT)
 	mov	r2, r0
-	ldr	r0, .L8+56
+	ldr	r0, .L8+64
 	subs	r1, r4, #0
 	it	ne
 	movne	r1, #1
-	ldr	r8, .L8+60
-.LPIC13:
+	ldr	r8, .L8+68
+.LPIC17:
 	add	r0, pc
-.LPIC14:
+.LPIC18:
 	add	r6, pc
 	bl	printf(PLT)
 	ldr	r0, [sp, #24]
 	bl	free(PLT)
-.LPIC15:
+.LPIC19:
 	add	r8, pc
 	mov	r0, r6
-	ldr	r9, .L8+64
+	ldr	r9, .L8+72
 	bl	remove(PLT)
 	mov	r1, r8
 	mov	r0, r6
-.LPIC21:
+.LPIC25:
 	add	r9, pc
 	bl	fopen(PLT)
 	mov	r4, r0
@@ -255,20 +278,20 @@ main:
 	bl	strerror(PLT)
 	clz	r1, r4
 	mov	r2, r0
-	ldr	r0, .L8+68
+	ldr	r0, .L8+76
 	lsrs	r1, r1, #5
-.LPIC17:
+.LPIC21:
 	add	r0, pc
 	bl	printf(PLT)
-	ldr	r1, .L8+72
+	ldr	r1, .L8+80
 	mov	r0, r6
-.LPIC18:
+.LPIC22:
 	add	r1, pc
 	bl	fopen(PLT)
-	ldr	r1, .L8+76
+	ldr	r1, .L8+84
 	movs	r3, #255
 	movs	r2, #42
-.LPIC20:
+.LPIC24:
 	add	r1, pc
 	mov	r4, r0
 	bl	fprintf(PLT)
@@ -283,9 +306,9 @@ main:
 	mov	r0, r4
 	bl	fgetc(PLT)
 	mov	r2, r0
-	ldr	r0, .L8+80
+	ldr	r0, .L8+88
 	mov	r1, r10
-.LPIC22:
+.LPIC26:
 	add	r0, pc
 	bl	printf(PLT)
 	mov	r0, r4
@@ -295,14 +318,14 @@ main:
 	mov	r0, r5
 	bl	fgets(PLT)
 	mov	r1, r0
-	ldr	r0, .L8+84
-.LPIC23:
+	ldr	r0, .L8+92
+.LPIC27:
 	add	r0, pc
 	bl	printf(PLT)
-	ldr	r1, .L8+88
+	ldr	r1, .L8+96
 	add	r3, sp, #12
 	add	r2, sp, #8
-.LPIC24:
+.LPIC28:
 	add	r1, pc
 	mov	r0, r4
 	bl	fscanf(PLT)
@@ -313,10 +336,10 @@ main:
 	ldrd	r10, fp, [sp, #8]
 	bl	ftell(PLT)
 	mov	r3, r0
-	ldr	r0, .L8+92
+	ldr	r0, .L8+100
 	mov	r2, fp
 	mov	r1, r10
-.LPIC26:
+.LPIC30:
 	add	r0, pc
 	bl	printf(PLT)
 	movs	r2, #2
@@ -341,40 +364,40 @@ main:
 	mov	r0, r4
 	bl	ferror(PLT)
 	subs	r3, r0, #0
-	ldr	r0, .L8+96
+	ldr	r0, .L8+104
 	it	ne
 	movne	r3, #1
 	subs	r2, r7, #0
 	mov	r1, r5
 	it	ne
 	movne	r2, #1
-.LPIC28:
+.LPIC32:
 	add	r0, pc
 	bl	printf(PLT)
 	movs	r2, #0
 	movs	r1, #6
 	mov	r0, r4
 	bl	fseek(PLT)
-	ldr	r0, .L8+100
+	ldr	r0, .L8+108
 	mov	r3, r4
 	movs	r2, #4
 	movs	r1, #1
-.LPIC29:
+.LPIC33:
 	add	r0, pc
 	bl	fwrite(PLT)
 	mov	r0, r4
 	bl	fclose(PLT)
-	ldr	r1, .L8+104
+	ldr	r1, .L8+112
 	mov	r0, r6
-	ldr	r7, .L8+108
-.LPIC30:
+	ldr	r7, .L8+116
+.LPIC34:
 	add	r1, pc
 	bl	fopen(PLT)
-	ldr	r1, .L8+112
+	ldr	r1, .L8+120
 	mov	r4, r0
-.LPIC41:
+.LPIC45:
 	add	r7, pc
-.LPIC32:
+.LPIC36:
 	add	r1, pc
 	bl	fprintf(PLT)
 	mov	r0, r4
@@ -382,15 +405,15 @@ main:
 	mov	r0, r4
 	bl	ftell(PLT)
 	mov	r1, r0
-	ldr	r0, .L8+116
-.LPIC33:
+	ldr	r0, .L8+124
+.LPIC37:
 	add	r0, pc
 	bl	printf(PLT)
 	mov	r0, r4
-	ldr	r4, .L8+120
+	ldr	r4, .L8+128
 	bl	fclose(PLT)
 	mov	r0, r6
-.LPIC34:
+.LPIC38:
 	add	r4, pc
 	mov	r1, r4
 	bl	rename(PLT)
@@ -418,25 +441,25 @@ main:
 	mov	r0, r7
 	cmp	r4, #0
 	bne	.L5
-	ldr	r0, .L8+124
+	ldr	r0, .L8+132
 	movs	r2, #1
 	mov	r3, r6
 	mov	r1, r2
-.LPIC42:
+.LPIC46:
 	add	r0, pc
 	bl	fwrite(PLT)
 	mov	r1, r0
-	ldr	r0, .L8+128
-.LPIC43:
+	ldr	r0, .L8+136
+.LPIC47:
 	add	r0, pc
 	bl	printf(PLT)
 	mov	r0, r6
 	bl	ferror(PLT)
 	subs	r1, r0, #0
-	ldr	r0, .L8+132
+	ldr	r0, .L8+140
 	it	ne
 	movne	r1, #1
-.LPIC44:
+.LPIC48:
 	add	r0, pc
 	bl	printf(PLT)
 	mov	r0, r6
@@ -444,16 +467,16 @@ main:
 	mov	r0, r6
 	bl	ferror(PLT)
 	subs	r1, r0, #0
-	ldr	r0, .L8+136
+	ldr	r0, .L8+144
 	it	ne
 	movne	r1, #1
-.LPIC45:
+.LPIC49:
 	add	r0, pc
 	bl	printf(PLT)
 	mov	r0, r6
-	ldr	r6, .L8+140
+	ldr	r6, .L8+148
 	bl	fclose(PLT)
-.LPIC46:
+.LPIC50:
 	add	r6, pc
 	mov	r0, r6
 	bl	remove(PLT)
@@ -462,9 +485,9 @@ main:
 	str	r5, [sp, #8]
 	bl	remove(PLT)
 	mov	r2, r0
-	ldr	r0, .L8+144
+	ldr	r0, .L8+152
 	mov	r1, r5
-.LPIC48:
+.LPIC52:
 	add	r0, pc
 	bl	printf(PLT)
 	movs	r0, #22
@@ -476,10 +499,10 @@ main:
 	movw	r0, #1234
 	bl	strerror(PLT)
 	mov	r3, r0
-	ldr	r0, .L8+148
+	ldr	r0, .L8+156
 	mov	r2, r6
 	mov	r1, r5
-.LPIC49:
+.LPIC53:
 	add	r0, pc
 	bl	printf(PLT)
 	mov	r0, r4
@@ -489,44 +512,53 @@ main:
 .L9:
 	.align	2
 .L8:
-	.word	.LC0-(.LPIC0+4)
-	.word	.LC1-(.LPIC1+4)
-	.word	.LC2-(.LPIC2+4)
-	.word	.LC3-(.LPIC3+4)
-	.word	_GLOBAL_OFFSET_TABLE_-(.LPIC7+4)
-	.word	.LC4-(.LPIC5+4)
-	.word	.LC5-(.LPIC6+4)
+	.word	.LANCHOR0-(.LPIC0+4)
+	.word	.LC0-(.LPIC1+4)
+	.word	_GLOBAL_OFFSET_TABLE_-(.LPIC11+4)
+	.word	.LC1-(.LPIC3+4)
+	.word	.LC2-(.LPIC4+4)
+	.word	.LC3-(.LPIC6+4)
+	.word	.LC4-(.LPIC7+4)
+	.word	.LC5-(.LPIC9+4)
+	.word	.LC6-(.LPIC10+4)
 	.word	stdin(GOT)
-	.word	.LC6-(.LPIC8+4)
-	.word	.LC7-(.LPIC9+4)
-	.word	.LC8-(.LPIC10+4)
-	.word	.LC9-(.LPIC11+4)
-	.word	.LC1-(.LPIC12+4)
-	.word	.LC11-(.LPIC14+4)
-	.word	.LC10-(.LPIC13+4)
-	.word	.LC12-(.LPIC15+4)
-	.word	.LC16-(.LPIC21+4)
-	.word	.LC13-(.LPIC17+4)
-	.word	.LC14-(.LPIC18+4)
-	.word	.LC15-(.LPIC20+4)
-	.word	.LC9-(.LPIC22+4)
-	.word	.LC17-(.LPIC23+4)
-	.word	.LC18-(.LPIC24+4)
-	.word	.LC19-(.LPIC26+4)
-	.word	.LC20-(.LPIC28+4)
-	.word	.LC21-(.LPIC29+4)
-	.word	.LC22-(.LPIC30+4)
-	.word	.LC26-(.LPIC41+4)
-	.word	.LC23-(.LPIC32+4)
-	.word	.LC24-(.LPIC33+4)
-	.word	.LC25-(.LPIC34+4)
-	.word	.LC27-(.LPIC42+4)
-	.word	.LC28-(.LPIC43+4)
-	.word	.LC6-(.LPIC44+4)
-	.word	.LC29-(.LPIC45+4)
-	.word	.LC25-(.LPIC46+4)
-	.word	.LC10-(.LPIC48+4)
-	.word	.LC30-(.LPIC49+4)
+	.word	.LC7-(.LPIC12+4)
+	.word	.LC8-(.LPIC13+4)
+	.word	.LC9-(.LPIC14+4)
+	.word	.LC10-(.LPIC15+4)
+	.word	.LC0-(.LPIC16+4)
+	.word	.LC12-(.LPIC18+4)
+	.word	.LC11-(.LPIC17+4)
+	.word	.LC13-(.LPIC19+4)
+	.word	.LC17-(.LPIC25+4)
+	.word	.LC14-(.LPIC21+4)
+	.word	.LC15-(.LPIC22+4)
+	.word	.LC16-(.LPIC24+4)
+	.word	.LC10-(.LPIC26+4)
+	.word	.LC18-(.LPIC27+4)
+	.word	.LC19-(.LPIC28+4)
+	.word	.LC20-(.LPIC30+4)
+	.word	.LC21-(.LPIC32+4)
+	.word	.LC22-(.LPIC33+4)
+	.word	.LC23-(.LPIC34+4)
+	.word	.LC27-(.LPIC45+4)
+	.word	.LC24-(.LPIC36+4)
+	.word	.LC25-(.LPIC37+4)
+	.word	.LC26-(.LPIC38+4)
+	.word	.LC28-(.LPIC46+4)
+	.word	.LC29-(.LPIC47+4)
+	.word	.LC7-(.LPIC48+4)
+	.word	.LC1-(.LPIC49+4)
+	.word	.LC26-(.LPIC50+4)
+	.word	.LC11-(.LPIC52+4)
+	.word	.LC30-(.LPIC53+4)
 	.size	main, .-main
+	.section	.rodata
+	.align	2
+	.set	.LANCHOR0,. + 0
+	.type	hello.0, %object
+	.size	hello.0, 14
+hello.0:
+	.ascii	"from syscall\012\000"
 	.ident	"GCC: (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0"
 	.section	.note.GNU-stack,"",%progbits

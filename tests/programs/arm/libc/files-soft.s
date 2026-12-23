@@ -31,21 +31,44 @@ main:
 	.pad	#108
 	sub	sp, sp, #108
 	mov	r0, #0
-	add	r1, sp, #104
-	str	r0, [sp, #12]
-	add	r2, sp, #100
-	str	r0, [sp, #8]
-	add	r3, sp, #88
-	str	r0, [sp, #96]
-	str	r0, [sp, #84]
-	ldr	r0, .LCPI0_0
+	mov	r6, #0
+	bl	fflush
+	ldr	r5, .LCPI0_0
+	mov	r0, #4
+	mov	r1, #1
+	mov	r3, #13
 .LPC0_0:
-	add	r0, pc, r0
-	bl	scanf
+	add	r5, pc, r5
+	mov	r2, r5
+	bl	syscall
 	ldr	r4, .LCPI0_1
 	mov	r1, r0
 .LPC0_1:
 	add	r4, pc, r4
+	mov	r0, r4
+	bl	printf
+	mov	r0, #4
+	mov	r1, #99
+	mov	r2, r5
+	mov	r3, #1
+	bl	syscall
+	mov	r1, r0
+	ldr	r0, .LCPI0_2
+.LPC0_2:
+	add	r0, pc, r0
+	bl	printf
+	str	r6, [sp, #12]
+	add	r1, sp, #104
+	str	r6, [sp, #8]
+	add	r2, sp, #100
+	str	r6, [sp, #96]
+	add	r3, sp, #88
+	str	r6, [sp, #84]
+	ldr	r0, .LCPI0_3
+.LPC0_3:
+	add	r0, pc, r0
+	bl	scanf
+	mov	r1, r0
 	mov	r0, r4
 	bl	printf
 	ldr	r0, [sp, #88]
@@ -53,45 +76,45 @@ main:
 	stm	sp, {r0, r3}
 	ldr	r1, [sp, #104]
 	ldr	r2, [sp, #100]
-	ldr	r0, .LCPI0_2
-.LPC0_2:
+	ldr	r0, .LCPI0_4
+.LPC0_4:
 	add	r0, pc, r0
 	bl	printf
-	ldr	r0, .LCPI0_3
+	ldr	r0, .LCPI0_5
 	add	r5, sp, #16
-.LPC0_3:
+.LPC0_5:
 	add	r0, pc, r0
 	mov	r1, r5
 	bl	scanf
 	mov	r1, r0
 	mov	r0, r4
 	bl	printf
-	ldr	r0, .LCPI0_4
+	ldr	r0, .LCPI0_6
 	mov	r1, r5
-.LPC0_4:
+.LPC0_6:
 	add	r0, pc, r0
 	bl	printf
 	bl	getchar
-	mov	r1, r0
-	ldr	r0, .LCPI0_5
-.LPC0_5:
-	add	r0, pc, r0
-	bl	printf
-	ldr	r6, .LCPI0_6
-	mov	r0, #33
-.LPC0_6:
-	ldr	r6, [pc, r6]
-	ldr	r1, [r6]
-	bl	ungetc
 	mov	r1, r0
 	ldr	r0, .LCPI0_7
 .LPC0_7:
 	add	r0, pc, r0
 	bl	printf
+	ldr	r6, .LCPI0_8
+	mov	r0, #33
+.LPC0_8:
+	ldr	r6, [pc, r6]
+	ldr	r1, [r6]
+	bl	ungetc
+	mov	r1, r0
+	ldr	r0, .LCPI0_9
+.LPC0_9:
+	add	r0, pc, r0
+	bl	printf
 	bl	getchar
 	mov	r1, r0
-	ldr	r0, .LCPI0_8
-.LPC0_8:
+	ldr	r0, .LCPI0_10
+.LPC0_10:
 	add	r0, pc, r0
 	bl	printf
 	add	r4, sp, #96
@@ -102,8 +125,8 @@ main:
 	bl	getline
 	mov	r1, r0
 	ldr	r2, [sp, #96]
-	ldr	r0, .LCPI0_9
-.LPC0_9:
+	ldr	r0, .LCPI0_11
+.LPC0_11:
 	add	r0, pc, r0
 	bl	printf
 	ldr	r2, [r6]
@@ -117,8 +140,8 @@ main:
 	sub	r0, r0, #121
 	clz	r0, r0
 	lsr	r2, r0, #5
-	ldr	r0, .LCPI0_10
-.LPC0_10:
+	ldr	r0, .LCPI0_12
+.LPC0_12:
 	add	r0, pc, r0
 	bl	printf
 .LBB0_1:                                @ =>This Inner Loop Header: Depth=1
@@ -131,31 +154,31 @@ main:
 .LBB0_3:
 	ldr	r0, [r6]
 	bl	feof
-	ldr	r10, .LCPI0_11
+	ldr	r10, .LCPI0_13
 	add	r1, sp, #104
 	mov	r4, r0
-.LPC0_11:
+.LPC0_13:
 	add	r10, pc, r10
 	mov	r0, r10
 	bl	scanf
 	mov	r2, r0
-	ldr	r0, .LCPI0_12
+	ldr	r0, .LCPI0_14
 	cmp	r4, #0
 	movwne	r4, #1
-.LPC0_12:
+.LPC0_14:
 	add	r0, pc, r0
 	mov	r1, r4
 	bl	printf
 	ldr	r0, [sp, #96]
 	bl	free
-	ldr	r11, .LCPI0_13
-.LPC0_13:
+	ldr	r11, .LCPI0_15
+.LPC0_15:
 	add	r11, pc, r11
 	mov	r0, r11
 	bl	remove
-	ldr	r9, .LCPI0_14
+	ldr	r9, .LCPI0_16
 	mov	r0, r11
-.LPC0_14:
+.LPC0_16:
 	add	r9, pc, r9
 	mov	r1, r9
 	bl	fopen
@@ -165,26 +188,26 @@ main:
 	ldr	r0, [r0]
 	bl	strerror
 	mov	r2, r0
-	ldr	r0, .LCPI0_15
+	ldr	r0, .LCPI0_17
 	mov	r1, r4
-.LPC0_15:
+.LPC0_17:
 	add	r0, pc, r0
 	bl	printf
-	ldr	r1, .LCPI0_16
+	ldr	r1, .LCPI0_18
 	mov	r0, r11
-.LPC0_16:
+.LPC0_18:
 	add	r1, pc, r1
 	bl	fopen
-	ldr	r1, .LCPI0_17
+	ldr	r1, .LCPI0_19
 	mov	r2, #42
 	mov	r3, #255
 	mov	r4, r0
-.LPC0_17:
+.LPC0_19:
 	add	r1, pc, r1
 	bl	fprintf
-	ldr	r8, .LCPI0_18
+	ldr	r8, .LCPI0_20
 	mov	r1, r0
-.LPC0_18:
+.LPC0_20:
 	add	r8, pc, r8
 	mov	r0, r8
 	bl	printf
@@ -196,9 +219,9 @@ main:
 	mov	r0, r4
 	bl	fgetc
 	mov	r2, r0
-	ldr	r0, .LCPI0_19
+	ldr	r0, .LCPI0_21
 	mov	r1, r7
-.LPC0_19:
+.LPC0_21:
 	add	r0, pc, r0
 	bl	printf
 	mov	r0, r4
@@ -209,15 +232,15 @@ main:
 	mov	r0, r7
 	bl	fgets
 	mov	r1, r0
-	ldr	r0, .LCPI0_20
-.LPC0_20:
+	ldr	r0, .LCPI0_22
+.LPC0_22:
 	add	r0, pc, r0
 	bl	printf
-	ldr	r1, .LCPI0_21
+	ldr	r1, .LCPI0_23
 	add	r2, sp, #12
 	add	r3, sp, #8
 	mov	r0, r4
-.LPC0_21:
+.LPC0_23:
 	add	r1, pc, r1
 	bl	fscanf
 	mov	r1, r0
@@ -228,10 +251,10 @@ main:
 	ldr	r5, [sp, #8]
 	bl	ftell
 	mov	r3, r0
-	ldr	r0, .LCPI0_22
+	ldr	r0, .LCPI0_24
 	mov	r1, r6
 	mov	r2, r5
-.LPC0_22:
+.LPC0_24:
 	add	r0, pc, r0
 	bl	printf
 	mov	r0, r4
@@ -259,36 +282,36 @@ main:
 	mov	r3, r0
 	movwne	r5, #1
 	cmp	r0, #0
-	ldr	r0, .LCPI0_23
+	ldr	r0, .LCPI0_25
 	movwne	r3, #1
 	mov	r1, r7
 	mov	r2, r5
-.LPC0_23:
+.LPC0_25:
 	add	r0, pc, r0
 	bl	printf
 	mov	r0, r4
 	mov	r1, #6
 	mov	r2, #0
 	bl	fseek
-	ldr	r0, .LCPI0_24
+	ldr	r0, .LCPI0_26
 	mov	r1, #1
 	mov	r2, #4
 	mov	r3, r4
-.LPC0_24:
+.LPC0_26:
 	add	r0, pc, r0
 	bl	fwrite
 	mov	r0, r4
 	bl	fclose
-	ldr	r1, .LCPI0_25
+	ldr	r1, .LCPI0_27
 	mov	r0, r11
-.LPC0_25:
+.LPC0_27:
 	add	r1, pc, r1
 	bl	fopen
 	mov	r4, r0
-	ldr	r0, .LCPI0_26
+	ldr	r0, .LCPI0_28
 	mov	r1, #2
 	mov	r2, #1
-.LPC0_26:
+.LPC0_28:
 	add	r0, pc, r0
 	mov	r3, r4
 	bl	fwrite
@@ -297,15 +320,15 @@ main:
 	mov	r0, r4
 	bl	ftell
 	mov	r1, r0
-	ldr	r0, .LCPI0_27
-.LPC0_27:
+	ldr	r0, .LCPI0_29
+.LPC0_29:
 	add	r0, pc, r0
 	bl	printf
 	mov	r0, r4
 	bl	fclose
-	ldr	r4, .LCPI0_28
+	ldr	r4, .LCPI0_30
 	mov	r0, r11
-.LPC0_28:
+.LPC0_30:
 	add	r4, pc, r4
 	mov	r1, r4
 	bl	rename
@@ -327,9 +350,9 @@ main:
 	cmp	r0, #0
 	beq	.LBB0_6
 @ %bb.4:
-	ldr	r5, .LCPI0_29
+	ldr	r5, .LCPI0_31
 	add	r6, sp, #16
-.LPC0_29:
+.LPC0_31:
 	add	r5, pc, r5
 .LBB0_5:                                @ =>This Inner Loop Header: Depth=1
 	mov	r0, r5
@@ -342,25 +365,25 @@ main:
 	cmp	r0, #0
 	bne	.LBB0_5
 .LBB0_6:
-	ldr	r0, .LCPI0_30
+	ldr	r0, .LCPI0_32
 	mov	r1, #1
 	mov	r2, #1
 	mov	r3, r4
-.LPC0_30:
+.LPC0_32:
 	add	r0, pc, r0
 	bl	fwrite
 	mov	r1, r0
-	ldr	r0, .LCPI0_31
-.LPC0_31:
+	ldr	r0, .LCPI0_33
+.LPC0_33:
 	add	r0, pc, r0
 	bl	printf
 	mov	r0, r4
 	bl	ferror
 	mov	r1, r0
 	cmp	r0, #0
-	ldr	r0, .LCPI0_32
+	ldr	r0, .LCPI0_34
 	movwne	r1, #1
-.LPC0_32:
+.LPC0_34:
 	add	r0, pc, r0
 	bl	printf
 	mov	r0, r4
@@ -369,15 +392,15 @@ main:
 	bl	ferror
 	mov	r1, r0
 	cmp	r0, #0
-	ldr	r0, .LCPI0_33
+	ldr	r0, .LCPI0_35
 	movwne	r1, #1
-.LPC0_33:
+.LPC0_35:
 	add	r0, pc, r0
 	bl	printf
 	mov	r0, r4
 	bl	fclose
-	ldr	r4, .LCPI0_34
-.LPC0_34:
+	ldr	r4, .LCPI0_36
+.LPC0_36:
 	add	r4, pc, r4
 	mov	r0, r4
 	bl	remove
@@ -386,9 +409,9 @@ main:
 	mov	r0, r4
 	bl	remove
 	mov	r2, r0
-	ldr	r0, .LCPI0_35
+	ldr	r0, .LCPI0_37
 	mov	r1, r5
-.LPC0_35:
+.LPC0_37:
 	add	r0, pc, r0
 	bl	printf
 	mov	r0, #22
@@ -400,10 +423,10 @@ main:
 	movw	r0, #1234
 	bl	strerror
 	mov	r3, r0
-	ldr	r0, .LCPI0_36
+	ldr	r0, .LCPI0_38
 	mov	r1, r4
 	mov	r2, r5
-.LPC0_36:
+.LPC0_38:
 	add	r0, pc, r0
 	bl	printf
 	mov	r0, #0
@@ -412,195 +435,205 @@ main:
 	.p2align	2
 @ %bb.7:
 .LCPI0_0:
-	.long	.L.str.24-(.LPC0_0+8)
+	.long	main.hello-(.LPC0_0+8)
 .LCPI0_1:
-	.long	.L.str.8-(.LPC0_1+8)
+	.long	.L.str-(.LPC0_1+8)
 .LCPI0_2:
-	.long	.L.str.25-(.LPC0_2+8)
+	.long	.L.str.1-(.LPC0_2+8)
 .LCPI0_3:
-	.long	.L.str.26-(.LPC0_3+8)
+	.long	.L.str.24-(.LPC0_3+8)
 .LCPI0_4:
-	.long	.L.str.27-(.LPC0_4+8)
+	.long	.L.str.25-(.LPC0_4+8)
 .LCPI0_5:
-	.long	.L.str.28-(.LPC0_5+8)
+	.long	.L.str.26-(.LPC0_5+8)
 .LCPI0_6:
-.Ltmp0:
-	.long	stdin(GOT_PREL)-((.LPC0_6+8)-.Ltmp0)
+	.long	.L.str.27-(.LPC0_6+8)
 .LCPI0_7:
-	.long	.L.str.20-(.LPC0_7+8)
+	.long	.L.str.28-(.LPC0_7+8)
 .LCPI0_8:
-	.long	.L.str.29-(.LPC0_8+8)
+.Ltmp0:
+	.long	stdin(GOT_PREL)-((.LPC0_8+8)-.Ltmp0)
 .LCPI0_9:
-	.long	.L.str.30-(.LPC0_9+8)
+	.long	.L.str.21-(.LPC0_9+8)
 .LCPI0_10:
-	.long	.L.str.6-(.LPC0_10+8)
+	.long	.L.str.29-(.LPC0_10+8)
 .LCPI0_11:
-	.long	.L.str.8-(.LPC0_11+8)
+	.long	.L.str.30-(.LPC0_11+8)
 .LCPI0_12:
-	.long	.L.str.22-(.LPC0_12+8)
+	.long	.L.str.8-(.LPC0_12+8)
 .LCPI0_13:
 	.long	.L.str-(.LPC0_13+8)
 .LCPI0_14:
-	.long	.L.str.1-(.LPC0_14+8)
+	.long	.L.str.22-(.LPC0_14+8)
 .LCPI0_15:
 	.long	.L.str.2-(.LPC0_15+8)
 .LCPI0_16:
 	.long	.L.str.3-(.LPC0_16+8)
 .LCPI0_17:
-	.long	.L.str.5-(.LPC0_17+8)
+	.long	.L.str.4-(.LPC0_17+8)
 .LCPI0_18:
-	.long	.L.str.4-(.LPC0_18+8)
+	.long	.L.str.5-(.LPC0_18+8)
 .LCPI0_19:
-	.long	.L.str.6-(.LPC0_19+8)
+	.long	.L.str.7-(.LPC0_19+8)
 .LCPI0_20:
-	.long	.L.str.7-(.LPC0_20+8)
+	.long	.L.str.6-(.LPC0_20+8)
 .LCPI0_21:
-	.long	.L.str.9-(.LPC0_21+8)
+	.long	.L.str.8-(.LPC0_21+8)
 .LCPI0_22:
-	.long	.L.str.10-(.LPC0_22+8)
+	.long	.L.str.9-(.LPC0_22+8)
 .LCPI0_23:
-	.long	.L.str.11-(.LPC0_23+8)
+	.long	.L.str.10-(.LPC0_23+8)
 .LCPI0_24:
-	.long	.L.str.12-(.LPC0_24+8)
+	.long	.L.str.11-(.LPC0_24+8)
 .LCPI0_25:
-	.long	.L.str.13-(.LPC0_25+8)
+	.long	.L.str.12-(.LPC0_25+8)
 .LCPI0_26:
-	.long	.L.str.14-(.LPC0_26+8)
+	.long	.L.str.13-(.LPC0_26+8)
 .LCPI0_27:
-	.long	.L.str.15-(.LPC0_27+8)
+	.long	.L.str.14-(.LPC0_27+8)
 .LCPI0_28:
-	.long	.L.str.16-(.LPC0_28+8)
+	.long	.L.str.15-(.LPC0_28+8)
 .LCPI0_29:
-	.long	.L.str.17-(.LPC0_29+8)
+	.long	.L.str.16-(.LPC0_29+8)
 .LCPI0_30:
-	.long	.L.str.19-(.LPC0_30+8)
+	.long	.L.str.17-(.LPC0_30+8)
 .LCPI0_31:
 	.long	.L.str.18-(.LPC0_31+8)
 .LCPI0_32:
 	.long	.L.str.20-(.LPC0_32+8)
 .LCPI0_33:
-	.long	.L.str.21-(.LPC0_33+8)
+	.long	.L.str.19-(.LPC0_33+8)
 .LCPI0_34:
-	.long	.L.str.16-(.LPC0_34+8)
+	.long	.L.str.21-(.LPC0_34+8)
 .LCPI0_35:
-	.long	.L.str.22-(.LPC0_35+8)
+	.long	.L.str.1-(.LPC0_35+8)
 .LCPI0_36:
-	.long	.L.str.23-(.LPC0_36+8)
+	.long	.L.str.17-(.LPC0_36+8)
+.LCPI0_37:
+	.long	.L.str.22-(.LPC0_37+8)
+.LCPI0_38:
+	.long	.L.str.23-(.LPC0_38+8)
 .Lfunc_end0:
 	.size	main, .Lfunc_end0-main
 	.cantunwind
 	.fnend
                                         @ -- End function
+	.type	main.hello,%object              @ @main.hello
+	.section	.rodata,"a",%progbits
+main.hello:
+	.asciz	"from syscall\n"
+	.size	main.hello, 14
+
 	.type	.L.str,%object                  @ @.str
 	.section	.rodata.str1.1,"aMS",%progbits,1
 .L.str:
-	.asciz	"lasm-test.txt"
-	.size	.L.str, 14
+	.asciz	"%d"
+	.size	.L.str, 3
 
 	.type	.L.str.1,%object                @ @.str.1
 .L.str.1:
-	.asciz	"r"
-	.size	.L.str.1, 2
+	.asciz	" %d\n"
+	.size	.L.str.1, 5
 
 	.type	.L.str.2,%object                @ @.str.2
 .L.str.2:
-	.asciz	"%d %s\n"
-	.size	.L.str.2, 7
+	.asciz	"lasm-test.txt"
+	.size	.L.str.2, 14
 
 	.type	.L.str.3,%object                @ @.str.3
 .L.str.3:
-	.asciz	"w+"
-	.size	.L.str.3, 3
+	.asciz	"r"
+	.size	.L.str.3, 2
 
 	.type	.L.str.4,%object                @ @.str.4
 .L.str.4:
-	.asciz	"%d\n"
-	.size	.L.str.4, 4
+	.asciz	"%d %s\n"
+	.size	.L.str.4, 7
 
 	.type	.L.str.5,%object                @ @.str.5
 .L.str.5:
-	.asciz	"first line\nsecond %d %x\nlast"
-	.size	.L.str.5, 29
+	.asciz	"w+"
+	.size	.L.str.5, 3
 
 	.type	.L.str.6,%object                @ @.str.6
 .L.str.6:
-	.asciz	"%ld %d\n"
-	.size	.L.str.6, 8
+	.asciz	"%d\n"
+	.size	.L.str.6, 4
 
 	.type	.L.str.7,%object                @ @.str.7
 .L.str.7:
-	.asciz	"%s"
-	.size	.L.str.7, 3
+	.asciz	"first line\nsecond %d %x\nlast"
+	.size	.L.str.7, 29
 
 	.type	.L.str.8,%object                @ @.str.8
 .L.str.8:
-	.asciz	"%d"
-	.size	.L.str.8, 3
+	.asciz	"%ld %d\n"
+	.size	.L.str.8, 8
 
 	.type	.L.str.9,%object                @ @.str.9
 .L.str.9:
-	.asciz	"second %d %x"
-	.size	.L.str.9, 13
+	.asciz	"%s"
+	.size	.L.str.9, 3
 
 	.type	.L.str.10,%object               @ @.str.10
 .L.str.10:
-	.asciz	" %d %d %ld\n"
-	.size	.L.str.10, 12
+	.asciz	"second %d %x"
+	.size	.L.str.10, 13
 
 	.type	.L.str.11,%object               @ @.str.11
 .L.str.11:
-	.asciz	" %s %d %d\n"
-	.size	.L.str.11, 11
+	.asciz	" %d %d %ld\n"
+	.size	.L.str.11, 12
 
 	.type	.L.str.12,%object               @ @.str.12
 .L.str.12:
-	.asciz	"LINE"
-	.size	.L.str.12, 5
+	.asciz	" %s %d %d\n"
+	.size	.L.str.12, 11
 
 	.type	.L.str.13,%object               @ @.str.13
 .L.str.13:
-	.asciz	"a"
-	.size	.L.str.13, 2
+	.asciz	"LINE"
+	.size	.L.str.13, 5
 
 	.type	.L.str.14,%object               @ @.str.14
 .L.str.14:
-	.asciz	"!\n"
-	.size	.L.str.14, 3
+	.asciz	"a"
+	.size	.L.str.14, 2
 
 	.type	.L.str.15,%object               @ @.str.15
 .L.str.15:
-	.asciz	"%ld\n"
-	.size	.L.str.15, 5
+	.asciz	"!\n"
+	.size	.L.str.15, 3
 
 	.type	.L.str.16,%object               @ @.str.16
 .L.str.16:
-	.asciz	"lasm-test-2.txt"
-	.size	.L.str.16, 16
+	.asciz	"%ld\n"
+	.size	.L.str.16, 5
 
 	.type	.L.str.17,%object               @ @.str.17
 .L.str.17:
-	.asciz	"[%s]"
-	.size	.L.str.17, 5
+	.asciz	"lasm-test-2.txt"
+	.size	.L.str.17, 16
 
 	.type	.L.str.18,%object               @ @.str.18
 .L.str.18:
-	.asciz	"\n%d"
-	.size	.L.str.18, 4
+	.asciz	"[%s]"
+	.size	.L.str.18, 5
 
 	.type	.L.str.19,%object               @ @.str.19
 .L.str.19:
-	.asciz	"x"
-	.size	.L.str.19, 2
+	.asciz	"\n%d"
+	.size	.L.str.19, 4
 
 	.type	.L.str.20,%object               @ @.str.20
 .L.str.20:
-	.asciz	" %d"
-	.size	.L.str.20, 4
+	.asciz	"x"
+	.size	.L.str.20, 2
 
 	.type	.L.str.21,%object               @ @.str.21
 .L.str.21:
-	.asciz	" %d\n"
-	.size	.L.str.21, 5
+	.asciz	" %d"
+	.size	.L.str.21, 4
 
 	.type	.L.str.22,%object               @ @.str.22
 .L.str.22:
@@ -650,4 +683,5 @@ main:
 	.ident	"Ubuntu clang version 18.1.3 (1ubuntu1)"
 	.section	".note.GNU-stack","",%progbits
 	.addrsig
+	.addrsig_sym main.hello
 	.eabi_attribute	30, 1	@ Tag_ABI_optimization_goals

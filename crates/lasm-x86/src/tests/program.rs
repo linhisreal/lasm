@@ -156,3 +156,24 @@ fn arch_prctl_moves_the_segment_bases() {
     let plain = crate::compile(&src.replace("158", "159")).unwrap();
     assert!(!names_fs(&plain));
 }
+
+#[test]
+fn tiles_take_their_rows_from_the_index() {
+    let program = compile("main: tileloadd 8(%rdi,%rsi,4), %tmm3\nret").unwrap();
+    let calls: Vec<_> = (program.blocks.iter().flat_map(|b| &b.ops))
+        .filter_map(|op| match op {
+            Op::Vector { name, args, .. } => Some((name.as_str(), args[0])),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(calls, [("tile_load", lasm_ir::Value::Imm(3))]);
+    for (source, message) in [
+        ("tdpbssd %tmm1, %tmm1, %tmm0", "three different tiles"),
+        ("tileloadd x(%rip), %tmm0", "need a base register"),
+        ("tilezero %xmm0", "expected a tile register"),
+        ("addq %tmm0, %rax", "`add` doesn't take tile registers"),
+    ] {
+        let e = compile(&format!("main: {source}\nret\n.data\nx: .quad 0")).unwrap_err();
+        assert!(e.message.contains(message), "{}", e.message);
+    }
+}

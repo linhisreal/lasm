@@ -543,6 +543,8 @@ impl Lowerer<'_> {
         const DONE: u32 = 0xFFE;
         const EINVAL: u32 = 22;
         const SET_GS: u32 = 0x1001;
+        const REQUEST: u32 = 0x1023;
+        const TILE_DATA: u32 = 18;
         let words = |slot: u16| [reg(slot), reg(slot + 1)];
         let args = [words(RAX), words(RDI), words(RSI)].concat();
         let [number, nhigh, code, chigh, addr, high] = self.stash(args)[..] else {
@@ -589,6 +591,14 @@ impl Lowerer<'_> {
                 }
             }
         }
+        // ARCH_REQ_XCOMP_PERM for tile data, which Linux wants before the first tile.
+        let ask = self.bin(BinOp::Xor, code, Value::Imm(REQUEST));
+        let which = self.bin(BinOp::Xor, addr, Value::Imm(TILE_DATA));
+        let other = [ask, which, chigh, high]
+            .into_iter()
+            .reduce(|a, b| self.bin(BinOp::Or, a, b))
+            .expect("four words");
+        result = self.select(other, result, Value::Imm(0));
         let number = self.select(off, number, Value::Imm(DONE));
         self.mov(RAX, number);
         self.system_call();

@@ -90,7 +90,7 @@ pub fn register(name: &str) -> Option<RegRef> {
             });
         }
     }
-    if let Some(r) = crate::x87::register(&name) {
+    if let Some(r) = crate::x87::register(&name).or_else(|| crate::tiles::register(&name)) {
         return Some(r);
     }
     let rest = name.strip_prefix('r')?;

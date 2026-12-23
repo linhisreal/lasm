@@ -433,3 +433,5 @@ f8bfc083 ldapr x3, [x4]
 b8bfc083 ldapr w3, [x4]
 38bfc083 ldaprb w3, [x4]
 78bfc3e3 ldaprh w3, [sp]
+d53bd043 mrs x3, tpidr_el0
+d51bd045 msr tpidr_el0, x5

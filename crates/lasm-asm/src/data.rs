@@ -21,8 +21,6 @@ pub struct Dialect {
     pub widths: &'static [(&'static str, usize)],
     /// Directives that do nothing; `.cfi_*` is ignored in every dialect.
     pub ignored: &'static [&'static str],
-    /// Whether .bss takes integer directives whose values are all zero.
-    pub bss_values: bool,
 }
 
 impl Dialect {
@@ -175,7 +173,7 @@ pub fn bss_directive<I>(
         return section_size(item, size + count(item, args, 0)?);
     }
     match d.width(name) {
-        Some(width) if d.bss_values => {
+        Some(width) => {
             if args.iter().any(|arg| number(arg) != Some(0)) {
                 return Err(Diagnostic::new(
                     item.line,
@@ -321,7 +319,6 @@ mod tests {
         align: Align::Bytes,
         widths: &[(".byte", 1), (".word", 2), (".long", 4), (".quad", 8)],
         ignored: &[".globl"],
-        bss_values: false,
     };
 
     const RISCV: Dialect = Dialect {
@@ -334,7 +331,6 @@ mod tests {
             (".quad", 8),
         ],
         ignored: &[".globl"],
-        bss_values: true,
     };
 
     fn item() -> Item<()> {
@@ -460,13 +456,12 @@ mod tests {
     }
 
     #[test]
-    fn bss_values_must_be_zero_where_allowed() {
+    fn bss_values_must_be_zero() {
         let bss = |d, args: &[Arg]| bss_directive(d, &item(), ".word", args, 4);
         assert_eq!(bss(&RISCV, &[num(0), num(0)]).unwrap(), 12);
         let err = bss(&RISCV, &[num(1)]).unwrap_err();
         assert_eq!(err.message, "a .bss value must be zero");
-        let err = bss(&X86, &[num(0)]).unwrap_err();
-        assert_eq!(err.message, "`.word` is not supported in .bss");
+        assert_eq!(bss(&X86, &[num(0)]).unwrap(), 6);
     }
 
     #[test]

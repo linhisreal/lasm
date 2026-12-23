@@ -60,6 +60,6 @@ pub(crate) const DIALECT: Dialect = Dialect {
         ".personalityindex",
         ".handlerdata",
         ".object_arch",
+        ".tlsdesccall",
     ],
-    bss_values: true,
 };

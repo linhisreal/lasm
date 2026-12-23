@@ -1,9 +1,10 @@
 //! FPCR and FPSR, which AArch32 calls FPSCR. Only a program that names them passes the control word
 //! to its float instructions and collects the exceptions they raise.
 
-use lasm_ir::{BinOp, Cond as IrCond, Diagnostic, Reg, Value};
+use lasm_ir::{BinOp, Cond as IrCond, Diagnostic, Op, Reg, Value};
 
 use super::ops::{Lowerer, ZERO};
+use super::sve::TPIDR;
 use super::{FPCR, FPSR, NZCV};
 use crate::a64::parser::{Item, ItemKind, Operand};
 
@@ -37,6 +38,18 @@ pub(crate) fn tracks(items: &[Item]) -> bool {
             m if m.starts_with("vmrs") => !named("apsr_nzcv"),
             _ => false,
         }
+    })
+}
+
+/// Whether `tpidr_el0` may be other than 0 where the source reads it. Code the program writes may
+/// set it too.
+pub(crate) fn sets_thread(items: &[Item], rewrites: bool) -> bool {
+    items.iter().any(|item| match &item.kind {
+        ItemKind::Instr(i) if i.mnemonic == "msr" || rewrites && i.mnemonic == "mrs" => {
+            (i.operands.iter())
+                .any(|o| matches!(o, Operand::Sym(s, 0) if s.eq_ignore_ascii_case("tpidr_el0")))
+        }
+        _ => false,
     })
 }
 
@@ -178,6 +191,26 @@ impl Lowerer<'_> {
             }
             // Cache lines of 64 bytes, which `dc zva` clears too.
             ("ctr_el0", true) => self.write(g, &[Value::Imm(0x8444_C004), ZERO]),
+            ("tpidr_el0", true) => {
+                let words = if self.thread {
+                    [Value::Reg(Reg(TPIDR)), Value::Reg(Reg(TPIDR + 1))]
+                } else {
+                    [ZERO, ZERO]
+                };
+                self.write(g, &words);
+            }
+            ("tpidr_el0", false) => {
+                let new = self.read(g);
+                self.mov(Reg(TPIDR), new[0]);
+                self.mov(Reg(TPIDR + 1), new.get(1).copied().unwrap_or(ZERO));
+            }
+            // Microseconds, as the runtime's clock counts.
+            ("cntfrq_el0", true) => self.write(g, &[Value::Imm(1_000_000), ZERO]),
+            ("cntvct_el0", true) => {
+                let now = [self.temp(), self.temp()];
+                self.push(Op::Clock { dst: now.to_vec() });
+                self.write(g, &now.map(Value::Reg));
+            }
             ("dczid_el0", true) => self.write(g, &[Value::Imm(4), ZERO]),
             ("tco", false) => {
                 let v = self.read(g)[0];

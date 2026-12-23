@@ -55,6 +55,7 @@ fn programs() {
                 | "fmlal_control"
                 | "extensions"
                 | "made_code"
+                | "made_thread"
                 | "changed_copy"
                 | "changed_copy_thumb"
                 | "patched_pool"

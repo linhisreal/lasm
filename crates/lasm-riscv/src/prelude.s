@@ -658,3 +658,6 @@ fmaf.ilp32:
     fmadd.s ft0, ft0, ft1, ft2
     fmv.x.w a0, ft0
     ret
+
+__tls_get_addr:
+    ret

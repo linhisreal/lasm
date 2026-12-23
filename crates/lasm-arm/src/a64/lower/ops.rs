@@ -45,6 +45,10 @@ pub(crate) struct Lowerer<'a> {
     pub(crate) float_mode: u32,
     /// `Some` while the words a vector instruction writes go here and not to its register.
     pub(crate) caught: Option<Words>,
+    /// The same for the words of a whole SVE register.
+    pub(crate) kept: Option<Words>,
+    /// Float results that aren't numbers become the default NaN and nothing is raised, as in `za`.
+    pub(crate) one_nan: bool,
     /// Where SME's `za` is in memory.
     pub(crate) za: Addr,
     /// Whether the program has memory tags.
@@ -99,6 +103,8 @@ impl<'a> Lowerer<'a> {
             link: pc + 4,
             float_mode: 0,
             caught: None,
+            kept: None,
+            one_nan: false,
             za: 0,
             tagged: false,
             raising: None,

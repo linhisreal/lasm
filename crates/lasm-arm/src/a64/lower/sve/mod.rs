@@ -9,11 +9,12 @@ mod matrix;
 mod memory;
 mod mixed;
 mod mode;
+mod multi;
 mod predicate;
 mod reduce;
 mod wide;
 
-pub(crate) use matrix::{ZA, uses_za};
+pub(crate) use matrix::{HIDDEN, uses_za};
 
 use lasm_ir::{BinOp, Cond as IrCond, Diagnostic, Reg, Value};
 
@@ -36,6 +37,11 @@ pub(crate) const TPIDR2: u16 = SVCR + 1;
 pub(crate) const SLOTS: u16 = TPIDR2 + 2;
 
 const ALL: Value = Value::Imm(0xFFFF);
+/// A predicate with every lane on, for the parts of an instruction that has none.
+const ALWAYS: Preg = Preg {
+    n: u8::MAX,
+    form: Use::Merging,
+};
 
 /// The bits that lanes of `lane` bytes look at.
 fn every(lane: u8) -> u32 {
@@ -60,7 +66,11 @@ fn of_operand(o: &Operand) -> bool {
         o,
         Operand::Scalable(_)
             | Operand::Scalables(_)
+            | Operand::Part(..)
             | Operand::Predicate(_)
+            | Operand::Predicates(_)
+            | Operand::Counter(_)
+            | Operand::Table(_)
             | Operand::Scattered(..)
             | Operand::Tile(_)
             | Operand::Tiles(_)
@@ -105,16 +115,22 @@ impl Lowerer<'_> {
         if !is_sve(mnemonic, ops) {
             return Ok(false);
         }
-        if self.tiles(mnemonic, ops)?
+        let float =
+            mnemonic.starts_with('f') || mnemonic.starts_with("bf") || mnemonic.ends_with("cvtf");
+        // Only NEON's saturating instructions set FPSR.QC.
+        let done = if float {
+            self.several(mnemonic, ops)?
+        } else {
+            self.quietly(|s| s.several(mnemonic, ops))?
+        };
+        if done
+            || self.tiles(mnemonic, ops)?
             || self.scalable_memory(mnemonic, ops)?
             || self.counted(mnemonic, ops)?
             || self.on_predicates(mnemonic, ops)?
         {
             return Ok(true);
         }
-        let float =
-            mnemonic.starts_with('f') || mnemonic.starts_with("bf") || mnemonic.ends_with("cvtf");
-        // Only NEON's saturating instructions set FPSR.QC.
         let done = if float {
             self.any_lanes(mnemonic, ops)?
         } else {
@@ -165,6 +181,10 @@ impl Lowerer<'_> {
     /// The instruction's predicate if operand `i` is one.
     fn governor(&self, ops: &[Operand], i: usize) -> Option<Governor> {
         match ops.get(i) {
+            Some(Operand::Predicate(p)) if *p == ALWAYS => Some(Governor {
+                bits: ALL,
+                zeroing: false,
+            }),
             Some(Operand::Predicate(Preg { n, form })) => Some(Governor {
                 bits: Value::Reg(Reg(PREDICATES + u16::from(*n))),
                 zeroing: *form == Use::Zeroing,
@@ -221,6 +241,10 @@ impl Lowerer<'_> {
 
     /// Writes a whole register. `words` may name registers.
     fn put(&mut self, d: Vreg, words: &[Value]) {
+        if let Some(kept) = &mut self.kept {
+            *kept = words.to_vec();
+            return;
+        }
         let first = word(d, 0).0;
         let held: Words = (words.iter().enumerate())
             .map(|(w, &v)| match v {

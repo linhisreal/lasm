@@ -453,6 +453,10 @@ fn programs() {
                     | "sme_written"
                     | "sve_tags"
                     | "sve_written"
+                    | "sve2p1"
+                    | "sve2p1_written"
+                    | "sme2"
+                    | "sme2_written"
             ) {
                 continue;
             }
@@ -1022,7 +1026,18 @@ fn a_program_with_za_has_room_for_it_after_its_data() {
     let tiles = bss(&format!(
         "main: smstart\n zero {{za}}\n smstop\n ret\n{data}"
     ));
-    assert!((256..272).contains(&(tiles - plain)), "{plain} {tiles}");
+    assert!((320..336).contains(&(tiles - plain)), "{plain} {tiles}");
+}
+
+#[test]
+fn an_instruction_on_groups_needs_streaming_mode_even_where_nothing_starts_it() {
+    let checks = |line: &str| {
+        let program = super::compile(&format!("main: {line}\n ret\n")).unwrap();
+        let ops = program.blocks.iter().flat_map(|b| &b.ops);
+        ops.filter(|op| matches!(op, Op::Require { .. })).count()
+    };
+    assert_eq!(checks("fclamp {z0.s, z1.s}, z2.s, z3.s"), 1);
+    assert_eq!(checks("ld1w {z0.s, z1.s}, pn8/z, [x0]"), 0);
 }
 
 #[test]

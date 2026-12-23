@@ -2,6 +2,7 @@
 
 use lasm_ir::{BinOp, Cond as IrCond, FloatOp, Value, WideOp};
 
+use super::super::float::ZERO_WARD;
 use super::super::neon::{Source, mask, whole};
 use super::super::ops::{Lowerer, Words, ZERO};
 use super::{Result, every, plain, shape, shifted};
@@ -48,6 +49,15 @@ fn bitwise_immediate(name: &str) -> bool {
 impl Lowerer<'_> {
     pub(super) fn lanes(&mut self, mnemonic: &str, ops: &[Operand]) -> Result<bool> {
         let ops = &shifted(ops)[..];
+        // A 128-bit vector is one segment.
+        let mnemonic = match mnemonic {
+            "tblq" | "tbxq" | "uzpq1" | "uzpq2" | "zipq1" | "zipq2" => {
+                &mnemonic.replacen('q', "", 1)
+            }
+            "dupq" => "dup",
+            "extq" => "ext",
+            _ => mnemonic,
+        };
         let d = self.zreg(ops, 0)?;
         if self.moved_lanes(mnemonic, d, ops)? || self.rearranged(mnemonic, d, ops)? {
             return Ok(true);
@@ -87,8 +97,18 @@ impl Lowerer<'_> {
                 s.fop(FloatOp::Fma, bits as u8, args, None)
             });
         }
+        if let Some(rest) = name.strip_prefix("bf") {
+            return self.brain_lanes(rest, lane, ops);
+        }
         let signed = name.starts_with('s');
         match name {
+            "fclamp" => {
+                self.count(ops, &[3])?;
+                self.each(ops, lane, false, |s, x| {
+                    let raised = s.combine_floats("fmaxnm", &x[1], &x[0], bits as u8);
+                    s.combine_floats("fminnm", &raised, &x[2], bits as u8)
+                })
+            }
             "mad" | "msb" => {
                 self.count(ops, &[3])?;
                 let turned = [&ops[2], &ops[0], &ops[1]].map(plain);
@@ -283,6 +303,51 @@ impl Lowerer<'_> {
                 self.neon_words(name, &rest)
             }
         }
+    }
+
+    /// Arithmetic on bf16, the upper half of an f32. Rounding a sum or a product twice is the same
+    /// as once, as an f32 has more than twice the bits.
+    fn brain_lanes(&mut self, name: &str, lane: u8, ops: &[Operand]) -> Result<Words> {
+        if lane != 2 || matches!(name, "mlalb" | "mlalt" | "mlslb" | "mlslt" | "mmla") {
+            let from: Vec<Operand> = ops.iter().map(plain).collect();
+            return self.neon_words(&format!("bf{name}"), &from);
+        }
+        self.count(ops, &[3])?;
+        self.each(ops, 2, false, |s, x| {
+            if let "mla" | "mls" = name {
+                return s.brain_sum(&[x[1][0], x[2][0], x[0][0]], name == "mls");
+            }
+            let up: Vec<Words> = (x.iter())
+                .map(|x| vec![s.bin(BinOp::Sll, x[0], Value::Imm(16))])
+                .collect();
+            let r = if name == "clamp" {
+                let raised = s.combine_floats("fmaxnm", &up[1], &up[0], 32);
+                s.combine_floats("fminnm", &raised, &up[2], 32)
+            } else {
+                s.combine_floats(&format!("f{name}"), &up[1], &up[2], 32)
+            };
+            s.fop(FloatOp::Brain, 32, r, None)
+        })
+    }
+
+    /// `x * y + z` on bf16, or `z - x * y`, rounded once: first to odd, so that the second rounding
+    /// sees what the first one dropped.
+    pub(super) fn brain_sum(&mut self, xyz: &[Value; 3], minus: bool) -> Words {
+        let mut args: Words = (xyz.iter())
+            .map(|&x| self.bin(BinOp::Sll, x, Value::Imm(16)))
+            .collect();
+        args.push(Value::Imm(minus.into()));
+        let (mut r, raised) = self.fop_raised(FloatOp::Fma, 32, args, Some(ZERO_WARD));
+        let raised = raised.unwrap_or(ZERO);
+        let dropped = self.bin(BinOp::Srl, raised, Value::Imm(5));
+        let dropped = self.bin(BinOp::And, dropped, Value::Imm(1));
+        r[0] = self.bin(BinOp::Or, r[0], dropped);
+        if self.one_nan {
+            r = self.with_one_nan(&r, 32);
+        } else {
+            self.raise(raised);
+        }
+        self.fop(FloatOp::Brain, 32, r, None)
     }
 
     /// Each lane from the same lane of every operand.

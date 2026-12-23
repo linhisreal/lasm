@@ -14,6 +14,8 @@ use crate::encode::{At, encode};
 type Need = (u32, u32);
 
 const OUTSIDE: Need = (STREAMING, 0);
+const INSIDE: Need = (STREAMING, STREAMING);
+const BOTH: Need = (STREAMING | STORAGE, STREAMING | STORAGE);
 
 impl Lowerer<'_> {
     /// Stops the program at an instruction the current mode has no use for.
@@ -23,6 +25,7 @@ impl Lowerer<'_> {
         };
         let message = match is {
             0 => format!("`{}` is illegal in streaming mode", i.mnemonic),
+            STREAMING => format!("`{}` needs streaming mode (`smstart sm`)", i.mnemonic),
             STORAGE => format!("`{}` needs `za` on (`smstart za`)", i.mnemonic),
             _ => format!("`{}` needs streaming mode and `za` (`smstart`)", i.mnemonic),
         };
@@ -40,12 +43,21 @@ fn needs(i: &Instruction) -> Option<Need> {
     let whole = |o: &Operand| matches!(o, Operand::Tile(Tile { lane: 0, .. }));
     match mnemonic {
         "smstart" | "smstop" => return None,
-        "zero" => return Some((STORAGE, STORAGE)),
+        "zero" if !(ops.iter()).any(|o| matches!(o, Operand::Tile(_))) => {
+            return Some((STORAGE, STORAGE));
+        }
+        "luti2" | "luti4" => return Some(BOTH),
+        _ if (ops.iter()).any(|o| matches!(o, Operand::Table(_))) => {
+            return Some((STORAGE, STORAGE));
+        }
         "ldr" | "str" if ops.iter().any(whole) => return Some((STORAGE, STORAGE)),
         _ => {}
     }
     if (ops.iter()).any(|o| matches!(o, Operand::Tile(_) | Operand::Tiles(_))) {
-        return Some((STREAMING | STORAGE, STREAMING | STORAGE));
+        return Some(BOTH);
+    }
+    if on_groups(mnemonic, ops) {
+        return Some(INSIDE);
     }
     let outside = if is_sve(mnemonic, ops) {
         scalable(mnemonic, ops)
@@ -65,6 +77,28 @@ fn needs(i: &Instruction) -> Option<Need> {
     outside.then_some(OUTSIDE)
 }
 
+/// Whether an instruction on several vectors is SME2's, which SVE2.1 took only a few of.
+pub(super) fn on_groups(mnemonic: &str, ops: &[Operand]) -> bool {
+    let strided = |o: &Operand| match o {
+        Operand::Scalables(all) => (all.windows(2)).any(|p| p[1].n != (p[0].n + 1) % 32),
+        _ => false,
+    };
+    let moves = ["ld", "st"].iter().any(|p| mnemonic.starts_with(p));
+    ops.iter().any(strided)
+        || match ops {
+            [Operand::Scalables(_), ..] => !moves,
+            [Operand::Scalable(_), Operand::Scalables(n), ..] => {
+                let narrows = mnemonic.contains("cvt") || mnemonic.contains("shr");
+                let shared = matches!(
+                    mnemonic,
+                    "sqcvtn" | "uqcvtn" | "sqcvtun" | "sqrshrn" | "uqrshrn" | "sqrshrun"
+                );
+                narrows && !(shared && n.len() == 2)
+            }
+            _ => false,
+        }
+}
+
 /// Whether streaming mode lacks an SVE instruction.
 fn scalable(mnemonic: &str, ops: &[Operand]) -> bool {
     let by_lane = |o: &Operand| match o {
@@ -79,6 +113,7 @@ fn scalable(mnemonic: &str, ops: &[Operand]) -> bool {
         | "ftmad" | "ftsmul" | "ftssel" | "histcnt" | "histseg" | "match" | "nmatch" | "smmla"
         | "ummla" | "usmmla" | "aesd" | "aese" | "aesimc" | "aesmc" | "rax1" | "sm4e"
         | "sm4ekey" | "rdffr" | "rdffrs" | "setffr" | "wrffr" => true,
+        "ld1q" | "st1q" => true,
         "pmullb" | "pmullt" => ops.iter().any(quads),
         _ => {
             ["ldff1", "ldnf1", "ldnt1s", "ld1ro"]

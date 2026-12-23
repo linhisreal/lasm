@@ -3,7 +3,7 @@
 
 use lasm_ir::{BinOp, Cond as IrCond, FloatOp, Value};
 
-use super::super::float::{IE, SIGN, fields};
+use super::super::float::{IE, IEEE, SIGN, fields};
 use super::super::neon::{Source, whole};
 use super::super::ops::{Lowerer, Words, ZERO};
 use super::{Result, shape};
@@ -54,8 +54,9 @@ impl Lowerer<'_> {
         Ok(true)
     }
 
-    fn converted(&mut self, mnemonic: &str, x: &[Value], from: u8, to: u8) -> Words {
+    pub(super) fn converted(&mut self, mnemonic: &str, x: &[Value], from: u8, to: u8) -> Words {
         let (bits, x) = (8 * from, x.to_vec());
+        let ieee = self.tracks.then_some(IEEE);
         match mnemonic {
             "fcvtx" | "fcvtxnt" => self.narrow_to_odd(x),
             "bfcvt" | "bfcvtnt" => self.fop(FloatOp::Brain, 32, x, None),
@@ -73,10 +74,11 @@ impl Lowerer<'_> {
             }
             "flogb" => self.exponent_of(&x, bits),
             _ => match (from, to) {
-                (2, 8) => self.widen_twice(x),
-                (2, _) | (4, 8) => self.fop(FloatOp::Widen, bits, x, None),
+                (2, 8) => self.widen_twice(x, ieee),
+                (2, _) => self.fop(FloatOp::Widen, bits, x, ieee),
+                (4, 8) => self.fop(FloatOp::Widen, bits, x, None),
                 (8, 4) => self.fop(FloatOp::Narrow, 64, x, None),
-                _ => self.fop(FloatOp::Halve, bits, x, None),
+                _ => self.fop(FloatOp::Halve, bits, x, ieee),
             },
         }
     }

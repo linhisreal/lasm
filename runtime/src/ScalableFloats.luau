@@ -144,7 +144,7 @@ function ScalableFloats.new(state: ScalableState.State)
 		elseif name == "fcvtzs" or name == "fcvtzu" then
 			f = unit.toInt(from, name == "fcvtzs", to, 0)
 		elseif name == "fcvt" or name == "fcvtlt" or name == "fcvtnt" then
-			f = unit.convert(from, to)
+			f = unit.convert(from, to, true)
 		else
 			return nil
 		end
@@ -276,8 +276,9 @@ function ScalableFloats.new(state: ScalableState.State)
 		local first = if string.sub(name, -1) == "t" then 1 else 0
 		if name == "bfdot" or name == "bfmmla" then
 			return extension.brain(name == "bfmmla", 16, true, slot(d), slot(n), slot(m), m.index)
-		elseif name == "bfmlalb" or name == "bfmlalt" then
-			return vector.brainLong(slot(d), slot(n), slot(m), first, m.index)
+		elseif string.find(name, "^bfml[as]l[bt]$") then
+			local minus = string.sub(name, 5, 5) == "s"
+			return vector.brainLong(slot(d), slot(n), slot(m), first, m.index, minus)
 		elseif string.find(name, "^fml[as]l[bt]$") then
 			local fused = unit.fmaHalves(string.sub(name, 4, 4) == "s")
 			local a, b, c = lanes(n, 16, false), lanes(m, 16, false), slot(d)
@@ -299,6 +300,63 @@ function ScalableFloats.new(state: ScalableState.State)
 		return nil
 	end
 
+	-- The first signaling NaN among some f16 values, else the first quiet one.
+	local function firstNan(...: number): number?
+		local quiet
+		for _, x in { ... } do
+			if isNan(x, 0, 16) then
+				if not bit32.btest(x, 0x200) then
+					return x
+				end
+				quiet = quiet or x
+			end
+		end
+		return quiet
+	end
+
+	-- `fdot` on f16 pairs.
+	local function dot(d: Operand, n: Operand, m: Operand): Step
+		local a, b, c = lanes(n, 16, false), vector.lane(slot(m), 16, false), slot(d)
+		local sum, widen = unit.two("add", 32), unit.convert(16, 32, true)
+		return state.lanesInto(d, nil, 32, function(k)
+			local at = 2 * (m.index or k)
+			local x, y, z, w = a(2 * k), a(2 * k + 1), b(at), b(at + 1)
+			local products = unit.dotHalves(x, z, y, w)
+			local nan = firstNan(x, y, z, w)
+			if nan then
+				products = widen(nan, 0)
+			end
+			return sum(r[c + k], 0, products, 0)
+		end)
+	end
+
+	-- Arithmetic on bf16, the upper half of an f32. Rounding a sum or a product twice is the same
+	-- as once, as an f32 has more than twice the bits.
+	local function brain(name: string, d: Operand, p: Operand?, n: Operand, m: Operand): Step?
+		local kind = string.sub(name, 3)
+		local a, b, c = lanes(n, 16, false), lanes(m, 16, false), lanes(d, 16, false)
+		if kind == "mla" or kind == "mls" then
+			return state.lanesInto(d, p, 16, function(k)
+				return unit.brainSum(a(k), b(k), c(k), kind == "mls"), 0
+			end)
+		elseif kind == "clamp" then
+			local top = vector.floatTwo("maxnm", 32) :: ArmUnit.Two
+			local low = vector.floatTwo("minnm", 32) :: ArmUnit.Two
+			return state.lanesInto(d, p, 16, function(k)
+				local x = top(a(k) * 0x10000, 0, c(k) * 0x10000, 0)
+				return unit.brain((low(x, 0, b(k) * 0x10000, 0)))
+			end)
+		end
+		local f = if TWO[kind] then vector.floatTwo(kind, 32) else nil
+		if not f then
+			return nil
+		end
+		local run = f
+		return state.lanesInto(d, p, 16, function(k)
+			return unit.brain((run(a(k) * 0x10000, 0, b(k) * 0x10000, 0)))
+		end)
+	end
+
 	local function onLanes(name: string, ops: { Operand }): Step?
 		local own, p = ScalableState.governed(ops)
 		local d, n, m = own[1], own[2], own[3]
@@ -316,6 +374,21 @@ function ScalableFloats.new(state: ScalableState.State)
 			end)
 		elseif name == "fcmla" or name == "fcadd" then
 			return complex(name, d, p, own)
+		elseif name == "fdot" then
+			return dot(d, n, m)
+		elseif name == "fclamp" then
+			local top = vector.floatTwo("maxnm", bits) :: ArmUnit.Two
+			local low = vector.floatTwo("minnm", bits) :: ArmUnit.Two
+			local a, b, c = lanes(n, bits, false), lanes(m, bits, false), lanes(d, bits, false)
+			return state.lanesInto(d, nil, bits, function(k)
+				local lo, hi = a(k)
+				local clo, chi = c(k)
+				lo, hi = top(lo, hi, clo, chi)
+				local blo, bhi = b(k)
+				return low(lo, hi, blo, bhi)
+			end)
+		elseif bits == 16 and string.sub(name, 1, 1) == "b" then
+			return brain(name, d, p, n, m)
 		end
 		local mixed = widening(name, own)
 		if mixed or #own ~= 3 then
@@ -433,7 +506,7 @@ function ScalableFloats.new(state: ScalableState.State)
 				return nil
 			end
 		end
-		local kind = string.match(name, "^f(%a+)v$")
+		local kind, each = string.match(name, "^f(%a-)(q?)v$")
 		local f = if kind and TWO[kind] then vector.floatTwo(kind, bits) else nil
 		if not f then
 			return nil
@@ -444,6 +517,15 @@ function ScalableFloats.new(state: ScalableState.State)
 			offLow, offHigh = ArmUnit.infinity(bits, kind == "max")
 		elseif kind ~= "add" then
 			offLow, offHigh = ArmUnit.nan(bits)
+		end
+		if each == "q" then
+			-- Each lane is a reduction of its own.
+			return state.put(to, bits, nil, false, function(k)
+				if state.isOn(on, bits, k) then
+					return a(k)
+				end
+				return offLow, offHigh
+			end)
 		end
 		local run = f
 		local function reduce(first: number, size: number): (number, number)
@@ -472,7 +554,7 @@ function ScalableFloats.new(state: ScalableState.State)
 			return nil
 		elseif ops[1].kind == "p" then
 			return comparison(name, ops)
-		elseif ops[1].kind == "f" then
+		elseif ops[1].kind == "f" or ops[1].kind == "v" then
 			return reduction(name, ops)
 		elseif ops[1].kind ~= "z" then
 			return nil

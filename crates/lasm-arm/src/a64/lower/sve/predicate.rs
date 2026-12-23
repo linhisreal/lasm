@@ -322,7 +322,7 @@ impl Lowerer<'_> {
     }
 
     // `count` groups of `size` bits, each from the place `from` names, `apart` bits apart.
-    fn laid_out(
+    pub(super) fn laid_out(
         &mut self,
         count: u8,
         size: u8,
@@ -503,19 +503,9 @@ impl Lowerer<'_> {
     // The `while` instructions: as many lanes as the counter has steps left.
     fn counting_up_to(&mut self, how: &str, lane: u8, ops: &[Operand]) -> Result<Value> {
         self.count(ops, &[3])?;
-        let (a, b) = (self.reg(ops, 1)?, self.reg(ops, 2)?);
-        let wide = a.wide;
-        let (a, b) = (self.read(a), self.read(b));
-        let lanes = u32::from(16 / lane);
-        let at_most = |s: &mut Self, x: &[Value], most: u32| {
-            let near = (IrCond::Ltu, x[0], Value::Imm(most));
-            let low = s.select(near, x[0], Value::Imm(most));
-            match x.get(1) {
-                Some(&high) => s.select((IrCond::Eq, high, ZERO), low, Value::Imm(most)),
-                None => low,
-            }
-        };
         if let "wr" | "rw" = how {
+            let (a, b) = (self.reg(ops, 1)?, self.reg(ops, 2)?);
+            let (a, b) = (self.read(a), self.read(b));
             let up = self.sub(&b, &a);
             let below = self.less(&a, &b, false);
             let other = if how == "rw" {
@@ -526,17 +516,45 @@ impl Lowerer<'_> {
             let apart = self.choose(below, &up, &other);
             let bytes = self.bin(BinOp::And, apart[0], Value::Imm(!(u32::from(lane) - 1)));
             let some = self.bin(BinOp::Or, bytes, apart[1]);
-            let near = at_most(self, &[bytes, apart[1]], 16);
+            let near = self.at_most(&[bytes, apart[1]], 16);
             let count = self.select((IrCond::Eq, some, ZERO), Value::Imm(16), near);
             return Ok(self.first_bits(count, lane));
         }
+        let (count, down) = self.lanes_until(how, u32::from(16 / lane), ops)?;
+        let bytes = self.bin(BinOp::Mul, count, Value::Imm(lane.into()));
+        Ok(if down {
+            self.last_bits(bytes, lane)
+        } else {
+            self.first_bits(bytes, lane)
+        })
+    }
+
+    fn at_most(&mut self, x: &[Value], most: u32) -> Value {
+        let near = (IrCond::Ltu, x[0], Value::Imm(most));
+        let low = self.select(near, x[0], Value::Imm(most));
+        match x.get(1) {
+            Some(&high) => self.select((IrCond::Eq, high, ZERO), low, Value::Imm(most)),
+            None => low,
+        }
+    }
+
+    /// How many of `lanes` lanes `whilelt` and its kind turn on, and whether those are the last.
+    pub(super) fn lanes_until(
+        &mut self,
+        how: &str,
+        lanes: u32,
+        ops: &[Operand],
+    ) -> Result<(Value, bool)> {
+        let (a, b) = (self.reg(ops, 1)?, self.reg(ops, 2)?);
+        let wide = a.wide;
+        let (a, b) = (self.read(a), self.read(b));
         let signed = matches!(how, "lt" | "le" | "gt" | "ge");
         let down = matches!(how, "gt" | "ge" | "hi" | "hs");
         let equal = matches!(how, "le" | "ls" | "ge" | "hs");
         let (from, to) = if down { (&b, &a) } else { (&a, &b) };
         let apart = self.sub(to, from);
         let count = if equal {
-            let near = at_most(self, &apart, lanes - 1);
+            let near = self.at_most(&apart, lanes - 1);
             let near = self.bin(BinOp::Add, near, Value::Imm(1));
             let (c, p, q) = self.less(to, from, signed);
             let count = self.select((c, p, q), ZERO, near);
@@ -556,22 +574,22 @@ impl Lowerer<'_> {
             let forever = self.equal(&b, &end);
             self.select(forever, Value::Imm(lanes), count)
         } else {
-            let near = at_most(self, &apart, lanes);
+            let near = self.at_most(&apart, lanes);
             let more = self.less(from, to, signed);
             self.select(more, near, ZERO)
         };
-        let bytes = self.bin(BinOp::Mul, count, Value::Imm(lane.into()));
-        if !down {
-            return Ok(self.first_bits(bytes, lane));
-        }
-        // Counting down takes lanes from the top.
+        Ok((count, down))
+    }
+
+    /// The lanes in the last `bytes` bytes.
+    pub(super) fn last_bits(&mut self, bytes: Value, lane: u8) -> Value {
         let rest = self.bin(BinOp::Sub, Value::Imm(16), bytes);
         let above = self.bin(BinOp::Sll, Value::Imm(u32::MAX), rest);
-        Ok(self.bin(BinOp::And, above, Value::Imm(every(lane))))
+        self.bin(BinOp::And, above, Value::Imm(every(lane)))
     }
 
     /// The lanes in the first `bytes` bytes.
-    fn first_bits(&mut self, bytes: Value, lane: u8) -> Value {
+    pub(super) fn first_bits(&mut self, bytes: Value, lane: u8) -> Value {
         let above = self.bin(BinOp::Sll, Value::Imm(u32::MAX), bytes);
         let below = self.bin(BinOp::Xor, above, Value::Imm(u32::MAX));
         self.bin(BinOp::And, below, Value::Imm(every(lane)))
@@ -585,6 +603,7 @@ pub(super) fn lanes_per(suffix: &str) -> Option<u8> {
         "h" => 2,
         "w" => 4,
         "d" => 8,
+        "q" => 16,
         _ => return None,
     })
 }

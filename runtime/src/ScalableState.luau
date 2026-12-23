@@ -165,6 +165,13 @@ function ScalableState.clear(r: { [number]: number })
 	r[ArmState.FPSR] = 0x0800003F
 end
 
+--- Predicate `k` after `op`.
+function ScalableState.neighbour(op: Operand, k: number): Operand
+	local next = table.clone(op)
+	next.n = (op.n + k) % 16
+	return next
+end
+
 --- The register after the one at slot `at`; `z31` is followed by `z0`.
 function ScalableState.after(at: number): number
 	return VECTORS + (at + 4 - VECTORS) % 128

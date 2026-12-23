@@ -2,6 +2,7 @@ use std::fmt::Write;
 
 use lasm_ir::{Diagnostic, MAX_PROBLEMS};
 
+use crate::include::Source;
 use crate::json::quote;
 
 const RED: &str = "\x1b[31m";
@@ -14,7 +15,7 @@ const WIDTH: usize = 80;
 pub(crate) fn problems(
     file: &str,
     arch: &str,
-    source: &str,
+    source: &Source,
     problems: &[Diagnostic],
     ignored: usize,
     color: bool,
@@ -26,7 +27,7 @@ pub(crate) fn problems(
             text.to_string()
         }
     };
-    let lines: Vec<&str> = source.lines().collect();
+    let lines: Vec<&str> = source.text().lines().collect();
     let n = problems.len();
     let mut out = format!(
         "{} {}\n",
@@ -41,10 +42,16 @@ pub(crate) fn problems(
         if d.line == 0 || d.line as usize > lines.len() {
             let _ = writeln!(out, "  {} built-in prelude", paint(DIM, "-->"));
         } else {
-            let _ = writeln!(out, "  {} line {}", paint(DIM, "-->"), d.line);
+            let (included, line) = source.place(d.line);
+            let within = included.map_or(String::new(), |file| format!("{} ", file.display()));
+            let _ = writeln!(out, "  {} {within}line {line}", paint(DIM, "-->"));
             let at = d.line as usize;
             let shown = at.saturating_sub(1).max(1)..=(at + 1).min(lines.len());
-            let width = shown.end().to_string().len();
+            let shown: Vec<usize> = shown
+                .filter(|&n| source.place(n as u32).0 == included)
+                .collect();
+            let place = |n: usize| source.place(n as u32).1;
+            let width = shown.last().map_or(0, |&n| place(n).to_string().len());
             for number in shown {
                 let (text, token) = display(lines[number - 1], (number == at).then_some(d.col));
                 let text = match token {
@@ -65,7 +72,7 @@ pub(crate) fn problems(
                 } else {
                     " ".into()
                 };
-                let _ = writeln!(out, "  {mark} {number:>width$} │ {text}");
+                let _ = writeln!(out, "  {mark} {:>width$} │ {text}", place(number));
             }
         }
         if let Some(help) = &d.help {
@@ -87,7 +94,7 @@ pub(crate) fn problems(
     out
 }
 
-fn title(d: &Diagnostic) -> String {
+fn title(d: &Diagnostic, line: u32) -> String {
     let kind = if d.message.starts_with("undefined symbol") {
         "Unknown label"
     } else if d.message.starts_with("unknown instruction") {
@@ -100,7 +107,7 @@ fn title(d: &Diagnostic) -> String {
     if d.line == 0 {
         kind.to_string()
     } else {
-        format!("{kind} on line {}", d.line)
+        format!("{kind} on line {line}")
     }
 }
 
@@ -133,16 +140,24 @@ fn display(line: &str, col: Option<u32>) -> (String, Option<(usize, usize)>) {
     (text.into_iter().collect(), token)
 }
 
-pub(crate) fn problems_json(file: &str, arch: &str, problems: &[Diagnostic]) -> String {
+pub(crate) fn problems_json(
+    file: &str,
+    arch: &str,
+    source: &Source,
+    problems: &[Diagnostic],
+) -> String {
     let items: Vec<String> = problems
         .iter()
         .map(|d| {
             let help = d.help.as_deref().map_or("null".to_string(), quote);
+            let (included, line) = source.place(d.line);
+            let included = included.map_or(String::new(), |file| {
+                format!("\"file\":{},", quote(&file.display().to_string()))
+            });
             format!(
-                "{{\"line\":{},\"col\":{},\"title\":{},\"message\":{},\"help\":{help}}}",
-                d.line,
+                "{{{included}\"line\":{line},\"col\":{},\"title\":{},\"message\":{},\"help\":{help}}}",
                 d.col,
-                quote(&title(d)),
+                quote(&title(d, line)),
                 quote(&d.message)
             )
         })
@@ -179,38 +194,85 @@ mod tests {
 
     #[test]
     fn two_problems() {
-        insta::assert_snapshot!(problems("fib.s", "x86-64", FIB, &two(), 0, false));
+        insta::assert_snapshot!(problems(
+            "fib.s",
+            "x86-64",
+            &FIB.to_string().into(),
+            &two(),
+            0,
+            false
+        ));
     }
 
     #[test]
     fn two_problems_in_color() {
-        insta::assert_snapshot!(problems("fib.s", "x86-64", FIB, &two(), 0, true));
+        insta::assert_snapshot!(problems(
+            "fib.s",
+            "x86-64",
+            &FIB.to_string().into(),
+            &two(),
+            0,
+            true
+        ));
     }
 
     #[test]
     fn first_line_problem() {
         let one = [Diagnostic::new(1, 1, "expected an instruction")];
-        insta::assert_snapshot!(problems("a.s", "riscv32", "frob a0\nret\n", &one, 0, false));
+        insta::assert_snapshot!(problems(
+            "a.s",
+            "riscv32",
+            &"frob a0\nret\n".to_string().into(),
+            &one,
+            0,
+            false
+        ));
     }
 
     #[test]
     fn prelude_problem() {
         let one = [Diagnostic::new(0, 0, "undefined symbol `x`")];
-        insta::assert_snapshot!(problems("a.s", "riscv32", "ret\n", &one, 0, false));
+        insta::assert_snapshot!(problems(
+            "a.s",
+            "riscv32",
+            &"ret\n".to_string().into(),
+            &one,
+            0,
+            false
+        ));
     }
 
     #[test]
     fn ignored_directives_footer() {
         let one = [Diagnostic::new(1, 1, "expected an instruction")];
-        let out = problems("a.s", "riscv32", "frob a0\nret\n", &one, 3, false);
+        let out = problems(
+            "a.s",
+            "riscv32",
+            &"frob a0\nret\n".to_string().into(),
+            &one,
+            3,
+            false,
+        );
         assert!(out.ends_with("\nignored 3 no-op directives\n"), "{out}");
-        let out = problems("a.s", "riscv32", "frob a0\nret\n", &one, 0, false);
+        let out = problems(
+            "a.s",
+            "riscv32",
+            &"frob a0\nret\n".to_string().into(),
+            &one,
+            0,
+            false,
+        );
         assert!(!out.contains("ignored"), "{out}");
     }
 
     #[test]
     fn json_escapes() {
         let one = [Diagnostic::new(2, 3, "bad \"x\"\tthere").with_help("try y")];
-        insta::assert_snapshot!(problems_json("a.s", "x86-64", &one));
+        insta::assert_snapshot!(problems_json(
+            "a.s",
+            "x86-64",
+            &"ret\n".to_string().into(),
+            &one
+        ));
     }
 }

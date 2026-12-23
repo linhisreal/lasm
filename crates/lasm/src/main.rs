@@ -8,6 +8,7 @@ use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand, ValueEnum};
 
 mod dump;
+mod include;
 mod json;
 mod report;
 
@@ -150,25 +151,28 @@ fn run(cli: Cli) -> Result<()> {
         code_in_memory,
     } = cli.command
     {
-        let source = read(&input)?;
+        let source = include::load(&input)?;
         let program = match arch {
-            Arch::Riscv => lasm_riscv::compile_report(&source, None, vector_bits as u32),
-            Arch::X86_64 => lasm_x86::compile_report(&source, false, false),
+            Arch::Riscv => lasm_riscv::compile_report(source.text(), None, vector_bits as u32),
+            Arch::X86_64 => lasm_x86::compile_report(source.text(), false, false),
             Arch::Aarch64 => {
-                lasm_arm::a64::compile_report(&source, vector_bits as u32, code_in_memory)
+                lasm_arm::a64::compile_report(source.text(), vector_bits as u32, code_in_memory)
             }
-            Arch::Arm => lasm_arm::a32::compile_report(&source, code_in_memory),
+            Arch::Arm => lasm_arm::a32::compile_report(source.text(), code_in_memory),
         };
         return match program {
-            Ok(lowered) => dump(
-                &input,
-                &source,
-                lowered,
-                &show,
-                only.as_deref(),
-                json,
-                !no_opt,
-            ),
+            Ok(mut lowered) => {
+                source.settle(&mut lowered);
+                dump(
+                    &input,
+                    &source.main,
+                    lowered,
+                    &show,
+                    only.as_deref(),
+                    json,
+                    !no_opt,
+                )
+            }
             Err(problems) => Err(failed(&input, arch, &source, &problems, json)),
         };
     }
@@ -247,27 +251,30 @@ struct Switches {
     float_abi: Option<lasm_riscv::FloatAbi>,
 }
 
-fn read(input: &Path) -> Result<String> {
-    fs::read_to_string(input).with_context(|| format!("error: reading {}", input.display()))
-}
-
 fn build(input: &Path, output: &Path, arch: Arch, switches: &Switches) -> Result<()> {
     let start = Instant::now();
-    let source = read(input)?;
+    let source = include::load(input)?;
     let program = match arch {
-        Arch::Riscv => {
-            lasm_riscv::compile_report(&source, switches.float_abi, switches.vector_bits as u32)
+        Arch::Riscv => lasm_riscv::compile_report(
+            source.text(),
+            switches.float_abi,
+            switches.vector_bits as u32,
+        ),
+        Arch::X86_64 => {
+            lasm_x86::compile_report(source.text(), switches.check_addresses, switches.debug)
         }
-        Arch::X86_64 => lasm_x86::compile_report(&source, switches.check_addresses, switches.debug),
         Arch::Aarch64 => lasm_arm::a64::compile_report(
-            &source,
+            source.text(),
             switches.vector_bits as u32,
             switches.code_in_memory,
         ),
-        Arch::Arm => lasm_arm::a32::compile_report(&source, switches.code_in_memory),
+        Arch::Arm => lasm_arm::a32::compile_report(source.text(), switches.code_in_memory),
     };
     let program = match program {
-        Ok(program) => program,
+        Ok(mut program) => {
+            source.settle(&mut program);
+            program
+        }
         Err(problems) => return Err(failed(input, arch, &source, &problems, switches.json)),
     };
     let name = input.file_name().unwrap_or_default().to_string_lossy();
@@ -322,7 +329,7 @@ fn arch_name(arch: Arch) -> &'static str {
 fn failed(
     input: &Path,
     arch: Arch,
-    source: &str,
+    source: &include::Source,
     problems: &[lasm_ir::Diagnostic],
     json: bool,
 ) -> anyhow::Error {
@@ -330,15 +337,15 @@ fn failed(
     if json {
         print!(
             "{}",
-            report::problems_json(&file, arch_name(arch), problems)
+            report::problems_json(&file, arch_name(arch), source, problems)
         );
     } else {
         let color = std::io::stderr().is_terminal() && std::env::var_os("NO_COLOR").is_none();
         let ignored = match arch {
-            Arch::Riscv => lasm_riscv::ignored_directives(source),
-            Arch::X86_64 => lasm_x86::ignored_directives(source),
-            Arch::Aarch64 => lasm_arm::a64::ignored_directives(source),
-            Arch::Arm => lasm_arm::a32::ignored_directives(source),
+            Arch::Riscv => lasm_riscv::ignored_directives(source.text()),
+            Arch::X86_64 => lasm_x86::ignored_directives(source.text()),
+            Arch::Aarch64 => lasm_arm::a64::ignored_directives(source.text()),
+            Arch::Arm => lasm_arm::a32::ignored_directives(source.text()),
         };
         eprint!(
             "{}",

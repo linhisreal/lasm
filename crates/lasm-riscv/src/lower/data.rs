@@ -5,10 +5,12 @@ pub(crate) const DIALECT: Dialect = Dialect {
     widths: &[
         (".byte", 1),
         (".half", 2),
+        (".hword", 2),
         (".short", 2),
         (".2byte", 2),
         (".word", 4),
         (".long", 4),
+        (".int", 4),
         (".4byte", 4),
         (".quad", 8),
         (".dword", 8),

@@ -188,6 +188,7 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
                 || uses.float
                 || uses.simd
                 || uses.clock
+                || uses.random
                 || uses.tags
                 || uses.pointer
                 || uses.at
@@ -229,6 +230,9 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
     }
     if uses.clock {
         let _ = writeln!(out, "\t\tlocal clock = rt.clock");
+    }
+    if uses.random {
+        let _ = writeln!(out, "\t\tlocal random = rt.random");
     }
     if uses.doubles {
         let _ = writeln!(out, "\t\tlocal fb = buffer.create(8)");
@@ -828,6 +832,7 @@ struct Uses {
     float: bool,
     simd: bool,
     clock: bool,
+    random: bool,
     tags: bool,
     pointer: bool,
     at: bool,

@@ -361,7 +361,13 @@ impl Lowerer<'_> {
         self.bin(BinOp::Or, below, low)
     }
 
-    fn wide_words(&mut self, op: WideOp, words: &[Value], amount: Value, bits: u32) -> Vec<Value> {
+    pub(crate) fn wide_words(
+        &mut self,
+        op: WideOp,
+        words: &[Value],
+        amount: Value,
+        bits: u32,
+    ) -> Vec<Value> {
         let hi = words.get(1).copied().unwrap_or(Value::Imm(0));
         let out = self.wide(op, vec![words[0], hi, amount, Value::Imm(bits)], 2);
         out[..words.len()].to_vec()

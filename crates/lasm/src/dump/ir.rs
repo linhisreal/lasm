@@ -161,6 +161,7 @@ pub(crate) fn op(program: &Program, op: &Op) -> Option<String> {
         ),
         Op::Trap(message) => format!("trap {message:?}"),
         Op::Clock { dst } => format!("{} = clock", dsts(dst)),
+        Op::Random { dst } => format!("{} = random", dsts(dst)),
         Op::Exit { cond, a, b, target } => {
             format!(
                 "exit to 0x{target:08x} if {} {}, {}",

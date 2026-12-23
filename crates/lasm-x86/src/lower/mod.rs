@@ -5,6 +5,7 @@ mod emit;
 mod instr;
 mod labels;
 mod layout;
+mod machine;
 mod operands;
 mod prelude;
 mod stack;
@@ -23,12 +24,14 @@ pub(crate) use bits::BIT_OPS;
 use emit::emit;
 use labels::instruction_symbols;
 use layout::{drop_ignored_sections, layout};
+pub(crate) use machine::MACHINE_OPS;
 use prelude::{PRELUDE, link_prelude};
 pub use string::Repeat;
 pub use string::string_op;
 
 const RAX: u16 = 0;
 const RCX: u16 = 2;
+const RBX: u16 = 6;
 const RSI: u16 = 12;
 pub const RDI: u16 = 14;
 const RDX: u16 = 4;
@@ -196,6 +199,7 @@ pub struct Lowerer<'a> {
     trap: Option<Block>,
     pub check_addresses: bool,
     direction: bool,
+    pub adjust: bool,
     proven: HashSet<u16>,
     pcs: &'a [Addr],
     retest: usize,

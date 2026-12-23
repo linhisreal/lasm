@@ -295,13 +295,17 @@ fn store_to_rodata_traps() {
 #[test]
 fn x86_reports_every_bad_instruction() {
     let problems =
-        crate::compile_report("main:\n call prnt\n stc\n ret\n", false, false).unwrap_err();
+        crate::compile_report("main:\n call prnt\n frob\n ret\n", false, false).unwrap_err();
     let found: Vec<(u32, bool)> = problems
         .iter()
         .map(|d| (d.line, d.message.starts_with("undefined symbol `prnt`")))
         .collect();
     assert_eq!(found, [(2, true), (3, false)]);
-    assert!(problems[1].message.starts_with("unknown instruction `stc`"));
+    assert!(
+        problems[1]
+            .message
+            .starts_with("unknown instruction `frob`")
+    );
 }
 
 #[test]
@@ -320,17 +324,6 @@ fn an_unknown_symbol_suggests_the_closest_label() {
     assert_eq!(
         problems[0].help.as_deref(),
         Some("did you mean `print` (line 4)?")
-    );
-}
-
-#[test]
-fn stc_suggests_an_overflowing_add() {
-    let problems = crate::compile_report("main:\n stc\n", false, false).unwrap_err();
-    assert_eq!(
-        problems[0].help.as_deref(),
-        Some(
-            "set the carry flag with an add that overflows, e.g. `movl $-1, %r11d` then `addl $1, %r11d`"
-        )
     );
 }
 

@@ -419,6 +419,10 @@ impl Emitter {
                 self.uses.clock = true;
                 self.call(dst, "clock", &[])
             }
+            Op::Random { ref dst } => {
+                self.uses.random = true;
+                self.call(dst, "random", &[])
+            }
             Op::Trap(ref message) => {
                 let message = escape(format!("lasm: {message}").as_bytes());
                 format!("error(\"{message}\", 0)")

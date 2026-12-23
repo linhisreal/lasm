@@ -119,6 +119,9 @@ pub fn lower(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Option<Lowere
         }
         _ => {}
     }
+    if mnemonic.starts_with('v') {
+        return crate::vector::lower(ctx, mnemonic, ops);
+    }
     if let Some(lowered) = bitmanip(ctx, mnemonic, ops)? {
         return Ok(Some(lowered));
     }

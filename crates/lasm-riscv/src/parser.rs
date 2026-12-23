@@ -17,6 +17,9 @@ pub struct Instruction {
 pub enum Operand {
     Reg(u8),
     FReg(u8),
+    VReg(u8),
+    /// `v0.t`, which runs only the elements whose bit in v0 is set.
+    Masked,
     Imm(i64),
     Sym(String, i64),
     Hi(String, i64),
@@ -39,6 +42,8 @@ pub fn parse(src: &str) -> Result<Vec<Item>, Diagnostic> {
     let mut parser = Parser {
         tokens: &tokens,
         pos: 0,
+        vector: false,
+        names: Names::Never,
     };
     let mut items = Vec::new();
     while parser.pos < tokens.len() {
@@ -61,8 +66,6 @@ fn arg(operand: Operand, line: u32, col: u32) -> Result<Arg, Diagnostic> {
         }),
         Operand::Str(bytes) => Arg::Str(bytes),
         Operand::Float(value) => Arg::Float(value),
-        Operand::Reg(n) => Arg::Word(ABI[n as usize].to_string()),
-        Operand::FReg(n) => Arg::Word(FABI[n as usize].to_string()),
         _ => return Err(Diagnostic::new(line, col, "expected a number or symbol")),
     })
 }
@@ -96,6 +99,15 @@ fn register(name: &str) -> Option<u8> {
     }
     let number: u8 = name.strip_prefix('x')?.parse().ok()?;
     (number < 32).then_some(number)
+}
+
+// Only a vector instruction's operands: elsewhere `v1` can be a label.
+fn vector_register(name: &str) -> Option<Operand> {
+    if name == "v0.t" {
+        return Some(Operand::Masked);
+    }
+    let number: u8 = name.strip_prefix('v')?.parse().ok()?;
+    (number < 32).then_some(Operand::VReg(number))
 }
 
 fn saved_number(register: u8) -> Option<u8> {
@@ -132,9 +144,32 @@ const SKIPPED: &[&str] = &[
     "internal",
 ];
 
+// Where a name is a symbol even if a register has it, as GNU as reads it.
+#[derive(Clone, Copy, PartialEq)]
+enum Names {
+    Never,
+    Last,
+    First,
+    Always,
+}
+
+fn names(mnemonic: &str) -> Names {
+    let word = mnemonic.trim_start_matches("c.");
+    match word {
+        _ if mnemonic.starts_with('.') => Names::Always,
+        "jump" => Names::First,
+        "call" | "tail" | "j" | "jal" | "la" | "lla" | "beq" | "bne" | "blt" | "bge" | "bltu"
+        | "bgeu" | "bgt" | "ble" | "bgtu" | "bleu" | "beqz" | "bnez" | "bltz" | "bgez" | "blez"
+        | "bgtz" => Names::Last,
+        _ => Names::Never,
+    }
+}
+
 struct Parser<'a> {
     tokens: &'a [Token],
     pos: usize,
+    vector: bool,
+    names: Names,
 }
 
 impl Parser<'_> {
@@ -209,6 +244,8 @@ impl Parser<'_> {
             });
             return Ok(());
         }
+        self.vector = name.starts_with(['v', 'V']);
+        self.names = names(&name.to_ascii_lowercase());
         let (operands, operand_cols) = self.operands()?;
         let kind = if name.starts_with('.') {
             let args = operands
@@ -259,6 +296,21 @@ impl Parser<'_> {
             Tok::Str(bytes) => return Ok(Operand::Str(bytes)),
             Tok::Float(value) => return Ok(Operand::Float(value)),
             Tok::Ident(name) => {
+                let symbol = match self.names {
+                    Names::Never => false,
+                    Names::Last => self.peek().tok != Tok::Comma,
+                    Names::First => self.peek().tok == Tok::Comma,
+                    Names::Always => true,
+                };
+                if symbol {
+                    let name = name.strip_suffix("@plt").unwrap_or(&name).to_string();
+                    return Ok(Operand::Sym(name, self.symbol_offset()?));
+                }
+                if self.vector
+                    && let Some(operand) = vector_register(&name)
+                {
+                    return Ok(operand);
+                }
                 if let Some(reg) = register(&name) {
                     return Ok(Operand::Reg(reg));
                 }

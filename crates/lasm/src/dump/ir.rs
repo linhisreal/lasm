@@ -167,6 +167,12 @@ pub(crate) fn op(program: &Program, op: &Op) -> Option<String> {
         Op::Extended { name, dst, args } => {
             format!("{} = extended {name} {}", dsts(dst), list(args))
         }
+        Op::Vector { name, dst, args } if dst.is_empty() => {
+            format!("vector {name} {}", list(args))
+        }
+        Op::Vector { name, dst, args } => {
+            format!("{} = vector {name} {}", dsts(dst), list(args))
+        }
         Op::Random { dst } => format!("{} = random", dsts(dst)),
         Op::Exit { cond, a, b, target } => {
             format!(

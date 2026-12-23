@@ -9,6 +9,8 @@ fn operand(o: &Operand) -> String {
     match o {
         Operand::Reg(r) => ABI[*r as usize].to_string(),
         Operand::FReg(r) => FABI[*r as usize].to_string(),
+        Operand::VReg(n) => format!("v{n}"),
+        Operand::Masked => "v0.t".to_string(),
         Operand::Imm(n) => n.to_string(),
         Operand::Sym(name, offset) => symbol(name, *offset),
         Operand::Hi(name, offset) => format!("%hi({})", symbol(name, *offset)),

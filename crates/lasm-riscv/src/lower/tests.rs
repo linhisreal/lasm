@@ -709,14 +709,14 @@ fn compressed_expands_to_base() {
 
 #[test]
 fn riscv_reports_every_bad_instruction() {
-    let problems = crate::compile_report("main: frob a0\n j nowhere\n ret", None).unwrap_err();
+    let problems = crate::compile_report("main: frob a0\n j nowhere\n ret", None, 128).unwrap_err();
     let lines: Vec<u32> = problems.iter().map(|d| d.line).collect();
     assert_eq!(lines, [1, 2]);
 }
 
 #[test]
 fn an_unknown_target_suggests_the_closest_label() {
-    let problems = crate::compile_report("main: j lop\nloop: ret", None).unwrap_err();
+    let problems = crate::compile_report("main: j lop\nloop: ret", None, 128).unwrap_err();
     assert_eq!(
         problems[0].help.as_deref(),
         Some("did you mean `loop` (line 2)?")
@@ -727,7 +727,7 @@ fn an_unknown_target_suggests_the_closest_label() {
 fn a_problem_in_the_prelude_has_no_user_line() {
     let src = "main: call __stack_chk_fail\nret\n.Llasm_smashed:\nret\n".to_string()
         + &"nop\n".repeat(120);
-    let problems = crate::compile_report(&src, None).unwrap_err();
+    let problems = crate::compile_report(&src, None, 128).unwrap_err();
     assert_eq!(problems[0].line, 0, "{:?}", problems[0]);
 }
 
@@ -772,7 +772,7 @@ fn a_bad_directive_keeps_earlier_problems() {
 .ascii 5
 .word nowhere
 ";
-    let problems = crate::compile_report(src, None).unwrap_err();
+    let problems = crate::compile_report(src, None, 128).unwrap_err();
     let lines: Vec<u32> = problems.iter().map(|d| d.line).collect();
     assert_eq!(lines, [1, 4, 5]);
 }
@@ -840,4 +840,93 @@ fn numbered_register_lists_are_the_same() {
         ops("cm.push {ra, s0-s3}, -32"),
         ops("cm.push {x1, x8-x9, x18-x19}, -32")
     );
+}
+
+#[test]
+fn symbols_can_be_named_like_registers() {
+    let program = code(
+        ".text\nmain:\n    la a0, f1\n    lui a1, %hi(s1)\n    call a2\n    beqz a0, t0\n    j f2\n\
+         a2: ret\nt0: ret\nf2: ret\n.data\nf1: .word s1, f1+4\n.local s1\n.comm s1, 8, 4\n",
+    )
+    .unwrap();
+    assert_eq!(program.data[..4], 0x1008u32.to_le_bytes());
+    assert_eq!(program.data[4..8], 0x1004u32.to_le_bytes());
+    assert_eq!(program.bss_size, 8);
+}
+
+#[test]
+fn vector_instructions_call_the_unit() {
+    let ops = |src| code(src).unwrap().blocks[0].ops.clone();
+    let vector = |name: &str, dst: &[u16], args: &[Value]| Op::Vector {
+        name: name.into(),
+        dst: dst.iter().copied().map(Reg).collect(),
+        args: args.to_vec(),
+    };
+    let i = Value::Imm;
+    let r = |n| Value::Reg(Reg(n));
+    for (src, want) in [
+        (
+            "vsetvli a0, a1, e32, m2, ta, ma",
+            vector("vsetvl", &[10], &[r(11), i(0xD1), i(0)]),
+        ),
+        (
+            "vsetvli zero, zero, e8, mf2, tu, mu",
+            vector("vsetvl", &[], &[i(u32::MAX), i(7), i(1)]),
+        ),
+        (
+            "vsetvli a0, zero, e64",
+            vector("vsetvl", &[10], &[i(u32::MAX), i(0x18), i(0)]),
+        ),
+        (
+            "vadd.vi v1, v2, -3, v0.t",
+            vector("vadd_vx", &[], &[i(1), i(2), i(-3i32 as u32), i(0)]),
+        ),
+        (
+            "vmacc.vx v1, a0, v2",
+            vector("vmacc_vx", &[], &[i(1), i(2), r(10), i(1)]),
+        ),
+        (
+            "vmsge.vi v1, v2, 5",
+            vector("vmsgt_vx", &[], &[i(1), i(2), i(4), i(1)]),
+        ),
+        (
+            "vfadd.vf v1, v2, fa0",
+            vector("vfadd_vf", &[], &[i(1), i(2), r(52), r(53), i(1)]),
+        ),
+        (
+            "vle32.v v8, (a0)",
+            vector("load_32_1", &[], &[i(8), r(10), i(1), i(4), i(0), i(0)]),
+        ),
+        (
+            "vsoxseg2ei16.v v8, (a0), v4, v0.t",
+            vector("store_0_2", &[], &[i(8), r(10), i(0), i(0), i(4), i(16)]),
+        ),
+        (
+            "vl2re8.v v8, (a0)",
+            vector("load", &[], &[i(8), r(10), i(2)]),
+        ),
+    ] {
+        assert_eq!(ops(src).last(), Some(&want), "{src}");
+    }
+}
+
+#[test]
+fn vector_errors() {
+    for (src, needle) in [
+        ("vsetvli a0, a1, m1", "expected an element width"),
+        ("vsetvli a0, a1, e32, ta, m1", "out of order"),
+        ("vsetvli a0, a1, e128, m1", "unknown vector setting"),
+        ("vadd.vi v1, v2, 16", "outside -16..=15"),
+        ("vadd.vv v1, v2, a0", "expected a vector register"),
+        ("vadd.vv v1, v2, v3, v0", "expected the mask"),
+        ("vmerge.vvm v1, v2, v3, v4", "expected `v0`"),
+        ("vsub.vi v1, v2, 1", "unknown instruction"),
+        ("vle32.v v1, 4(a0)", "no offset"),
+        ("vl2r.v v1, (a0)", "can't start a group of 2"),
+        ("vluxei64.v v1, (a0), v2", "no 64-bit indexes"),
+        ("csrw vl, a0", "read-only"),
+    ] {
+        let err = code(src).unwrap_err();
+        assert!(err.message.contains(needle), "{src}: {}", err.message);
+    }
 }

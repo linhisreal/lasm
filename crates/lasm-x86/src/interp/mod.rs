@@ -411,6 +411,7 @@ fn step(m: &mut Machine, op: &Op) -> Result<bool, String> {
         }
         Op::Require { .. } => return Err("x86 has no streaming mode".into()),
         Op::Pointer { .. } => return Err("x86 signs no pointers".into()),
+        Op::Vector { .. } => return Err("only the end-to-end tests run vectors".into()),
         Op::Extended { .. } => return Err("only the end-to-end tests run x87".into()),
         Op::Tag { .. } => return Err("x86 has no memory tags".into()),
         Op::LoadIf { .. } | Op::StoreIf { .. } | Op::Probe { .. } => {

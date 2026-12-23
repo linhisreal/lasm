@@ -12,7 +12,7 @@ use lasm_asm::{Arg, Expr, Item as AsmItem, ItemKind};
 use lasm_ir::Addr;
 
 use super::decode::{Decoded, decode};
-use super::{sets_thumb, writes_pc};
+use super::{covered_by, sets_thumb, writes_pc};
 use crate::a64::lower::data::DIALECT;
 use crate::a64::lower::labels::named;
 use crate::a64::parser::{Gpr, Instruction, Item, Modifier, Offset, Operand, PC, SP, Shift};
@@ -801,11 +801,9 @@ pub(crate) fn sizes(items: &[Item], user: usize) -> Vec<u32> {
             ItemKind::Instr(i) if !line.thumb && i.mnemonic.starts_with("it") => Size::Fixed(0),
             ItemKind::Instr(_) if !line.thumb => Size::Fixed(4),
             ItemKind::Instr(i) => {
-                let plain = i.mnemonic.trim_end_matches(".w").trim_end_matches(".n");
-                if let Some(rest) = plain.strip_prefix("it")
-                    && rest.trim_matches(['t', 'e']).is_empty()
-                {
-                    covered = rest.len() + 1;
+                let covers = covered_by(&i.mnemonic);
+                if covers > 0 {
+                    covered = covers;
                     sizes.push(Size::Fixed(2));
                     continue;
                 }

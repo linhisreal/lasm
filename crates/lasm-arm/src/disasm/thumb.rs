@@ -1,8 +1,7 @@
-use super::a32::{HALVES, list, reg};
-use super::{COND, SHIFT, bits, sign};
+use super::a32::{HALVES, barrier, list, reg};
+use super::{COND, SHIFT, bits, neon, sign};
 
-/// The 16-bit instructions. Those that set the flags do so only outside an `it` block, which
-/// `.inst` doesn't support.
+/// The 16-bit instructions, as they are outside an `it` block.
 pub(super) fn narrow(code: u32) -> Option<String> {
     let low = |at: u32| reg(bits(code, at, 3));
     let (d, n, m) = (low(0), low(3), low(6));
@@ -108,7 +107,13 @@ fn other(code: u32) -> Option<String> {
             format!("{name} {d}, {m}")
         }
         14 => format!("bkpt #{}", bits(code, 0, 8)),
-        15 if bits(code, 0, 4) == 0 => {
+        15 if bits(code, 0, 4) != 0 => {
+            let given = super::conditions(code)?;
+            let same = |c: &str| c == given[0];
+            let ways = given[1..].iter().map(|c| if same(c) { 't' } else { 'e' });
+            format!("it{} {}", ways.collect::<String>(), given[0])
+        }
+        15 => {
             let names = ["nop", "yield", "wfe", "wfi", "sev", "sevl"];
             format!("{}.n", names.get(bits(code, 4, 4) as usize)?)
         }
@@ -222,6 +227,8 @@ fn branch(code: u32) -> Option<String> {
     }
     let field = bits(code, 0, 4);
     match code & 0xFFFF_FFF0 {
+        0xF3AF_80F0 => return Some(format!("dbg #{field}")),
+        0xF3AF_8010 if field == 4 => return Some("csdb".into()),
         0xF3AF_8000 => {
             let names = ["nop", "yield", "wfe", "wfi", "sev", "sevl"];
             return Some(format!("{}.w", names.get(field as usize)?));
@@ -433,6 +440,11 @@ fn register(code: u32) -> Option<String> {
             let name = ["qadd", "qdadd", "qsub", "qdsub"][kind - 8];
             return Some(format!("{name} {d}, {m}, {n}"));
         }
+        (12 | 13, 8..=10) => {
+            let c = if op == 13 { "c" } else { "" };
+            let width = ["b", "h", "w"][kind - 8];
+            return Some(format!("crc32{c}{width} {d}, {n}, {m}"));
+        }
         (10, 8) => return Some(format!("sel {d}, {n}, {m}")),
         _ => {}
     }
@@ -449,6 +461,10 @@ fn register(code: u32) -> Option<String> {
 
 /// The 32-bit instructions, first halfword on top.
 pub(super) fn wide(code: u32) -> Option<String> {
+    let vector = code >> 24 == 0xF9 && bits(code, 20, 1) == 0;
+    if vector || bits(code, 26, 2) == 3 && code >> 29 == 7 {
+        return barrier(code, "").or_else(|| neon::decode(neon::from_thumb(code), ""));
+    }
     match bits(code, 25, 4) {
         4 if bits(code, 22, 1) == 0 => multiple(code),
         4 => double(code),

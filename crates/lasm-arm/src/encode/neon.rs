@@ -7,13 +7,13 @@ use crate::a64::parser::{Form, Gpr, Instruction, Offset, Operand, Vreg};
 use Operand::{Float, Imm, Lane, LaneList, List, Mem, Reg, Vector};
 
 const NEON: u32 = 0xF200_0000;
-const U: u32 = 1 << 24;
+pub(crate) const U: u32 = 1 << 24;
 const Q: u32 = 1 << 6;
 /// The high size bit, which picks a second set of float operations.
-const ALT: u32 = 1 << 21;
+pub(crate) const ALT: u32 = 1 << 21;
 
 /// VFP arithmetic on three registers; the ones that start with `F` take no condition.
-const VFP_THREE: Table = &[
+pub(crate) const VFP_THREE: Table = &[
     ("vmla", 0x0E00_0000),
     ("vmls", 0x0E00_0040),
     ("vnmls", 0x0E10_0000),
@@ -35,7 +35,7 @@ const VFP_THREE: Table = &[
     ("vminnm", 0xFE80_0040),
 ];
 
-const VFP_TWO: Table = &[
+pub(crate) const VFP_TWO: Table = &[
     ("vmov", 0x0EB0_0040),
     ("vabs", 0x0EB0_00C0),
     ("vneg", 0x0EB1_0040),
@@ -52,7 +52,7 @@ const VFP_TWO: Table = &[
 ];
 
 /// Three registers of one shape.
-const SAME: Table = &[
+pub(crate) const SAME: Table = &[
     ("vhadd", 0x000),
     ("vqadd", 0x010),
     ("vrhadd", 0x100),
@@ -84,7 +84,7 @@ const SAME: Table = &[
     ("vqrdmlsh", U | 0xC10),
 ];
 
-const FLOAT_SAME: Table = &[
+pub(crate) const FLOAT_SAME: Table = &[
     ("vmaxnm", U | 0xF10),
     ("vminnm", U | ALT | 0xF10),
     ("vfma", 0xC10),
@@ -109,7 +109,7 @@ const FLOAT_SAME: Table = &[
     ("vrsqrts", ALT | 0xF10),
 ];
 
-const BITWISE: Table = &[
+pub(crate) const BITWISE: Table = &[
     ("vand", 0x0_0110),
     ("vbic", 0x10_0110),
     ("vorr", 0x20_0110),
@@ -120,7 +120,7 @@ const BITWISE: Table = &[
     ("vbif", U | 0x30_0110),
 ];
 
-const DIFFERENT: Table = &[
+pub(crate) const DIFFERENT: Table = &[
     ("vaddl", 0x000),
     ("vaddw", 0x100),
     ("vsubl", 0x200),
@@ -139,7 +139,7 @@ const DIFFERENT: Table = &[
     ("vqdmull", 0xD00),
 ];
 
-const BY_LANE: Table = &[
+pub(crate) const BY_LANE: Table = &[
     ("vmla", 0x000),
     ("vmlal", 0x200),
     ("vqdmlal", 0x300),
@@ -156,7 +156,7 @@ const BY_LANE: Table = &[
 ];
 
 /// Two registers: bits 17 and 16, then 10 to 6.
-const TWO: Table = &[
+pub(crate) const TWO: Table = &[
     ("vrev64", 0x000),
     ("vrev32", 0x080),
     ("vrev16", 0x100),
@@ -192,7 +192,7 @@ const TWO: Table = &[
     ("vrsqrte", 0x3_0480),
 ];
 
-const SHIFTS: Table = &[
+pub(crate) const SHIFTS: Table = &[
     ("vshr", 0x000),
     ("vsra", 0x100),
     ("vrshr", 0x200),
@@ -737,7 +737,7 @@ fn lane(d: &Vreg, index: u8, bits: u32) -> Option<u32> {
     Some(rn(d)? | (field >> 2) << 21 | (field & 3) << 5)
 }
 
-const CRYPTO: Table = &[
+pub(crate) const CRYPTO: Table = &[
     ("aese", 0xF3B0_0300),
     ("aesd", 0xF3B0_0340),
     ("aesmc", 0xF3B0_0380),
@@ -759,7 +759,7 @@ const CRYPTO: Table = &[
 ];
 
 /// By vector, then by lane.
-const DOT: &[(&str, u32, u32)] = &[
+pub(crate) const DOT: &[(&str, u32, u32)] = &[
     ("vdot", 0xFC00_0D00, 0xFE00_0D00),
     ("vsdot", 0xFC20_0D00, 0xFE20_0D00),
     ("vudot", 0xFC20_0D10, 0xFE20_0D10),

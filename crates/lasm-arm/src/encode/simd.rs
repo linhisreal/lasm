@@ -8,11 +8,11 @@ use Operand::{Float, Imm, List, Mem, Reg, Vector};
 const Q: u32 = 1 << 30;
 const U: u32 = 1 << 29;
 /// Set in the scalar forms of vector instructions, with `Q`.
-const SCALAR: u32 = 1 << 28;
+pub(crate) const SCALAR: u32 = 1 << 28;
 /// The high size bit, which picks a second set of float operations.
 const ALT: u32 = 1 << 23;
 
-pub(super) type Table = &'static [(&'static str, u32)];
+pub(crate) type Table = &'static [(&'static str, u32)];
 
 pub(super) fn find(table: Table, name: &str) -> Option<u32> {
     table
@@ -26,7 +26,7 @@ const fn u(code: u32) -> u32 {
 }
 
 /// Three registers of one shape, as bits 15 to 11.
-const SAME: Table = &[
+pub(crate) const SAME: Table = &[
     ("shadd", 0),
     ("sqadd", 1 << 11),
     ("srhadd", 2 << 11),
@@ -74,7 +74,7 @@ const SAME: Table = &[
     ("sqrdmulh", u(22 << 11)),
 ];
 
-const BITWISE: Table = &[
+pub(crate) const BITWISE: Table = &[
     ("and", 0),
     ("bic", 1 << 22),
     ("orr", 2 << 22),
@@ -85,7 +85,7 @@ const BITWISE: Table = &[
     ("bif", u(3 << 22)),
 ];
 
-const FLOAT_SAME: Table = &[
+pub(crate) const FLOAT_SAME: Table = &[
     ("fmaxnm", 0),
     ("fmla", 1 << 11),
     ("fadd", 2 << 11),
@@ -113,7 +113,7 @@ const FLOAT_SAME: Table = &[
 ];
 
 /// Two operands half as wide as the result, or a result half as wide.
-const DIFFERENT: Table = &[
+pub(crate) const DIFFERENT: Table = &[
     ("saddl", 0),
     ("saddw", 1 << 12),
     ("ssubl", 2 << 12),
@@ -143,7 +143,7 @@ const DIFFERENT: Table = &[
 ];
 
 /// The last operand is one lane.
-const BY_ELEMENT: Table = &[
+pub(crate) const BY_ELEMENT: Table = &[
     ("fmla", 1 << 12),
     ("smlal", 2 << 12),
     ("sqdmlal", 3 << 12),
@@ -166,7 +166,7 @@ const BY_ELEMENT: Table = &[
     ("sqrdmlsh", u(15 << 12)),
 ];
 
-const UNARY: Table = &[
+pub(crate) const UNARY: Table = &[
     ("rev64", 0),
     ("rev16", 1 << 12),
     ("saddlp", 2 << 12),
@@ -198,7 +198,7 @@ const UNARY: Table = &[
     ("uqxtn", u(20 << 12)),
 ];
 
-const FLOAT_UNARY: Table = &[
+pub(crate) const FLOAT_UNARY: Table = &[
     ("frint32z", 30 << 12),
     ("frint64z", 31 << 12),
     ("frint32x", u(30 << 12)),
@@ -241,7 +241,7 @@ const FLOAT_UNARY: Table = &[
 ];
 
 /// All lanes into one scalar.
-const ACROSS: Table = &[
+pub(crate) const ACROSS: Table = &[
     ("saddlv", 3 << 12),
     ("smaxv", 10 << 12),
     ("sminv", 26 << 12),
@@ -252,7 +252,7 @@ const ACROSS: Table = &[
     ("addp", SCALAR | Q | 27 << 12),
 ];
 
-const FLOAT_ACROSS: Table = &[
+pub(crate) const FLOAT_ACROSS: Table = &[
     ("fmaxnmv", 12 << 12),
     ("fmaxv", 15 << 12),
     ("fminnmv", ALT | 12 << 12),
@@ -264,7 +264,7 @@ const FLOAT_ACROSS: Table = &[
     ("fminp", SCALAR | Q | ALT | 15 << 12),
 ];
 
-const SHIFT_LEFT: Table = &[
+pub(crate) const SHIFT_LEFT: Table = &[
     ("shl", 10 << 11),
     ("sqshl", 14 << 11),
     ("sshll", 20 << 11),
@@ -274,7 +274,7 @@ const SHIFT_LEFT: Table = &[
     ("ushll", u(20 << 11)),
 ];
 
-const SHIFT_RIGHT: Table = &[
+pub(crate) const SHIFT_RIGHT: Table = &[
     ("sshr", 0),
     ("ssra", 2 << 11),
     ("srshr", 4 << 11),
@@ -298,7 +298,7 @@ const SHIFT_RIGHT: Table = &[
     ("fcvtzu", u(31 << 11)),
 ];
 
-const PERMUTE: Table = &[
+pub(crate) const PERMUTE: Table = &[
     ("uzp1", 1 << 12),
     ("trn1", 2 << 12),
     ("zip1", 3 << 12),
@@ -308,7 +308,7 @@ const PERMUTE: Table = &[
 ];
 
 /// Scalar float operations with one source, then two.
-const ONE_SOURCE: Table = &[
+pub(crate) const ONE_SOURCE: Table = &[
     ("fmov", 0),
     ("fabs", 1 << 15),
     ("fneg", 2 << 15),
@@ -326,7 +326,7 @@ const ONE_SOURCE: Table = &[
     ("frint64x", 19 << 15),
 ];
 
-const TWO_SOURCES: Table = &[
+pub(crate) const TWO_SOURCES: Table = &[
     ("fmul", 0),
     ("fdiv", 1 << 12),
     ("fadd", 2 << 12),
@@ -338,7 +338,7 @@ const TWO_SOURCES: Table = &[
     ("fnmul", 8 << 12),
 ];
 
-const THREE_SOURCES: Table = &[
+pub(crate) const THREE_SOURCES: Table = &[
     ("fmadd", 0),
     ("fmsub", 1 << 15),
     ("fnmadd", 1 << 21),
@@ -346,7 +346,7 @@ const THREE_SOURCES: Table = &[
 ];
 
 /// Between float and general registers: the rounding mode and the operation.
-const CONVERT: Table = &[
+pub(crate) const CONVERT: Table = &[
     ("fcvtns", 0),
     ("fcvtnu", 1 << 16),
     ("scvtf", 2 << 16),

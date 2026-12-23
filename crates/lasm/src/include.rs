@@ -84,7 +84,10 @@ impl Reader<'_> {
     fn find(&self, name: &str, from: &Path) -> Option<PathBuf> {
         let beside = |file: &Path| file.parent().map(|dir| dir.join(name));
         let places = [beside(from), beside(self.main), Some(name.into())];
-        places.into_iter().flatten().find(|path| path.is_file())
+        places
+            .into_iter()
+            .flatten()
+            .find(|path| path.exists() && !path.is_dir())
     }
 
     fn add(

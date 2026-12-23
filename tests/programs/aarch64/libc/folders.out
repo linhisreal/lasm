@@ -1,0 +1,67 @@
+mkdir 0
+again -1 File exists
+no parent -1 No such file or directory
+inside 0
+in a file -1 Not a directory
+a has 3: b/ one two
+a 40755 3 0
+a/b 40750 2 0
+a/two 100644 1 2
+a/./b/../one 100644 1 1
+a/three -1 No such file or directory
+a/one/ -1 Not a directory
+not empty -1 Directory not empty
+a file -1 Not a directory
+a folder 1
+dot -1 Invalid argument
+read a folder -1 Is a directory
+write to one -1 Is a directory
+openat 1
+mkdirat 0
+unlinkat 0
+at a file -1 Not a directory
+no such -1 Bad file descriptor
+entries 10
+closedir 0
+opendir -1 Not a directory
+chdir 0
+/a/b
+short -1 Numerical result out of range
+../b/three 100644 1 3
+up 0
+nowhere -1 No such file or directory
+a/b has 1: three
+into itself -1 Invalid argument
+file to folder -1 Is a directory
+folder to file -1 Not a directory
+move 0
+a has 2: one two
+moved has 1: three
+remove 0
+remove 0
+chmod 0
+write -1 Permission denied
+read 0
+access 0
+access -1 Permission denied
+access -1 No such file or directory
+shut 0
+create -1 Permission denied
+unlink -1 Permission denied
+inside -1 Permission denied
+22 77
+mine 100600 1 0
+rmdir 0
+scratch 7
+4 abc -1
+missing -1 No such file or directory
+100600 0
+shorter 0
+longer 0
+11 20
+still open 0
+closed -1 Bad file descriptor
+by name 0
+folder 0
+rmdir 0
+bad name -1 Invalid argument

@@ -76,4 +76,34 @@ return {
 		expect.eq(files.read(0, mem, 0, 64), 0)
 		expect.eq(files.read(0, mem, 0, 64), 0)
 	end,
+
+	["the host's files come with their folders"] = function()
+		local files, mem = made({ ["/data/sub/a.txt"] = "1", ["b.txt"] = "2" })
+		expect.eq(files.enter("data"), 0)
+		expect.eq(files.current(), "/data")
+		local fd = files.open("../data/sub/a.txt", 0)
+		expect.eq(files.read(fd, mem, 0, 9), 1)
+		expect.eq(files.open("sub/b", 0x41), 4)
+		expect.eq(files.open("other/b", 0x41), -2)
+		expect.eq(files.contents()["data/sub/b"], "")
+		expect.eq(files.contents()["b.txt"], "2")
+	end,
+
+	["a list of entries goes on where the last one ended"] = function()
+		local files, mem = made({ ["d/one"] = "", ["d/two"] = "" })
+		local fd = files.open("d", 0)
+		expect.eq(files.list(fd, mem, 0, 8), -22)
+		expect.eq(files.list(fd, mem, 0, 56), 48)
+		expect.eq(files.list(fd, mem, 0, 56), 48)
+		expect.eq(buffer.readstring(mem, 19, 4), "one\0")
+		expect.eq(buffer.readstring(mem, 43, 4), "two\0")
+		expect.eq(files.list(fd, mem, 0, 56), 0)
+	end,
+
+	["a file that shrinks and grows has zeros at its end"] = function()
+		local files = made({ a = "12345" })
+		expect.eq(files.resize("a", 2), 0)
+		expect.eq(files.resize("a", 4), 0)
+		expect.eq(files.contents().a, "12\0\0")
+	end,
 }

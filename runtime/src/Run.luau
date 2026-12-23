@@ -184,7 +184,14 @@ local function run(program: Program, options: RunOptions?): RunResult
 		write(text)
 	end
 
-	local files = Files.new({ stdout = stdout, stdin = opts.stdin, files = opts.files })
+	local files = Files.new({
+		stdout = stdout,
+		stdin = opts.stdin,
+		files = opts.files,
+		now = function(): number
+			return os.time()
+		end,
+	})
 	local mem = Memory.new(memorySize, program.dataBase, program.data, program.bssSize)
 	local setup = SETUPS[program.arch]
 	if not setup then

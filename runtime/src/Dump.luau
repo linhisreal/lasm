@@ -972,7 +972,10 @@ local CALLS: { [string]: { [number]: string } } = {
 		[82] = "rename",
 		[83] = "mkdir",
 		[84] = "rmdir",
+		[86] = "link",
 		[87] = "unlink",
+		[88] = "symlink",
+		[89] = "readlink",
 		[90] = "chmod",
 		[91] = "fchmod",
 		[95] = "umask",
@@ -983,6 +986,9 @@ local CALLS: { [string]: { [number]: string } } = {
 		[258] = "mkdirat",
 		[263] = "unlinkat",
 		[264] = "renameat",
+		[265] = "linkat",
+		[266] = "symlinkat",
+		[267] = "readlinkat",
 		[268] = "fchmodat",
 		[269] = "faccessat",
 		[292] = "dup3",
@@ -997,6 +1003,8 @@ local CALLS: { [string]: { [number]: string } } = {
 		[24] = "dup3",
 		[34] = "mkdirat",
 		[35] = "unlinkat",
+		[36] = "symlinkat",
+		[37] = "linkat",
 		[38] = "renameat",
 		[45] = "truncate",
 		[46] = "ftruncate",
@@ -1011,6 +1019,7 @@ local CALLS: { [string]: { [number]: string } } = {
 		[62] = "lseek",
 		[63] = "read",
 		[64] = "write",
+		[78] = "readlinkat",
 		[93] = "exit",
 		[94] = "exit_group",
 		[113] = "clock_gettime",
@@ -1036,6 +1045,7 @@ CALLS.arm = {
 	[4] = "write",
 	[5] = "open",
 	[6] = "close",
+	[9] = "link",
 	[10] = "unlink",
 	[12] = "chdir",
 	[15] = "chmod",
@@ -1048,6 +1058,8 @@ CALLS.arm = {
 	[45] = "brk",
 	[60] = "umask",
 	[63] = "dup2",
+	[83] = "symlink",
+	[85] = "readlink",
 	[91] = "munmap",
 	[92] = "truncate",
 	[93] = "ftruncate",
@@ -1065,6 +1077,9 @@ CALLS.arm = {
 	[323] = "mkdirat",
 	[328] = "unlinkat",
 	[329] = "renameat",
+	[330] = "linkat",
+	[331] = "symlinkat",
+	[332] = "readlinkat",
 	[333] = "fchmodat",
 	[334] = "faccessat",
 	[358] = "dup3",
@@ -1146,6 +1161,7 @@ end
 local PATHS = {
 	open = true,
 	unlink = true,
+	readlink = true,
 	access = true,
 	chdir = true,
 	chmod = true,
@@ -1156,6 +1172,7 @@ local PATHS = {
 local PATHS_AT = {
 	openat = true,
 	unlinkat = true,
+	readlinkat = true,
 	faccessat = true,
 	faccessat2 = true,
 	fchmodat = true,
@@ -1183,10 +1200,12 @@ local function describe(name: string, args: { number }, mem: buffer): string
 		return quoted(mem, a1) or hex(a1)
 	elseif PATHS_AT[name] then
 		return quoted(mem, a2) or hex(a2)
-	elseif name == "rename" then
+	elseif name == "rename" or name == "link" or name == "symlink" then
 		return `{quoted(mem, a1) or hex(a1)} to {quoted(mem, a2) or hex(a2)}`
-	elseif name == "renameat" or name == "renameat2" then
+	elseif name == "renameat" or name == "renameat2" or name == "linkat" then
 		return `{quoted(mem, a2) or hex(a2)} to {quoted(mem, a4) or hex(a4)}`
+	elseif name == "symlinkat" then
+		return `{quoted(mem, a1) or hex(a1)} to {quoted(mem, a3) or hex(a3)}`
 	elseif STREAMS[name] then
 		return stream(a1)
 	elseif name == "dup2" or name == "dup3" then

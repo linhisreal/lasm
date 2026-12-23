@@ -3,12 +3,15 @@
 -- gets them all back.
 local ENOENT, EBADF, EACCES, EEXIST, ENOTDIR, EISDIR = -2, -9, -13, -17, -20, -21
 local EINVAL, EMFILE, EFBIG, ESPIPE, ENOTEMPTY, EBUSY = -22, -24, -27, -29, -39, -16
+local EPERM, EMLINK, ELOOP = -1, -31, -40
+-- How many symbolic links a path may go through.
+local MOST_LINKS = 40
 local WRITES, BOTH = 1, 2
 local CREATE, EXCLUSIVE, TRUNCATE, APPEND = 0x40, 0x80, 0x200, 0x400
 -- AT_FDCWD.
 local HERE = 0xFFFFFF9C
 local READ, WRITE, SEARCH = 4, 2, 1
-local FOLDER, REGULAR, TERMINAL = 0x4000, 0x8000, 0x2000
+local FOLDER, REGULAR, TERMINAL, LINK = 0x4000, 0x8000, 0x2000, 0xA000
 local MOST_OPEN = 1024
 local LARGEST = 0x4000000
 
@@ -16,6 +19,8 @@ type Node = {
 	-- What a folder holds; nil for a file.
 	entries: { [string]: Node }?,
 	parent: Node?,
+	-- The path in a symbolic link.
+	target: string?,
 	data: buffer,
 	size: number,
 	mode: number,
@@ -39,7 +44,14 @@ export type Status = { mode: number, size: number, id: number, links: number, ch
 --- Each call returns its result or a negative error number. `from` is the descriptor of the
 --- folder a path starts in, the current one if left out.
 export type Files = {
-	open: (path: string, flags: number, mode: number?, from: number?, folder: boolean?) -> number,
+	open: (
+		path: string,
+		flags: number,
+		mode: number?,
+		from: number?,
+		folder: boolean?,
+		still: boolean?
+	) -> number,
 	close: (fd: number) -> number,
 	copy: (fd: number, to: number?) -> number,
 	read: (fd: number, mem: buffer, at: number, size: number) -> number,
@@ -49,6 +61,10 @@ export type Files = {
 	remove: (path: string, from: number?, folder: boolean?) -> number,
 	rename: (from: string, to: string, a: number?, b: number?, flags: number?) -> number,
 	make: (path: string, mode: number, from: number?) -> number,
+	link: (from: string, to: string, a: number?, b: number?, follow: boolean?) -> number,
+	symlink: (target: string, path: string, from: number?) -> number,
+	-- The path in a symbolic link, or an error number.
+	target: (path: string, from: number?) -> string | number,
 	-- Writes entries as getdents64 does.
 	list: (fd: number, mem: buffer, at: number, size: number) -> number,
 	enter: (folder: string | number) -> number,
@@ -57,7 +73,8 @@ export type Files = {
 	permit: (file: string | number, mode: number, from: number?) -> number,
 	allows: (path: string, wanted: number, from: number?) -> number,
 	mask: (mode: number) -> number,
-	status: (file: string | number, from: number?) -> (number, Status?),
+	-- `still` looks at a symbolic link itself and not at what it leads to.
+	status: (file: string | number, from: number?, still: boolean?) -> (number, Status?),
 	contents: () -> { [string]: string },
 }
 
@@ -113,8 +130,14 @@ function Files.new(options: Options): Files
 		return bit32.band(bit32.rshift(node.mode, 6), wanted) == wanted
 	end
 
-	-- The folder a path ends in, the name there, and what has it now; or an error number.
-	local function find(path: string, from: number?): (number, Node, string, Node?)
+	-- The folder a path ends in, the name there, and what has it now; or an error number. A
+	-- symbolic link at the end is followed, with `still` only if a slash comes after it, and with
+	-- "never" not then either.
+	local function find(
+		path: string,
+		from: number?,
+		still: (boolean | "never")?
+	): (number, Node, string, Node?)
 		local at = current
 		if string.sub(path, 1, 1) == "/" then
 			at = root
@@ -130,7 +153,19 @@ function Files.new(options: Options): Files
 			at = open.node
 		end
 		local folder, last, node = at, ".", at :: Node?
-		for name in string.gmatch(path, "[^/]+") do
+		local slash = string.sub(path, -1) == "/"
+		local names, links = {}, 0
+		local function push(more: string)
+			local parts = string.split(more, "/")
+			for i = #parts, 1, -1 do
+				if parts[i] ~= "" then
+					table.insert(names, parts[i])
+				end
+			end
+		end
+		push(path)
+		while #names > 0 do
+			local name = table.remove(names) :: string
 			if not node then
 				return ENOENT, folder, last, nil
 			end
@@ -146,17 +181,27 @@ function Files.new(options: Options): Files
 			elseif name ~= "." then
 				node = entries[name]
 			end
+			local target = node and node.target
+			if target and (#names > 0 or not still or slash and still ~= "never") then
+				links += 1
+				if links > MOST_LINKS then
+					return ELOOP, folder, last, nil
+				end
+				slash = slash or #names == 0 and string.sub(target, -1) == "/"
+				push(target)
+				node = if string.sub(target, 1, 1) == "/" then root else folder
+			end
 		end
-		if string.sub(path, -1) == "/" and node and not node.entries then
+		if slash and node and not node.entries then
 			return ENOTDIR, folder, last, nil
 		end
 		return 0, folder, last, node
 	end
 
 	-- A node by path or by descriptor.
-	local function get(file: string | number, from: number?): (number, Node?)
+	local function get(file: string | number, from: number?, still: boolean?): (number, Node?)
 		if type(file) == "string" then
-			local bad, _, _, node = find(file, from)
+			local bad, _, _, node = find(file, from, still)
 			return if bad == 0 and not node then ENOENT else bad, node
 		end
 		local open = opened[file]
@@ -184,15 +229,18 @@ function Files.new(options: Options): Files
 		end
 	end
 
-	function self.open(path, flags, mode, from, folder)
+	function self.open(path, flags, mode, from, folder, still)
 		local way = flags % 4
-		local bad, parent, name, node = find(path, from)
+		local new = bit32.btest(flags, CREATE) and bit32.btest(flags, EXCLUSIVE)
+		local bad, parent, name, node = find(path, from, still or new)
 		if bad ~= 0 then
 			return bad
 		elseif way == 3 then
 			return EINVAL
-		elseif node and bit32.btest(flags, CREATE) and bit32.btest(flags, EXCLUSIVE) then
+		elseif node and new then
 			return EEXIST
+		elseif node and node.target then
+			return if folder then ENOTDIR else ELOOP
 		elseif not node and not bit32.btest(flags, CREATE) then
 			return ENOENT
 		end
@@ -207,10 +255,10 @@ function Files.new(options: Options): Files
 				return EACCES
 			end
 			local allowed = bit32.band(mode or 0x1B6, bit32.bnot(mask), 0xFFF)
-			local new = make(parent, allowed, nil);
-			(parent.entries :: any)[name] = new
+			local made = make(parent, allowed, nil);
+			(parent.entries :: any)[name] = made
 			touch(parent)
-			node = new
+			node = made
 		else
 			local writes = way ~= 0 or bit32.btest(flags, TRUNCATE)
 			if node.entries and (writes or bit32.btest(flags, CREATE)) then
@@ -351,7 +399,7 @@ function Files.new(options: Options): Files
 	end
 
 	function self.remove(path, from, folder)
-		local bad, parent, name, node = find(path, from)
+		local bad, parent, name, node = find(path, from, "never")
 		if bad ~= 0 then
 			return bad
 		elseif not node then
@@ -372,14 +420,15 @@ function Files.new(options: Options): Files
 			return EACCES
 		end
 		(parent.entries :: any)[name] = nil
-		node.links = 0
+		node.links -= 1
+		touch(node)
 		touch(parent)
 		return 0
 	end
 
 	function self.rename(from, to, a, b, flags)
-		local bad, parent, name, node = find(from, a)
-		local worse, target, new, old = find(to, b)
+		local bad, parent, name, node = find(from, a, "never")
+		local worse, target, new, old = find(to, b, "never")
 		if bad ~= 0 or worse ~= 0 then
 			return if bad ~= 0 then bad else worse
 		elseif not node then
@@ -414,7 +463,7 @@ function Files.new(options: Options): Files
 			return ENOTDIR
 		end
 		if old then
-			old.links = 0
+			old.links -= 1
 		end
 		(parent.entries :: any)[name] = nil
 		(target.entries :: any)[new] = node
@@ -424,8 +473,58 @@ function Files.new(options: Options): Files
 		return 0
 	end
 
+	function self.link(from, to, a, b, follow)
+		local bad, _, _, node = find(from, a, not follow)
+		local worse, parent, name, old = find(to, b, "never")
+		if bad ~= 0 or worse ~= 0 then
+			return if bad ~= 0 then bad else worse
+		elseif not node or string.sub(to, -1) == "/" and not old then
+			return ENOENT
+		elseif old then
+			return EEXIST
+		elseif node.entries then
+			return EPERM
+		elseif node.links == 0 then
+			return ENOENT
+		elseif node.links >= 65000 then
+			return EMLINK
+		elseif not may(parent, WRITE) then
+			return EACCES
+		end
+		(parent.entries :: any)[name] = node
+		node.links += 1
+		touch(node)
+		touch(parent)
+		return 0
+	end
+
+	function self.symlink(target, path, from)
+		local bad, parent, name, old = find(path, from, "never")
+		if target == "" then
+			return ENOENT
+		elseif bad ~= 0 then
+			return bad
+		elseif old then
+			return EEXIST
+		elseif string.sub(path, -1) == "/" then
+			return ENOENT
+		elseif not may(parent, WRITE) then
+			return EACCES
+		end
+		local node = make(parent, 0x1FF, nil)
+		node.target, node.size = target, #target;
+		(parent.entries :: any)[name] = node
+		touch(parent)
+		return 0
+	end
+
+	function self.target(path, from)
+		local bad, node = get(path, from, true)
+		return if bad ~= 0 then bad elseif node and node.target then node.target else EINVAL
+	end
+
 	function self.make(path, mode, from)
-		local bad, parent, name, node = find(path, from)
+		local bad, parent, name, node = find(path, from, "never")
 		if bad ~= 0 then
 			return bad
 		elseif node then
@@ -472,7 +571,7 @@ function Files.new(options: Options): Files
 			buffer.writeu32(mem, to, entry.id)
 			buffer.writeu32(mem, to + 8, open.at)
 			buffer.writeu16(mem, to + 16, length)
-			buffer.writeu8(mem, to + 18, if entry.entries then 4 else 8)
+			buffer.writeu8(mem, to + 18, if entry.entries then 4 elseif entry.target then 10 else 8)
 			buffer.writestring(mem, to + 19, name)
 			used += length
 		end
@@ -534,15 +633,17 @@ function Files.new(options: Options): Files
 		return old
 	end
 
-	function self.status(file, from)
-		local bad, node = get(file, from)
+	function self.status(file, from, still)
+		local bad, node = get(file, from, still)
 		if bad ~= 0 then
 			return bad, nil
 		elseif not node then
 			return 0, { mode = TERMINAL + 0x190, size = 0, id = 1, links = 1, changed = 0 }
 		end
 		local links, kind = node.links, REGULAR
-		if node.entries then
+		if node.target then
+			kind = LINK
+		elseif node.entries then
 			kind = FOLDER
 			if links > 0 then
 				links = 2
@@ -567,7 +668,7 @@ function Files.new(options: Options): Files
 			for name, entry in node.entries or {} do
 				if entry.entries then
 					walk(entry, `{path}{name}/`)
-				else
+				elseif not entry.target then
 					all[path .. name] = buffer.readstring(entry.data, 0, entry.size)
 				end
 			end

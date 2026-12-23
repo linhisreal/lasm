@@ -3,6 +3,7 @@ mod compare;
 mod convert;
 mod masks;
 mod names;
+mod phi;
 mod shuffle;
 
 use lasm_ir::{BinOp, Diagnostic, Op, Reg, Value};
@@ -103,6 +104,12 @@ impl Lowerer<'_> {
         let ops = instr.operands;
         if ops.is_empty() {
             return Err(self.error(format!("`{}` needs operands", instr.mnemonic)));
+        }
+        if let Some((four, scalar)) = names::four(name) {
+            return self.four(instr, four, scalar);
+        }
+        if names::prefetches(name) {
+            return self.prefetch_vector(instr, name);
         }
         let bits = names::masked(name);
         let lanes = names::lanes(name);

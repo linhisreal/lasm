@@ -52,6 +52,7 @@ pub(crate) const MACHINE_OPS: &[&str] = &[
     "prefetcht2",
     "prefetchnta",
     "prefetchw",
+    "prefetchwt1",
     "cpuid",
     "xgetbv",
     "rdtsc",
@@ -80,7 +81,7 @@ const SECOND: u32 = 1 << 30;
 const CPUID: [(u32, [u32; 4]); 8] = [
     (0, [7, 0x756E_6547, 0x6C65_746E, 0x4965_6E69]),
     (1, [0x0005_0650, 0x0001_0800, 0x7ED8_3203, 0x0788_8111]),
-    (7, [1, 0xF1AF_0129, 0x0A40_5F42, 0x0080_4100]),
+    (7, [1, 0xFDAF_0129, 0x0A40_5F43, 0x0080_410C]),
     (SECOND | 7, [0x30, 0, 0, 0]),
     (0x8000_0000, [0x8000_0004, 0, 0, 0]),
     (0x8000_0001, [0, 0, 0x0000_0121, 0x2800_0800]),
@@ -210,7 +211,7 @@ impl Lowerer<'_> {
             "int3" => self.push(Op::Trap("breakpoint `int3`".into())),
             "int" => self.interrupt(ops)?,
             "clflush" | "clflushopt" | "clwb" | "cldemote" | "prefetcht0" | "prefetcht1"
-            | "prefetcht2" | "prefetchnta" | "prefetchw" => {
+            | "prefetcht2" | "prefetchnta" | "prefetchw" | "prefetchwt1" => {
                 self.expect_operands(ops, &[1])?;
                 if !matches!(ops[0], Operand::Mem(_)) {
                     return Err(

@@ -44,6 +44,10 @@ pub const SAVED_FLAGS: u16 = 168;
 const DIRECTION: u16 = 169;
 const FIRST_TEMP: u16 = 170;
 const LAST_TEMP: u16 = 255;
+// Two words each. The first is kept XOR the address of the `%fs` block, so it can start at 0.
+const FS_BASE: u16 = 256;
+const GS_BASE: u16 = 258;
+const SLOTS: u16 = 260;
 
 pub fn lower(
     items: Vec<Item>,
@@ -93,7 +97,7 @@ const GPRS: [&str; 16] = [
 ];
 
 fn slots() -> Vec<Slot> {
-    (0..=255u16)
+    (0..SLOTS)
         .map(|n| {
             let (name, kind) = match n {
                 0..32 => {
@@ -113,6 +117,10 @@ fn slots() -> Vec<Slot> {
                 ),
                 SAVED_FLAGS => ("flags".to_string(), SlotKind::Register),
                 DIRECTION => ("df".to_string(), SlotKind::Register),
+                FS_BASE..SLOTS => {
+                    let name = if n < GS_BASE { "fs" } else { "gs" };
+                    (format!("{name}base_{}", n % 2), SlotKind::Register)
+                }
                 _ => (format!("t{n}"), SlotKind::Temp),
             };
             let role = match n {
@@ -200,6 +208,8 @@ pub struct Lowerer<'a> {
     pub check_addresses: bool,
     direction: bool,
     pub adjust: bool,
+    moves_fs: bool,
+    moves_gs: bool,
     proven: HashSet<u16>,
     pcs: &'a [Addr],
     retest: usize,

@@ -2,7 +2,7 @@ use lasm_asm::Expr;
 use lasm_ir::Diagnostic;
 
 use super::registers::register;
-use super::{Mem, Operand, Parser, RegRef};
+use super::{Mem, Operand, Parser, RegRef, Segment};
 use crate::lexer::Tok;
 
 impl Parser<'_> {
@@ -12,6 +12,10 @@ impl Parser<'_> {
         };
         if matches!(self.peek_at(1), Some(Tok::Colon)) {
             return None;
+        }
+        if name.eq_ignore_ascii_case("st") && self.peek_at(1) != Some(&Tok::LBracket) {
+            self.pos += 1;
+            return self.stack_register().ok();
         }
         let reg = register(name)?;
         self.pos += 1;
@@ -35,7 +39,8 @@ impl Parser<'_> {
             "BYTE" => 1,
             "WORD" => 2,
             "DWORD" => 4,
-            "QWORD" => 8,
+            "QWORD" | "MMWORD" => 8,
+            "TBYTE" => 10,
             "XMMWORD" => 16,
             "YMMWORD" => 32,
             _ => return None,
@@ -82,14 +87,14 @@ impl Parser<'_> {
             }
             return Ok(Operand::Imm(self.expr()?));
         }
-        let mut fs = false;
+        let mut segment = None;
         if let Tok::Ident(seg) = &self.peek().tok
             && matches!(self.peek_at(1), Some(Tok::Colon))
         {
-            if !seg.eq_ignore_ascii_case("fs") {
+            segment = Segment::named(seg);
+            if segment.is_none() {
                 return Err(self.error(format!("segment `{seg}` is not supported")));
             }
-            fs = true;
             self.pos += 2;
         }
         let mut disp = if self.peek().tok == Tok::LBracket {
@@ -98,7 +103,7 @@ impl Parser<'_> {
             self.expr()?
         };
         if !self.eat(&Tok::LBracket) {
-            if !fs && size.is_none() {
+            if segment.is_none() && size.is_none() {
                 if jump {
                     return Ok(Operand::Target(disp));
                 }
@@ -108,7 +113,7 @@ impl Parser<'_> {
             }
             let mem = Mem {
                 size,
-                ..Mem::new(fs, None, None, 1, disp)
+                ..Mem::new(segment, None, None, 1, disp)
             };
             return Ok(wrap(Operand::Mem(mem)));
         }
@@ -172,7 +177,7 @@ impl Parser<'_> {
         self.expect(Tok::RBracket, "`]`")?;
         let mem = Mem {
             size,
-            ..Mem::new(fs, base, index, scale, disp)
+            ..Mem::new(segment, base, index, scale, disp)
         };
         Ok(match self.got_load(mem) {
             Operand::Imm(target) if jump => Operand::Target(target),

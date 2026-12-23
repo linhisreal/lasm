@@ -9,6 +9,7 @@ mod simd;
 mod sse;
 #[cfg(test)]
 mod tests;
+mod x87;
 
 /// Compiles x86-64 assembly, in AT&T or Intel syntax, to lasm IR.
 pub fn compile(src: &str) -> Result<lasm_ir::Program, lasm_ir::Diagnostic> {

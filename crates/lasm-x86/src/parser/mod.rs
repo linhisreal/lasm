@@ -30,9 +30,25 @@ pub struct RegRef {
     pub high8: bool,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Segment {
+    Fs,
+    Gs,
+}
+
+impl Segment {
+    fn named(name: &str) -> Option<Self> {
+        match name.to_ascii_lowercase().as_str() {
+            "fs" => Some(Segment::Fs),
+            "gs" => Some(Segment::Gs),
+            _ => None,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Mem {
-    pub fs: bool,
+    pub segment: Option<Segment>,
     pub base: Option<RegRef>,
     pub index: Option<RegRef>,
     pub scale: u8,
@@ -73,10 +89,16 @@ struct Parser<'a> {
 }
 
 impl Mem {
-    fn new(fs: bool, base: Option<RegRef>, index: Option<RegRef>, scale: u8, disp: Expr) -> Self {
+    fn new(
+        segment: Option<Segment>,
+        base: Option<RegRef>,
+        index: Option<RegRef>,
+        scale: u8,
+        disp: Expr,
+    ) -> Self {
         let rip = base.is_some_and(|b| b.slot == RIP);
         Mem {
-            fs,
+            segment,
             base: base.filter(|b| b.slot != RIP),
             index,
             scale,
@@ -207,6 +229,10 @@ impl Parser<'_> {
                 operands.reverse();
                 operand_cols.reverse();
             }
+            let mnemonic = match crate::x87::att_swap(&mnemonic, &operands) {
+                Some(swapped) if !self.intel => swapped.to_string(),
+                _ => mnemonic,
+            };
             self.expect(Tok::End, "end of line")?;
             items.push(Item {
                 line: token.line,
@@ -277,6 +303,24 @@ impl Parser<'_> {
             return Ok(format!("{lower} {next}"));
         }
         self.prefixed(next)
+    }
+
+    // What follows `st`: `(i)`, or nothing for the top of the stack.
+    fn stack_register(&mut self) -> Result<RegRef, Diagnostic> {
+        let mut n = 0;
+        if self.eat(&Tok::LParen) {
+            let Tok::Int(i @ 0..8) = self.peek().tok else {
+                return Err(self.error("the x87 registers are st(0) to st(7)"));
+            };
+            n = i as u16;
+            self.pos += 1;
+            self.expect(Tok::RParen, "`)`")?;
+        }
+        Ok(RegRef {
+            slot: crate::x87::ST + n,
+            size: 10,
+            high8: false,
+        })
     }
 
     fn directive_args(&mut self) -> Result<Vec<Arg>, Diagnostic> {

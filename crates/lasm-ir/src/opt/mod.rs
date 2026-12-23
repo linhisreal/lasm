@@ -96,7 +96,8 @@ fn values(op: &Op) -> Vec<Value> {
         Op::Wide { args, .. }
         | Op::Float { args, .. }
         | Op::Simd { args, .. }
-        | Op::Tag { args, .. } => args.clone(),
+        | Op::Tag { args, .. }
+        | Op::Extended { args, .. } => args.clone(),
         Op::Pointer { args, .. } => args.to_vec(),
         Op::Require { value, .. } => vec![*value],
         Op::Load { .. }

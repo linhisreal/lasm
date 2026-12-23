@@ -2,7 +2,7 @@ use lasm_asm::Expr;
 use lasm_ir::Diagnostic;
 
 use super::registers::register;
-use super::{Mem, Operand, Parser, RegRef};
+use super::{Mem, Operand, Parser, RegRef, Segment};
 use crate::lexer::Tok;
 
 impl Parser<'_> {
@@ -13,6 +13,9 @@ impl Parser<'_> {
             return Err(self.error("expected a register name"));
         };
         self.pos += 1;
+        if name.eq_ignore_ascii_case("st") {
+            return self.stack_register();
+        }
         register(name).ok_or_else(|| {
             Diagnostic::new(token.line, token.col, format!("unknown register `%{name}`"))
         })
@@ -29,15 +32,15 @@ impl Parser<'_> {
         if self.eat(&Tok::Dollar) {
             return Ok(Operand::Imm(self.expr()?));
         }
-        let mut fs = false;
+        let mut segment = None;
         if self.peek().tok == Tok::Percent {
             if let Some(Tok::Ident(seg)) = self.peek_at(1)
                 && matches!(self.peek_at(2), Some(Tok::Colon))
             {
-                if seg != "fs" {
+                segment = Segment::named(seg);
+                if segment.is_none() {
                     return Err(self.error(format!("segment `%{seg}` is not supported")));
                 }
-                fs = true;
                 self.pos += 3;
             } else {
                 return Ok(Operand::Reg(self.att_register()?));
@@ -49,11 +52,11 @@ impl Parser<'_> {
             self.expr()?
         };
         if !self.eat(&Tok::LParen) {
-            if jump && !fs {
+            if jump && segment.is_none() {
                 return Ok(Operand::Target(disp));
             }
             return Ok(Operand::Mem(Mem {
-                fs,
+                segment,
                 base: None,
                 index: None,
                 scale: 1,
@@ -77,6 +80,6 @@ impl Parser<'_> {
             }
         }
         self.expect(Tok::RParen, "`)`")?;
-        Ok(self.got_load(Mem::new(fs, base, index, scale, disp)))
+        Ok(self.got_load(Mem::new(segment, base, index, scale, disp)))
     }
 }

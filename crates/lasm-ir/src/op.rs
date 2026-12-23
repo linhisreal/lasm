@@ -160,6 +160,12 @@ pub enum Op {
         dst: Vec<Reg>,
         args: Vec<Value>,
     },
+    /// A call to `name` in the runtime's `Extended` module, a stack of eight 80-bit floats.
+    Extended {
+        name: &'static str,
+        dst: Vec<Reg>,
+        args: Vec<Value>,
+    },
     Trap(String),
     /// Microseconds since the program started, as `[lo, hi]`, from `rt.clock()`.
     Clock {
@@ -240,7 +246,8 @@ impl Op {
             Op::Wide { args, .. }
             | Op::Float { args, .. }
             | Op::Simd { args, .. }
-            | Op::Tag { args, .. } => regs(args),
+            | Op::Tag { args, .. }
+            | Op::Extended { args, .. } => regs(args),
             Op::Pointer { args, .. } => regs(args),
             Op::Require { value, .. } => regs(&[*value]),
             Op::Trap(_) | Op::Clock { .. } | Op::Random { .. } | Op::Source(_) => Vec::new(),
@@ -262,6 +269,7 @@ impl Op {
             | Op::Float { dst, .. }
             | Op::Simd { dst, .. }
             | Op::Tag { dst, .. }
+            | Op::Extended { dst, .. }
             | Op::Clock { dst }
             | Op::Random { dst } => dst.clone(),
             Op::Store { .. }

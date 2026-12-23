@@ -1,4 +1,5 @@
 --!strict
+local Extended = require("./Extended")
 local Float = require("./Float")
 local Int32 = require("./Int32")
 local Int64 = require("./Int64")
@@ -97,7 +98,7 @@ type Setup = { slots: number, sp: number, ra: number?, exit: number }
 -- x86-64 has no link register: main's return address 0 is the qword at the top of the stack.
 local SETUPS: { [string]: Setup } = {
 	riscv32 = { slots = 102, sp = 2, ra = 1, exit = 10 },
-	x86_64 = { slots = 170, sp = 8, exit = 0 },
+	x86_64 = { slots = 260, sp = 8, exit = 0 },
 	aarch64 = { slots = 290, sp = 62, ra = 60, exit = 0 },
 	-- A32 keeps rN in the slot A64 gives xN, and sp in A64's.
 	arm = { slots = 204, sp = 62, ra = 28, exit = 0 },
@@ -286,6 +287,7 @@ local function run(program: Program, options: RunOptions?): RunResult
 		atStore = atStore,
 		span = span,
 		clock = clock,
+		Extended = if program.arch == "x86_64" then Extended.new() else nil,
 		random = random,
 		Tags = tags,
 		pointer = Sign.address,

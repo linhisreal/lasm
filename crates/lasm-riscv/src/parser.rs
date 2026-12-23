@@ -30,6 +30,8 @@ pub enum Operand {
     },
     Str(Vec<u8>),
     Float(f64),
+    /// `{ra, s0-s3}`: `ra` and how many `s` registers.
+    Saved(u8),
 }
 
 pub fn parse(src: &str) -> Result<Vec<Item>, Diagnostic> {
@@ -94,6 +96,14 @@ fn register(name: &str) -> Option<u8> {
     }
     let number: u8 = name.strip_prefix('x')?.parse().ok()?;
     (number < 32).then_some(number)
+}
+
+fn saved_number(register: u8) -> Option<u8> {
+    match register {
+        8 | 9 => Some(register - 8),
+        18..=27 => Some(register - 16),
+        _ => None,
+    }
 }
 
 // A register-shaped name out of range (a9, x40) is a typo, not an undefined symbol.
@@ -280,6 +290,7 @@ impl Parser<'_> {
                 }
             },
             Tok::Percent => self.relocation()?,
+            Tok::LBrace => return self.saved_registers(),
             Tok::LParen => {
                 self.pos -= 1;
                 Operand::Imm(0)
@@ -307,6 +318,50 @@ impl Parser<'_> {
             offset: Box::new(offset),
             base,
         })
+    }
+
+    // Ranges join as `s` numbers, so `s0-s3` and `x8-x9, x18-x19` are the same list.
+    fn saved_registers(&mut self) -> Result<Operand, Diagnostic> {
+        let start = self.pos;
+        let count = self.saved_count();
+        if let Some(count) = count.filter(|&n| n <= 12 && n != 11) {
+            self.expect(Tok::RBrace, "`}`")?;
+            return Ok(Operand::Saved(count));
+        }
+        self.pos = start;
+        Err(self.error("expected a list like `ra`, `ra, s0` or `ra, s0-s3` in `{}`"))
+    }
+
+    fn saved_count(&mut self) -> Option<u8> {
+        if self.list_register()? != 1 {
+            return None;
+        }
+        let mut count = 0;
+        while self.peek().tok == Tok::Comma {
+            self.pos += 1;
+            if saved_number(self.list_register()?)? != count {
+                return None;
+            }
+            count += 1;
+            if self.peek().tok == Tok::Minus {
+                self.pos += 1;
+                let last = saved_number(self.list_register()?)?;
+                if last < count {
+                    return None;
+                }
+                count = last + 1;
+            }
+        }
+        Some(count)
+    }
+
+    fn list_register(&mut self) -> Option<u8> {
+        let Tok::Ident(name) = &self.peek().tok else {
+            return None;
+        };
+        let found = register(name)?;
+        self.pos += 1;
+        Some(found)
     }
 
     fn symbol_offset(&mut self) -> Result<i64, Diagnostic> {

@@ -11,6 +11,7 @@ fn csr_number(ctx: &Ctx, ops: &[Operand], index: usize) -> Result<u32, Diagnosti
             "fflags" => 1,
             "frm" => 2,
             "fcsr" => 3,
+            "ssp" => 0x11,
             "jvt" => 0x17,
             "cycle" => 0xC00,
             "time" => 0xC01,
@@ -208,6 +209,15 @@ pub(crate) fn csr(
                 crate::float::write_csr(&mut e, number, new);
             }
             e.set(rd, old);
+        }
+        0x11 => {
+            let old = e.temp();
+            e.ops.push(super::guards::call("get", vec![old], vec![]));
+            if writes {
+                let new = changed(&mut e, op, Value::Reg(old), src);
+                e.ops.push(super::guards::call("set", vec![], vec![new]));
+            }
+            e.set(rd, Value::Reg(old));
         }
         0x17 => {
             let old = e.temp();

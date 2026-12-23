@@ -385,6 +385,14 @@ impl Emitter {
                 };
                 self.effect(dst, &format!("tags.{name}"), args)
             }
+            Op::Guard {
+                name,
+                ref dst,
+                ref args,
+            } => {
+                self.uses.guards = true;
+                self.effect(dst, &format!("guards.{name}"), args)
+            }
             Op::Extended {
                 name,
                 ref dst,

@@ -12,6 +12,7 @@ pub(crate) struct Ctx<'a> {
     pub(crate) pc: Addr,
     pub(crate) fcsr: bool,
     pub(crate) doubles: u32,
+    pub(crate) guards: bool,
 }
 
 impl Ctx<'_> {

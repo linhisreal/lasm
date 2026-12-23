@@ -118,6 +118,11 @@ local EXCEPTIONS: { [string]: { name: string, bit: number } } = {
 	PE = { name = "inexact result", bit = 12 },
 }
 
+-- The read-only part of memory, by what it holds: for RISC-V only a shadow stack.
+local function readOnlyPart(program: Program): string
+	return if program.arch == "riscv32" then "the shadow stack" else "read-only data"
+end
+
 -- ARM programs that count bytes from pc have .text in memory, as the read-only part.
 local function codeIsReadOnly(program: Program): boolean
 	local ro, entry = program.rodata, program.entry
@@ -141,7 +146,8 @@ local function happened(trap: Trap, program: Program, memorySize: number): strin
 	elseif kind == "belowData" then
 		return `{access} at {at}, below the start of data`
 	elseif kind == "readOnly" then
-		return `{access} at {at}, in read-only {if codeIsReadOnly(program) then ".text" else "data"}`
+		local part = if codeIsReadOnly(program) then "read-only .text" else readOnlyPart(program)
+		return `{access} at {at}, in {part}`
 	elseif kind == "badJump" then
 		return `jump to {at}, which isn't code`
 	elseif kind == "divide" then
@@ -479,7 +485,7 @@ local function why(
 	end
 	local verdict
 	if kind == "readOnly" then
-		verdict = if codeIsReadOnly(program) then "inside .text" else "inside read-only data"
+		verdict = `inside {if codeIsReadOnly(program) then ".text" else readOnlyPart(program)}`
 	elseif kind == "belowData" then
 		verdict = `{bytes(program.dataBase - addr)} below the start of data`
 	elseif addr >= memorySize then
@@ -621,6 +627,9 @@ local function hint(trap: Trap, state: State?, program: Program, memorySize: num
 	elseif kind == "readOnly" and codeIsReadOnly(program) then
 		return `{hex(addr)} is in .text; make it writable with mprotect first, or put data in .data`
 	elseif kind == "readOnly" then
+		if program.arch == "riscv32" then
+			return "only sspush and ssamoswap write the shadow stack"
+		end
 		return `{hex(addr)} is in .rodata; write to a copy in .data`
 	elseif kind == "outOfBounds" and addr >= 0x80000000 and inCode(program, addr) then
 		return `{hex(addr)} is an instruction, which lasm keeps out of memory`

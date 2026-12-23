@@ -50,3 +50,4 @@ regen a64_v9 0 "$v9" aarch64-linux-gnu-as
 bf='.syntax unified\n.arch armv8.6-a\n.fpu crypto-neon-fp-armv8'
 regen a32_bf16 0 "$bf\n.arm" arm-linux-gnueabihf-as
 regen thumb_bf16 1 "$bf\n.thumb" arm-linux-gnueabihf-as
+regen a64_sve 0 '' aarch64-linux-gnu-as -march=armv9-a+sve2-aes+sve2-sha3+sve2-sm4+sve2-bitperm+f64mm+f32mm+i8mm+bf16+sme-f64f64+sme-i16i64

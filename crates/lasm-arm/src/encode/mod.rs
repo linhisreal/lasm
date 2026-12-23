@@ -9,6 +9,7 @@ mod extension;
 mod image;
 mod neon;
 pub(crate) use neon::constant_move;
+pub(crate) mod scalable;
 mod simd;
 mod thumb;
 mod vfp;

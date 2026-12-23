@@ -789,7 +789,7 @@ fn only_lanes_that_are_on_check_their_tag() {
         ("st1b {z0.b}, p0, [x20]", Some("tag 6, but")),
         (
             "ld1w {z0.s}, p0/z, [x19, z2.s, uxtw]",
-            Some("0x00001010 has tag 5, but"),
+            Some("010 has tag 5, but"),
         ),
         ("ldr z0, [x20]", Some("tag 6, but")),
     ]

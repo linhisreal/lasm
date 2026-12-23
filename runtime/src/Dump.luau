@@ -577,8 +577,6 @@ local MISSING: { [string]: { [number]: string } } = {
 		[0] = "read",
 		[2] = "open",
 		[3] = "close",
-		[9] = "mmap",
-		[11] = "munmap",
 		[41] = "socket",
 		[56] = "clone",
 		[57] = "fork",
@@ -590,9 +588,7 @@ local MISSING: { [string]: { [number]: string } } = {
 		[57] = "close",
 		[63] = "read",
 		[198] = "socket",
-		[215] = "munmap",
 		[220] = "clone",
-		[222] = "mmap",
 		[435] = "clone3",
 	},
 }
@@ -603,9 +599,7 @@ MISSING.arm = {
 	[3] = "read",
 	[5] = "open",
 	[6] = "close",
-	[91] = "munmap",
 	[120] = "clone",
-	[192] = "mmap2",
 	[281] = "socket",
 	[322] = "openat",
 	[435] = "clone3",
@@ -962,10 +956,15 @@ local CALLS: { [string]: { [number]: string } } = {
 		[1] = "write",
 		[2] = "open",
 		[3] = "close",
+		[9] = "mmap",
+		[10] = "mprotect",
+		[11] = "munmap",
 		[12] = "brk",
+		[25] = "mremap",
 		[60] = "exit",
 		[231] = "exit_group",
 		[257] = "openat",
+		[0xFFE] = "arch_prctl",
 	},
 	riscv32 = {
 		[56] = "openat",
@@ -975,6 +974,10 @@ local CALLS: { [string]: { [number]: string } } = {
 		[93] = "exit",
 		[94] = "exit_group",
 		[214] = "brk",
+		[215] = "munmap",
+		[216] = "mremap",
+		[222] = "mmap",
+		[226] = "mprotect",
 	},
 }
 
@@ -986,6 +989,10 @@ CALLS.arm = {
 	[5] = "open",
 	[6] = "close",
 	[45] = "brk",
+	[91] = "munmap",
+	[125] = "mprotect",
+	[163] = "mremap",
+	[192] = "mmap",
 	[248] = "exit_group",
 	[322] = "openat",
 }
@@ -1001,8 +1008,10 @@ local BRIDGE: { [number]: string } = {
 local ERRNO: { [number]: string } = {
 	[2] = "ENOENT",
 	[9] = "EBADF",
+	[12] = "ENOMEM",
 	[13] = "EACCES",
 	[14] = "EFAULT",
+	[17] = "EEXIST",
 	[22] = "EINVAL",
 	[38] = "ENOSYS",
 }
@@ -1063,7 +1072,15 @@ local function describe(name: string, args: { number }, mem: buffer): string
 	elseif name == "exit" or name == "exit_group" then
 		return `with code {signed(a1)}`
 	elseif name == "brk" then
-		return `to {hex(a1)}`
+		return if a1 == 0 then "asks where the heap ends" else `to {hex(a1)}`
+	elseif name == "mmap" then
+		return bytes(a2)
+	elseif name == "munmap" or name == "mprotect" then
+		return `{bytes(a2)} at {hex(a1)}`
+	elseif name == "mremap" then
+		return `{bytes(a2)} at {hex(a1)} to {bytes(a3)}`
+	elseif name == "arch_prctl" then
+		return ""
 	elseif name == "wait" then
 		return `{thousands(a1)} ms`
 	elseif name == "find" then
@@ -1088,7 +1105,7 @@ local function outcome(name: string, result: number): string
 		return `file {result}`
 	elseif name == "find" then
 		return if result == 0 then "not found" else `handle {result}`
-	elseif name == "brk" then
+	elseif name == "brk" or name == "mmap" or name == "mremap" then
 		return hex(result)
 	end
 	return tostring(signed(result))

@@ -432,6 +432,7 @@ fn programs() {
                     | "status"
                     | "half"
                     | "bf16"
+                    | "heap"
                     | "memory_tags"
                     | "syscall_pointers"
                     | "tags_code"

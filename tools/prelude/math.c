@@ -902,6 +902,171 @@ float __powisf2(float x, int n)
     return n < 0 ? 1 / r : r;
 }
 
+// The trapezoid rule for erfc's integral, with steps of a half. Exact to a double from 1/2 on.
+__attribute__((noinline)) double __lasm_erfc(double x)
+{
+    two square = product(x, x);
+    double rest = 0;
+    for (int n = 11; n >= 0; n--)
+        rest += __lasm_erfc_steps[n] / ((n + 1) * (n + 1) * 0.25 + square.hi);
+    two all = plus(over((two) { 1, 0 }, square), (two) { 2 * rest, 0 });
+    all = times(all, over((two) { x / 2, 0 }, (two) { PI_HIGH, PI_LOW }));
+    int n;
+    two e = exp_parts((two) { -square.hi, -square.lo }, &n);
+    all = times(all, e);
+    if (x > 6)
+        return scalbn(all.hi, n);
+    double scale = from((u64)(n + 1023) << 52);
+    double turn = exp(4 * PI_HIGH * x);
+    return sum(all.hi * scale, -2 / (turn - 1)).hi + all.lo * scale;
+}
+
+// For |x| < 1.
+__attribute__((noinline)) two __lasm_erf(double x)
+{
+    double z = x * x, term = 1, rest = 0;
+    double power[19];
+    for (int n = 1; n < 19; n++) {
+        term *= -z / n;
+        power[n] = term / (2 * n + 1);
+    }
+    for (int n = 18; n; n--)
+        rest += power[n];
+    two first = over((two) { 2 * x, 0 }, (two) { ROOT_PI_HIGH, ROOT_PI_LOW });
+    two more = product(first.hi, rest);
+    return plus(first, more);
+}
+
+double erf(double x)
+{
+    double a = size(x);
+    if (x != x)
+        return x;
+    if (a < 0.5)
+        return a < 0x1p-1000 ? x * (2 / ROOT_PI_HIGH) : __lasm_erf(x).hi;
+    return sign_of(a > 6 ? 1 : 1 - __lasm_erfc(a), x);
+}
+
+double erfc(double x)
+{
+    if (x != x)
+        return x;
+    if (size(x) < 0.5)
+        return plus((two) { 1, 0 }, __lasm_erf(-x)).hi;
+    if (x > 27.3)
+        return 0;
+    return x > 0 ? __lasm_erfc(x) : x < -6 ? 2 : 2 - __lasm_erfc(-x);
+}
+
+// Stirling's series for the logarithm of gamma, from 15 on.
+__attribute__((noinline)) two __lasm_stirling(two x)
+{
+    double y = 1 / x.hi, z = y * y;
+    double tail = y * z * (-1.0 / 360 + z * (1.0 / 1260 + z * (-1.0 / 1680 + z * (1.0 / 1188
+        + z * (-691.0 / 360360 + z * (1.0 / 156 + z * (-3617.0 / 122400)))))));
+    two all = times(__lasm_log(x.hi, x.lo), plus(x, (two) { -0.5, 0 }));
+    all = plus(all, (two) { -x.hi, -x.lo });
+    all = plus(all, (two) { HALF_LOG_TAU_HIGH, HALF_LOG_TAU_LOW });
+    two first = over((two) { 1, 0 }, times(x, (two) { 12, 0 }));
+    return plus(all, plus(first, (two) { tail, 0 }));
+}
+
+// x (x + 1) (x + 2) ... up to 15, which `x` becomes.
+INLINE two climb(two *x)
+{
+    two all = { 1, 0 };
+    while (x->hi < 15) {
+        all = times(all, *x);
+        *x = plus(*x, (two) { 1, 0 });
+    }
+    return all;
+}
+
+// The sine of pi x, for an `x` that isn't whole.
+INLINE double sine_of_turns(double x)
+{
+    double whole = rint(x), part = x - whole, a = size(part);
+    two pi = { PI_HIGH, PI_LOW };
+    double s = a > 0.25 ? __lasm_cos(times(pi, (two) { 0.5 - a, 0 })) : __lasm_sin(times(pi, (two) { a, 0 }));
+    int odd = whole / 2 != __builtin_floor(whole / 2);
+    return (part < 0) != odd ? -s : s;
+}
+
+double tgamma(double x)
+{
+    double a = size(x);
+    if (x != x || x == INF)
+        return x;
+    if (a < 0x1p-54)
+        return 1 / x;
+    if (__builtin_floor(x) == x && x < 25) {
+        if (x < 0)
+            return NOT;
+        two all = { 1, 0 };
+        for (int n = 2; n < x; n++)
+            all = times(all, (two) { n, 0 });
+        return all.hi;
+    }
+    if (x > 172)
+        return INF;
+    if (x < -184)
+        return sine_of_turns(x) < 0 ? -0.0 : 0;
+    two up = x < 0 ? sum(1, -x) : (two) { x, 0 };
+    two below = climb(&up), log = __lasm_stirling(up);
+    int n;
+    two e = over(exp_parts(log, &n), below);
+    if (x > 0)
+        return scalbn(e.hi, n);
+    // Gamma of x times gamma of 1 - x is pi / sin(pi x).
+    two s = times(e, (two) { sine_of_turns(x), 0 });
+    return scalbn(over((two) { PI_HIGH, PI_LOW }, s).hi, -n);
+}
+
+int signgam;
+
+double lgamma_r(double x, int *sign)
+{
+    double a = size(x);
+    *sign = x < 0 || (x == 0 && bits(x) >> 63) ? -1 : 1;
+    if (x != x || a == INF)
+        return x * x;
+    if (a < 0x1p-54)
+        return a == 0 ? INF : -log(a);
+    if (x > 0x1p60)
+        return x * (log(x) - 1);
+    if (x < 0) {
+        if (__builtin_floor(x) == x) {
+            *sign = 1;
+            return INF;
+        }
+        double s = sine_of_turns(x);
+        *sign = s < 0 ? -1 : 1;
+        two up = sum(1, -x), below = climb(&up);
+        two q = over(times((two) { PI_HIGH, PI_LOW }, below), (two) { size(s), 0 });
+        two log = __lasm_stirling(up);
+        return plus(__lasm_log(q.hi, q.lo), (two) { -log.hi, -log.lo }).hi;
+    }
+    // Near 1 and 2 the result is next to nothing, and the series is short.
+    double t = x < 1.5 ? x - 1 : x - 2;
+    if (size(t) < 0x1p-9) {
+        two rest = product(t, EULER_HIGH);
+        rest.lo += t * EULER_LOW;
+        double more = t * t * (0.8224670334241132 + t * (-0.40068563438653143 + t * (0.27058080842778454
+            + t * (-0.20738555102867398 + t * 0.1695571769974082))));
+        two one = fast_sum(-rest.hi, -rest.lo + more);
+        if (x < 1.5)
+            return one.hi;
+        return t == 0 ? 0 : plus(one, ({ two l = sum(1, t); __lasm_log(l.hi, l.lo); })).hi;
+    }
+    two up = { x, 0 }, below = climb(&up), log = __lasm_stirling(up);
+    if (x >= 15)
+        return log.hi;
+    below = __lasm_log(below.hi, below.lo);
+    return plus(log, (two) { -below.hi, -below.lo }).hi;
+}
+
+double lgamma(double x) { return lgamma_r(x, &signgam); }
+
 #define FLOAT(name) \
     float name##f(float x) { return (float)name(x); }
 #define FLOAT2(name) \
@@ -927,6 +1092,10 @@ FLOAT(tan)
 FLOAT(asin)
 FLOAT(acos)
 FLOAT(atan)
+FLOAT(erf)
+FLOAT(erfc)
+FLOAT(tgamma)
+FLOAT(lgamma)
 FLOAT2(atan2)
 FLOAT2(pow)
 FLOAT2(fmod)
@@ -963,9 +1132,9 @@ float fmaf(float x, float y, float z) { return __builtin_fmaf(x, y, z); }
     double name(double, type); \
     double name##l(double x, type n) { return name(x, n); }
 ONE(acos) ONE(acosh) ONE(asin) ONE(asinh) ONE(atan) ONE(atanh) ONE(cbrt) ONE(ceil) ONE(cos)
-ONE(cosh) ONE(exp) ONE(exp10) ONE(exp2) ONE(expm1) ONE(fabs) ONE(floor) ONE(log) ONE(log10)
-ONE(log1p) ONE(log2) ONE(logb) ONE(nearbyint) ONE(rint) ONE(round) ONE(roundeven) ONE(sin)
-ONE(sinh) ONE(sqrt) ONE(tan) ONE(tanh) ONE(trunc)
+ONE(cosh) ONE(erf) ONE(erfc) ONE(exp) ONE(exp10) ONE(exp2) ONE(expm1) ONE(fabs) ONE(floor) ONE(log) ONE(log10)
+ONE(lgamma) ONE(log1p) ONE(log2) ONE(logb) ONE(nearbyint) ONE(rint) ONE(round) ONE(roundeven) ONE(sin)
+ONE(sinh) ONE(sqrt) ONE(tan) ONE(tanh) ONE(tgamma) ONE(trunc)
 TWO(atan2) TWO(copysign) TWO(fdim) TWO(fmax) TWO(fmin) TWO(fmod) TWO(hypot) TWO(nextafter)
 TWO(pow) TWO(remainder)
 TO(int, ilogb) TO(long, lrint) TO(long, lround) TO(long long, llrint) TO(long long, llround)

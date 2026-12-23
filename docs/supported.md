@@ -36,10 +36,11 @@ lasm has its own small C library, and links only the functions a program calls. 
 
 - memory and strings: `mem*`, `str*` (with `strtok_r`, `strsep`, `strdup`, `strcasecmp`), `stpcpy`, `ffs` and `<ctype.h>` for ASCII
 - output: `printf`, `fprintf`, `sprintf`, `snprintf` and their `v` forms with every C conversion but wide characters, `puts`, `putchar`, `fputs`, `fputc`, `fwrite`. `stdout` and `stderr` are the only files, and nothing is buffered
-- `malloc`, `calloc`, `realloc`, `free`, `aligned_alloc`, `posix_memalign`, `atexit`, `exit`, `abort`, `atoi`, the `strtol` family, `qsort`, `bsearch`, and `rand` and `random` with glibc's numbers
-- `<math.h>` in `double` and `float`, except `erf`, `erfc`, `tgamma`, `lgamma` and the Bessel functions, and `fegetround`, `fesetround`, `feclearexcept`, `fetestexcept`
+- `sscanf` and `vsscanf`, `time`, `clock`, `clock_gettime`, `gettimeofday`, `timespec_get` and `difftime`
+- `malloc`, `calloc`, `realloc`, `free`, `aligned_alloc`, `posix_memalign`, `atexit`, `exit`, `abort`, `atoi`, `atof`, the `strtol` and `strtod` families, `qsort`, `bsearch`, and `rand` and `random` with glibc's numbers
+- `<math.h>` in `double` and `float`, except the Bessel functions, and `fegetround`, `fesetround`, `feclearexcept`, `fetestexcept`
 - what compilers call themselves: the `_chk` functions, the stack protector, and libgcc's (compiler-rt's) helpers for wide integers, soft floats, half and quad precision, and complex multiply and divide. AArch64 also gets the outlined atomics, AArch32 the `__aeabi_` functions, and RISC-V the 64-bit atomics
 
-`long double` works in arithmetic, conversions and `printf` in each architecture's own format; AArch32's is `double`, and has every function. The others have `fabsl`, `copysignl`, `sqrtl`, `floorl`, `ceill`, `truncl` and `roundl`, and x86-64 also has `rintl`, `lrintl`, `fmodl`, `fminl`, `fmaxl`, `ldexpl`, `logl`, `log2l`, `log10l`, `atanl` and `atan2l`. Float functions are linked in the float ABI the program uses. There is no `scanf`, `strtod`, `atof`, `fopen`, locale or time function.
+`long double` works in arithmetic, conversions and `printf` in each architecture's own format; AArch32's is `double`, and has every function. The others have `fabsl`, `copysignl`, `sqrtl`, `floorl`, `ceill`, `truncl` and `roundl`, and x86-64 also has `rintl`, `lrintl`, `fmodl`, `fminl`, `fmaxl`, `ldexpl`, `logl`, `log2l`, `log10l`, `atanl` and `atan2l`. Float functions are linked in the float ABI the program uses. There is no `fopen`, `scanf` or other input, no locale, and no `localtime` or `strftime`.
 
 Directives that only matter to a linker or debugger (`.globl .type .size .file .loc .cfi_*` and the like) are ignored. Every instruction takes 4 bytes, so code offsets you compute by hand can be off.

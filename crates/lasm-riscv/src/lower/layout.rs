@@ -127,6 +127,8 @@ pub(crate) fn ends_block(mnemonic: &str) -> bool {
             | "jal"
             | "jump"
             | "jalr"
+            | "cm.jt"
+            | "cm.jalt"
             | "jr"
             | "call"
             | "tail"

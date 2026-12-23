@@ -2,6 +2,7 @@
 -- Runs what the compiler didn't see: code a program wrote, and its own code once changed.
 local ArmCode = require("./ArmCode")
 local ArmState = require("./ArmState")
+local ScalableState = require("./ScalableState")
 
 type Block = () -> (number?, number?)
 export type Rewrites = {
@@ -41,6 +42,9 @@ function Unseen.new(
 	local mem = cpu.m
 	local writable: { [number]: boolean } = {}
 	local retired: { [number]: Block } = {}
+	-- The blocks set aside in streaming mode, which only code the compiler never saw can start.
+	local held: { [number]: Block } = {}
+	local streaming = false
 	-- The entries that run any of the bytes in each line.
 	local lines: { [number]: { number } } = {}
 
@@ -93,6 +97,10 @@ function Unseen.new(
 			end
 		end
 		retired[entry] = nil
+		if streaming then
+			held[entry] = block
+			return nil
+		end
 		set(entry, block)
 		return block
 	end
@@ -100,6 +108,25 @@ function Unseen.new(
 	local code = ArmCode.new(cpu, function(pc: number): boolean
 		return (blocks[pc] or revive(pc)) ~= nil
 	end, if arm then isThumb else nil)
+
+	-- The blocks don't check the mode, so while it's on the interpreter, which does, runs them.
+	local function follow()
+		local now = not arm and not rewrites.za and (cpu.r[ScalableState.SVCR] or 0) % 2 == 1
+		if now == streaming then
+			return
+		end
+		streaming = now
+		if now then
+			for entry in rewrites.code do
+				held[entry], blocks[entry] = blocks[entry], nil
+			end
+		else
+			for entry, block in held do
+				blocks[entry] = block
+			end
+			table.clear(held)
+		end
+	end
 
 	local target, running = 0, false
 	local function interpret(): (number?, number?)
@@ -109,6 +136,7 @@ function Unseen.new(
 			save()
 		end
 		local to, turns = code.run(target)
+		follow()
 		if load then
 			load()
 		end
@@ -156,8 +184,9 @@ function Unseen.new(
 				for _, entry in lines[line] or {} do
 					local ranges = rewrites.code[entry]
 					for k = 1, #ranges, 2 do
-						if blocks[entry] and addr < ranges[k + 1] and past > ranges[k] then
-							retired[entry] = blocks[entry]
+						local block = blocks[entry] or held[entry]
+						if block and addr < ranges[k + 1] and past > ranges[k] then
+							retired[entry], held[entry] = block, nil
 							set(entry, nil)
 						end
 					end

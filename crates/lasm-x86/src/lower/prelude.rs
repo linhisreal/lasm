@@ -1,14 +1,12 @@
 use super::END_OF_TEXT;
 use crate::parser::{Arg, Decor, Expr, Instruction, Item, ItemKind, Operand};
 
-pub(crate) const PRELUDE: &str = include_str!("../prelude.s");
+pub(crate) const PRELUDE: &str = concat!(include_str!("../prelude.s"), include_str!("../libc.s"));
 
 pub(crate) fn link_prelude(items: Vec<Item>) -> Vec<Item> {
-    let chunks = || {
-        lasm_asm::prelude::chunks(crate::parser::parse(PRELUDE).expect("the prelude parses"))
-            .into_iter()
-            .collect()
-    };
+    let find = lasm_asm::prelude::finder(PRELUDE, None, |text| {
+        crate::parser::parse(text).expect("the prelude parses")
+    });
     let end = Instruction {
         mnemonic: END_OF_TEXT.into(),
         decor: Decor::default(),
@@ -16,7 +14,7 @@ pub(crate) fn link_prelude(items: Vec<Item>) -> Vec<Item> {
         src_size: None,
         operands: Vec::new(),
     };
-    lasm_asm::prelude::link(items, chunks, |item| referenced_symbols(item, true), end)
+    lasm_asm::prelude::link(items, find, |item| referenced_symbols(item, true), end)
 }
 
 pub(crate) fn referenced_symbols(item: &Item, targets: bool) -> Vec<&String> {

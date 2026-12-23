@@ -35,7 +35,7 @@ A failed build lists every instruction that didn't compile, up to 20, each with 
 ```
 ✕ fib.s didn't build  x86-64 · 2 problems
 
-error: undefined symbol `prnt` (lasm links no libc)
+error: undefined symbol `prnt` (not in lasm's C library either)
   --> line 3
     2 │ movq $10, %rdi
   ▶ 3 │ call prnt

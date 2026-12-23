@@ -15,7 +15,7 @@ Everything lasm prints about a program, such as build errors and crashes, uses o
 ```
 ✕ fib.s didn't build  x86-64 · 2 problems
 
-error: undefined symbol `prnt` (lasm links no libc)
+error: undefined symbol `prnt` (not in lasm's C library either)
   --> line 3
     2 │ movq $10, %rdi
   ▶ 3 │ call prnt
@@ -159,7 +159,7 @@ With `--json`, the views come as `{"file","arch","views":{"listing":[…],"ir":[
 `lasm build --json` prints:
 
 ```json
-{"file":"fib.s","arch":"x86-64","problems":[{"line":3,"col":10,"title":"Unknown label on line 3","message":"undefined symbol `prnt` (lasm links no libc)","help":"did you mean `print` (line 30)?"}]}
+{"file":"fib.s","arch":"x86-64","problems":[{"line":3,"col":10,"title":"Unknown label on line 3","message":"undefined symbol `prnt` (not in lasm's C library either)","help":"did you mean `print` (line 30)?"}]}
 ```
 
 `help` is `null` when there's no substitute. `col` counts characters from 1, and `line` is 0 for an error inside lasm's built-in prelude.

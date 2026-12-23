@@ -963,3 +963,18 @@ fn may_be_operations_give_zero() {
         assert!(code(src).is_err(), "{src}");
     }
 }
+
+#[test]
+fn every_library_function_links() {
+    let calls = [include_str!("../prelude.s"), include_str!("../libc.s")]
+        .into_iter()
+        .flat_map(str::lines)
+        .filter_map(|line| line.strip_suffix(':'))
+        .filter(|name| name.starts_with(|c: char| c == '_' || c.is_alphabetic()))
+        .filter(|name| !name.contains('.'))
+        .map(|name| format!("    j {name}\n"))
+        .collect::<String>();
+    for abi in [crate::FloatAbi::Soft, crate::FloatAbi::Double] {
+        crate::compile_with(&format!("main:\n{calls}"), Some(abi)).unwrap();
+    }
+}

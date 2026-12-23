@@ -21,8 +21,8 @@ fn fortify_checks() {
 #[test]
 fn undefined_symbol_mentions_libc() {
     assert!(
-        error("main:\ncall puts@PLT\nret\n")
-            .contains("undefined symbol `puts` (lasm links no libc)")
+        error("main:\ncall fopen@PLT\nret\n")
+            .contains("undefined symbol `fopen` (not in lasm's C library either)")
     );
 }
 
@@ -182,4 +182,17 @@ fn fma_prelude() {
         set_ss(2, -1.0)
     ));
     assert_eq!(f32::from_bits(xmm(&m, 0)[0]), 0.1f32.mul_add(10.0, -1.0));
+}
+
+#[test]
+fn every_library_function_links() {
+    let calls = [include_str!("../prelude.s"), include_str!("../libc.s")]
+        .into_iter()
+        .flat_map(str::lines)
+        .filter_map(|line| line.strip_suffix(':'))
+        .filter(|name| name.starts_with(|c: char| c == '_' || c.is_alphabetic()))
+        .filter(|name| !name.contains('.'))
+        .map(|name| format!("    jmp {name}\n"))
+        .collect::<String>();
+    compile(&format!("main:\n{calls}")).unwrap();
 }

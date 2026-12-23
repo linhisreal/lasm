@@ -141,6 +141,51 @@ fn conversion_compare_and_min_run_on_doubles() {
 }
 
 #[test]
+fn a_temp_reused_after_a_float_compare_is_written_and_tested_as_itself() {
+    let r = |n| Value::Reg(Reg(n));
+    let odd = |dst, a, b| Op::Bin {
+        op: BinOp::And,
+        dst: Reg(dst),
+        a,
+        b,
+    };
+    let ops = vec![
+        Op::Float {
+            op: FloatOp::Compare,
+            bits: 64,
+            dst: vec![Reg(48)],
+            args: vec![r(32), r(33), Value::Imm(0), Value::Imm(0x3FF0_0000)],
+        },
+        odd(49, r(48), Value::Imm(1)),
+        Op::Exit {
+            cond: Cond::Eq,
+            a: r(49),
+            b: Value::Imm(0),
+            target: 0x8000_0010,
+        },
+        odd(49, r(4), r(6)),
+        Op::Mov {
+            dst: Reg(8),
+            src: r(49),
+        },
+    ];
+    let mut program = named(48, 48..50, ops);
+    program.blocks[0].term = Terminator::Branch {
+        cond: Cond::Eq,
+        a: r(49),
+        b: Value::Imm(0),
+        target: 0x8000_0010,
+        fallthrough: 0x8000_0004,
+    };
+    let out = emit(&program, "f.s", &PLAIN)
+        .replace("r[", "s")
+        .replace("]", "");
+    assert!(out.contains("if d32 >= 1.0 then"), "{out}");
+    assert!(out.contains("t49 = bit32.band(s4, s6)"), "{out}");
+    assert!(out.contains("if t49 == 0 then"), "{out}");
+}
+
+#[test]
 fn a_float_compare_read_only_by_a_branch_becomes_its_condition() {
     let r = |n| Value::Reg(Reg(n));
     let compare = Op::Float {

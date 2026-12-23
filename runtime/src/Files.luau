@@ -1,6 +1,8 @@
 --!strict
 -- The files a program opens. They live in memory, in folders; the host gives the first ones and
 -- gets them all back.
+local ZoneFiles = require("./ZoneFiles")
+
 local ENOENT, EBADF, EACCES, EEXIST, ENOTDIR, EISDIR = -2, -9, -13, -17, -20, -21
 local EINVAL, EMFILE, EFBIG, ESPIPE, ENOTEMPTY, EBUSY = -22, -24, -27, -29, -39, -16
 local EPERM, EMLINK, ELOOP = -1, -31, -40
@@ -21,6 +23,10 @@ type Node = {
 	parent: Node?,
 	-- The path in a symbolic link.
 	target: string?,
+	-- What gives a time zone's file its bytes, until it is first used.
+	fill: (() -> string)?,
+	-- Whether it came with the runtime.
+	system: boolean?,
 	data: buffer,
 	size: number,
 	mode: number,
@@ -126,6 +132,30 @@ function Files.new(options: Options): Files
 	local typed, taken, ended = "", 0, false
 	local self = {} :: Files
 
+	local zones = false
+	-- Adds the time zones as Linux has them, where the host gave no such file.
+	local function addZones()
+		zones = true
+		local function within(folder: Node, name: string, fill: (() -> string)?): Node
+			local entries = folder.entries or {}
+			local node = entries[name]
+			if not node then
+				node = make(folder, if fill then 0x124 else 0x16D, if fill then nil else {})
+				node.system, node.fill = true, fill
+				entries[name] = node
+			end
+			return node
+		end
+		local folder = within(within(within(root, "usr"), "share"), "zoneinfo")
+		for path, fill in ZoneFiles.files() do
+			local at = folder
+			local names = string.split(path, "/")
+			for i, name in names do
+				at = within(at, name, if i == #names then fill else nil)
+			end
+		end
+	end
+
 	local function may(node: Node, wanted: number): boolean
 		return bit32.band(bit32.rshift(node.mode, 6), wanted) == wanted
 	end
@@ -139,6 +169,9 @@ function Files.new(options: Options): Files
 		still: (boolean | "never")?
 	): (number, Node, string, Node?)
 		local at = current
+		if not zones and string.find(path, "zoneinfo", 1, true) then
+			addZones()
+		end
 		if string.sub(path, 1, 1) == "/" then
 			at = root
 		elseif path == "" then
@@ -194,6 +227,10 @@ function Files.new(options: Options): Files
 		end
 		if slash and node and not node.entries then
 			return ENOTDIR, folder, last, nil
+		end
+		if node and node.fill then
+			local text = node.fill()
+			node.fill, node.data, node.size = nil, buffer.fromstring(text), #text
 		end
 		return 0, folder, last, node
 	end
@@ -668,7 +705,7 @@ function Files.new(options: Options): Files
 			for name, entry in node.entries or {} do
 				if entry.entries then
 					walk(entry, `{path}{name}/`)
-				elseif not entry.target then
+				elseif not entry.target and not entry.system then
 					all[path .. name] = buffer.readstring(entry.data, 0, entry.size)
 				end
 			end

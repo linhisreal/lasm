@@ -286,6 +286,11 @@ impl Lowerer<'_> {
                 kept.push((high, copy));
             }
         }
+        let under = |high: Reg| {
+            (kept.iter())
+                .find(|(of, _)| *of == high)
+                .map_or(high, |&(_, copy)| copy)
+        };
         for op in ops {
             let (high, when) = match op {
                 Op::Load { .. } => (loads, None),
@@ -325,9 +330,7 @@ impl Lowerer<'_> {
                     });
                     bytes = Value::Reg(dst);
                 }
-                let high = (kept.iter())
-                    .find(|(of, _)| *of == high)
-                    .map_or(high, |&(_, copy)| copy);
+                let high = under(high);
                 out.push(Op::Tag {
                     op: TagOp::Check,
                     dst: Vec::new(),
@@ -339,7 +342,38 @@ impl Lowerer<'_> {
                     ],
                 });
             }
+            let probe = match op {
+                Op::Probe {
+                    dst,
+                    base,
+                    offset,
+                    size,
+                } => loads.map(|high| (dst, base, offset, size, high)),
+                _ => None,
+            };
             out.push(op);
+            if let Some((probed, base, offset, size, high)) = probe {
+                // A load that may stop early stops at another tag too.
+                let mark = self.mark();
+                let dst = self.temp();
+                self.release(mark);
+                out.push(Op::Tag {
+                    op: TagOp::Match,
+                    dst: vec![dst],
+                    args: vec![
+                        Value::Reg(base),
+                        Value::Imm(offset as u32),
+                        Value::Reg(under(high)),
+                        Value::Imm(size.into()),
+                    ],
+                });
+                out.push(Op::Bin {
+                    op: BinOp::And,
+                    dst: probed,
+                    a: Value::Reg(probed),
+                    b: Value::Reg(dst),
+                });
+            }
         }
         out
     }

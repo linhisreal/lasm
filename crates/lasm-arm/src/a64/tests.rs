@@ -449,6 +449,10 @@ fn programs() {
                     | "sme"
                     | "sme_tiles"
                     | "sme_products"
+                    | "sme_call"
+                    | "sme_written"
+                    | "sve_tags"
+                    | "sve_written"
             ) {
                 continue;
             }
@@ -994,6 +998,8 @@ fn accesses_check_their_tag_in_programs_that_use_tags() {
     assert_eq!(checks("irg x1, x1\n ldr w0, [sp, #8]!"), 1);
     assert_eq!(checks("irg x1, x1\n ldr w0, [sp, x2]"), 1);
     assert_eq!(checks("stg x1, [x1]\n stzg x1, [x1, #16]"), 0);
+    // Each lane is an address of its own.
+    assert_eq!(checks("irg x1, x1\n ld1d {z0.d}, p0/z, [z1.d]"), 2);
 }
 
 #[test]

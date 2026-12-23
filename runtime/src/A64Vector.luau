@@ -844,7 +844,7 @@ function A64Vector.new(cpu: ArmState.Cpu)
 		return vector.different(u, op, bits, bytes == 16 and not one, true, d, n, m, nil, one)
 	end
 
-	return { decode = decode, structure = structure, mover = mover }
+	return { decode = decode, structure = structure, mover = mover, vector = vector }
 end
 
 return A64Vector

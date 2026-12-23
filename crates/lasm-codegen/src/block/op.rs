@@ -372,6 +372,7 @@ impl Emitter {
                 self.uses.tags = true;
                 let name = match op {
                     TagOp::Check => "check",
+                    TagOp::Match => "matches",
                     TagOp::Get => "get",
                     TagOp::Set => "set",
                     TagOp::Pick => "pick",

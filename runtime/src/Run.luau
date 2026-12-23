@@ -7,6 +7,7 @@ local ArmFloat = require("./ArmFloat")
 local Simd = require("./Simd")
 local Dump = require("./Dump")
 local Memory = require("./Memory")
+local ScalableState = require("./ScalableState")
 local Sign = require("./Sign")
 local Syscalls = require("./Syscalls")
 local Tags = require("./Tags")
@@ -282,6 +283,19 @@ local function run(program: Program, options: RunOptions?): RunResult
 		pointer = Sign.address,
 		position = nil :: (() -> number)?,
 	}
+	local dispatch = sys
+	if program.arch == "aarch64" and program.rewrites and not program.rewrites.za then
+		-- Only code the compiler never saw can have entered streaming mode, which a call ends.
+		function sys(): boolean
+			if regs[ScalableState.SVCR] % 2 == 1 then
+				rt.save()
+				ScalableState.clear(regs)
+				regs[ScalableState.SVCR] -= 1
+				rt.load()
+			end
+			return dispatch()
+		end
+	end
 	local blocks = program.blocks(regs, mem, sys, rt)
 	local ring: { Dump.Call } = {}
 	local ran = 0
@@ -388,6 +402,8 @@ local function run(program: Program, options: RunOptions?): RunResult
 			clock = clock,
 			tags = tags,
 			signed = program.signed,
+			span = span,
+			za = program.rewrites.za,
 		}, rt)
 	end
 

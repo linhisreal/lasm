@@ -266,6 +266,7 @@ pub fn lower(
                     lowerer.rewrites = plan.rewrites;
                     lowerer.tracks = tracks;
                     lowerer.za = za.unwrap_or(0);
+                    lowerer.tagged = tagged;
                     lowerer.sees_ge = sees_ge;
                     lowerer.sees_q = sees_q;
                     lowerer.signs = signs;
@@ -442,6 +443,7 @@ pub fn lower(
         rewrites: plan.rewrites.then(|| Rewrites {
             state: state(isa, scalable),
             odd: odd_code(&items[..user], &layout.addresses),
+            za,
         }),
         flags: None,
     })

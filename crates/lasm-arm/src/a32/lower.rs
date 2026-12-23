@@ -1031,6 +1031,15 @@ impl Lowerer<'_> {
                 _ => {}
             }
         }
+        if let (true, Some(rt2), Some(Operand::Sym(name, offset))) = (load, rt2, ops.get(at)) {
+            self.count(ops, &[at + 1])?;
+            let base = Value::Imm(self.symbol(at, name, *offset)?);
+            let base = self.value_reg(base);
+            let words = self.load_words(base, 0, 8, false, true);
+            self.write(rt, &words[..1]);
+            self.write(rt2, &words[1..]);
+            return Ok(None);
+        }
         let (base, offset, writeback) = self.a32_address(ops, at)?;
         let Some(Operand::Mem { base: base_gpr, .. }) = ops.get(at) else {
             unreachable!()

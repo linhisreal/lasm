@@ -252,6 +252,8 @@ pub fn lower(
         rewrites: None,
         flags: None,
         vector: items.iter().any(crate::vector::uses_vectors).then_some(16),
+        resizes: false,
+        za: None,
     })
 }
 

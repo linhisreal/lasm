@@ -14,7 +14,7 @@ type Lane = ScalableState.Lane
 type Decode = (name: string, ops: { Operand }) -> Step?
 type Steps = (how: string, ops: { Operand }, lanes: number) -> (() -> number, boolean)
 
-local ZT0 = ScalableTiles.ZT0
+local ZT0, PART = ScalableTiles.ZT0, ScalableState.PART
 
 -- Vectors past `z31`, for what an instruction reads or writes on the way, and the masks after them.
 local SCRATCH, EXTRA, MASKS = 32, 36, 244
@@ -357,12 +357,23 @@ function ScalableGroups.new(
 			if per < count then
 				return nil
 			end
-			local get = gathered(from, bits, false)
-			return spread(d, function(k)
+			local function source(k: number): number
 				if name == "zip" then
-					return get(k % count * per + k // count)
+					return k % count * per + k // count
 				end
-				return get(count * (k % per) + k // per)
+				return count * (k % per) + k // per
+			end
+			if bits < 128 then
+				local get = gathered(from, bits, false)
+				return spread(d, function(k)
+					return get(source(k))
+				end)
+			end
+			local get = gathered(from, 64, false)
+			local halves = table.clone(d)
+			halves.bits = 64
+			return spread(halves, function(k)
+				return get(2 * source(k // 2) + k % 2)
 			end)
 		elseif name == "sunpk" or name == "uunpk" then
 			return spread(d, (gathered(from, bits // 2, name == "sunpk")))
@@ -394,15 +405,16 @@ function ScalableGroups.new(
 		return into(d, each)
 	end
 
-	-- The lanes `pn` turns on in register `k` of a group. The lowest bit gives their size, the bits
-	-- above it their number, and bit 15 whether those are the ones left out.
-	local function counted(value: number, k: number): number
+	-- The lanes `pn` turns on in register `k` of a group, as the slot `w` past the first of a
+	-- predicate. The lowest bit gives their size, the bits above it their number, and bit 15 whether
+	-- those are the ones left out.
+	local function counted(value: number, k: number, w: number): number
 		local size = bit32.band(value, -value, 15)
 		if size == 0 then
 			return 0
 		end
 		local bytes = (value % (8 * SIZE) - size) // 2
-		local first = 2 ^ math.clamp(bytes - SIZE * k, 0, SIZE) - 1
+		local first = state.lowest(math.min(bytes - SIZE * k, SIZE), w)
 		if bit32.extract(value, 15) == 1 then
 			first = ALL - first
 		end
@@ -435,13 +447,23 @@ function ScalableGroups.new(
 			return nil
 		end)
 		return function()
-			r[ANY] = 0
-			for k = 0, count - 1 do
-				r[MASKS + k] = counted(r[pn], k)
-				r[ANY] = bit32.bor(r[ANY], r[MASKS + k])
+			for w = 0, state.past, PART do
+				r[ANY + w] = 0
+				for k = 0, count - 1 do
+					r[MASKS + k + w] = counted(r[pn], k, w)
+					r[ANY + w] = bit32.bor(r[ANY + w], r[MASKS + k + w])
+				end
 			end
 			return run()
 		end
+	end
+
+	-- Every bit of a predicate past the 16 of a counter is zero.
+	local function setCounter(to: number, value: number)
+		for w = PART, state.past, PART do
+			r[to + w] = 0
+		end
+		r[to] = value
 	end
 
 	local function counting(name: string, ops: { Operand }): Step?
@@ -464,7 +486,7 @@ function ScalableGroups.new(
 				local all = some == total
 				local count = if down then total - some elseif all then 0 else some
 				local turned = if down or all then 0x8000 else 0
-				r[to] = if some == 0 then 0 else turned + 2 * size * count + size
+				setCounter(to, if some == 0 then 0 else turned + 2 * size * count + size)
 				flag(some)
 				return nil
 			end
@@ -475,8 +497,12 @@ function ScalableGroups.new(
 			flag(some)
 			for k = 0, 1 do
 				local bytes = math.clamp(some * size - SIZE * (if down then 1 - k else k), 0, SIZE)
-				local first = if down then ALL + 1 - 2 ^ (SIZE - bytes) else 2 ^ bytes - 1
-				r[if k == 0 then to else other] = bit32.band(first, EVERY[bits])
+				for w = 0, state.past, PART do
+					local first = if down
+						then bit32.bnot(state.lowest(SIZE - bytes, w))
+						else state.lowest(bytes, w)
+					r[(if k == 0 then to else other) + w] = bit32.band(first, EVERY[bits])
+				end
 			end
 			return nil
 		end
@@ -488,25 +514,27 @@ function ScalableGroups.new(
 		local p = if d.kind == "p" then d else n
 		local count, size = BITS // p.bits, p.bits // 8
 		local part = (if d.kind == "p" then n.index else d.index) or 0
-		return function()
-			local value = 0
-			for k = 0, count - 1 do
-				if d.kind == "p" then
-					value += bit32.extract(r[from], part * count + k) * 2 ^ (k * size)
-				else
-					value += bit32.extract(r[from], k * size) * 2 ^ k
+		local first = part * count
+		if d.kind == "p" then
+			return state.mask(to, function(w)
+				local value = 0
+				for k = 0, math.min(32, SIZE) // size - 1 do
+					local bit = first + w // 8 // size + k
+					value += bit32.extract(r[from + WORDS[bit // 32 + 1]], bit % 32) * 2 ^ (k * size)
 				end
-			end
-			if d.kind == "p" then
-				r[to] = value
-			elseif part > 0 then
-				r[to] = bit32.replace(r[to], value, part * count, count)
-			else
+				return value
+			end)
+		end
+		return function()
+			if part == 0 then
 				-- Only the first part clears the others.
 				for _, w in WORDS do
 					r[to + w] = 0
 				end
-				r[to] = value
+			end
+			for k = 0, count - 1 do
+				local at, bit = to + WORDS[(first + k) // 32 + 1], (first + k) % 32
+				r[at] = bit32.replace(r[at], if state.isOn(from, p.bits, k) then 1 else 0, bit)
 			end
 			return nil
 		end
@@ -517,7 +545,7 @@ function ScalableGroups.new(
 		if name == "ptrue" then
 			local to, value = slot(d), 0x8000 + d.bits // 8
 			return function()
-				r[to] = value
+				setCounter(to, value)
 				return nil
 			end
 		elseif name == "cntp" then
@@ -525,11 +553,9 @@ function ScalableGroups.new(
 			return function()
 				local sum = 0
 				for k = 0, ops[3].value - 1 do
-					local on = bit32.band(counted(r[from], k), every)
-					while on > 0 do
-						on = bit32.band(on, on - 1)
-						sum += 1
-					end
+					sum += state.count(function(w)
+						return bit32.band(counted(r[from], k, w), every)
+					end)
 				end
 				r[to], r[to + 1] = sum, 0
 				return nil
@@ -540,7 +566,9 @@ function ScalableGroups.new(
 				local value = r[from]
 				for k = 0, d.count - 1 do
 					local to = slot(ScalableState.neighbour(d, k))
-					r[to] = bit32.band(counted(value, first + k), every)
+					for w = 0, state.past, PART do
+						r[to + w] = bit32.band(counted(value, first + k, w), every)
+					end
 				end
 				return nil
 			end
@@ -552,12 +580,14 @@ function ScalableGroups.new(
 			for k = 0, d.count - 1 do
 				local a = lanes(member(ops[3], k), d.bits, false)
 				local b = lanes(member(ops[4], k), d.bits, false)
-				local on = 0
+				local on = MASKS + k
 				local step = state.lanesInto(vectorAt(SCRATCH + k, d.bits), nil, d.bits, function(i)
-					return (if bit32.extract(on, i * d.bits // 8) == 1 then a else b)(i)
+					return (if state.isOn(on, d.bits, i) then a else b)(i)
 				end)
 				table.insert(each, function()
-					on = counted(r[pn], k)
+					for w = 0, state.past, PART do
+						r[on + w] = counted(r[pn], k, w)
+					end
 					return step()
 				end)
 			end

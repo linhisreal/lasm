@@ -453,10 +453,13 @@ local function install(unit: { [string]: any }, r: File)
 	end
 
 	-- A scalar operand, which is a NaN unless the register is boxed for its width.
-	local function boxed(n: number, lo: number, hi: number): (number, number)
+	local function boxed(n: number, lo: number, hi: number, nan: number?): (number, number)
 		if n == 64 then
 			return lo, hi
 		elseif hi ~= MAX or (n == 16 and lo < 0xFFFF0000) then
+			if nan then
+				return nan, 0
+			end
 			return canonical(n)
 		end
 		return if n == 16 then lo % 65536 else lo, 0
@@ -615,10 +618,7 @@ local function install(unit: { [string]: any }, r: File)
 			end
 			local raised, fx = 0, 0
 			if scalar then
-				xl, xh = boxed(n, xl, xh)
-				if brain and xl == QUIET[16] then
-					xl = 0x7FC0
-				end
+				xl, xh = boxed(n, xl, xh, if brain then 0x7FC0 else nil)
 				if t.wide then
 					xl, xh, fx = up(n, xl, word)
 				end

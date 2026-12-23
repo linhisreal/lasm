@@ -1,4 +1,6 @@
 --!strict
+local ArmCode = require("./ArmCode")
+local ArmState = require("./ArmState")
 local Avx512 = require("./Avx512")
 local Extended = require("./Extended")
 local Files = require("./Files")
@@ -38,6 +40,11 @@ export type Program = {
 	-- The bytes of an SVE vector if they aren't 16, or of a RISC-V one if there are any.
 	-- 64 in x86-64 programs with AVX-512.
 	vector: number?,
+	-- Whether SVE and SME instructions run through `rt.step`, so that `prctl` may change the length
+	-- of vectors.
+	resizes: boolean?,
+	-- Where SME's `za` is, for instructions that run at run time.
+	za: number?,
 	-- Whether the program uses memory tags.
 	tags: boolean?,
 	-- Whether the program signs pointers.
@@ -203,11 +210,9 @@ local function run(program: Program, options: RunOptions?): RunResult
 	end
 	local regs: { [number]: number } = {}
 	local slots = setup.slots
-	if program.vector == 32 then
-		-- The upper halves of 256-bit vectors come after all else.
-		slots = 512
-	elseif program.vector == 64 then
-		slots = 1024
+	if program.vector then
+		-- What is past the first 128 bits of a vector comes after all else.
+		slots = math.max(slots, 16 * program.vector)
 	end
 	for i = 0, slots - 1 do
 		regs[i] = 0
@@ -318,6 +323,9 @@ local function run(program: Program, options: RunOptions?): RunResult
 		end
 	end
 	local started = os.clock()
+	local lengths = if program.arch == "aarch64"
+		then ScalableState.lengths(regs, program.vector or 16)
+		else nil
 	local sys = Syscalls.dispatcher(program.arch, regs, mem, {
 		log = log,
 		files = files,
@@ -336,7 +344,8 @@ local function run(program: Program, options: RunOptions?): RunResult
 		rights = rights,
 		tags = tags,
 		guards = guards,
-		vector = program.vector,
+		lengths = lengths,
+		resizes = program.resizes,
 		free = program.dataBase + #program.data + program.bssSize,
 		stack = function(): number
 			return regs[setup.sp]
@@ -379,14 +388,40 @@ local function run(program: Program, options: RunOptions?): RunResult
 		Vector = if program.arch == "riscv32" and program.vector
 			then Vector.new(program.vector, mem, at, atStore, span)
 			elseif program.arch == "x86_64" then vectors()
+			elseif program.resizes then {
+				clear = ScalableState.clearing(regs, program.vector or 16),
+			}
 			else nil,
 		random = random,
 		Tags = tags,
 		pointer = Sign.address,
 		position = nil :: (() -> number)?,
 	}
+	local function cpu(): ArmState.Cpu
+		return {
+			r = regs,
+			m = mem,
+			at = at,
+			atStore = atStore,
+			fp = ArmFloat :: any,
+			simd = Simd :: any,
+			sys = sys,
+			clock = clock,
+			tags = tags,
+			signed = program.signed,
+			span = span,
+			za = program.za,
+			lengths = if program.vector then lengths else nil,
+		}
+	end
+	local step: ((code: number) -> ())? = nil
+	function rt.step(code: number)
+		local each = step or ArmCode.steps(cpu())
+		step = each
+		each(code)
+	end
 	local dispatch = sys
-	if program.arch == "aarch64" and program.rewrites and not program.rewrites.za then
+	if program.arch == "aarch64" and program.rewrites and not program.za then
 		-- Only code the compiler never saw can have entered streaming mode, which a call ends.
 		function sys(): boolean
 			if regs[ScalableState.SVCR] % 2 == 1 then
@@ -493,21 +528,8 @@ local function run(program: Program, options: RunOptions?): RunResult
 
 	if program.rewrites then
 		local arm = program.arch == "arm"
-		unseen = Unseen.new(arm, program.data, program.dataBase, program.rewrites, blocks, {
-			r = regs,
-			m = mem,
-			at = at,
-			atStore = atStore,
-			fp = ArmFloat :: any,
-			simd = Simd :: any,
-			sys = sys,
-			clock = clock,
-			tags = tags,
-			signed = program.signed,
-			span = span,
-			za = program.rewrites.za,
-			vector = program.vector,
-		}, rt)
+		unseen =
+			Unseen.new(arm, program.data, program.dataBase, program.rewrites, blocks, cpu(), rt)
 	end
 
 	local beyond: (number, number) -> (() -> (number?, number?))? = if unseen

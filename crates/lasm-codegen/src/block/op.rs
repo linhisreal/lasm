@@ -204,14 +204,24 @@ impl Emitter {
             Op::Syscall {
                 ref reads,
                 ref writes,
+            }
+            | Op::Interpret {
+                ref reads,
+                ref writes,
+                ..
             } => {
-                self.uses.sys = true;
                 let mut lines = Vec::new();
                 for r in reads.iter().filter(|r| self.local[r.0 as usize]) {
                     self.uses.regs = true;
                     lines.push(format!("r[{}] = {}", r.0, self.names[r.0 as usize]));
                 }
-                lines.push("if not sys() then\n\t\t\t\t\treturn nil\n\t\t\t\tend".to_string());
+                if let Op::Interpret { code, .. } = *o {
+                    self.uses.step = true;
+                    lines.push(format!("step({code:#010x})"));
+                } else {
+                    self.uses.sys = true;
+                    lines.push("if not sys() then\n\t\t\t\t\treturn nil\n\t\t\t\tend".to_string());
+                }
                 for r in writes.iter().filter(|r| self.local[r.0 as usize]) {
                     lines.push(format!("{} = r[{}]", self.names[r.0 as usize], r.0));
                 }

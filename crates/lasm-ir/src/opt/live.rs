@@ -71,7 +71,7 @@ fn backward(block: &Block, out: Live, at: &dyn Fn(Addr) -> Live) -> (Live, Vec<b
             dead[i] = true;
             continue;
         }
-        if let Op::Syscall { .. } = op {
+        if let Op::Syscall { .. } | Op::Interpret { .. } = op {
             let skip: Vec<Reg> = writes.iter().copied().filter(|w| !live.has(*w)).collect();
             if !skip.is_empty() {
                 unread.push((i, skip));
@@ -173,7 +173,9 @@ pub(crate) fn sweep(program: &mut Program) -> bool {
             at(&live_in, t)
         });
         for (j, skip) in unread {
-            if let Op::Syscall { writes, .. } = &mut program.blocks[i].ops[j] {
+            if let Op::Syscall { writes, .. } | Op::Interpret { writes, .. } =
+                &mut program.blocks[i].ops[j]
+            {
                 writes.retain(|w| !skip.contains(w));
                 removed = true;
             }

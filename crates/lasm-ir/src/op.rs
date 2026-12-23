@@ -108,6 +108,13 @@ pub enum Op {
         reads: Vec<Reg>,
         writes: Vec<Reg>,
     },
+    /// The machine instruction `code`, run by the runtime on the slots it names. What it uses
+    /// besides these stays in the runtime.
+    Interpret {
+        code: u32,
+        reads: Vec<Reg>,
+        writes: Vec<Reg>,
+    },
     Set {
         dst: Reg,
         cond: Cond,
@@ -248,7 +255,7 @@ impl Op {
                 when, src, base, ..
             } => [regs(&[*when, *src]), vec![*base]].concat(),
             Op::Store { src, base, .. } => [regs(&[*src]), vec![*base]].concat(),
-            Op::Syscall { reads, .. } => reads.clone(),
+            Op::Syscall { reads, .. } | Op::Interpret { reads, .. } => reads.clone(),
             Op::Select {
                 a,
                 b,
@@ -279,7 +286,7 @@ impl Op {
             | Op::Probe { dst, .. }
             | Op::Set { dst, .. }
             | Op::Select { dst, .. } => vec![*dst],
-            Op::Syscall { writes, .. } => writes.clone(),
+            Op::Syscall { writes, .. } | Op::Interpret { writes, .. } => writes.clone(),
             Op::Wide { dst, .. }
             | Op::Float { dst, .. }
             | Op::Simd { dst, .. }

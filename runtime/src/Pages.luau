@@ -1,6 +1,8 @@
 --!strict
 -- The memory between a program's data and its stack, as `brk`, `mmap` and their kind hand it out.
 
+local Rights = require("./Rights")
+
 local PAGE = 4096
 local ENOMEM, EFAULT, EEXIST, EINVAL = 12, 14, 17, 22
 local MAP_FIXED, MAP_FIXED_NOREPLACE = 0x10, 0x100000
@@ -12,7 +14,8 @@ local STACK = 0x10000
 export type Pages = {
 	-- Moves the end of the heap, and gives where it is now.
 	brk: (addr: number) -> number,
-	map: (addr: number, size: number, flags: number) -> number,
+	-- `right` limits what the new pages allow.
+	map: (addr: number, size: number, flags: number, right: Rights.Right?) -> number,
 	unmap: (addr: number, size: number) -> number,
 	-- `to` is the new address, if the flags ask for one.
 	remap: (addr: number, old: number, size: number, flags: number, to: number) -> number,
@@ -29,7 +32,8 @@ end
 local Pages = {}
 
 --- `free` is where the program's own data ends, and `stack` gives how low its stack is.
-function Pages.new(mem: buffer, free: number, stack: () -> number): Pages
+--- `rights` is told what the pages allow.
+function Pages.new(mem: buffer, free: number, stack: () -> number, rights: Rights.Rights?): Pages
 	local first = up(free)
 	local heap = first
 	-- By page number, what `map` handed out.
@@ -51,7 +55,14 @@ function Pages.new(mem: buffer, free: number, stack: () -> number): Pages
 		return true
 	end
 
-	local function take(addr: number, size: number)
+	local function allow(addr: number, size: number, right: Rights.Right?)
+		if rights then
+			rights.set(addr, size, right)
+		end
+	end
+
+	local function take(addr: number, size: number, right: Rights.Right?)
+		allow(addr, size, right)
 		buffer.fill(mem, addr, 0, size)
 		for page = addr // PAGE, (addr + size - 1) // PAGE do
 			taken[page] = true
@@ -59,6 +70,7 @@ function Pages.new(mem: buffer, free: number, stack: () -> number): Pages
 	end
 
 	local function give(addr: number, size: number)
+		allow(addr, size, "gone")
 		for page = addr // PAGE, (addr + size - 1) // PAGE do
 			taken[page] = nil
 		end
@@ -96,13 +108,16 @@ function Pages.new(mem: buffer, free: number, stack: () -> number): Pages
 			if not empty(old, new - old) then
 				return heap
 			end
+			allow(old, new - old, nil)
 			buffer.fill(mem, old, 0, new - old)
+		elseif new < old then
+			allow(new, old - new, "gone")
 		end
 		heap = addr
 		return heap
 	end
 
-	function pages.map(addr, size, flags)
+	function pages.map(addr, size, flags, right)
 		size = up(size)
 		if size == 0 then
 			return failed(EINVAL)
@@ -117,7 +132,7 @@ function Pages.new(mem: buffer, free: number, stack: () -> number): Pages
 			elseif new and not empty(addr, size) then
 				return failed(EEXIST)
 			end
-			take(addr, size)
+			take(addr, size, right)
 			return addr
 		end
 		local hint = up(addr)
@@ -125,7 +140,7 @@ function Pages.new(mem: buffer, free: number, stack: () -> number): Pages
 		if not place then
 			return failed(ENOMEM)
 		end
-		take(place, size)
+		take(place, size, right)
 		return place
 	end
 
@@ -138,7 +153,7 @@ function Pages.new(mem: buffer, free: number, stack: () -> number): Pages
 	end
 
 	local function move(from: number, to: number, old: number, size: number, flags: number): number
-		take(to, size)
+		take(to, size, if rights then rights.get(from) else nil)
 		buffer.copy(mem, to, mem, from, math.min(old, size))
 		if bit32.btest(flags, KEEP) then
 			buffer.fill(mem, from, 0, old)
@@ -174,7 +189,7 @@ function Pages.new(mem: buffer, free: number, stack: () -> number): Pages
 			end
 			return addr
 		elseif empty(addr + old, size - old) then
-			take(addr + old, size - old)
+			take(addr + old, size - old, if rights then rights.get(addr) else nil)
 			return addr
 		elseif not moves then
 			return failed(ENOMEM)

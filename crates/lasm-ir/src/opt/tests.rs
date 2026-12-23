@@ -43,6 +43,7 @@ fn bare(blocks: Vec<Block>) -> Program {
         data: Vec::new(),
         bss_size: 0,
         rodata: 0..0,
+        protects: false,
         blocks,
         slots: (0..8)
             .map(|n| Slot {

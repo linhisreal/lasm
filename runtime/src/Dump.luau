@@ -1,16 +1,22 @@
 --!strict
 -- Crash text for people: what happened, where, and how to learn more. See docs/dumps.md.
 
+export type Kind =
+	"outOfBounds"
+	| "belowData"
+	| "readOnly"
+	| "unmapped"
+	| "noAccess"
+	| "protected"
+	| "badJump"
+	| "divide"
+	| "float"
+	| "syscall"
+	| "turns"
+	| "other"
+
 export type Trap = {
-	kind: "outOfBounds"
-		| "belowData"
-		| "readOnly"
-		| "badJump"
-		| "divide"
-		| "float"
-		| "syscall"
-		| "turns"
-		| "other",
+	kind: Kind,
 	addr: number?,
 	size: number?,
 	store: boolean?,
@@ -138,6 +144,13 @@ local function isWritten(program: Program, block: number): boolean
 		and block < 0x80000000
 end
 
+-- Memory the program limited itself, by the kind of trap.
+local PAGES: { [string]: string } = {
+	unmapped = "memory it gave back",
+	noAccess = "memory with PROT_NONE",
+	protected = "memory it made read-only",
+}
+
 local function happened(trap: Trap, program: Program, memorySize: number): string
 	local kind, at = trap.kind, hex(trap.addr or 0)
 	local access = `{trap.size or 0}-byte {verb(trap)}`
@@ -148,6 +161,8 @@ local function happened(trap: Trap, program: Program, memorySize: number): strin
 	elseif kind == "readOnly" then
 		local part = if codeIsReadOnly(program) then "read-only .text" else readOnlyPart(program)
 		return `{access} at {at}, in {part}`
+	elseif PAGES[kind] then
+		return `{access} at {at}, in {PAGES[kind]}`
 	elseif kind == "badJump" then
 		return `jump to {at}, which isn't code`
 	elseif kind == "divide" then
@@ -416,7 +431,7 @@ local function why(
 	elseif kind == "float" then
 		return floatWhy(program, trap, state)
 	end
-	if kind ~= "outOfBounds" and kind ~= "belowData" and kind ~= "readOnly" then
+	if kind ~= "outOfBounds" and kind ~= "belowData" and kind ~= "readOnly" and not PAGES[kind] then
 		return nil
 	end
 	local access = debug.accesses and state.pos and debug.accesses[state.pos]
@@ -486,6 +501,8 @@ local function why(
 	local verdict
 	if kind == "readOnly" then
 		verdict = `inside {if codeIsReadOnly(program) then ".text" else readOnlyPart(program)}`
+	elseif PAGES[kind] then
+		verdict = `inside {PAGES[kind]}`
 	elseif kind == "belowData" then
 		verdict = `{bytes(program.dataBase - addr)} below the start of data`
 	elseif addr >= memorySize then

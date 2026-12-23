@@ -1,5 +1,6 @@
 --!strict
 local Pages = require("../src/Pages")
+local Rights = require("../src/Rights")
 local expect = require("./expect")
 
 local PAGE = 4096
@@ -86,5 +87,39 @@ return {
 		expect.eq(buffer.readu32(mem, a), 0)
 		expect.eq(pages.remap(a, PAGE, 2 * PAGE, 5, 0), EINVAL)
 		expect.eq(pages.map(a, PAGE, 0x100022), 4294967296 - 17)
+	end,
+
+	["pages remember what they allow until they are handed out again"] = function()
+		local limit: number? = nil
+		local mem = buffer.create(0x40000)
+		local rights = Rights.new(0x40000, nil, function(addr)
+			limit = addr
+		end)
+		local pages = Pages.new(mem, 0x1234, function()
+			return 0x40000
+		end, rights)
+		local a = pages.map(0, 2 * PAGE, 0x22, "read")
+		expect.eq(limit, a)
+		expect.eq((rights.stops(a + PAGE - 2, 4, false)), nil)
+		expect.eq((rights.stops(a, 1, true)), "read")
+		local b = pages.remap(a, 2 * PAGE, PAGE, 1, 0)
+		expect.eq(rights.get(b + PAGE), "gone")
+		local right, at = rights.stops(b + PAGE - 2, 4, false)
+		expect.eq(right == "gone" and at == b + PAGE, true)
+		expect.eq(pages.map(a, 2 * PAGE, 0x32), a)
+		expect.eq(limit, nil)
+		pages.brk(0x4000)
+		pages.brk(0x2800)
+		expect.eq(limit, 0x3000)
+		pages.brk(0x4000)
+		expect.eq(limit, nil)
+	end,
+
+	["the pages with .rodata keep their own rules"] = function()
+		local rights = Rights.new(0x40000, { base = 0x2100, size = 0x1000 }, function() end)
+		rights.set(0x1000, 4 * PAGE, "none")
+		expect.eq(rights.get(0x1000), "none")
+		expect.eq(rights.get(0x3000), nil)
+		expect.eq(rights.get(0x4000), "none")
 	end,
 } :: { [string]: () -> () }

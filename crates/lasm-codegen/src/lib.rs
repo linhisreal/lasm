@@ -152,6 +152,9 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
             end - base
         );
     }
+    if program.protects {
+        out.push_str("\tprotects = true,\n");
+    }
     if !program.copies.is_empty() {
         out.push_str("\tcopies = {\n");
         for (at, range) in &program.copies {

@@ -107,7 +107,7 @@ impl Emitter {
             inside: Vec::new(),
             region: false,
             checked: Vec::new(),
-            rodata: !program.rodata.is_empty() || debug,
+            rodata: !program.rodata.is_empty() || program.protects || debug,
             rewrites: program.rewrites.is_some(),
             store_ahead: false,
             reread: false,

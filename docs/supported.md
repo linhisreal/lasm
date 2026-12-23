@@ -39,9 +39,11 @@ lasm has its own small C library, and links only the functions a program calls. 
 - input: `scanf`, `fscanf`, `sscanf` and their `v` forms, `getchar`, `fgetc`, `ungetc`, `fgets`, `getline`, `getdelim`, `fread`
 - files: `fopen`, `fdopen`, `fclose`, `fseek`, `ftell`, `rewind`, `feof`, `ferror`, `clearerr`, `remove`, `rename`, and `open`, `read`, `write`, `lseek`, `close`, `unlink`. Nothing is buffered, so each call is a system call, and `getchar` one for each character. `ungetc` takes up to eight characters. `strerror` and `perror` know the common errors
 - folders: `mkdir`, `rmdir`, `opendir`, `readdir`, `scandir`, `chdir`, `getcwd`, `stat`, `fstat`, `access`, `chmod`, `umask`, `truncate`, `dup`, `mkstemp`, `mkdtemp`, `tmpfile`, `tmpnam`, `isatty`, and the `-at` and `64` forms
-- wide characters: `wprintf`, `wscanf` and their forms, `fgetwc`, `fputws`, `wcs*`, `wmem*`, `mbstowcs`, `mbrtowc` and the other conversions, `wcstol` and `wcstod`. Text is always UTF-8. `towupper` and `isw*` know only ASCII
-- time: `time`, `clock`, `clock_gettime`, `gettimeofday`, `timespec_get`, `difftime`, `gmtime`, `localtime`, `mktime`, `timegm`, `strftime`, `asctime` and `ctime`. Local time is UTC
-- `setlocale` and `localeconv`, for the C locale only
+- wide characters: `wprintf`, `wscanf` and their forms, `fgetwc`, `fputws`, `wcs*`, `wmem*`, `mbstowcs`, `mbrtowc` and the other conversions, `wcstol` and `wcstod`. Text is always UTF-8. `towupper`, `isw*` and `wcwidth` know only ASCII until `setlocale` turns C.UTF-8 on, as in glibc, and then all of Unicode
+- time: `time`, `clock`, `clock_gettime`, `gettimeofday`, `timespec_get`, `difftime`, `gmtime`, `localtime`, `mktime`, `timegm`, `strftime`, `asctime` and `ctime`. Local time is UTC unless `TZ` is set
+- `setlocale` and `localeconv`, for the C, POSIX and C.UTF-8 locales
+- `getenv`, `setenv`, `putenv`, `unsetenv`, `clearenv` and `environ`. A program starts with no variables
+- time zones from a rule in `TZ`, such as `EST5EDT,M3.2.0,M11.1.0`: `tzset`, `tzname`, `timezone`, `localtime`, `mktime` and `strftime` follow it. There are no zone files, so `America/New_York` is UTC
 - `malloc`, `calloc`, `realloc`, `free`, `aligned_alloc`, `posix_memalign`, `atexit`, `exit`, `abort`, `atoi`, `atof`, the `strtol` and `strtod` families, `qsort`, `bsearch`, and `rand` and `random` with glibc's numbers
 - `<math.h>` in `double` and `float`, the Bessel functions included, and `fegetround`, `fesetround`, `feclearexcept`, `fetestexcept`
 - what compilers call themselves: the `_chk` functions, the stack protector, and libgcc's (compiler-rt's) helpers for wide integers, soft floats, half and quad precision, and complex multiply and divide. AArch64 also gets the outlined atomics, AArch32 the `__aeabi_` functions, and RISC-V the 64-bit atomics

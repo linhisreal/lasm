@@ -12,6 +12,7 @@ export type File = {
 	overlap: (number, number, number, number) -> (),
 	sew: () -> number,
 	vl: () -> number,
+	start: () -> number,
 	lmul: () -> number,
 	file: buffer,
 	bytes: number,
@@ -241,7 +242,11 @@ local function install(unit: { [string]: any }, r: File)
 		local sew, vl = r.sew(), r.vl()
 		if sew ~= 32 and not (wide and sew == 64) then
 			error(`lasm: illegal vector instruction: no cryptography on {sew}-bit elements`, 0)
-		elseif r.lmul() / 8 * r.bytes < size * sew / 8 or vl % size ~= 0 then
+		elseif
+			r.lmul() / 8 * r.bytes < size * sew / 8
+			or vl % size ~= 0
+			or r.start() % size ~= 0
+		then
 			error(`lasm: illegal vector instruction: it works on {size} elements at a time`, 0)
 		end
 		return vl / size
@@ -269,7 +274,7 @@ local function install(unit: { [string]: any }, r: File)
 			end
 		end
 		local words = size * n / 32
-		for i = 0, count - 1 do
+		for i = r.start() / size, count - 1 do
 			local at = i * words * 4
 			local s = read(a + (if one then 0 else at), words)
 			local out = f(read(d + at, words), s, if vs1 then read(b + at, words) else {})

@@ -270,6 +270,7 @@ local function run(program: Program, options: RunOptions?): RunResult
 			end
 		end,
 		tags = tags,
+		vector = program.vector,
 		free = program.dataBase + #program.data + program.bssSize,
 		stack = function(): number
 			return regs[setup.sp]

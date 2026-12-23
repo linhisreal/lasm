@@ -12,7 +12,7 @@ pub(crate) fn narrow_syscalls(block: &mut Block) {
                 93 | 0x1000 => (1, false),
                 214 => (1, true),
                 0x1001 | 215 => (2, true),
-                226 => (3, true),
+                226 | 453 => (3, true),
                 216 => (5, true),
                 222 => (6, true),
                 0x1002..=0x1004 => (4, false),

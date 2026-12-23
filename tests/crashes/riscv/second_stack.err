@@ -1,0 +1,25 @@
+✕ second_stack.s crashed  riscv32 · debug build
+
+error: 4-byte write at 0x00081000, in the shadow stack
+  --> line 12, in main
+
+     11 │ ecall
+  ▶  12 │ sw a0, 0(a0)
+     13 │ ret
+
+cause
+  address = a0 = 0x081000, inside the shadow stack
+
+  memory  0x000000 ██░░░░░░░░░░░░░░░░██ 0x100000
+                   ^ data            ^ stack
+
+  hint: only sspush and ssamoswap write the shadow stack
+
+backtrace
+  main      crashed at line 12
+
+registers (nonzero)
+  sp  0x100000            stack
+  a0  0x81000    528384   return value / 1st argument
+  a1  0x1000     4096     2nd argument
+  a7  0x1c5      453

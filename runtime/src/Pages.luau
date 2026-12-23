@@ -4,7 +4,8 @@
 local PAGE = 4096
 local ENOMEM, EFAULT, EEXIST, EINVAL = 12, 14, 17, 22
 local MAP_FIXED, MAP_FIXED_NOREPLACE = 0x10, 0x100000
-local MAYMOVE, FIXED = 1, 2
+-- MREMAP_MAYMOVE, MREMAP_FIXED and MREMAP_DONTUNMAP.
+local MAYMOVE, FIXED, KEEP = 1, 2, 4
 -- What is left for the stack to grow into.
 local STACK = 0x10000
 
@@ -13,7 +14,8 @@ export type Pages = {
 	brk: (addr: number) -> number,
 	map: (addr: number, size: number, flags: number) -> number,
 	unmap: (addr: number, size: number) -> number,
-	remap: (addr: number, old: number, size: number, flags: number) -> number,
+	-- `to` is the new address, if the flags ask for one.
+	remap: (addr: number, old: number, size: number, flags: number, to: number) -> number,
 }
 
 local function failed(errno: number): number
@@ -135,12 +137,37 @@ function Pages.new(mem: buffer, free: number, stack: () -> number): Pages
 		return 0
 	end
 
-	function pages.remap(addr, was, wanted, flags)
+	local function move(from: number, to: number, old: number, size: number, flags: number): number
+		take(to, size)
+		buffer.copy(mem, to, mem, from, math.min(old, size))
+		if bit32.btest(flags, KEEP) then
+			buffer.fill(mem, from, 0, old)
+		else
+			give(from, old)
+		end
+		return to
+	end
+
+	function pages.remap(addr, was, wanted, flags, to)
 		local old, size = up(was), up(wanted)
-		if addr % PAGE ~= 0 or old == 0 or size == 0 or bit32.btest(flags, FIXED) then
+		local fixed, keep = bit32.btest(flags, FIXED), bit32.btest(flags, KEEP)
+		local moves = bit32.btest(flags, MAYMOVE)
+		if addr % PAGE ~= 0 or old == 0 or size == 0 or flags > 7 then
+			return failed(EINVAL)
+		elseif (fixed or keep) and not moves or keep and old ~= size then
+			return failed(EINVAL)
+		elseif fixed and (to % PAGE ~= 0 or to < addr + old and addr < to + size) then
 			return failed(EINVAL)
 		elseif not taken[addr // PAGE] or not taken[(addr + old - 1) // PAGE] then
 			return failed(EFAULT)
+		elseif fixed then
+			if to < up(heap) or to + size > last() then
+				return failed(ENOMEM)
+			end
+			return move(addr, to, old, size, flags)
+		elseif keep then
+			local place = find(size)
+			return if place then move(addr, place, old, size, flags) else failed(ENOMEM)
 		elseif size <= old then
 			if size < old then
 				give(addr + size, old - size)
@@ -149,17 +176,14 @@ function Pages.new(mem: buffer, free: number, stack: () -> number): Pages
 		elseif empty(addr + old, size - old) then
 			take(addr + old, size - old)
 			return addr
-		elseif not bit32.btest(flags, MAYMOVE) then
+		elseif not moves then
 			return failed(ENOMEM)
 		end
 		local place = find(size)
 		if not place then
 			return failed(ENOMEM)
 		end
-		take(place, size)
-		buffer.copy(mem, place, mem, addr, old)
-		give(addr, old)
-		return place
+		return move(addr, place, old, size, flags)
 	end
 
 	return pages

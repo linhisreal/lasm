@@ -95,11 +95,7 @@ pub(crate) fn emit(
                     Section::Rodata => &mut rodata,
                     _ => continue,
                 };
-                let here = match section {
-                    Section::Data => DATA_BASE as i64 + out.len() as i64,
-                    _ => layout.rodata_base as i64 + out.len() as i64,
-                };
-                let resolve = |e: &Expr| resolve(symbols, e, here);
+                let resolve = |e: &Expr| resolve(symbols, e);
                 or_next!(
                     problems,
                     data_directive(&DIALECT, item, name, args, out, &resolve)

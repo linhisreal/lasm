@@ -174,6 +174,8 @@ fn parse_int(word: &str) -> Option<i64> {
         u64::from_str_radix(hex, 16).ok().map(|v| v as i64)
     } else if let Some(bin) = lower.strip_prefix("0b") {
         u64::from_str_radix(bin, 2).ok().map(|v| v as i64)
+    } else if lower.len() > 1 && lower.starts_with('0') {
+        u64::from_str_radix(&lower[1..], 8).ok().map(|v| v as i64)
     } else {
         lower
             .parse()
@@ -234,6 +236,8 @@ fn lex_quoted(
                     Diagnostic::new(line, i as u32 - 3, format!("invalid escape `\\x{hex}`"))
                 })?
             }
+            // GNU as drops the `\` of an escape it does not know.
+            other if other.is_ascii() => other as u8,
             other => {
                 return Err(Diagnostic::new(
                     line,

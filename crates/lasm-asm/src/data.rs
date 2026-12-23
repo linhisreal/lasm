@@ -24,7 +24,7 @@ pub struct Dialect {
 }
 
 impl Dialect {
-    fn ignores(&self, name: &str) -> bool {
+    pub(crate) fn ignores(&self, name: &str) -> bool {
         self.ignored.contains(&name) || name.starts_with(".cfi_")
     }
 
@@ -35,7 +35,7 @@ impl Dialect {
             .count()
     }
 
-    fn width(&self, name: &str) -> Option<usize> {
+    pub(crate) fn width(&self, name: &str) -> Option<usize> {
         self.widths
             .iter()
             .find(|(n, _)| *n == name)
@@ -205,7 +205,13 @@ pub fn data_directive<I>(
     }
     if let Some(to) = alignment(d, item, name, args)? {
         let size = section_size(item, align_up(out.len() as u64, to))?;
-        out.resize(size as usize, 0);
+        let most = args.get(2).and_then(number).unwrap_or(i64::MAX);
+        if (size as usize - out.len()) as i64 <= most {
+            out.resize(
+                size as usize,
+                args.get(1).and_then(number).unwrap_or(0) as u8,
+            );
+        }
         return Ok(());
     }
     match name {
@@ -243,6 +249,12 @@ pub fn data_directive<I>(
                 _ => 0,
             };
             out.resize(size as usize, fill);
+            return Ok(());
+        }
+        ".fill" => {
+            let bytes = fill(item, args)?;
+            section_size(item, out.len() as u64 + bytes.len() as u64)?;
+            out.extend_from_slice(&bytes);
             return Ok(());
         }
         _ => {}
@@ -284,6 +296,22 @@ pub fn data_directive<I>(
         out.extend_from_slice(&value.to_le_bytes()[..width]);
     }
     Ok(())
+}
+
+/// The bytes of `.fill count, size, value`, whose value is in the low 4 of up to 8 bytes.
+fn fill<I>(item: &Item<I>, args: &[Arg]) -> Result<Vec<u8>, Diagnostic> {
+    let times = count(item, args, 0)?;
+    let size = match args.len() {
+        0 | 1 => 1,
+        _ => count(item, args, 1)?.min(8),
+    };
+    section_size(item, times.saturating_mul(size))?;
+    let value = match args.get(2) {
+        Some(arg) => number(arg).ok_or_else(|| error_at(item, 2, "expected a number"))?,
+        None => 0,
+    };
+    let one = u64::from(value as u32).to_le_bytes();
+    Ok(one[..size as usize].repeat(times as usize))
 }
 
 /// `value` as an IEEE half, rounded to nearest with ties to even.

@@ -13,7 +13,7 @@ mod string;
 
 use std::collections::{HashMap, HashSet};
 
-use lasm_asm::labels::resolve_local_labels;
+use lasm_asm::labels::{dots, resolve_local_labels};
 use lasm_asm::prelude::PRELUDE_LINE;
 use lasm_ir::{
     Access, Addr, BinOp, Block, Diagnostic, Op, Program, Reg, Slot, SlotKind, Value, source_text,
@@ -76,6 +76,17 @@ fn wide_slot(n: u16) -> Option<String> {
     (register < 32).then(|| format!("{kind}{register}_{word}"))
 }
 
+/// Where a program's own labels are, if they can be laid out.
+pub(crate) fn label_addresses(items: Vec<Item>) -> Option<HashMap<String, Addr>> {
+    let items = dots(
+        drop_ignored_sections(items).ok()?,
+        instruction_symbols,
+        &data::DIALECT,
+    );
+    let items = resolve_local_labels(items, instruction_symbols).ok()?;
+    Some(layout(&items).0.symbols)
+}
+
 pub fn lower(
     items: Vec<Item>,
     src: &str,
@@ -84,6 +95,7 @@ pub fn lower(
 ) -> Result<Program, Vec<Diagnostic>> {
     let one = |d: Diagnostic| vec![d];
     let items = drop_ignored_sections(items).map_err(one)?;
+    let items = dots(items, instruction_symbols, &data::DIALECT);
     let user = items.len();
     let items = link_prelude(items);
     let items = resolve_local_labels(items, instruction_symbols).map_err(one)?;
@@ -200,11 +212,8 @@ fn is_temp(slot: u16) -> bool {
     (FIRST_TEMP..LAST_TEMP).contains(&slot) || slot >= WIDE_TEMP
 }
 
-fn resolve(symbols: &HashMap<String, Addr>, expr: &Expr, here: i64) -> Result<i64, String> {
+fn resolve(symbols: &HashMap<String, Addr>, expr: &Expr) -> Result<i64, String> {
     let lookup = |name: &String| -> Result<i64, String> {
-        if name == "." {
-            return Ok(here);
-        }
         symbols
             .get(name)
             .map(|&a| a as i64)
@@ -331,7 +340,7 @@ impl Lowerer<'_> {
     }
 
     pub fn value(&self, expr: &Expr) -> Result<i64, Diagnostic> {
-        resolve(self.symbols, expr, self.pc as i64).map_err(|m| {
+        resolve(self.symbols, expr).map_err(|m| {
             let crate::parser::ItemKind::Instr(crate::parser::Instruction { operands, .. }) =
                 &self.item.kind
             else {

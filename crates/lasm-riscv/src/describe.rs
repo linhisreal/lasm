@@ -25,7 +25,7 @@ fn operand(o: &Operand) -> String {
                 other => format!("[{base} + {}]", operand(other)),
             }
         }
-        Operand::Str(_) => String::new(),
+        Operand::Str(_) | Operand::Distance(..) => String::new(),
         Operand::Saved(0) => "{ra}".to_string(),
         Operand::Saved(1) => "{ra, s0}".to_string(),
         Operand::Saved(n) => format!("{{ra, s0-s{}}}", n - 1),

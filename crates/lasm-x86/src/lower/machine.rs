@@ -53,6 +53,8 @@ pub(crate) const MACHINE_OPS: &[&str] = &[
     "prefetchnta",
     "prefetchw",
     "prefetchwt1",
+    "prefetchrst2",
+    "movrs",
     "cpuid",
     "xgetbv",
     "rdtsc",
@@ -74,15 +76,20 @@ const ALL: u32 = 0b11111;
 // Where each saved flag sits in EFLAGS: CF ZF SF OF PF AF.
 const POSITIONS: [u32; 6] = [0, 6, 7, 11, 2, 4];
 
-// Marks the values that leaf 7 gives when ecx is 1.
+// The leaves that also depend on ecx, and a mark for the values they give when it is 1.
+const COUNTED: [u32; 3] = [7, 0x1D, 0x1E];
 const SECOND: u32 = 1 << 30;
 
 // `cpuid` leaf, then eax, ebx, ecx and edx. Only what lasm runs is listed.
-const CPUID: [(u32, [u32; 4]); 8] = [
-    (0, [7, 0x756E_6547, 0x6C65_746E, 0x4965_6E69]),
+const CPUID: [(u32, [u32; 4]); 12] = [
+    (0, [0x1E, 0x756E_6547, 0x6C65_746E, 0x4965_6E69]),
     (1, [0x0005_0650, 0x0001_0800, 0x7ED8_3203, 0x0788_8111]),
     (7, [1, 0xFDAF_0129, 0x0A40_5F43, 0x0080_410C]),
-    (SECOND | 7, [0x30, 0, 0, 0]),
+    (SECOND | 7, [0x8000_0030, 0, 0, 0]),
+    (0x1D, [1, 0, 0, 0]),
+    (SECOND | 0x1D, [0x0400_2000, 0x0008_0040, 16, 0]),
+    (0x1E, [0, 0x4010, 0, 0]),
+    (SECOND | 0x1E, [0x1FF, 0, 0, 0]),
     (0x8000_0000, [0x8000_0004, 0, 0, 0]),
     (0x8000_0001, [0, 0, 0x0000_0121, 0x2800_0800]),
     // "lasm x86-64 on Luau"
@@ -211,13 +218,22 @@ impl Lowerer<'_> {
             "int3" => self.push(Op::Trap("breakpoint `int3`".into())),
             "int" => self.interrupt(ops)?,
             "clflush" | "clflushopt" | "clwb" | "cldemote" | "prefetcht0" | "prefetcht1"
-            | "prefetcht2" | "prefetchnta" | "prefetchw" | "prefetchwt1" => {
+            | "prefetcht2" | "prefetchnta" | "prefetchw" | "prefetchwt1" | "prefetchrst2" => {
                 self.expect_operands(ops, &[1])?;
                 if !matches!(ops[0], Operand::Mem(_)) {
                     return Err(
                         self.error_at(0, format!("`{}` needs a memory operand", instr.mnemonic))
                     );
                 }
+            }
+            "movrs" => {
+                if !matches!(ops, [Operand::Reg(_), Operand::Mem(_)]) {
+                    return Err(self.error("`movrs` loads a register from memory"));
+                }
+                return self.instr(&Instr {
+                    mnemonic: "mov",
+                    ..*instr
+                });
             }
             "cpuid" => self.cpuid(),
             "xgetbv" => {
@@ -674,7 +690,7 @@ impl Lowerer<'_> {
         let mut words = [Value::Imm(0); 4];
         for (n, values) in CPUID {
             let mut other = self.bin(BinOp::Xor, leaf, Value::Imm(n & !SECOND));
-            if n & !SECOND == 7 {
+            if COUNTED.contains(&(n & !SECOND)) {
                 let wrong = self.bin(BinOp::Xor, sub, Value::Imm((n & SECOND != 0) as u32));
                 other = self.bin(BinOp::Or, other, wrong);
             }

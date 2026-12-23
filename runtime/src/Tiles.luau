@@ -1,5 +1,6 @@
 --!strict
 -- AMX: eight tiles of up to 16 rows of 64 bytes, and the instructions that work on them.
+local Avx512Float = require("./Avx512Float")
 local Float = require("./Float")
 
 type Method = (...number) -> ...number
@@ -11,6 +12,54 @@ local TWO_32 = 4294967296
 local TINY = 2 ^ -126 * (1 - 2 ^ -25)
 -- FTZ and DAZ, which these always round with, to nearest.
 local FLUSH = 12
+
+local NAN = 0xFFC00000
+
+-- The values of the 8-bit floats: BF8 has five bits of exponent with infinities, and HF8 four and
+-- none.
+local BF8, HF8 = table.create(256, 0), table.create(256, 0)
+for i = 0, 255 do
+	local size, sign = i % 128, if i < 128 then 1 else -1
+	local e, m = size // 4, size % 4
+	BF8[i + 1] = sign
+		* (
+			if e == 31
+				then if m == 0 then math.huge else 0 / 0
+				elseif e == 0 then m * 2 ^ -16
+				else (4 + m) * 2 ^ (e - 17)
+		)
+	e, m = size // 8, size % 8
+	HF8[i + 1] = sign
+		* (if size == 127 then 0 / 0 elseif e == 0 then m * 2 ^ -9 else (8 + m) * 2 ^ (e - 10))
+end
+
+local function short(word: number): number
+	local size = word % 0x80000000
+	if size > 0x7F800000 then
+		word = bit32.bor(word, 0x400000)
+	end
+	return word - word % 8192
+end
+
+-- A sum with `lost` left out, made odd so that rounding it again goes the right way.
+local function sticky(sum: number, lost: number): number
+	local bits = buffer.create(8)
+	buffer.writef64(bits, 0, sum)
+	if buffer.readu32(bits, 0) % 2 == 1 then
+		return sum
+	end
+	local by = if (lost > 0) == (sum > 0) then 1 else -1
+	local low = buffer.readu32(bits, 0) + by
+	buffer.writeu32(bits, 0, low)
+	if low < 0 then
+		buffer.writeu32(bits, 4, buffer.readu32(bits, 4) - 1)
+	end
+	return buffer.readf64(bits, 0)
+end
+
+local function toBrain(word: number): number
+	return (Avx512Float.lanes.f32tobf16(0, 0, word, 0, 0, 0, 0, 0))
+end
 
 local Tiles = {}
 
@@ -118,17 +167,20 @@ function Tiles.new(mem: buffer, at: At, atStore: At): { [string]: Method }
 		first = 0
 	end
 
-	-- Checks the shapes of `to += a * b`, and calls `each` with where row `m` of `a` and element
-	-- `n` of `b` start, how many rows of `b` there are, and what the element was.
-	local function multiply(
-		to: number,
-		a: number,
-		b: number,
-		each: (left: number, right: number, inner: number, old: number) -> number
-	)
+	type Each = (left: number, step: number, right: number, inner: number, old: number) -> number
+
+	-- Checks the shapes of `to += a * b`, and calls `each` with where row `m` of `a` starts and how
+	-- far apart its elements are, where column `n` of `b` starts, how many rows of `b` there are,
+	-- and what the element was. With `turned`, `a` is read with its rows as columns.
+	local function multiply(to: number, a: number, b: number, turned: boolean, each: Each)
 		local height, width, target = shape(to)
 		local leftRows, leftWidth, left = shape(a)
 		local inner, rightWidth, right = shape(b)
+		local along, down = 4, WIDTH
+		if turned then
+			along, down = WIDTH, 4
+			leftRows, leftWidth = leftWidth // 4, leftRows * 4
+		end
 		if to == a or to == b or a == b then
 			illegal("a tile multiplication needs three different tiles")
 		elseif
@@ -144,7 +196,7 @@ function Tiles.new(mem: buffer, at: At, atStore: At): { [string]: Method }
 			local row = target + WIDTH * m
 			for n = 0, width - 1, 4 do
 				local old = buffer.readu32(data, row + n)
-				buffer.writeu32(data, row + n, each(left + WIDTH * m, right + n, inner, old))
+				buffer.writeu32(data, row + n, each(left + down * m, along, right + n, inner, old))
 			end
 			buffer.fill(data, row + width, 0, WIDTH - width)
 		end
@@ -161,9 +213,9 @@ function Tiles.new(mem: buffer, at: At, atStore: At): { [string]: Method }
 	for name, read in bytes do
 		local x, y = read[1], read[2]
 		tiles[name] = function(to, a, b)
-			multiply(to, a, b, function(left, right, inner, old)
+			multiply(to, a, b, false, function(left, step, right, inner, old)
 				for k = 0, inner - 1 do
-					local p, q = left + 4 * k, right + WIDTH * k
+					local p, q = left + step * k, right + WIDTH * k
 					old += x(data, p) * y(data, q) + x(data, p + 1) * y(data, q + 1) + x(
 						data,
 						p + 2
@@ -204,13 +256,18 @@ function Tiles.new(mem: buffer, at: At, atStore: At): { [string]: Method }
 
 	-- `to += even products + odd products`, each a chain of fused multiply-adds on floats.
 	-- `cross` swaps the halves of `b`, and `minus` negates the odd products.
-	local function dot(widen: (number) -> number, cross: boolean, minus: boolean): Method
+	local function dot(
+		widen: (number) -> number,
+		cross: boolean,
+		minus: boolean,
+		turned: boolean
+	): Method
 		return function(to, a, b)
-			multiply(to, a, b, function(left, right, inner, old)
+			multiply(to, a, b, turned, function(left, step, right, inner, old)
 				local swap = if cross then 2 else 0
 				local even, odd = 0, 0
 				for k = 0, inner - 1 do
-					local p, q = left + 4 * k, right + WIDTH * k
+					local p, q = left + step * k, right + WIDTH * k
 					local x0 = toFloat(widen(buffer.readu16(data, p)))
 					local x1 = toFloat(widen(buffer.readu16(data, p + 2)))
 					local y0 = toFloat(widen(buffer.readu16(data, q + swap)))
@@ -228,7 +285,7 @@ function Tiles.new(mem: buffer, at: At, atStore: At): { [string]: Method }
 				-- Which NaN comes out depends on the order, so go through it bit by bit.
 				even, odd = 0, 0
 				for k = 0, inner - 1 do
-					local p, q = left + 4 * k, right + WIDTH * k
+					local p, q = left + step * k, right + WIDTH * k
 					local x0, x1 =
 						widen(buffer.readu16(data, p)), widen(buffer.readu16(data, p + 2))
 					local y0, y1 =
@@ -241,10 +298,157 @@ function Tiles.new(mem: buffer, at: At, atStore: At): { [string]: Method }
 			end)
 		end
 	end
-	tiles.tile_bf16ps = dot(brain, false, false)
-	tiles.tile_fp16ps = dot(half, false, false)
-	tiles.tile_imfp16ps = dot(half, true, false)
-	tiles.tile_rlfp16ps = dot(half, false, true)
+	for _, turned in { false, true } do
+		local start = if turned then "tile_turned_" else "tile_"
+		tiles[start .. "bf16ps"] = dot(brain, false, false, turned)
+		tiles[start .. "fp16ps"] = dot(half, false, false, turned)
+		tiles[start .. "imfp16ps"] = dot(half, true, false, turned)
+		tiles[start .. "rlfp16ps"] = dot(half, false, true, turned)
+
+		-- Floats with the low 13 bits taken off.
+		tiles[start .. "tf32ps"] = function(to, a, b)
+			multiply(to, a, b, turned, function(left, step, right, inner, old)
+				local sum = 0
+				for k = 0, inner - 1 do
+					local x = short(buffer.readu32(data, left + step * k))
+					local y = short(buffer.readu32(data, right + WIDTH * k))
+					sum = Float.fma32(x, y, sum, 0, FLUSH)
+				end
+				return (Float.add32(sum, old, FLUSH))
+			end)
+		end
+	end
+	tiles.tile_turned_conjimfp16ps = dot(half, true, true, true)
+
+	-- 8-bit floats: the products are summed exactly, then rounded once.
+	local eights: { [string]: { { number } } } = {
+		bf8 = { BF8, BF8 },
+		bhf8 = { BF8, HF8 },
+		hbf8 = { HF8, BF8 },
+		hf8 = { HF8, HF8 },
+	}
+	for name, kinds in eights do
+		local first8, second8 = kinds[1], kinds[2]
+		tiles[`tile_{name}ps`] = function(to, a, b)
+			multiply(to, a, b, false, function(left, step, right, inner, old)
+				-- Every product is a multiple of 2^-32, and one of at least 1 a multiple of 2^-5.
+				local large, small = 0, 0
+				for k = 0, inner - 1 do
+					for i = 0, 3 do
+						local x = first8[buffer.readu8(data, left + step * k + i) + 1]
+						local y = second8[buffer.readu8(data, right + WIDTH * k + i) + 1]
+						local product = x * y
+						if product < 1 and product > -1 then
+							small += product
+						else
+							large += product
+						end
+					end
+				end
+				local sum = large + small
+				if sum ~= sum then
+					return (Float.add32(old, NAN, FLUSH))
+				end
+				local lost = if math.abs(sum) == math.huge then 0 else small - (sum - large)
+				if lost ~= 0 then
+					sum = sticky(sum, lost)
+				end
+				return (Float.add32(old, toWord(sum), FLUSH))
+			end)
+		end
+	end
+
+	function tiles.tile_turn(to: number, from: number, conjugate: number)
+		local height, width, target = shape(to)
+		local across, down, source = shape(from)
+		if width ~= 4 * across or down ~= 4 * height then
+			local text = "a tile of %dx%d bytes doesn't turn into one of %dx%d"
+			illegal(string.format(text, across, down, height, width))
+		end
+		local old = buffer.create(ROWS * WIDTH)
+		buffer.copy(old, 0, data, source, ROWS * WIDTH)
+		buffer.fill(data, target, 0, ROWS * WIDTH)
+		for i = 0, height - 1 do
+			for j = 0, across - 1 do
+				local word = buffer.readu32(old, WIDTH * j + 4 * i)
+				if conjugate == 1 then
+					word = bit32.bxor(word, 0x80000000)
+				end
+				buffer.writeu32(data, target + WIDTH * i + 4 * j, word)
+			end
+		end
+	end
+
+	--- Loads two tiles whose rows each hold two rows of memory, 16 bits of one and then the other.
+	--- With `ends` the last row is zeros and isn't read.
+	function tiles.tile_load_pair(tile: number, base: number, stride: number, ends: number)
+		local one, two = tile - tile % 2, tile - tile % 2 + 1
+		local height, width, left = shape(one)
+		local more = widths[two + 1]
+		if rows[two + 1] ~= 0 and rows[two + 1] ~= height or (width + more) % 4 ~= 0 then
+			illegal("the two tiles of a pair have different numbers of rows")
+		end
+		local size = (width + more) // 2
+		local held = buffer.create(2 * size)
+		for row = 0, height - 1 do
+			for part = 0, 1 do
+				local i = 2 * row + part
+				if ends == 1 and i == 2 * height - 1 then
+					buffer.fill(held, size, 0)
+				else
+					local from = at((base + stride * i) % TWO_32, 0, size)
+					buffer.copy(held, part * size, mem, from, size)
+				end
+			end
+			buffer.fill(data, left + WIDTH * row, 0, WIDTH)
+			buffer.fill(data, left + WIDTH * (ROWS + row), 0, WIDTH)
+			for n = 0, (width + more) // 4 - 1 do
+				local to = if 4 * n < width
+					then left + 4 * n
+					else left + ROWS * WIDTH + 4 * n - width
+				buffer.writeu16(data, to + WIDTH * row, buffer.readu16(held, 2 * n))
+				buffer.writeu16(data, to + WIDTH * row + 2, buffer.readu16(held, size + 2 * n))
+			end
+		end
+		buffer.fill(data, left + WIDTH * height, 0, WIDTH * (ROWS - height))
+		buffer.fill(data, left + WIDTH * (ROWS + height), 0, WIDTH * (ROWS - height))
+	end
+
+	local rowed: { [string]: (word: number) -> number } = {
+		[""] = function(word)
+			return word
+		end,
+		_d2ps = function(word)
+			return toWord(if word >= 0x80000000 then word - TWO_32 else word)
+		end,
+		_ps2bf16l = toBrain,
+		_ps2bf16h = function(word)
+			return toBrain(word) * 65536
+		end,
+		_ps2phl = function(word)
+			return (Float.halve32(word))
+		end,
+		_ps2phh = function(word)
+			return Float.halve32(word) * 65536
+		end,
+	}
+	for name, convert in rowed do
+		tiles["tile_row" .. name] = function(tile: number, which: number)
+			local height, width, from = shape(tile)
+			local row, start = which % 65536, which // 65536 * WIDTH
+			if row >= height then
+				illegal(`tmm{tile} has no row {row}`)
+			end
+			local out = table.create(16, 0)
+			for i = 0, 15 do
+				if start + 4 * i < width then
+					local word = buffer.readu32(data, from + WIDTH * row + start + 4 * i)
+					out[i + 1] = convert(word)
+				end
+			end
+			return table.unpack(out, 1, 16)
+		end
+	end
 
 	return tiles
 end

@@ -191,6 +191,11 @@ fn tiles_take_their_rows_from_the_index() {
         ("tdpbssd %tmm1, %tmm1, %tmm0", "three different tiles"),
         ("tileloadd x(%rip), %tmm0", "need a base register"),
         ("tilezero %xmm0", "expected a tile register"),
+        ("ttmmultf32ps %tmm1, %tmm2, %tmm1", "three different tiles"),
+        ("tcvtrowd2ps $1, %tmm1, %ymm2", "a zmm register"),
+        ("tilemovrow %rcx, %tmm1, %zmm2", "a 32-bit register"),
+        ("vmovrsd %zmm1, %zmm2", "from memory"),
+        ("movrs %rax, %rcx", "from memory"),
         ("addq %tmm0, %rax", "`add` doesn't take tile registers"),
     ] {
         let e = compile(&format!("main: {source}\nret\n.data\nx: .quad 0")).unwrap_err();

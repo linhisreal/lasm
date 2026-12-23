@@ -1,6 +1,6 @@
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -130,10 +130,18 @@ fn failures_of(root: &Path, out_dir: &Path, input: &Path, arch: &str) -> Vec<Str
             continue;
         }
 
+        // What a program reads is beside its C source.
+        let typed = root.join("tests/programs/libc").join(
+            (expected_output(input).with_extension("in"))
+                .file_name()
+                .unwrap(),
+        );
+        let stdin = fs::File::open(typed).map_or(Stdio::null(), Stdio::from);
         let ran = Command::new("lune")
             .args(["run", "runtime/tests/run-program"])
             .arg(&output)
             .current_dir(root)
+            .stdin(stdin)
             .output()
             .expect("could not start `lune`; install the tools with `rokit install`");
         let stdout = String::from_utf8_lossy(&ran.stdout);

@@ -28,8 +28,8 @@ main:
 @ %bb.0:
 	.save	{r4, r5, r6, r7, r8, r9, r10, r11, lr}
 	push	{r4, r5, r6, r7, r8, r9, r10, r11, lr}
-	.pad	#12
-	sub	sp, sp, #12
+	.pad	#76
+	sub	sp, sp, #76
 	ldr	r0, .LCPI0_0
 .LPC0_0:
 	add	r0, pc, r0
@@ -301,33 +301,149 @@ main:
 .LBB0_32:
 	mov	r0, #10
 	bl	putchar
+	mov	r9, #0
+.LBB0_33:                               @ =>This Inner Loop Header: Depth=1
+	ldr	r0, .LCPI0_21
+.LPC0_21:
+	add	r0, pc, r0
+	ldr	r6, [r0, r9]!
+	ldr	r7, [r0, #4]
+	mov	r0, r6
+	mov	r1, r7
+	bl	j0
+	str	r1, [sp, #56]                   @ 4-byte Spill
+	eor	r1, r7, #-2147483648
+	str	r0, [sp, #60]                   @ 4-byte Spill
+	mov	r0, r6
+	bl	j1
+	str	r0, [sp, #52]                   @ 4-byte Spill
+	mov	r0, r6
+	str	r1, [sp, #48]                   @ 4-byte Spill
+	mov	r1, r7
+	bl	y0
+	str	r0, [sp, #44]                   @ 4-byte Spill
+	mov	r0, r6
+	str	r1, [sp, #40]                   @ 4-byte Spill
+	mov	r1, r7
+	bl	y1
+	mov	r10, r0
+	mov	r11, r1
+	mov	r0, r6
+	mov	r1, r7
+	bl	__aeabi_d2f
+	mov	r4, r0
+	bl	j0f
+	bl	__aeabi_f2d
+	mov	r5, r0
+	mov	r0, r4
+	mov	r8, r1
+	bl	y1f
+	bl	__aeabi_f2d
+	strd	r0, r1, [sp, #32]
+	add	r1, sp, #12
+	ldr	r0, [sp, #52]                   @ 4-byte Reload
+	str	r0, [sp]
+	ldr	r0, [sp, #48]                   @ 4-byte Reload
+	str	r0, [sp, #4]
+	ldr	r0, [sp, #44]                   @ 4-byte Reload
+	str	r0, [sp, #8]
+	ldr	r0, [sp, #40]                   @ 4-byte Reload
+	str	r5, [sp, #24]
+	stm	r1, {r0, r10, r11}
+	str	r8, [sp, #28]
+	ldr	r0, .LCPI0_22
+	ldr	r2, [sp, #60]                   @ 4-byte Reload
+	ldr	r3, [sp, #56]                   @ 4-byte Reload
+.LPC0_22:
+	add	r0, pc, r0
+	bl	printf
+	mov	r0, #3
+	mov	r2, r6
+	mov	r3, r7
+	bl	jn
+	mov	r8, r0
+	mvn	r0, #19
+	mov	r2, r6
+	mov	r3, r7
+	str	r1, [sp, #60]                   @ 4-byte Spill
+	bl	jn
+	mov	r10, r0
+	mov	r0, #2
+	mov	r2, r6
+	mov	r3, r7
+	mov	r11, r1
+	bl	yn
+	mov	r4, r0
+	mvn	r0, #14
+	mov	r2, r6
+	mov	r3, r7
+	mov	r5, r1
+	bl	yn
+	stm	sp, {r10, r11}
+	mov	r2, r8
+	str	r4, [sp, #8]
+	str	r5, [sp, #12]
+	str	r0, [sp, #16]
+	str	r1, [sp, #20]
+	ldr	r0, .LCPI0_23
+	ldr	r3, [sp, #60]                   @ 4-byte Reload
+.LPC0_23:
+	add	r0, pc, r0
+	bl	printf
+	add	r9, r9, #8
+	cmp	r9, #88
+	bne	.LBB0_33
+@ %bb.34:
+	mov	r0, #0
+	mov	r1, #0
+	bl	j0
+	mov	r4, r0
+	mov	r5, r1
+	mov	r0, #0
+	mov	r1, #0
+	bl	y0
+	mov	r6, r0
+	mov	r0, #5
+	mov	r2, #0
+	mov	r3, #0
+	mov	r7, r1
+	bl	jn
+	stm	sp, {r6, r7}
+	mov	r2, r4
+	mov	r3, r5
+	str	r0, [sp, #8]
+	str	r1, [sp, #12]
+	ldr	r0, .LCPI0_24
+.LPC0_24:
+	add	r0, pc, r0
+	bl	printf
 	movw	r1, #0
-	add	r2, sp, #8
+	add	r2, sp, #72
 	movt	r1, #49120
 	mov	r0, #0
 	bl	lgamma_r
 	movw	r1, #0
-	add	r2, sp, #4
+	add	r2, sp, #68
 	movt	r1, #49144
 	mov	r0, #0
 	bl	lgamma_r
 	movw	r1, #0
-	mov	r2, sp
+	add	r2, sp, #64
 	movt	r1, #16400
 	mov	r0, #0
 	bl	lgamma_r
-	ldr	r1, [sp, #8]
-	ldr	r2, [sp, #4]
-	ldr	r3, [sp]
-	ldr	r0, .LCPI0_21
-.LPC0_21:
+	ldr	r1, [sp, #72]
+	ldr	r2, [sp, #68]
+	ldr	r3, [sp, #64]
+	ldr	r0, .LCPI0_25
+.LPC0_25:
 	add	r0, pc, r0
 	bl	printf
 	mov	r0, #0
-	add	sp, sp, #12
+	add	sp, sp, #76
 	pop	{r4, r5, r6, r7, r8, r9, r10, r11, pc}
 	.p2align	2
-@ %bb.33:
+@ %bb.35:
 .LCPI0_0:
 	.long	.L.str-(.LPC0_0+8)
 .LCPI0_1:
@@ -371,7 +487,15 @@ main:
 .LCPI0_20:
 	.long	.L.str.3-(.LPC0_20+8)
 .LCPI0_21:
-	.long	.L.str.9-(.LPC0_21+8)
+	.long	main.at-(.LPC0_21+8)
+.LCPI0_22:
+	.long	.L.str.9-(.LPC0_22+8)
+.LCPI0_23:
+	.long	.L.str.10-(.LPC0_23+8)
+.LCPI0_24:
+	.long	.L.str.11-(.LPC0_24+8)
+.LCPI0_25:
+	.long	.L.str.12-(.LPC0_25+8)
 .Lfunc_end0:
 	.size	main, .Lfunc_end0-main
 	.cantunwind
@@ -479,10 +603,54 @@ values:
 	.asciz	"lgamma"
 	.size	.L.str.8, 7
 
+	.type	main.at,%object                 @ @main.at
+	.section	.rodata,"a",%progbits
+	.p2align	3, 0x0
+main.at:
+	.long	0                               @ double 0.25
+	.long	1070596096
+	.long	0                               @ double 1
+	.long	1072693248
+	.long	0                               @ double 2
+	.long	1073741824
+	.long	0                               @ double 3.75
+	.long	1074659328
+	.long	0                               @ double 6.5
+	.long	1075445760
+	.long	0                               @ double 12.25
+	.long	1076396032
+	.long	0                               @ double 24
+	.long	1077411840
+	.long	0                               @ double 25.5
+	.long	1077510144
+	.long	0                               @ double 30
+	.long	1077805056
+	.long	0                               @ double 99.75
+	.long	1079570432
+	.long	0                               @ double 1000.5
+	.long	1083130880
+	.size	main.at, 88
+
 	.type	.L.str.9,%object                @ @.str.9
+	.section	.rodata.str1.1,"aMS",%progbits,1
 .L.str.9:
+	.asciz	"%.12g %.12g %.12g %.12g %.5g %.5g"
+	.size	.L.str.9, 34
+
+	.type	.L.str.10,%object               @ @.str.10
+.L.str.10:
+	.asciz	" %.12g %.12g %.12g %.12g\n"
+	.size	.L.str.10, 26
+
+	.type	.L.str.11,%object               @ @.str.11
+.L.str.11:
+	.asciz	"%g %g %g\n"
+	.size	.L.str.11, 10
+
+	.type	.L.str.12,%object               @ @.str.12
+.L.str.12:
 	.asciz	"%d %d %d\n"
-	.size	.L.str.9, 10
+	.size	.L.str.12, 10
 
 	.ident	"Ubuntu clang version 18.1.3 (1ubuntu1)"
 	.section	".note.GNU-stack","",%progbits

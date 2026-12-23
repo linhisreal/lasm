@@ -16,15 +16,21 @@
 	.type	main,@function
 main:                                   # @main
 # %bb.0:
-	addi	sp, sp, -64
-	sw	ra, 60(sp)                      # 4-byte Folded Spill
-	sw	s0, 56(sp)                      # 4-byte Folded Spill
-	sw	s1, 52(sp)                      # 4-byte Folded Spill
-	sw	s2, 48(sp)                      # 4-byte Folded Spill
-	sw	s3, 44(sp)                      # 4-byte Folded Spill
-	sw	s4, 40(sp)                      # 4-byte Folded Spill
-	sw	s5, 36(sp)                      # 4-byte Folded Spill
-	fsd	fs0, 24(sp)                     # 8-byte Folded Spill
+	addi	sp, sp, -144
+	sw	ra, 140(sp)                     # 4-byte Folded Spill
+	sw	s0, 136(sp)                     # 4-byte Folded Spill
+	sw	s1, 132(sp)                     # 4-byte Folded Spill
+	sw	s2, 128(sp)                     # 4-byte Folded Spill
+	sw	s3, 124(sp)                     # 4-byte Folded Spill
+	sw	s4, 120(sp)                     # 4-byte Folded Spill
+	sw	s5, 116(sp)                     # 4-byte Folded Spill
+	fsd	fs0, 104(sp)                    # 8-byte Folded Spill
+	fsd	fs1, 96(sp)                     # 8-byte Folded Spill
+	fsd	fs2, 88(sp)                     # 8-byte Folded Spill
+	fsd	fs3, 80(sp)                     # 8-byte Folded Spill
+	fsd	fs4, 72(sp)                     # 8-byte Folded Spill
+	fsd	fs5, 64(sp)                     # 8-byte Folded Spill
+	fsd	fs6, 56(sp)                     # 8-byte Folded Spill
 	lui	a0, %hi(.L.str)
 	addi	a0, a0, %lo(.L.str)
 	call	printf
@@ -46,9 +52,9 @@ main:                                   # @main
 	feq.d	a0, fa0, fa0
 	beqz	a0, .LBB0_5
 # %bb.2:                                #   in Loop: Header=BB0_1 Depth=1
-	fsd	fa0, 0(sp)
-	lw	a2, 0(sp)
-	lw	a3, 4(sp)
+	fsd	fa0, 32(sp)
+	lw	a2, 32(sp)
+	lw	a3, 36(sp)
 	mv	a0, s1
 	call	printf
 .LBB0_3:                                #   in Loop: Header=BB0_1 Depth=1
@@ -58,9 +64,9 @@ main:                                   # @main
 	beqz	a0, .LBB0_6
 # %bb.4:                                #   in Loop: Header=BB0_1 Depth=1
 	fcvt.d.s	fa5, fa0
-	fsd	fa5, 0(sp)
-	lw	a2, 0(sp)
-	lw	a3, 4(sp)
+	fsd	fa5, 32(sp)
+	lw	a2, 32(sp)
+	lw	a3, 36(sp)
 	mv	a0, s4
 	call	printf
 	addi	s0, s0, 8
@@ -99,9 +105,9 @@ main:                                   # @main
 	feq.d	a0, fa0, fa0
 	beqz	a0, .LBB0_12
 # %bb.9:                                #   in Loop: Header=BB0_8 Depth=1
-	fsd	fa0, 0(sp)
-	lw	a2, 0(sp)
-	lw	a3, 4(sp)
+	fsd	fa0, 32(sp)
+	lw	a2, 32(sp)
+	lw	a3, 36(sp)
 	mv	a0, s1
 	call	printf
 .LBB0_10:                               #   in Loop: Header=BB0_8 Depth=1
@@ -111,9 +117,9 @@ main:                                   # @main
 	beqz	a0, .LBB0_13
 # %bb.11:                               #   in Loop: Header=BB0_8 Depth=1
 	fcvt.d.s	fa5, fa0
-	fsd	fa5, 0(sp)
-	lw	a2, 0(sp)
-	lw	a3, 4(sp)
+	fsd	fa5, 32(sp)
+	lw	a2, 32(sp)
+	lw	a3, 36(sp)
 	mv	a0, s4
 	call	printf
 	addi	s0, s0, 8
@@ -152,9 +158,9 @@ main:                                   # @main
 	feq.d	a0, fa0, fa0
 	beqz	a0, .LBB0_19
 # %bb.16:                               #   in Loop: Header=BB0_15 Depth=1
-	fsd	fa0, 0(sp)
-	lw	a2, 0(sp)
-	lw	a3, 4(sp)
+	fsd	fa0, 32(sp)
+	lw	a2, 32(sp)
+	lw	a3, 36(sp)
 	mv	a0, s1
 	call	printf
 .LBB0_17:                               #   in Loop: Header=BB0_15 Depth=1
@@ -164,9 +170,9 @@ main:                                   # @main
 	beqz	a0, .LBB0_20
 # %bb.18:                               #   in Loop: Header=BB0_15 Depth=1
 	fcvt.d.s	fa5, fa0
-	fsd	fa5, 0(sp)
-	lw	a2, 0(sp)
-	lw	a3, 4(sp)
+	fsd	fa5, 32(sp)
+	lw	a2, 32(sp)
+	lw	a3, 36(sp)
 	mv	a0, s4
 	call	printf
 	addi	s0, s0, 8
@@ -205,9 +211,9 @@ main:                                   # @main
 	feq.d	a0, fa0, fa0
 	beqz	a0, .LBB0_26
 # %bb.23:                               #   in Loop: Header=BB0_22 Depth=1
-	fsd	fa0, 0(sp)
-	lw	a2, 0(sp)
-	lw	a3, 4(sp)
+	fsd	fa0, 32(sp)
+	lw	a2, 32(sp)
+	lw	a3, 36(sp)
 	mv	a0, s1
 	call	printf
 .LBB0_24:                               #   in Loop: Header=BB0_22 Depth=1
@@ -217,9 +223,9 @@ main:                                   # @main
 	beqz	a0, .LBB0_27
 # %bb.25:                               #   in Loop: Header=BB0_22 Depth=1
 	fcvt.d.s	fa5, fa0
-	fsd	fa5, 0(sp)
-	lw	a2, 0(sp)
-	lw	a3, 4(sp)
+	fsd	fa5, 32(sp)
+	lw	a2, 32(sp)
+	lw	a3, 36(sp)
 	mv	a0, s4
 	call	printf
 	addi	s0, s0, 8
@@ -237,34 +243,134 @@ main:                                   # @main
 .LBB0_28:
 	li	a0, 10
 	call	putchar
+	lui	a0, %hi(main.at)
+	addi	s0, a0, %lo(main.at)
+	lui	a0, %hi(.L.str.9)
+	addi	s2, a0, %lo(.L.str.9)
+	lui	a0, %hi(.L.str.10)
+	addi	s1, a0, %lo(.L.str.10)
+	addi	s3, s0, 88
+.LBB0_29:                               # =>This Inner Loop Header: Depth=1
+	fld	fs0, 0(s0)
+	fmv.d	fa0, fs0
+	call	j0
+	fmv.d	fs1, fa0
+	fneg.d	fa0, fs0
+	call	j1
+	fmv.d	fs2, fa0
+	fmv.d	fa0, fs0
+	call	y0
+	fmv.d	fs3, fa0
+	fmv.d	fa0, fs0
+	call	y1
+	fmv.d	fs4, fa0
+	fcvt.s.d	fs5, fs0
+	fmv.s	fa0, fs5
+	call	j0f
+	fcvt.d.s	fs6, fa0
+	fmv.s	fa0, fs5
+	call	y1f
+	fcvt.d.s	fa5, fa0
+	fsd	fa5, 16(sp)
+	fsd	fs6, 8(sp)
+	fsd	fs4, 0(sp)
+	fsd	fs1, 32(sp)
+	lw	a2, 32(sp)
+	lw	a3, 36(sp)
+	fsd	fs2, 32(sp)
+	lw	a4, 32(sp)
+	lw	a5, 36(sp)
+	fsd	fs3, 32(sp)
+	lw	a6, 32(sp)
+	lw	a7, 36(sp)
+	mv	a0, s2
+	call	printf
+	li	a0, 3
+	fmv.d	fa0, fs0
+	call	jn
+	fmv.d	fs1, fa0
+	li	a0, -20
+	fmv.d	fa0, fs0
+	call	jn
+	fmv.d	fs2, fa0
+	li	a0, 2
+	fmv.d	fa0, fs0
+	call	yn
+	fmv.d	fs3, fa0
+	li	a0, -15
+	fmv.d	fa0, fs0
+	call	yn
+	fsd	fa0, 0(sp)
+	fsd	fs1, 32(sp)
+	lw	a2, 32(sp)
+	lw	a3, 36(sp)
+	fsd	fs2, 32(sp)
+	lw	a4, 32(sp)
+	lw	a5, 36(sp)
+	fsd	fs3, 32(sp)
+	lw	a6, 32(sp)
+	lw	a7, 36(sp)
+	mv	a0, s1
+	call	printf
+	addi	s0, s0, 8
+	bne	s0, s3, .LBB0_29
+# %bb.30:
+	fcvt.d.w	fs0, zero
+	fmv.d	fa0, fs0
+	call	j0
+	fmv.d	fs1, fa0
+	fmv.d	fa0, fs0
+	call	y0
+	fmv.d	fs2, fa0
+	li	a0, 5
+	fmv.d	fa0, fs0
+	call	jn
+	fsd	fa0, 32(sp)
+	lw	a6, 32(sp)
+	lw	a7, 36(sp)
+	fsd	fs1, 32(sp)
+	lw	a2, 32(sp)
+	lw	a3, 36(sp)
+	fsd	fs2, 32(sp)
+	lw	a4, 32(sp)
+	lw	a5, 36(sp)
+	lui	a0, %hi(.L.str.11)
+	addi	a0, a0, %lo(.L.str.11)
+	call	printf
 	lui	a0, %hi(.LCPI0_0)
 	fld	fa0, %lo(.LCPI0_0)(a0)
-	addi	a0, sp, 20
+	addi	a0, sp, 52
 	call	lgamma_r
 	lui	a0, %hi(.LCPI0_1)
 	fld	fa0, %lo(.LCPI0_1)(a0)
-	addi	a0, sp, 16
+	addi	a0, sp, 48
 	call	lgamma_r
 	lui	a0, %hi(.LCPI0_2)
 	fld	fa0, %lo(.LCPI0_2)(a0)
-	addi	a0, sp, 12
+	addi	a0, sp, 44
 	call	lgamma_r
-	lw	a1, 20(sp)
-	lw	a2, 16(sp)
-	lw	a3, 12(sp)
-	lui	a0, %hi(.L.str.9)
-	addi	a0, a0, %lo(.L.str.9)
+	lw	a1, 52(sp)
+	lw	a2, 48(sp)
+	lw	a3, 44(sp)
+	lui	a0, %hi(.L.str.12)
+	addi	a0, a0, %lo(.L.str.12)
 	call	printf
 	li	a0, 0
-	lw	ra, 60(sp)                      # 4-byte Folded Reload
-	lw	s0, 56(sp)                      # 4-byte Folded Reload
-	lw	s1, 52(sp)                      # 4-byte Folded Reload
-	lw	s2, 48(sp)                      # 4-byte Folded Reload
-	lw	s3, 44(sp)                      # 4-byte Folded Reload
-	lw	s4, 40(sp)                      # 4-byte Folded Reload
-	lw	s5, 36(sp)                      # 4-byte Folded Reload
-	fld	fs0, 24(sp)                     # 8-byte Folded Reload
-	addi	sp, sp, 64
+	lw	ra, 140(sp)                     # 4-byte Folded Reload
+	lw	s0, 136(sp)                     # 4-byte Folded Reload
+	lw	s1, 132(sp)                     # 4-byte Folded Reload
+	lw	s2, 128(sp)                     # 4-byte Folded Reload
+	lw	s3, 124(sp)                     # 4-byte Folded Reload
+	lw	s4, 120(sp)                     # 4-byte Folded Reload
+	lw	s5, 116(sp)                     # 4-byte Folded Reload
+	fld	fs0, 104(sp)                    # 8-byte Folded Reload
+	fld	fs1, 96(sp)                     # 8-byte Folded Reload
+	fld	fs2, 88(sp)                     # 8-byte Folded Reload
+	fld	fs3, 80(sp)                     # 8-byte Folded Reload
+	fld	fs4, 72(sp)                     # 8-byte Folded Reload
+	fld	fs5, 64(sp)                     # 8-byte Folded Reload
+	fld	fs6, 56(sp)                     # 8-byte Folded Reload
+	addi	sp, sp, 144
 	ret
 .Lfunc_end0:
 	.size	main, .Lfunc_end0-main
@@ -344,10 +450,43 @@ values:
 	.asciz	"lgamma"
 	.size	.L.str.8, 7
 
+	.type	main.at,@object                 # @main.at
+	.section	.rodata,"a",@progbits
+	.p2align	3, 0x0
+main.at:
+	.quad	0x3fd0000000000000              # double 0.25
+	.quad	0x3ff0000000000000              # double 1
+	.quad	0x4000000000000000              # double 2
+	.quad	0x400e000000000000              # double 3.75
+	.quad	0x401a000000000000              # double 6.5
+	.quad	0x4028800000000000              # double 12.25
+	.quad	0x4038000000000000              # double 24
+	.quad	0x4039800000000000              # double 25.5
+	.quad	0x403e000000000000              # double 30
+	.quad	0x4058f00000000000              # double 99.75
+	.quad	0x408f440000000000              # double 1000.5
+	.size	main.at, 88
+
 	.type	.L.str.9,@object                # @.str.9
+	.section	.rodata.str1.1,"aMS",@progbits,1
 .L.str.9:
+	.asciz	"%.12g %.12g %.12g %.12g %.5g %.5g"
+	.size	.L.str.9, 34
+
+	.type	.L.str.10,@object               # @.str.10
+.L.str.10:
+	.asciz	" %.12g %.12g %.12g %.12g\n"
+	.size	.L.str.10, 26
+
+	.type	.L.str.11,@object               # @.str.11
+.L.str.11:
+	.asciz	"%g %g %g\n"
+	.size	.L.str.11, 10
+
+	.type	.L.str.12,@object               # @.str.12
+.L.str.12:
 	.asciz	"%d %d %d\n"
-	.size	.L.str.9, 10
+	.size	.L.str.12, 10
 
 	.ident	"Ubuntu clang version 18.1.3 (1ubuntu1)"
 	.section	".note.GNU-stack","",@progbits

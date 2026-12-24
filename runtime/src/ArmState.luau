@@ -26,6 +26,8 @@ export type Cpu = {
 	signed: boolean?,
 	-- Whether all of `size` bytes at an address can be read.
 	span: (base: number, offset: number, size: number) -> boolean,
+	-- Whether they can be written, and nothing but memory changes with them.
+	stores: ((base: number, offset: number, size: number) -> boolean)?,
 	-- The bytes of SVE's vectors if they aren't 16.
 	lengths: { normal: number, streaming: number, longest: number }?,
 	-- Where the program keeps SME's `za`, if it does.

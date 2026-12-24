@@ -308,6 +308,13 @@ local function run(program: Program, options: RunOptions?): RunResult
 			return addr
 		end
 	end
+	local function stores(base: number, offset: number, size: number): boolean
+		local addr = (base + offset) % 4294967296
+		return addr >= lowest
+			and addr + size <= limit
+			and (addr >= past or addr + size <= first)
+			and (addr >= copyPast or addr + size <= copyFirst)
+	end
 	local tags = if program.tags then Tags.new(memorySize, at, atStore) else nil
 	local guards = if program.arch == "riscv32" and program.rodata
 		then Guards.new(mem, program.rodata.base, program.rodata.size)
@@ -410,6 +417,7 @@ local function run(program: Program, options: RunOptions?): RunResult
 			tags = tags,
 			signed = program.signed,
 			span = span,
+			stores = stores,
 			za = program.za,
 			lengths = if program.vector then lengths else nil,
 		}

@@ -11,6 +11,7 @@ local ScalableMoves = require("./ScalableMoves")
 local ScalablePredicates = require("./ScalablePredicates")
 local ScalableState = require("./ScalableState")
 local ScalableTiles = require("./ScalableTiles")
+local ScalableWhole = require("./ScalableWhole")
 
 type Step = ArmState.Step
 type Operand = ScalableCode.Operand
@@ -264,6 +265,7 @@ local function core(
 	end
 	local one = if size > 16 then long else single
 	local groups = ScalableGroups.new(state, memory, tiles, one, steps)
+	local quick = ScalableWhole.new(state, memory)
 
 	return {
 		tiles = tiles,
@@ -273,10 +275,11 @@ local function core(
 			if plain then
 				return if size > 16 then parted(plain, ops, true) else single(plain, ops)
 			end
-			return groups(name, ops)
+			local step = groups(name, ops)
 				or tiles.step(name, ops)
 				or memory.step(name, ops)
 				or one(name, ops)
+			return if step then quick(name, ops, step) else step
 		end,
 	}
 end

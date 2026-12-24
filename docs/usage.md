@@ -13,7 +13,7 @@ lasm build <INPUT>... --arch <riscv|x86-64|aarch64> (-o <FILE> | --out-dir <DIR>
 - `--check-addresses` (x86-64) traps on addresses past 4 GiB instead of using the low 32 bits.
 - `--debug` builds a slower program whose crash dump shows the exact line, the address arithmetic, the calls and the registers.
 - `--float-abi` (RISC-V) sets how prelude float functions take arguments. Without it lasm guesses from the source.
-- `--vector-bits` (AArch64 and RISC-V) sets the size of an SVE or RISC-V vector, 128 bits unless given. On AArch64 it is the streaming vector length too, and the longest that `prctl` can ask for. SVE and SME code is compiled for 128 and 256 bits; above that the runtime interprets each of those instructions, which is slower.
+- `--vector-bits` (AArch64 and RISC-V) sets the size of an SVE or RISC-V vector, 128 bits unless given. On AArch64 it is the streaming vector length too, and the longest that `prctl` can ask for. SVE and SME code is compiled for 128 and 256 bits; above that the runtime does each of those instructions, at about the same speed for the common ones and slower for the rest.
 - `--code-in-memory` (AArch64 and AArch32) keeps the machine code in memory, as real programs have it. lasm does that by itself when it sees a program load from its own code; this is for programs that hide the address too well, which stop with a hint that names this option.
 - `--json` prints build errors as JSON on stdout instead of text on stderr.
 - `run-program --profile` prints the ten hottest blocks.

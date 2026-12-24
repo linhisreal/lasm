@@ -49,13 +49,13 @@ local function byName(context: CallContext.Context): { [string]: Call }
 	end
 
 	local function pair(name: string, act: (string, { number }, number?) -> number)
-		-- The `-at` form's first argument is the folder the path starts in.
 		calls[name] = function(args, mem)
 			return named(mem, args[1], function(path)
 				return act(path, args, nil)
 			end)
 		end
 		calls[name .. "at"] = function(args, mem)
+			-- The first argument is the folder the path starts in.
 			return named(mem, args[2], function(path)
 				return act(path, { args[2], args[3], args[4] }, args[1])
 			end)

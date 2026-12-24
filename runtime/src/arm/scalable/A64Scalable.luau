@@ -259,6 +259,7 @@ local function core(
 		end
 		return single(name, ops)
 	end
+
 	local one = if size > 16 then long else single
 	local quick = ScalableWhole.new(state, memory)
 	local groups = ScalableGroups.new(state, memory, tiles, function(name, ops)
@@ -307,6 +308,7 @@ function A64Scalable.new(cpu: ArmState.Cpu, vector: ArmVector.Vector)
 		cores[size] = found
 		return found
 	end
+
 	local clearUpper = of(longest).clearUpper
 
 	local function enter(which: number, on: number)

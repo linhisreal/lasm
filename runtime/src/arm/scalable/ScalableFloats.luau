@@ -290,6 +290,7 @@ function ScalableFloats.new(state: ScalableState.State)
 					local alo, ahi = a(row + i)
 					return multiply(alo, ahi, b(column + i))
 				end
+
 				local xlo, xhi = times(0)
 				xlo, xhi = sum(xlo, xhi, times(1))
 				local lo, hi = c(k)
@@ -527,6 +528,7 @@ function ScalableFloats.new(state: ScalableState.State)
 			local blo, bhi = reduce(first + half, half)
 			return run(alo, ahi, blo, bhi)
 		end
+
 		if each == "q" then
 			-- Each lane is a reduction of its own.
 			local per = 128 // bits
@@ -538,6 +540,7 @@ function ScalableFloats.new(state: ScalableState.State)
 				local alo, ahi = across(first, half)
 				return run(alo, ahi, across(first + half * per, half))
 			end
+
 			return function()
 				local out = {}
 				for k = 0, per - 1 do

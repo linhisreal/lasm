@@ -6,8 +6,7 @@ local TOP = 0x80000000
 local BIAS = 16383
 local ZERO, NORMAL, DENORMAL, INFINITE, NAN, INVALID = 0, 1, 2, 3, 4, 5
 
--- A number is its sign, exponent and two words of mantissa; `x` is a third word below them, whose
--- lowest bit keeps whether anything was lost past it.
+-- `x` is a third word below the mantissa's two; its lowest bit is set if anything past it was lost.
 local Numbers = {
 	TOP = TOP,
 	BIAS = BIAS,

@@ -666,6 +666,7 @@ function Vector.new(
 			end
 		end
 	end
+
 	function slides.vslidedown(vd: number, vs2: number, by: number, vm: number)
 		local n = sew
 		local a, d = group(vs2, n), group(vd, n)
@@ -855,6 +856,7 @@ function Vector.new(
 			end
 		end,
 	}
+
 	local function indexed(from: number?): Method
 		return function(vd: number, vs2: number, vs1: number, vm: number)
 			local n = from or sew
@@ -866,6 +868,7 @@ function Vector.new(
 			end)
 		end
 	end
+
 	unit.vrgather_vv, unit.vrgatherei16_vv = indexed(nil), indexed(16)
 	for name, mask in MASKS do
 		unit[`{name}_mm`] = function(vd: number, vs2: number, vs1: number)
@@ -1016,12 +1019,14 @@ function Vector.new(
 			end
 			setmetatable(unit, made)
 		end
+
 		function unit.write(csr: number, value: number)
 			methods.write(csr, value)
 			if vstart == 0 then
 				restore()
 			end
 		end
+
 		setmetatable(unit, {
 			__index = function(_: any, name: string)
 				return function(...)

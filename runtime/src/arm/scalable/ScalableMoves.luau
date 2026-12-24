@@ -275,6 +275,7 @@ function ScalableMoves.new(state: ScalableState.State)
 			low, high = ArmState.sub(0, 0, low, high)
 			start = if how == "max" then { low, high } else { bit32.bnot(low), bit32.bnot(high) }
 		end
+
 		local function reduce(first: number, step: number): (number, number)
 			local lo, hi = start[1], start[2]
 			for k = first, BITS // bits - 1, step do
@@ -298,6 +299,7 @@ function ScalableMoves.new(state: ScalableState.State)
 			end
 			return lo, hi
 		end
+
 		if each == "q" then
 			-- Each lane is a reduction of its own.
 			local count = 128 // bits

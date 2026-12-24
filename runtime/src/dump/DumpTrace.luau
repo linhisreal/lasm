@@ -57,6 +57,7 @@ local function callTree(debug: Debug, block: number, state: State): { Node }
 		table.insert(nodes, { depth = 0, text = name, line = "", status = "" })
 		stack = { { label = name, node = #nodes } }
 	end
+
 	for _, call in state.ring do
 		while #stack > 1 and stack[#stack].label ~= call.caller do
 			table.remove(stack)

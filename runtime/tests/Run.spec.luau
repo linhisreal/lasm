@@ -67,6 +67,7 @@ local function mapped(length: number, flags: number, memorySize: number?): (numb
 				sys()
 				return r[0]
 			end
+
 			return {
 				[ENTRY] = function(): number?
 					first = map()
@@ -613,6 +614,7 @@ return {
 			})
 			return dump
 		end
+
 		local zero = crash("lasm: divide error: 0x7 / 0x0, unsigned 32-bit quotient")
 		expect.eq(string.find(zero, "\nerror: divide by zero\n", 1, true) ~= nil, true, zero)
 		local wide = crash("lasm: divide error: 0x100000000 / 0x1, unsigned 32-bit quotient")

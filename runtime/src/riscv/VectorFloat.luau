@@ -569,6 +569,7 @@ function VectorFloat.install(unit: { [string]: any }, r: File)
 			end
 			return raised
 		end
+
 		if scalar then
 			return function(
 					vd: number,
@@ -596,6 +597,7 @@ function VectorFloat.install(unit: { [string]: any }, r: File)
 			end
 			return widen(n, x, word)
 		end
+
 		local function apply(
 			vd: number,
 			vs2: number,
@@ -648,6 +650,7 @@ function VectorFloat.install(unit: { [string]: any }, r: File)
 			end
 			return raised
 		end
+
 		if scalar then
 			return function(
 					vd: number,
@@ -700,6 +703,7 @@ function VectorFloat.install(unit: { [string]: any }, r: File)
 			end
 			return raised
 		end
+
 		if scalar then
 			return function(vd: number, vs2: number, xl: number, xh: number, vm: number)
 				return apply(vd, vs2, 0, xl, xh, vm)
@@ -747,6 +751,7 @@ function VectorFloat.install(unit: { [string]: any }, r: File)
 			return convertOut(from, lo, hi, to, signed, if zero then 3 else word or 0)
 		end
 	end
+
 	local function into(signed: boolean)
 		return function(from: number, lo: number, hi: number, to: number, word: number?)
 			if from < 64 and signed and lo >= 2 ^ (from - 1) then
@@ -755,6 +760,7 @@ function VectorFloat.install(unit: { [string]: any }, r: File)
 			return convertIn(lo, hi, to, signed, word)
 		end
 	end
+
 	for _, shape in
 		{
 			{ name = "vfcvt", form = "v", from = 1, to = 1 },
@@ -827,18 +833,22 @@ function VectorFloat.install(unit: { [string]: any }, r: File)
 		lo, hi = boxed(r.sew(), lo, hi)
 		r.slideOne(vd, vs2, lo, hi, true, vm)
 	end
+
 	function unit.vfslide1down_vf(vd: number, vs2: number, lo: number, hi: number, vm: number)
 		lo, hi = boxed(r.sew(), lo, hi)
 		r.slideOne(vd, vs2, lo, hi, false, vm)
 	end
+
 	function unit.vfmerge_vfm(vd: number, vs2: number, lo: number, hi: number)
 		lo, hi = boxed(r.sew(), lo, hi)
 		r.merge(vd, vs2, lo, hi, false)
 	end
+
 	function unit.vfmv_v_f(vd: number, lo: number, hi: number)
 		lo, hi = boxed(r.sew(), lo, hi)
 		r.merge(vd, 0, lo, hi, true)
 	end
+
 	function unit.vfmv_s_f(vd: number, lo: number, hi: number)
 		local n = r.sew()
 		group(0, n)
@@ -846,6 +856,7 @@ function VectorFloat.install(unit: { [string]: any }, r: File)
 			put(n, vd * r.bytes, 0, boxed(n, lo, hi))
 		end
 	end
+
 	function unit.vfmv_f_s(vs2: number): (number, number)
 		local n = r.sew()
 		group(0, n)

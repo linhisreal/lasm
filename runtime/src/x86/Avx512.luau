@@ -253,6 +253,7 @@ local function sar64(lo: number, hi: number, by: number): (number, number)
 	end
 	return Int64.sar(lo, hi, by, 64)
 end
+
 binary("sar", 64, function(alo, ahi, blo, bhi)
 	return sar64(alo, ahi, if bhi > 0 then 64 else blo)
 end)
@@ -273,6 +274,7 @@ for _, bits in { 32, 64 } do
 			by = if back then (bits - by) % bits else by
 			return funnel(true, bits, { lo, hi }, { lo, hi }, by)
 		end
+
 		binary(name, bits, function(lo, hi, by)
 			return rotate(lo, hi, by)
 		end)

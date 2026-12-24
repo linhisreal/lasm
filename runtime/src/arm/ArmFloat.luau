@@ -750,6 +750,7 @@ function ArmFloat.fromInt16(lo: number, hi: number, bits: number, given: number?
 	local w, flags = Float.fromInt16(lo, hi, bits, before(word))
 	return w, raised16(flags, word)
 end
+
 ArmFloat.compare16 = lifting(compare32, false)
 ArmFloat.integral16 = unary16(unary32(Float.integral32))
 ArmFloat.widen16, ArmFloat.halve32, ArmFloat.halve64 = widen16, halve32, halve64

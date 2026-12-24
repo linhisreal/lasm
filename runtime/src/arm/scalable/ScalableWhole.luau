@@ -60,9 +60,11 @@ local function narrow(bits: number): { [string]: Word }
 	local function add(a: number, b: number): number
 		return bxor(band(a, rest) + band(b, rest), band(bxor(a, b), tops))
 	end
+
 	local function sub(a: number, b: number): number
 		return bxor(bor(a, tops) - band(b, rest), band(bnot(bxor(a, b)), tops))
 	end
+
 	local function mul(a: number, b: number): number
 		local out = 0
 		for at = 0, 31, bits do
@@ -70,6 +72,7 @@ local function narrow(bits: number): { [string]: Word }
 		end
 		return out
 	end
+
 	return {
 		add = add,
 		sub = sub,
@@ -556,6 +559,7 @@ function ScalableWhole.new(
 		local function result(w: number): number
 			return found[w]
 		end
+
 		local mask = state.mask(slot(ops[1]), function(w)
 			return band(result(w), on(w))
 		end, on)

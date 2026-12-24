@@ -40,6 +40,7 @@ local function decoder(cpu: Cpu, tags: Tags.Tags): (code: number) -> Step?
 	local function source(n: number): number
 		return if n == 31 then ArmState.ZERO else 2 * n
 	end
+
 	local function target(n: number): number
 		return if n == 31 then ArmState.NONE else 2 * n
 	end
@@ -249,9 +250,11 @@ function A64Tags.new(cpu: Cpu, tags: Tags.Tags): (code: number, pc: number) -> S
 		return span(base, offset, size)
 			and (not loads or tags.matches(base, offset, loads, size) == 1)
 	end
+
 	function checked.expect(high)
 		loads, stores = high, high
 	end
+
 	local tagging, decode = decoder(cpu, tags), A64.new(checked)
 
 	return function(code, pc)

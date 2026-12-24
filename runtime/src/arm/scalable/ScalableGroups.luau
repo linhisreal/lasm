@@ -189,6 +189,7 @@ function ScalableGroups.new(
 			local function place(i: number): number
 				return if bits == 128 then i // 2 * apart + i % 2 * 8 else i * apart
 			end
+
 			table.insert(each, function()
 				local at = start()
 				for i = 0, BITS // size - 1 do
@@ -299,6 +300,7 @@ function ScalableGroups.new(
 				table.insert(each, { step = step, row = SIZE * (k * (SIZE // groups) + i) })
 			end
 		end
+
 		local function run()
 			local base = start()
 			for _, one in each do
@@ -311,6 +313,7 @@ function ScalableGroups.new(
 			end
 			return nil
 		end
+
 		return if floats then state.quietly(run) else run
 	end
 
@@ -348,12 +351,14 @@ function ScalableGroups.new(
 			if per < count then
 				return nil
 			end
+
 			local function source(k: number): number
 				if name == "zip" then
 					return k % count * per + k // count
 				end
 				return count * (k % per) + k // per
 			end
+
 			if bits < 128 then
 				local get = gathered(from, bits, false)
 				return spread(d, function(k)
@@ -469,6 +474,7 @@ function ScalableGroups.new(
 			r[flags + 2] = if down and some == 0 or not down and not all then 1 else 0
 			r[flags + 3] = 0
 		end
+
 		if d.kind == "pn" then
 			return function()
 				local some = left()

@@ -29,8 +29,7 @@ export type FileTree = {
 	root: Node,
 	make: (parent: Node?, mode: number, entries: { [string]: Node }?) -> Node,
 	touch: (node: Node) -> (),
-	-- Gives an error or 0, the folder, the name in it and what is there. With `still` a link at
-	-- the end is followed only before a slash, and with "never" not even then.
+	-- `still` follows a link at the end only before a slash, and "never" not even then.
 	find: (path: string, start: Node, still: (boolean | "never")?) -> (number, Node, string, Node?),
 }
 
@@ -96,10 +95,10 @@ function FileTree.new(given: { [string]: string }, now: () -> number): FileTree
 	top.tmp = top.tmp or make(root, SHARED, {})
 
 	local function add(place: { string }, files: { [string]: () -> string })
-		-- A file the host gave stays as it is.
 		local function within(folder: Node, name: string, fill: (() -> string)?): Node
 			local entries = folder.entries or {}
 			local node = entries[name]
+			-- A file the host gave stays as it is.
 			if not node then
 				node =
 					make(folder, if fill then READ_FILE else READ_FOLDER, if fill then nil else {})
@@ -108,6 +107,7 @@ function FileTree.new(given: { [string]: string }, now: () -> number): FileTree
 			end
 			return node
 		end
+
 		local folder = root
 		for _, name in place do
 			folder = within(folder, name)

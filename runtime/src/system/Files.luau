@@ -564,6 +564,7 @@ function Files.new(options: Options): Files
 				end
 			end
 		end
+
 		walk(root, "")
 		return all
 	end

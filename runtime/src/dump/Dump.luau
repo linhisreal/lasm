@@ -141,6 +141,7 @@ function Dump.crash(
 	local function add(line: string)
 		table.insert(out, line)
 	end
+
 	local detailed = debug ~= nil and state ~= nil and debug.build == "debug"
 	local build = if detailed then " · debug build" else ""
 	add(
@@ -161,6 +162,7 @@ function Dump.crash(
 	if debug then
 		location(program, block, state, detailed, add, tint)
 	end
+
 	local function section(title: string?, lines: { string }?)
 		if lines and #lines > 0 then
 			add("")
@@ -172,6 +174,7 @@ function Dump.crash(
 			end
 		end
 	end
+
 	if detailed then
 		local s = state :: State
 		local d = debug :: Debug

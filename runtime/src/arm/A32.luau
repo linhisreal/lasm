@@ -63,6 +63,7 @@ function A32.new(
 		local function zero(): number
 			return 0
 		end
+
 		-- 0x9F and 0xF9 mark the exclusive ones; the ordered ones differ in bits 8 and 9.
 		if extract(code, 23) == 0 or extract(code, 4, 4) ~= 9 then
 			return nil

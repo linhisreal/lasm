@@ -138,12 +138,15 @@ function DumpRegisters.nonzero(
 			table.insert(floats, { names[slot], floatText(kind, values, count) })
 		end
 	end
+
 	local function name(cell: string): string
 		return if hot[cell] then tint(DumpText.BOLD_RED, cell) else cell
 	end
+
 	local function value(cell: string): string
 		return tint(DumpText.CYAN, cell)
 	end
+
 	local rows = DumpText.columns(ints, 2, 3, {
 		name,
 		value,

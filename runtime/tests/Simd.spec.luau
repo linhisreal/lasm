@@ -81,6 +81,7 @@ return {
 		local function cmpstr(bits: number, a: { number }, b: { number }, ...: number): ...number
 			return Simd["cmpstr" .. bits](a[1], a[2], a[3], a[4], b[1], b[2], b[3], b[4], ...)
 		end
+
 		words("first of a set", { 0x130, 0, 0, 0, 4, 7 }, cmpstr(8, set, text, 0, 0, 0x100))
 		words(
 			"substring",
@@ -113,6 +114,7 @@ return {
 				key[4]
 			)
 		end
+
 		words("aesenc", { 0x564E7B7A, 0x46257838, 0x7A47C0A8, 0x433F813B }, round("aesenc8"))
 		words(
 			"aesenclast",

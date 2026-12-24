@@ -452,6 +452,7 @@ function ScalableLanes.new(state: ScalableState.State)
 			local word = bit32.bor(bit32.band(a, c), bit32.band(b, bit32.bnot(c)))
 			return if name == "nbsl" then bit32.bnot(word) else word
 		end
+
 		return state.lanesInto(ops[1], nil, 32, function(i)
 			return f(r[n + i], r[m + i], r[k + i]), 0
 		end)
@@ -521,6 +522,7 @@ function ScalableLanes.new(state: ScalableState.State)
 				return get(2 * k + from)
 			end
 		end
+
 		local adds = string.match(name, "^[su](%a%a%a)w$")
 		if adds then
 			local a, b = lanes(n, bits, signed), every(m, second)
@@ -538,6 +540,7 @@ function ScalableLanes.new(state: ScalableState.State)
 			local lo, hi = mul(alo, ahi, blo, bhi)
 			return vector.saturatingAdd(lo, hi, lo, hi, bits, true, false)
 		end
+
 		local f = ({
 			add = add,
 			sub = sub,

@@ -231,6 +231,7 @@ function Run.run(program: Program, options: Types.RunOptions?): Types.RunResult
 			syscalls(if ok then line else `syscall {number}`)
 		end
 	end
+
 	local sys = Syscalls.dispatcher(program.arch, regs, mem, {
 		log = if syscalls then log else nil,
 		files = files,

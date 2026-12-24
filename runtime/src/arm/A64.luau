@@ -847,11 +847,13 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 			elseif opc >= 8 then
 				with = 2 * extract(code, 0, 5)
 			end
+
 			local function check()
 				if checks then
 					Sign.check(r[at], r[at + 1], r[with], r[with + 1], key, at // 2)
 				end
 			end
+
 			if base == 0 or base == 2 then
 				return function()
 					check()
@@ -1050,6 +1052,7 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 			end
 			return mover(code, size, if opc == 1 then 2 else loads, which)
 		end
+
 		local one, two = moverOf(t), moverOf(u)
 		if not one or not two then
 			return nil

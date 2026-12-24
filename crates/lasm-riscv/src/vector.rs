@@ -465,10 +465,36 @@ fn pseudo(ctx: &Ctx, mnemonic: &str, ops: &[Operand]) -> Result<Option<Lowered>,
                 vec![ops[0].clone(), ops[1].clone(), Operand::Imm(less)]
             })
         }
-        // The register after the mask is one the assembler may use, which isn't needed here.
+        // What an assembler makes of it with a register to work in.
         "vmsge.vx" | "vmsgeu.vx" if ops.len() == 5 => {
-            vreg(ctx, ops, 4)?;
-            lower(ctx, mnemonic, &ops[..4])
+            let (Operand::VReg(vd), Operand::VReg(work)) = (&ops[0], &ops[4]) else {
+                return Err(ctx.error_at(4, "expected a vector register"));
+            };
+            if ops[3] != Operand::Masked || vd == work || *work == 0 {
+                return Err(
+                    ctx.error_at(4, "expected `v0.t`, then a register other than vd and v0")
+                );
+            }
+            let less = if mnemonic == "vmsge.vx" {
+                "vmslt.vx"
+            } else {
+                "vmsltu.vx"
+            };
+            let (vd, work, v0) = (&ops[0], &ops[4], &Operand::VReg(0));
+            let mut steps = vec![(less, vec![work, &ops[1], &ops[2]])];
+            if vd == v0 {
+                steps.push(("vmandn.mm", vec![vd, vd, work]));
+            } else {
+                steps.push(("vmandn.mm", vec![work, v0, work]));
+                steps.push(("vmandn.mm", vec![vd, vd, v0]));
+                steps.push(("vmor.mm", vec![vd, work, vd]));
+            }
+            let mut made = Vec::new();
+            for (name, ops) in steps {
+                let ops: Vec<Operand> = ops.into_iter().cloned().collect();
+                made.extend(lower(ctx, name, &ops)?.into_iter().flat_map(|(ops, _)| ops));
+            }
+            Ok(Some((made, None)))
         }
         _ => Ok(None),
     }

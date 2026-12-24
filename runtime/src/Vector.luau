@@ -1035,6 +1035,19 @@ local function new(
 			__index = function(_: any, name: string)
 				return function(...)
 					restore()
+					-- An assembler makes these of two instructions, and only the first starts late.
+					if name == "vmsge_vx" or name == "vmsgeu_vx" then
+						local vd: number = ...
+						local less = if name == "vmsge_vx" then "vmslt_vx" else "vmsltu_vx"
+						unit[less](...)
+						vstart = 0
+						if select(select("#", ...), ...) == 0 then
+							unit.vmxor_mm(vd, vd, 0)
+						else
+							unit.vmnand_mm(vd, vd, vd)
+						end
+						return
+					end
 					local one, two, three = unit[name](...)
 					vstart = 0
 					return one, two, three

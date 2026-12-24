@@ -1,7 +1,9 @@
 --!strict
+local Collate = require("./Collate")
 local Files = require("./Files")
 local Guards = require("./Guards")
 local Int32 = require("./Int32")
+local Locales = require("./Locales")
 local Pages = require("./Pages")
 local Rights = require("./Rights")
 local ScalableState = require("./ScalableState")
@@ -70,6 +72,8 @@ type Abi = {
 	nothing: number?,
 }
 
+-- The C library's own calls for `strcoll` and `strxfrm` in a named locale.
+local COMPARE, TRANSFORM = 0xFFD, 0xFFC
 local ENOENT, EBADF, ENOMEM, EFAULT, EINVAL, ERANGE = 2, 9, 12, 14, 22, 34
 -- AT_REMOVEDIR and AT_EMPTY_PATH.
 local REMOVE_FOLDER, EMPTY_PATH = 0x200, 0x1000
@@ -423,6 +427,77 @@ local function linux(
 	local function named(mem: buffer, at: number, act: (string) -> number): number
 		local name = path(mem, at)
 		return if name then act(name) else -EFAULT
+	end
+	local orders: Collate.Collate? = nil
+	local function sorted(): Collate.Collate
+		local made = orders or Collate.new()
+		orders = made
+		return made
+	end
+	-- The characters of a text, of `size` bytes each, or of UTF-8 for 1.
+	local function characters(mem: buffer, at: number, size: number): { number }?
+		local chars = {}
+		if size == 1 then
+			local text = path(mem, at)
+			if not text then
+				return nil
+			end
+			local from = 1
+			while from <= #text do
+				local good, bad = utf8.len(text, from)
+				local to = if good then #text else (bad :: number) - 1
+				for _, char in utf8.codes(string.sub(text, from, to)) do
+					table.insert(chars, char)
+				end
+				if to < #text then
+					-- A byte that is no character sorts as one that no locale has.
+					table.insert(chars, 0xD800 + string.byte(text, to + 1))
+				end
+				from = to + 2
+			end
+			return chars
+		end
+		while at + 4 <= buffer.len(mem) do
+			local char = buffer.readu32(mem, at)
+			if char == 0 then
+				return chars
+			end
+			table.insert(chars, char)
+			at += 4
+		end
+		return nil
+	end
+	handlers[COMPARE] = function(args, mem)
+		local order = Locales.order(path(mem, args[1]) or "")
+		local a = characters(mem, args[2], args[4])
+		local b = characters(mem, args[3], args[4])
+		if not order or not a or not b then
+			return true, -EFAULT % 4294967296
+		end
+		return true, sorted().compare(order, a, b, args[4] ~= 1) % 4294967296
+	end
+	handlers[TRANSFORM] = function(args, mem, store)
+		local order = Locales.order(path(mem, args[1]) or "")
+		local chars = characters(mem, args[2], args[5])
+		if not order or not chars then
+			return true, -EFAULT % 4294967296
+		end
+		local to, room, size = args[3], args[4], args[5]
+		local key = sorted().key(order, chars, size ~= 1)
+		if room > 0 then
+			local shown = math.min(#key, room - 1)
+			store(to, (shown + 1) * size)
+			if size == 1 then
+				buffer.writestring(mem, to, key, shown)
+				buffer.writeu8(mem, to + shown, 0)
+			else
+				for i = 1, shown do
+					buffer.writeu32(mem, to + 4 * i - 4, (string.byte(key, i)))
+				end
+				buffer.writeu32(mem, to + 4 * shown, 0)
+			end
+		end
+		return true, #key
 	end
 	type Call = (args: { number }, mem: buffer, store: (number, number) -> number) -> number
 	local calls: { [string]: Call } = {}

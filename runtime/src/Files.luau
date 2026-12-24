@@ -1,6 +1,7 @@
 --!strict
 -- The files a program opens. They live in memory, in folders; the host gives the first ones and
 -- gets them all back.
+local Locales = require("./Locales")
 local ZoneFiles = require("./ZoneFiles")
 
 local ENOENT, EBADF, EACCES, EEXIST, ENOTDIR, EISDIR = -2, -9, -13, -17, -20, -21
@@ -132,10 +133,8 @@ function Files.new(options: Options): Files
 	local typed, taken, ended = "", 0, false
 	local self = {} :: Files
 
-	local zones = false
-	-- Adds the time zones as Linux has them, where the host gave no such file.
-	local function addZones()
-		zones = true
+	-- Adds files that Linux has in a folder of /usr, where the host gave no such file.
+	local function add(place: { string }, files: { [string]: () -> string })
 		local function within(folder: Node, name: string, fill: (() -> string)?): Node
 			local entries = folder.entries or {}
 			local node = entries[name]
@@ -146,8 +145,11 @@ function Files.new(options: Options): Files
 			end
 			return node
 		end
-		local folder = within(within(within(root, "usr"), "share"), "zoneinfo")
-		for path, fill in ZoneFiles.files() do
+		local folder = root
+		for _, name in place do
+			folder = within(folder, name)
+		end
+		for path, fill in files do
 			local at = folder
 			local names = string.split(path, "/")
 			for i, name in names do
@@ -155,6 +157,8 @@ function Files.new(options: Options): Files
 			end
 		end
 	end
+
+	local zones, locales = false, false
 
 	local function may(node: Node, wanted: number): boolean
 		return bit32.band(bit32.rshift(node.mode, 6), wanted) == wanted
@@ -170,7 +174,11 @@ function Files.new(options: Options): Files
 	): (number, Node, string, Node?)
 		local at = current
 		if not zones and string.find(path, "zoneinfo", 1, true) then
-			addZones()
+			zones = true
+			add({ "usr", "share", "zoneinfo" }, ZoneFiles.files())
+		elseif not locales and string.find(path, "locale", 1, true) then
+			locales = true
+			add({ "usr", "lib", "locale" }, Locales.files())
 		end
 		if string.sub(path, 1, 1) == "/" then
 			at = root

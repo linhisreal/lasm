@@ -1110,6 +1110,8 @@ CALLS.arm = {
 }
 
 local BRIDGE: { [number]: string } = {
+	[0xFFC] = "strxfrm",
+	[0xFFD] = "strcoll",
 	[0x1000] = "wait",
 	[0x1001] = "find",
 	[0x1002] = "getnum",

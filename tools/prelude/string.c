@@ -22,9 +22,9 @@ int strncmp(const char *a, const char *b, size_t n)
     return n ? (u8)*a - (u8)*b : 0;
 }
 
-int strcoll(const char *a, const char *b) { return strcmp(a, b); }
-
-INLINE int lower(int c) { return c >= 'A' && c <= 'Z' ? c + 32 : c; }
+// Turkish has an I without a dot, so its capital i isn't the ASCII one.
+INLINE int own_i(void) { return __lasm_alphabet == 1; }
+INLINE int lower(int c) { return c >= 'A' && c <= 'Z' && !(c == 'I' && own_i()) ? c + 32 : c; }
 
 int strncasecmp(const char *a, const char *b, size_t n)
 {
@@ -266,8 +266,8 @@ int iscntrl(int c) { return c < 32u || c == 127; }
 int isprint(int c) { return c - 32 < 95u; }
 int isgraph(int c) { return c - 33 < 94u; }
 int ispunct(int c) { return isgraph(c) && !isalnum(c); }
-int tolower(int c) { return isupper(c) ? c + 32 : c; }
-int toupper(int c) { return islower(c) ? c - 32 : c; }
+int tolower(int c) { return isupper(c) && !(c == 'I' && own_i()) ? c + 32 : c; }
+int toupper(int c) { return islower(c) && !(c == 'i' && own_i()) ? c - 32 : c; }
 
 _Noreturn void abort(void);
 _Noreturn void __chk_fail(void) { abort(); }

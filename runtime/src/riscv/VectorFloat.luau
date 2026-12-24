@@ -4,12 +4,13 @@ local RiscvFloat = require("./RiscvFloat")
 local fp: { [string]: any } = RiscvFloat :: any
 
 local TWO_32 = 4294967296
-local MAX = 0xFFFFFFFF
-local SIGN = 2147483648
+local ONES = 0xFFFFFFFF
+local SIGN = 0x80000000
 local IE, ZE, OE, PE = 1, 4, 8, 32
 local ODD, SIGNALING = 3, 16
 
 local band, bor, bxor = bit32.band, bit32.bor, bit32.bxor
+local extract, lshift, rshift = bit32.extract, bit32.lshift, bit32.rshift
 
 local FRACTION = { [16] = 10, [32] = 23, [64] = 52 }
 local QUIET = { [16] = 0x7E00, [32] = 0x7FC00000, [64] = 0x7FF80000 }
@@ -106,7 +107,7 @@ local BINARY: { [string]: Binary } = {
 		return b
 	end),
 	sgnjn = signs(function(_, b)
-		return MAX - b
+		return ONES - b
 	end),
 	sgnjx = signs(function(a, b)
 		return bxor(a, b)
@@ -245,9 +246,9 @@ local function convertOut(
 	local x = if nan then 0 else double(from, lo, hi)
 	local r = if nan then past elseif math.abs(x) == math.huge then x else toInteger(x, word)
 	if r >= past then
-		local top = if signed then SIGN - 1 else MAX
+		local top = if signed then SIGN - 1 else ONES
 		if to == 64 then
-			return MAX, top, IE
+			return ONES, top, IE
 		end
 		return past - 1, 0, IE
 	elseif r < least then
@@ -273,7 +274,7 @@ local function convertIn(
 	local halved = not signed and hi >= SIGN
 	if halved then
 		-- The bit shifted out stays as a sticky one, so rounding still happens once.
-		lo, hi = bor(bit32.rshift(lo, 1), bit32.lshift(hi, 31), lo % 2), bit32.rshift(hi, 1)
+		lo, hi = bor(rshift(lo, 1), lshift(hi, 31), lo % 2), rshift(hi, 1)
 	end
 	if to == 64 then
 		local rlo, rhi, flags = fp.fromInt64(lo, hi, 64, word)
@@ -288,7 +289,7 @@ local function classify(n: number, lo: number, hi: number): number
 	local top = if n == 64 then hi else lo
 	local shift = if n == 64 then 20 else f
 	local negative = top >= 2 ^ (if n == 64 then 31 else n - 1)
-	local exp = bit32.extract(top, shift, if n == 64 then 11 else n - 1 - f)
+	local exp = extract(top, shift, if n == 64 then 11 else n - 1 - f)
 	local rest = top % 2 ^ shift
 	local zero = rest == 0 and (n < 64 or lo == 0)
 	if exp == 2 ^ (if n == 64 then 11 else n - 1 - f) - 1 then
@@ -310,9 +311,9 @@ local function parts(n: number, lo: number, hi: number): (number, number, number
 	local f = FRACTION[n]
 	local neg, exp, frac
 	if n == 64 then
-		neg, exp, frac = hi // SIGN, bit32.extract(hi, 20, 11), hi % 0x100000 * TWO_32 + lo
+		neg, exp, frac = hi // SIGN, extract(hi, 20, 11), hi % 0x100000 * TWO_32 + lo
 	else
-		neg, exp, frac = lo // 2 ^ (n - 1), bit32.extract(lo, f, n - 1 - f), lo % 2 ^ f
+		neg, exp, frac = lo // 2 ^ (n - 1), extract(lo, f, n - 1 - f), lo % 2 ^ f
 	end
 	if exp == 0 and frac ~= 0 then
 		exp = 1
@@ -360,7 +361,7 @@ local function reciprocal(n: number, lo: number, hi: number, word: number): (num
 		if finite then
 			local top = neg * 2 ^ (if n == 64 then 31 else n - 1)
 			local size = (2 * bias + 1) * 2 ^ (if n == 64 then 20 else f) - 1
-			return if n == 64 then MAX else top + size, if n == 64 then top + size else 0, OE + PE
+			return if n == 64 then ONES else top + size, if n == 64 then top + size else 0, OE + PE
 		end
 		local rlo, rhi = assemble(n, neg, 2 * bias + 1, 0)
 		return rlo, rhi, OE + PE
@@ -438,7 +439,9 @@ local function fused(
 	return r, 0, flags
 end
 
-local function install(unit: { [string]: any }, r: File)
+local VectorFloat = {}
+
+function VectorFloat.install(unit: { [string]: any }, r: File)
 	local group, pair, put, on, masked = r.group, r.pair, r.put, r.on, r.masked
 	local apart = r.apart
 	local file = r.file
@@ -453,7 +456,7 @@ local function install(unit: { [string]: any }, r: File)
 		-- A NaN unless the register is boxed for the width.
 		if n == 64 then
 			return lo, hi
-		elseif hi ~= MAX or (n == 16 and lo < 0xFFFF0000) then
+		elseif hi ~= ONES or (n == 16 and lo < 0xFFFF0000) then
 			if nan then
 				return nan, 0
 			end
@@ -747,7 +750,7 @@ local function install(unit: { [string]: any }, r: File)
 	local function into(signed: boolean)
 		return function(from: number, lo: number, hi: number, to: number, word: number?)
 			if from < 64 and signed and lo >= 2 ^ (from - 1) then
-				lo, hi = lo + TWO_32 - 2 ^ from, MAX
+				lo, hi = lo + TWO_32 - 2 ^ from, ONES
 			end
 			return convertIn(lo, hi, to, signed, word)
 		end
@@ -847,8 +850,8 @@ local function install(unit: { [string]: any }, r: File)
 		local n = r.sew()
 		group(0, n)
 		local lo, hi = pair(n, vs2 * r.bytes, 0, false)
-		return if n == 16 then lo + 0xFFFF0000 else lo, if n == 64 then hi else MAX
+		return if n == 16 then lo + 0xFFFF0000 else lo, if n == 64 then hi else ONES
 	end
 end
 
-return { install = install }
+return VectorFloat

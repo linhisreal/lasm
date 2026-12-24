@@ -100,7 +100,9 @@ local function names(name: string): { string }
 	return { name, (string.gsub(name, "^([^@]+)", "%1.utf8")) }
 end
 
-local function files(): { [string]: () -> string }
+local Locales = {}
+
+function Locales.files(): { [string]: () -> string }
 	local all = {}
 	local LocaleText = require("./data/LocaleText")
 	for locale, row in LocaleText.locales :: { [string]: string } do
@@ -126,7 +128,7 @@ local function files(): { [string]: () -> string }
 	return all
 end
 
-local function order(name: string): number?
+function Locales.order(name: string): number?
 	-- `name` is as a program gave it, so `de_DE.UTF-8` is `de_DE.utf8`.
 	local locales = require("./data/LocaleText").locales :: { [string]: string }
 	local place, rest = string.match(name, "^([^.@]*)%.?[^@]*(@?.*)$")
@@ -137,4 +139,4 @@ local function order(name: string): number?
 	return if row then tonumber(string.match(row, "%d+$")) else nil
 end
 
-return { files = files, order = order }
+return Locales

@@ -15,6 +15,8 @@ type Step = ArmState.Step
 export type Decoder = (number) -> Step?
 
 local extract = bit32.extract
+local band, bor, countlz, countrz, replace =
+	bit32.band, bit32.bor, bit32.countlz, bit32.countrz, bit32.replace
 
 -- N, Z, C and V after a compare gives greater, less, equal or unordered.
 local FLAGS = { [0] = 2, [1] = 8, [2] = 6, [3] = 3 }
@@ -145,7 +147,7 @@ function A32Vector.new(cpu: ArmState.Cpu, core: Arm32.Core): Decoder
 			local f = if brain then plain.brain else plain.convert(bits, 16)
 			return function()
 				local half = f(read(m, if brain then 32 else bits))
-				r[d] = bit32.replace(r[d], half, top, 16)
+				r[d] = replace(r[d], half, top, 16)
 				return nil
 			end
 		end
@@ -307,9 +309,7 @@ function A32Vector.new(cpu: ArmState.Cpu, core: Arm32.Core): Decoder
 		local kind, signed = extract(code, 16, 4), extract(code, 7) == 1
 		if kind == 0 and bits == 32 then
 			return function()
-				r[d] = if signed
-					then bit32.replace(r[d], r[m] % 0x10000, 16, 16)
-					else r[m] // 0x10000
+				r[d] = if signed then replace(r[d], r[m] % 0x10000, 16, 16) else r[m] // 0x10000
 				return nil
 			end
 		elseif kind >= 12 then
@@ -345,7 +345,7 @@ function A32Vector.new(cpu: ArmState.Cpu, core: Arm32.Core): Decoder
 				local t = core.target(rt)
 				return function()
 					local word = flags() * 0x10000000
-					r[t] = bit32.bor(word, ArmState.readControl(r), ArmState.readStatus(r))
+					r[t] = bor(word, ArmState.readControl(r), ArmState.readStatus(r))
 					return nil
 				end
 			end
@@ -414,7 +414,7 @@ function A32Vector.new(cpu: ArmState.Cpu, core: Arm32.Core): Decoder
 		local rn, count = extract(code, 16, 4), extract(code, 0, 8)
 		if not bits then
 			return nil
-		elseif bit32.band(code, 0x0FE00000) == 0x0C400000 then
+		elseif band(code, 0x0FE00000) == 0x0C400000 then
 			if bits == 16 or extract(code, 6, 2) ~= 0 or extract(code, 4) == 0 then
 				return nil
 			end
@@ -674,7 +674,7 @@ function A32Vector.new(cpu: ArmState.Cpu, core: Arm32.Core): Decoder
 			end
 			return vector.immediate(inverts, op, value, bytes, false, d)
 		end
-		local bits = 2 ^ (31 - bit32.countlz(field))
+		local bits = 2 ^ (31 - countlz(field))
 		local right, left = 2 * bits - field, field - bits
 		if op >= 12 then
 			local size = if op >= 14 then 32 else 16
@@ -862,7 +862,7 @@ function A32Vector.new(cpu: ArmState.Cpu, core: Arm32.Core): Decoder
 			return vector.tables(8, false, d, tables, 8, m, bytes == 16)
 		elseif extract(code, 7, 3) == 0 then
 			local field = extract(code, 16, 4)
-			local log = bit32.countrz(field)
+			local log = countrz(field)
 			if log > 2 then
 				return nil
 			end

@@ -1,4 +1,5 @@
 --!strict
+local TWO_32 = 4294967296
 
 type Op = (...number) -> ...number
 type Word = number
@@ -7,13 +8,14 @@ local Crypto: { [string]: Op } = {}
 
 local bxor, band, rol, ror = bit32.bxor, bit32.band, bit32.lrotate, bit32.rrotate
 local rshift = bit32.rshift
+local bor, extract, lshift = bit32.bor, bit32.extract, bit32.lshift
 
 local function add(...: Word): Word
 	local sum = 0
 	for i = 1, select("#", ...) do
 		sum += (select(i, ...))
 	end
-	return sum % 4294967296
+	return sum % TWO_32
 end
 
 local function choose(x: Word, y: Word, z: Word): Word
@@ -92,7 +94,7 @@ local function add64(...: Word): (Word, Word)
 		lo += l
 		hi += h
 	end
-	return lo % 4294967296, (hi + lo // 4294967296) % 4294967296
+	return lo % TWO_32, (hi + lo // TWO_32) % TWO_32
 end
 
 local function ror64(lo: Word, hi: Word, n: number): (Word, Word)
@@ -104,8 +106,7 @@ local function ror64(lo: Word, hi: Word, n: number): (Word, Word)
 		return lo, hi
 	end
 	local up = 32 - n
-	return bit32.bor(rshift(lo, n), bit32.lshift(hi, up)),
-		bit32.bor(rshift(hi, n), bit32.lshift(lo, up))
+	return bor(rshift(lo, n), lshift(hi, up)), bor(rshift(hi, n), lshift(lo, up))
 end
 
 local function turns(lo: Word, hi: Word, a: number, b: number, c: number): (Word, Word)
@@ -233,8 +234,8 @@ end
 
 local function substitute(x: Word): Word
 	return SM4[band(x, 0xFF)]
-		+ SM4[bit32.extract(x, 8, 8)] * 0x100
-		+ SM4[bit32.extract(x, 16, 8)] * 0x10000
+		+ SM4[extract(x, 8, 8)] * 0x100
+		+ SM4[extract(x, 16, 8)] * 0x10000
 		+ SM4[rshift(x, 24)] * 0x1000000
 end
 
@@ -261,7 +262,7 @@ end)
 local function crc(polynomial: number, bytes: number): Op
 	return function(value, lo, hi)
 		for i = 0, bytes - 1 do
-			local byte = bit32.extract(if i < 4 then lo else hi, i % 4 * 8, 8)
+			local byte = extract(if i < 4 then lo else hi, i % 4 * 8, 8)
 			value = bxor(value, byte)
 			for _ = 1, 8 do
 				local odd = value % 2 == 1

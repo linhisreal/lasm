@@ -12,6 +12,8 @@ type Step = ArmState.Step
 type Cpu = ArmState.Cpu
 
 local extract = bit32.extract
+local arshift, band, bor, bxor, lshift, replace =
+	bit32.arshift, bit32.band, bit32.bor, bit32.bxor, bit32.lshift, bit32.replace
 
 local A64Tags = {}
 
@@ -25,11 +27,11 @@ local function tagOf(high: number): number
 end
 
 local function withTag(high: number, tag: number): number
-	return bit32.replace(high, tag, 24, 4)
+	return replace(high, tag, 24, 4)
 end
 
 local function plain(high: number): number
-	return bit32.arshift(bit32.lshift(high, 8), 8)
+	return arshift(lshift(high, 8), 8)
 end
 
 local function decoder(cpu: Cpu, tags: Tags.Tags): (code: number) -> Step?
@@ -55,7 +57,7 @@ local function decoder(cpu: Cpu, tags: Tags.Tags): (code: number) -> Step?
 				local borrow = if lo < by then 1 else 0
 				local top = (hi - high - borrow) % TWO_32
 				if sets then
-					local differ = bit32.band(bit32.bxor(hi, high), bit32.bxor(hi, top))
+					local differ = band(bxor(hi, high), bxor(hi, top))
 					r[NZCV] = extract(top, 31)
 					r[NZCV + 1] = if low == 0 and top == 0 then 1 else 0
 					r[NZCV + 2] = if hi - high - borrow >= 0 then 1 else 0
@@ -76,8 +78,8 @@ local function decoder(cpu: Cpu, tags: Tags.Tags): (code: number) -> Step?
 		elseif op == 5 then
 			local mask = source(rm)
 			return function()
-				local bit = bit32.lshift(1, tagOf(r[n + 1]))
-				r[d], r[d + 1] = bit32.bor(r[mask], bit), r[mask + 1]
+				local bit = lshift(1, tagOf(r[n + 1]))
+				r[d], r[d + 1] = bor(r[mask], bit), r[mask + 1]
 				return nil
 			end
 		end
@@ -145,7 +147,7 @@ local function decoder(cpu: Cpu, tags: Tags.Tags): (code: number) -> Step?
 
 	return function(code)
 		local d, n = extract(code, 0, 5), extract(code, 5, 5)
-		if bit32.band(code, 0xBFC0C000) == 0x91800000 then
+		if band(code, 0xBFC0C000) == 0x91800000 then
 			local by, step = 16 * extract(code, 16, 6), extract(code, 10, 4)
 			by = if code >= 0xC0000000 then -by else by
 			return function()
@@ -155,32 +157,32 @@ local function decoder(cpu: Cpu, tags: Tags.Tags): (code: number) -> Step?
 				r[2 * d], r[2 * d + 1] = lo, withTag(hi, tag)
 				return nil
 			end
-		elseif bit32.band(code, 0xDFE00000) == 0x9AC00000 then
+		elseif band(code, 0xDFE00000) == 0x9AC00000 then
 			return two(code)
-		elseif bit32.band(code, 0xFF200000) == 0xD9200000 then
+		elseif band(code, 0xFF200000) == 0xD9200000 then
 			return store(code)
-		elseif bit32.band(code, 0xFE400000) == 0x68000000 then
+		elseif band(code, 0xFE400000) == 0x68000000 then
 			return pair(code)
-		elseif bit32.band(code, 0xFFFFF0FF) == 0xD503409F then
+		elseif band(code, 0xFFFFF0FF) == 0xD503409F then
 			local off = extract(code, 8)
 			return function()
 				tags.mask(off)
 				return nil
 			end
-		elseif bit32.band(code, 0xFFFFFFE0) == 0xD51B42E0 then
+		elseif band(code, 0xFFFFFFE0) == 0xD51B42E0 then
 			local from = source(d)
 			return function()
 				tags.mask(extract(r[from], 25))
 				return nil
 			end
-		elseif bit32.band(code, 0xFFFFFFE0) == 0xD53B42E0 then
+		elseif band(code, 0xFFFFFFE0) == 0xD53B42E0 then
 			local to = target(d)
 			return function()
 				r[to], r[to + 1] = tags.masked() * 0x2000000, 0
 				return nil
 			end
 		end
-		local dc = bit32.band(code, 0xFFFFFFE0)
+		local dc = band(code, 0xFFFFFFE0)
 		if dc == 0xD50B7460 or dc == 0xD50B7480 then
 			local at = source(d)
 			return function()
@@ -198,11 +200,11 @@ end
 
 local function bases(code: number): (number?, number?)
 	local n = extract(code, 5, 5)
-	if bit32.band(code, 0xFFFFFFE0) == 0xD50B7420 then
+	if band(code, 0xFFFFFFE0) == 0xD50B7420 then
 		return nil, extract(code, 0, 5)
 	elseif extract(code, 27) == 0 or extract(code, 25) == 1 then
 		return nil, nil
-	elseif bit32.band(code, 0xFB200C00) == 0x19000400 then
+	elseif band(code, 0xFB200C00) == 0x19000400 then
 		local fills = extract(code, 22, 2) == 3
 		return if fills then nil else extract(code, 16, 5), extract(code, 0, 5)
 	elseif extract(code, 28, 2) == 1 and extract(code, 24) == 0 then
@@ -258,7 +260,7 @@ function A64Tags.new(cpu: Cpu, tags: Tags.Tags): (code: number, pc: number) -> S
 			return alone
 		end
 		-- `setg` is `set` with this bit.
-		local sets = bit32.band(code, 0xFFE00C00) == 0x1DC00400
+		local sets = band(code, 0xFFE00C00) == 0x1DC00400
 		local step = decode(if sets then code - 0x04000000 else code, pc)
 		if not step then
 			return nil

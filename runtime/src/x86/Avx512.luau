@@ -10,11 +10,12 @@ type Method = (...number) -> ...number
 export type Avx512 = { [string]: Method }
 
 local TWO_32 = 4294967296
-local TWO_31 = 2147483648
-local MAX = 0xFFFFFFFF
+local SIGN = 0x80000000
+local ONES = 0xFFFFFFFF
 
 local band, bor, bxor, btest = bit32.band, bit32.bor, bit32.bxor, bit32.btest
 local extract, lshift, rshift = bit32.extract, bit32.lshift, bit32.rshift
+local countlz = bit32.countlz
 
 local function get(t: { number }, from: number, bits: number, i: number): (number, number)
 	-- The vector's words start at `t[from + 1]`.
@@ -211,14 +212,14 @@ local function unary(name: string, bits: number, f)
 end
 
 unary("abs", 64, function(lo, hi)
-	if hi < TWO_31 then
+	if hi < SIGN then
 		return lo, hi
 	end
 	return (TWO_32 - lo) % TWO_32, (TWO_32 - hi - (if lo ~= 0 then 1 else 0)) % TWO_32
 end)
 for name, wanted in { min = true, max = false } :: { [string]: boolean } do
 	binary(name, 64, function(alo, ahi, blo, bhi)
-		if less(alo, bxor(ahi, TWO_31), blo, bxor(bhi, TWO_31)) == wanted then
+		if less(alo, bxor(ahi, SIGN), blo, bxor(bhi, SIGN)) == wanted then
 			return alo, ahi
 		end
 		return blo, bhi
@@ -247,7 +248,7 @@ end)
 
 local function sar64(lo: number, hi: number, by: number): (number, number)
 	if by > 63 then
-		local fill = if hi >= TWO_31 then MAX else 0
+		local fill = if hi >= SIGN then ONES else 0
 		return fill, fill
 	end
 	return Int64.sar(lo, hi, by, 64)
@@ -294,10 +295,10 @@ for _, bits in { 16, 32, 64 } do
 end
 
 unary("lzcnt", 32, function(x)
-	return bit32.countlz(x), 0
+	return countlz(x), 0
 end)
 unary("lzcnt", 64, function(lo, hi)
-	return if hi > 0 then bit32.countlz(hi) else 32 + bit32.countlz(lo), 0
+	return if hi > 0 then countlz(hi) else 32 + countlz(lo), 0
 end)
 for _, bits in { 8, 16, 32, 64 } do
 	unary("popcnt", bits, function(lo, hi)
@@ -508,7 +509,9 @@ function METHODS.expand(bits: number, klo: number, khi: number, n: number, ...: 
 	return table.unpack(out, 1, words)
 end
 
-local function new(
+local Avx512 = {}
+
+function Avx512.new(
 	mem: buffer,
 	at: (number, number, number) -> number,
 	atStore: (number, number, number) -> number
@@ -542,7 +545,7 @@ local function new(
 
 	local function whole(klo: number, khi: number, n: number): boolean
 		if n > 32 then
-			return klo == MAX and band(khi, 2 ^ (n - 32) - 1) == 2 ^ (n - 32) - 1
+			return klo == ONES and band(khi, 2 ^ (n - 32) - 1) == 2 ^ (n - 32) - 1
 		end
 		return band(klo, 2 ^ n - 1) == 2 ^ n - 1
 	end
@@ -678,7 +681,7 @@ local function new(
 			if bitOf(klo, khi, i) then
 				local ilo, ihi = get(t, 0, bits, i)
 				if bits == 32 then
-					ihi = if ilo >= TWO_31 then MAX else 0
+					ihi = if ilo >= SIGN then ONES else 0
 				end
 				f(i, address(blo, bhi, scale, ilo, ihi, pc))
 			end
@@ -718,7 +721,7 @@ local function new(
 					local dot = signed(a % 65536, 16) * low + signed(a // 65536, 16) * high
 					local sum = signed(out[i], 32) + dot
 					if kind == 2 then
-						sum = math.clamp(sum, -TWO_31, TWO_31 - 1)
+						sum = math.clamp(sum, -SIGN, SIGN - 1)
 					end
 					out[i] = sum % TWO_32
 				end
@@ -773,4 +776,4 @@ local function new(
 	return unit
 end
 
-return { new = new }
+return Avx512

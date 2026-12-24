@@ -2,6 +2,8 @@
 
 local Int32 = require("../math/Int32")
 
+local TWO_32 = 4294967296
+
 local Sign = {}
 
 local INSTRUCTION, DATA = 0xFF7F0000, 0x007F0000
@@ -49,16 +51,16 @@ end
 function Sign.address(lo: number, hi: number, low: number, high: number, by: number, name: string)
 	-- Hardware faults on a pointer that still has a signature.
 	local offset = low * 2 ^ by
-	high = (high * 2 ^ by + offset // 4294967296) % 4294967296
-	local sum = lo + offset % 4294967296
-	local top = (hi + high + sum // 4294967296) % 4294967296
+	high = (high * 2 ^ by + offset // TWO_32) % TWO_32
+	local sum = lo + offset % TWO_32
+	local top = (hi + high + sum // TWO_32) % TWO_32
 	if top % 0x1000000 ~= 0 then
 		error(
 			string.format(
 				"lasm: the pointer in %s has a signature or isn't an address: 0x%08x%08x",
 				name,
 				top,
-				sum % 4294967296
+				sum % TWO_32
 			),
 			0
 		)

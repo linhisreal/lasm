@@ -6,6 +6,7 @@ local ArmState = require("./ArmState")
 type Step = ArmState.Step
 
 local extract = bit32.extract
+local band, rrotate = bit32.band, bit32.rrotate
 
 local PARALLEL: { [number]: string } = {
 	[0] = "add16",
@@ -119,7 +120,7 @@ function A32.new(
 			return ArmState.trap("bkpt", extract(code, 8, 12) * 16 + m)
 		elseif kind == 0 and op == 0 and d ~= 15 then
 			return core.flags(d)
-		elseif kind == 0 and op == 1 and bit32.band(code, 0x3FFF0) == 0xF000 and n ~= 0 then
+		elseif kind == 0 and op == 1 and band(code, 0x3FFF0) == 0xF000 and n ~= 0 then
 			return core.setFlags(n // 4, core.shifted(m, 0, 0))
 		elseif kind == 5 then
 			return core.addSaturating(op >= 2, op % 2 == 1, d, m, n)
@@ -231,7 +232,7 @@ function A32.new(
 			end
 			if op == 9 and n % 4 == 0 and n > 0 and d == 15 then
 				local turn = extract(code, 8, 4) * 2
-				local word = bit32.rrotate(extract(code, 0, 8), turn)
+				local word = rrotate(extract(code, 0, 8), turn)
 				return core.setFlags(n // 4, core.constant(word))
 			end
 			return if op == 9 and n == 0 then core.nothing() else nil
@@ -244,7 +245,7 @@ function A32.new(
 			return core.data(op, sets, d, n, shifted(code))
 		end
 		local turn = extract(code, 8, 4) * 2
-		local constant = bit32.rrotate(extract(code, 0, 8), turn)
+		local constant = rrotate(extract(code, 0, 8), turn)
 		local carry = if turn == 0 then nil else constant // 0x80000000
 		return core.data(op, sets, d, n, core.constant(constant, carry))
 	end
@@ -254,7 +255,7 @@ function A32.new(
 		if top == 10 or top == 11 then
 			local to = pc + 8 + ArmState.signed(code, 0, 24) * 4 + extract(code, 24) * 2
 			return core.jump(to + 1, core.link(4))
-		elseif bit32.band(code, 0xFFFFFF00) == 0xF57FF000 then
+		elseif band(code, 0xFFFFFF00) == 0xF57FF000 then
 			local kind = extract(code, 4, 4)
 			if kind == 6 then
 				return core.refetch()

@@ -12,6 +12,18 @@ type Step = ArmState.Step
 export type Operand = () -> (number, number?)
 
 local extract = bit32.extract
+local arshift, band, bnot, bor, btest, byteswap, countlz, lshift, replace, rrotate, rshift =
+	bit32.arshift,
+	bit32.band,
+	bit32.bnot,
+	bit32.bor,
+	bit32.btest,
+	bit32.byteswap,
+	bit32.countlz,
+	bit32.lshift,
+	bit32.replace,
+	bit32.rrotate,
+	bit32.rshift
 
 -- By A32's opcode, with `orn` as 16.
 local LOGIC: { [number]: (number, number) -> number } = {
@@ -24,13 +36,13 @@ local LOGIC: { [number]: (number, number) -> number } = {
 		return b
 	end,
 	[14] = function(a, b)
-		return bit32.band(a, bit32.bnot(b))
+		return band(a, bnot(b))
 	end,
 	[15] = function(_, b)
-		return bit32.bnot(b)
+		return bnot(b)
 	end,
 	[16] = function(a, b)
-		return bit32.bor(a, bit32.bnot(b))
+		return bor(a, bnot(b))
 	end,
 }
 
@@ -38,16 +50,16 @@ local Arm32 = {}
 
 local function shift(kind: number, value: number, by: number): (number, number)
 	if kind == 3 then
-		value = bit32.rrotate(value, by % 32)
+		value = rrotate(value, by % 32)
 		return value, value // SIGN
 	elseif kind == 2 then
-		return bit32.arshift(value, math.min(by, 31)), extract(value, math.min(by, 32) - 1)
+		return arshift(value, math.min(by, 31)), extract(value, math.min(by, 32) - 1)
 	elseif by > 32 then
 		return 0, 0
 	elseif kind == 1 then
-		return if by == 32 then 0 else bit32.rshift(value, by), extract(value, by - 1)
+		return if by == 32 then 0 else rshift(value, by), extract(value, by - 1)
 	end
-	return if by == 32 then 0 else bit32.lshift(value, by), extract(value, 32 - by)
+	return if by == 32 then 0 else lshift(value, by), extract(value, 32 - by)
 end
 
 local function high(value: number): number
@@ -102,7 +114,7 @@ function Arm32.new(cpu: ArmState.Cpu)
 		return function()
 			r[PC] = here
 			local to = step()
-			return if leaves then bit32.bor(r[NEXT], odd) else to
+			return if leaves then bor(r[NEXT], odd) else to
 		end
 	end
 
@@ -197,7 +209,7 @@ function Arm32.new(cpu: ArmState.Cpu)
 				a, b = b, a
 			end
 			if inverts then
-				b = bit32.bnot(b)
+				b = bnot(b)
 			end
 			local carry = if carries then r[C] elseif inverts then 1 else 0
 			if not sets then
@@ -312,7 +324,7 @@ function Arm32.new(cpu: ArmState.Cpu)
 		local n = ArmState.core(rn)
 		local slots, words = {}, {}
 		for k = 0, 15 do
-			if bit32.btest(list, bit32.lshift(1, k)) then
+			if btest(list, lshift(1, k)) then
 				table.insert(slots, if loads then target(k) else source(k))
 			end
 		end
@@ -497,7 +509,7 @@ function Arm32.new(cpu: ArmState.Cpu)
 		local d, m = target(rd), source(rm)
 		local n = if rn == 15 then ArmState.ZERO else source(rn)
 		return function()
-			local word = bit32.rrotate(r[m], turn) % 2 ^ bits
+			local word = rrotate(r[m], turn) % 2 ^ bits
 			if signed and word >= 2 ^ (bits - 1) then
 				word -= 2 ^ bits
 			end
@@ -528,7 +540,7 @@ function Arm32.new(cpu: ArmState.Cpu)
 		local d, count = target(rd), last - low + 1
 		local n = if rn == 15 then ArmState.ZERO else source(rn)
 		return function()
-			r[d] = bit32.replace(r[d], r[n] % 2 ^ count, low, count)
+			r[d] = replace(r[d], r[n] % 2 ^ count, low, count)
 			return nil
 		end
 	end
@@ -577,7 +589,7 @@ function Arm32.new(cpu: ArmState.Cpu)
 		local bits = if name == "add8" or name == "sub8" then 8 else 16
 		local crosses = name == "asx" or name == "sax"
 		return function()
-			local a, b = r[n], if crosses then bit32.rrotate(r[m], 16) else r[m]
+			local a, b = r[n], if crosses then rrotate(r[m], 16) else r[m]
 			local out, reached = 0, 0
 			for low = 0, 31, bits do
 				local x, y = extract(a, low, bits), extract(b, low, bits)
@@ -636,7 +648,7 @@ function Arm32.new(cpu: ArmState.Cpu)
 		local d, n, m = target(rd), source(rn), source(rm)
 		return function()
 			local mask = r[ArmState.GREATER]
-			r[d] = bit32.bor(bit32.band(r[n], mask), bit32.band(r[m], bit32.bnot(mask)))
+			r[d] = bor(band(r[n], mask), band(r[m], bnot(mask)))
 			return nil
 		end
 	end
@@ -661,7 +673,7 @@ function Arm32.new(cpu: ArmState.Cpu)
 		local d, m = target(rd), source(rm)
 		local n = if rn == 15 then ArmState.ZERO else source(rn)
 		return function()
-			local word, out = bit32.rrotate(r[m], turn), 0
+			local word, out = rrotate(r[m], turn), 0
 			for low = 0, 16, 16 do
 				local byte = if signed then ArmState.signed(word, low, 8) else extract(word, low, 8)
 				out += (extract(r[n], low, 16) + byte) % 0x10000 * 2 ^ low
@@ -684,7 +696,7 @@ function Arm32.new(cpu: ArmState.Cpu)
 	end
 
 	local function products(a: number, b: number, crossed: boolean, minus: boolean): number
-		b = if crossed then bit32.rrotate(b, 16) else b
+		b = if crossed then rrotate(b, 16) else b
 		local low = ArmState.signed(a, 0, 16) * ArmState.signed(b, 0, 16)
 		local top = ArmState.signed(a, 16, 16) * ArmState.signed(b, 16, 16)
 		return if minus then low - top else low + top
@@ -729,7 +741,7 @@ function Arm32.new(cpu: ArmState.Cpu)
 		return function()
 			local word = r[m]
 			if name == "clz" then
-				word = bit32.countlz(word)
+				word = countlz(word)
 			elseif name == "rbit" then
 				local out = 0
 				for bit = 0, 31 do
@@ -737,11 +749,11 @@ function Arm32.new(cpu: ArmState.Cpu)
 				end
 				word = out
 			else
-				word = bit32.byteswap(word)
+				word = byteswap(word)
 				if name == "rev16" then
-					word = bit32.rrotate(word, 16)
+					word = rrotate(word, 16)
 				elseif name == "revsh" then
-					word = bit32.arshift(word, 16)
+					word = arshift(word, 16)
 				end
 			end
 			r[d] = word
@@ -822,13 +834,13 @@ function Arm32.new(cpu: ArmState.Cpu)
 
 	function core.isBarrier(code: number): boolean
 		-- `mcr` was a barrier before Armv7.
-		local kind = bit32.band(code, 0xFFF0FFF)
+		local kind = band(code, 0xFFF0FFF)
 		return kind == 0xE070F9A or kind == 0xE070FBA or kind == 0xE070F95
 	end
 
 	function core.readsThread(code: number): Step?
 		-- The thread pointer is 0, as there is one thread.
-		if bit32.band(code, 0xFFF0FFF) ~= 0xE1D0F70 then
+		if band(code, 0xFFF0FFF) ~= 0xE1D0F70 then
 			return nil
 		end
 		local to = 2 * extract(code, 12, 4)

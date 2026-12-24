@@ -1,6 +1,7 @@
 --!strict
 local ArmState = require("./ArmState")
 
+local TWO_32 = 4294967296
 local ZERO_WARD, UP, DOWN, AWAY = 3, 2, 1, 128
 local DAZ, SIGNALING, NO_INEXACT, NUMBER = 8, 16, 32, 64
 local FLUSH_HALF, ALTERNATIVE, TRACKED = 0x10000, 0x8000, 0x20000
@@ -100,8 +101,7 @@ local ArmUnit = {
 function ArmUnit.settled(lo: number, hi: number, bits: number): (number, number)
 	local low, high = ArmUnit.infinity(bits, false)
 	local size, past =
-		if bits == 64 then hi % 0x80000000 else lo % 2 ^ (bits - 1),
-		if bits == 64 then high else low
+		if bits == 64 then hi % SIGN else lo % 2 ^ (bits - 1), if bits == 64 then high else low
 	if size > past or bits == 64 and size == past and lo > 0 then
 		return ArmUnit.nan(bits)
 	end
@@ -394,20 +394,20 @@ function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 				return 0, 0
 			end
 			-- Rounded to 64 bits, so whether it fits shows in the high word.
-			local value = (if rhi >= SIGN then rhi - 4294967296 else rhi) * 4294967296 + rlo
+			local value = (if rhi >= SIGN then rhi - TWO_32 else rhi) * TWO_32 + rlo
 			local least = if signed then -(2 ^ (to - 1)) else 0
 			local most = if signed then 2 ^ (to - 1) - 1 else 2 ^ to - 1
 			if rhi == SIGN and rlo == 0 then
 				raise(IE)
 				local far = if greater then most elseif less then least else 0
-				return far % 4294967296, if far < 0 then ONES else 0
+				return far % TWO_32, if far < 0 then ONES else 0
 			elseif value < least or value > most then
 				raise(IE)
 				value = math.clamp(value, least, most)
 			else
 				raise(flags)
 			end
-			return value % 4294967296, if value < 0 then ONES else 0
+			return value % TWO_32, if value < 0 then ONES else 0
 		end
 	end
 
@@ -622,7 +622,7 @@ function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 
 	local function halveFlushing(lo: number, hi: number): (number, number)
 		-- FZ16 makes a denormal zero before it is rounded, which `fcvt` doesn't do.
-		local size = hi * 2 % 4294967296
+		local size = hi * 2 % TWO_32
 		if bit32.btest(r[FPCR], FLUSH_HALF) and size > 0 and size <= 1009 * 0x200000 then
 			raise(UE)
 			return bit32.extract(hi, 31) * 0x8000, 0
@@ -734,7 +734,7 @@ function ArmUnit.new(cpu: ArmState.Cpu, neon: boolean)
 				local zeros = if size == 0 then 32 + bit32.countlz(low) else bit32.countlz(size)
 				power = 1 - bias + above - zeros
 			end
-			return power % 4294967296, if power < 0 then ONES else 0
+			return power % TWO_32, if power < 0 then ONES else 0
 		end
 	end
 

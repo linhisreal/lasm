@@ -15,6 +15,20 @@ type Second = () -> (number, number)
 type Mover = (number, number) -> ()
 
 local extract, signed = bit32.extract, ArmState.signed
+local arshift, band, bnot, bor, btest, bxor, byteswap, countlz, countrz, lshift, replace, rrotate, rshift =
+	bit32.arshift,
+	bit32.band,
+	bit32.bnot,
+	bit32.bor,
+	bit32.btest,
+	bit32.bxor,
+	bit32.byteswap,
+	bit32.countlz,
+	bit32.countrz,
+	bit32.lshift,
+	bit32.replace,
+	bit32.rrotate,
+	bit32.rshift
 
 local A64 = {}
 
@@ -28,7 +42,7 @@ end
 
 local function masks(code: number, immediate: boolean): (number?, number, number, number)
 	local n, immr, imms = extract(code, 22), extract(code, 16, 6), extract(code, 10, 6)
-	local length = 31 - bit32.countlz(n * 64 + bit32.bxor(imms, 63))
+	local length = 31 - countlz(n * 64 + bxor(imms, 63))
 	if length < 1 then
 		return nil, 0, 0, 0
 	end
@@ -53,13 +67,13 @@ end
 
 local function rotate(lo: number, hi: number, by: number, wide: boolean): (number, number)
 	if not wide then
-		return bit32.rrotate(lo, by), 0
+		return rrotate(lo, by), 0
 	elseif by == 0 then
 		return lo, hi
 	end
 	local alo, ahi = ArmState.shr(lo, hi, by)
 	local blo, bhi = ArmState.shl(lo, hi, 64 - by)
-	return bit32.bor(alo, blo), bit32.bor(ahi, bhi)
+	return bor(alo, blo), bor(ahi, bhi)
 end
 
 local function shifted(
@@ -73,11 +87,11 @@ local function shifted(
 		return rotate(lo, hi, by, wide)
 	elseif not wide then
 		if kind == 0 then
-			return bit32.lshift(lo, by), 0
+			return lshift(lo, by), 0
 		elseif kind == 1 then
-			return bit32.rshift(lo, by), 0
+			return rshift(lo, by), 0
 		end
-		return bit32.arshift(lo, by), 0
+		return arshift(lo, by), 0
 	elseif kind == 0 then
 		return ArmState.shl(lo, hi, by)
 	elseif kind == 1 then
@@ -105,18 +119,15 @@ end
 
 local function byteSwapped(lo: number, group: number): number
 	if group == 2 then
-		return bit32.bor(
-			bit32.lshift(bit32.band(lo, 0x00FF00FF), 8),
-			bit32.band(bit32.rshift(lo, 8), 0x00FF00FF)
-		)
+		return bor(lshift(band(lo, 0x00FF00FF), 8), band(rshift(lo, 8), 0x00FF00FF))
 	end
-	return bit32.byteswap(lo)
+	return byteswap(lo)
 end
 
 local function reversed(lo: number): number
 	local r = 0
 	for bit = 0, 31 do
-		if bit32.btest(lo, bit32.lshift(1, bit)) then
+		if btest(lo, lshift(1, bit)) then
 			r += 2 ^ (31 - bit)
 		end
 	end
@@ -146,7 +157,7 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 		return function()
 			local blo, bhi = second()
 			if minus then
-				blo, bhi = bit32.bnot(blo), bit32.bnot(bhi)
+				blo, bhi = bnot(blo), bnot(bhi)
 			end
 			local lo, hi, c, v =
 				ArmState.addCarry(r[n], r[n + 1], blo, bhi, if minus then 1 else 0, wide)
@@ -190,12 +201,12 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 	end
 
 	local function picked(which: number, wide: boolean, d: number, n: number, second: Second): Step
-		local signs = if which % 2 == 0 then 0x80000000 else 0
+		local signs = if which % 2 == 0 then SIGN else 0
 		return function()
 			local alo, ahi = r[n], if wide then r[n + 1] else 0
 			local blo, bhi = second()
 			local a, b = if wide then ahi else alo, if wide then bhi else blo
-			local less = a == b and alo < blo or bit32.bxor(a, signs) < bit32.bxor(b, signs)
+			local less = a == b and alo < blo or bxor(a, signs) < bxor(b, signs)
 			if less == (which < 2) then
 				alo, ahi = blo, bhi
 			end
@@ -242,7 +253,7 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 			local by = slot % 2 * 16
 			if op == 3 then
 				return function()
-					r[d + word] = bit32.replace(r[d + word], value, by, 16)
+					r[d + word] = replace(r[d + word], value, by, 16)
 					if not wide then
 						r[d + 1] = 0
 					end
@@ -252,7 +263,7 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 			local lo = if word == 0 then value * 2 ^ by else 0
 			local hi = if word == 1 then value * 2 ^ by else 0
 			if op == 0 then
-				lo, hi = bit32.bnot(lo), if wide then bit32.bnot(hi) else 0
+				lo, hi = bnot(lo), if wide then bnot(hi) else 0
 			end
 			return put(d, constant(lo, hi))
 		elseif group == 6 then
@@ -275,10 +286,10 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 					under, underHigh = r[d], r[d + 1]
 					over, overHigh = under, underHigh
 				end
-				lo = bit32.bor(bit32.band(lo, wlo), bit32.band(under, bit32.bnot(wlo)))
-				hi = bit32.bor(bit32.band(hi, whi), bit32.band(underHigh, bit32.bnot(whi)))
-				lo = bit32.bor(bit32.band(lo, tlo), bit32.band(over, bit32.bnot(tlo)))
-				hi = bit32.bor(bit32.band(hi, thi), bit32.band(overHigh, bit32.bnot(thi)))
+				lo = bor(band(lo, wlo), band(under, bnot(wlo)))
+				hi = bor(band(hi, whi), band(underHigh, bnot(whi)))
+				lo = bor(band(lo, tlo), band(over, bnot(tlo)))
+				hi = bor(band(hi, thi), band(overHigh, bnot(thi)))
 				r[d], r[d + 1] = lo, if wide then hi else 0
 				return nil
 			end
@@ -294,10 +305,10 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 				elseif wide then
 					local alo, ahi = ArmState.shr(r[m], r[m + 1], by)
 					local blo, bhi = ArmState.shl(r[n], r[n + 1], 64 - by)
-					r[d], r[d + 1] = bit32.bor(alo, blo), bit32.bor(ahi, bhi)
+					r[d], r[d + 1] = bor(alo, blo), bor(ahi, bhi)
 				else
-					local lo = bit32.lshift(r[n], 32 - by)
-					r[d], r[d + 1] = bit32.bor(bit32.rshift(r[m], by), lo), 0
+					local lo = lshift(r[n], 32 - by)
+					r[d], r[d + 1] = bor(rshift(r[m], by), lo), 0
 				end
 				return nil
 			end
@@ -349,9 +360,9 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 		elseif op == 6 then
 			return function()
 				local lo, hi = r[n], if wide then r[n + 1] else 0
-				r[d], r[d + 1] = bit32.countrz(lo), 0
+				r[d], r[d + 1] = countrz(lo), 0
 				if wide and lo == 0 then
-					r[d] = 32 + bit32.countrz(hi)
+					r[d] = 32 + countrz(hi)
 				end
 				return nil
 			end
@@ -359,10 +370,10 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 			return function()
 				local lo, hi, count = r[n], if wide then r[n + 1] else 0, 0
 				while lo ~= 0 do
-					lo, count = bit32.band(lo, lo - 1), count + 1
+					lo, count = band(lo, lo - 1), count + 1
 				end
 				while hi ~= 0 do
-					hi, count = bit32.band(hi, hi - 1), count + 1
+					hi, count = band(hi, hi - 1), count + 1
 				end
 				r[d], r[d + 1] = count, 0
 				return nil
@@ -395,13 +406,13 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 					-- `cls` counts the bits after the first that repeat it.
 					local top = if wide then hi else lo
 					if top >= SIGN then
-						lo, hi = bit32.bnot(lo), bit32.bnot(hi)
+						lo, hi = bnot(lo), bnot(hi)
 					end
 				end
 				if wide then
-					lo = if hi ~= 0 then bit32.countlz(hi) else 32 + bit32.countlz(lo)
+					lo = if hi ~= 0 then countlz(hi) else 32 + countlz(lo)
 				else
-					lo = bit32.countlz(lo)
+					lo = countlz(lo)
 				end
 				lo -= op - 4
 				hi = 0
@@ -483,7 +494,7 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 				second = function()
 					local lo, hi = shifted(kind, r[m], r[m + 1], by, wide)
 					if inverted then
-						return bit32.bnot(lo), bit32.bnot(hi)
+						return bnot(lo), bnot(hi)
 					end
 					return lo, hi
 				end
@@ -507,7 +518,7 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 				return function()
 					local blo, bhi = r[m], r[m + 1]
 					if op >= 2 then
-						blo, bhi = bit32.bnot(blo), bit32.bnot(bhi)
+						blo, bhi = bnot(blo), bnot(bhi)
 					end
 					local lo, hi, c, v =
 						ArmState.addCarry(r[n], r[n + 1], blo, bhi, r[NZCV + 2], wide)
@@ -537,7 +548,7 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 					local w = r[n]
 					r[NZCV] = extract(w, top)
 					r[NZCV + 1] = if w % 2 ^ (top + 1) == 0 then 1 else 0
-					r[NZCV + 3] = bit32.bxor(extract(w, top), extract(w, top + 1))
+					r[NZCV + 3] = bxor(extract(w, top), extract(w, top + 1))
 					return nil
 				end
 			end
@@ -570,7 +581,7 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 				if not holds() then
 					lo, hi = r[m], r[m + 1]
 					if inverts then
-						lo, hi = bit32.bnot(lo), bit32.bnot(hi)
+						lo, hi = bnot(lo), bnot(hi)
 					end
 					if increments then
 						lo, hi = ArmState.add(lo, hi, 1, 0)
@@ -640,7 +651,7 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 	end
 
 	local function system(code: number, pc: number): Step?
-		local operation = bit32.band(code, 0xFFE0001F)
+		local operation = band(code, 0xFFE0001F)
 		local mode = scalable.system(code, pc)
 		if mode then
 			return mode
@@ -672,12 +683,12 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 				return function()
 					return if isIsb then pc + 4 else nil
 				end
-			elseif bit32.band(code, 0xFFFFFF9F) == 0xD500401F then
+			elseif band(code, 0xFFFFFF9F) == 0xD500401F then
 				return flagsTurned(extract(code, 5, 2))
 			end
 			-- `dc` and `ic`, of which only `dc zva` does something here.
 			if extract(code, 19, 2) == 1 and extract(code, 12, 4) == 7 then
-				if bit32.band(code, 0xFFFFFFE0) == 0xD50B7420 then
+				if band(code, 0xFFFFFFE0) == 0xD50B7420 then
 					local n = source(t)
 					return function()
 						local base = r[n] - r[n] % 64
@@ -871,14 +882,14 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 			if op == 0 then
 				out, outHigh = ArmState.add(lo, hi, blo, bhi)
 			elseif op == 1 then
-				out = bit32.band(lo, bit32.bnot(blo))
-				outHigh = bit32.band(hi, bit32.bnot(bhi))
+				out = band(lo, bnot(blo))
+				outHigh = band(hi, bnot(bhi))
 			elseif op == 2 then
-				out = bit32.bxor(lo, blo)
-				outHigh = bit32.bxor(hi, bhi)
+				out = bxor(lo, blo)
+				outHigh = bxor(hi, bhi)
 			elseif op == 3 then
-				out = bit32.bor(lo, blo)
-				outHigh = bit32.bor(hi, bhi)
+				out = bor(lo, blo)
+				outHigh = bor(hi, bhi)
 			elseif op ~= 8 then
 				local kind = if op <= 5 then 4 + size else size
 				local alo, ahi = extended(kind, lo, hi)
@@ -1201,7 +1212,7 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 		local refused = scalable.refuses(code, pc)
 		if refused then
 			return refused
-		elseif group == 2 or group == 0 and code >= 0x80000000 then
+		elseif group == 2 or group == 0 and code >= SIGN then
 			return scalable.decode(code)
 		end
 		if group == 8 or group == 9 then

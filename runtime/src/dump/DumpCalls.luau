@@ -1,8 +1,8 @@
 --!strict
-local Errno = require("../system/Errno")
-local Int32 = require("../math/Int32")
 local DumpProgram = require("./DumpProgram")
 local DumpText = require("./DumpText")
+local Errno = require("../system/Errno")
+local Int32 = require("../math/Int32")
 
 type Program = DumpProgram.Program
 

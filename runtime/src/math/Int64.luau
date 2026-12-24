@@ -1,6 +1,6 @@
 --!strict
 local TWO_32 = 4294967296
-local MAX = 0xFFFFFFFF
+local ONES = 0xFFFFFFFF
 
 local Int64 = {}
 
@@ -140,7 +140,7 @@ local function negate(...: number): ...number
 	local out = { ... }
 	local carry = 1
 	for i, w in out do
-		local v = (MAX - w) + carry
+		local v = (ONES - w) + carry
 		out[i] = v % TWO_32
 		carry = v // TWO_32
 	end
@@ -208,7 +208,7 @@ local function shift64(kind: string, lo: number, hi: number, n: number): (number
 end
 
 local function narrow(kind: string, value: number, n: number, bits: number): number
-	local mask = if bits == 32 then MAX else 2 ^ bits - 1
+	local mask = if bits == 32 then ONES else 2 ^ bits - 1
 	value = bit32.band(value, mask)
 	if kind == "shl" then
 		return if n >= bits then 0 else bit32.band(bit32.lshift(value, n), mask)

@@ -3,11 +3,12 @@ local Int32 = require("../math/Int32")
 local Int64 = require("../math/Int64")
 
 local TWO_32 = 4294967296
-local TWO_31 = 2147483648
-local MAX = 0xFFFFFFFF
+local SIGN = 0x80000000
+local ONES = 0xFFFFFFFF
 
 local band, bor, bxor = bit32.band, bit32.bor, bit32.bxor
 local lshift, rshift, arshift = bit32.lshift, bit32.rshift, bit32.arshift
+local btest, byteswap, countlz, countrz = bit32.btest, bit32.byteswap, bit32.countlz, bit32.countrz
 
 -- `f(a, b, 2^bits, bits, rounding mode)`; the second result is true if it saturated.
 export type Narrow = (number, number, number, number, number) -> ...any
@@ -68,7 +69,7 @@ local function below(al: number, ah: number, bl: number, bh: number): boolean
 end
 
 local function less(al: number, ah: number, bl: number, bh: number): boolean
-	return below(al, (ah + TWO_31) % TWO_32, bl, (bh + TWO_31) % TWO_32)
+	return below(al, (ah + SIGN) % TWO_32, bl, (bh + SIGN) % TWO_32)
 end
 
 local function shl(lo: number, hi: number, n: number): (number, number)
@@ -100,7 +101,7 @@ end
 
 local function carried(lo: number, hi: number, by: number): (number, number)
 	return if by == 0 then lo else (lo + 1) % TWO_32,
-		if by == 1 and lo == MAX then (hi + 1) % TWO_32 else hi
+		if by == 1 and lo == ONES then (hi + 1) % TWO_32 else hi
 end
 
 local function lost(lo: number, hi: number, n: number, mode: number): number
@@ -112,8 +113,8 @@ local function lost(lo: number, hi: number, n: number, mode: number): number
 	return increment(
 		mode,
 		if n == 64 then false else keptLo % 2 == 1,
-		outHi >= TWO_31,
-		outLo ~= 0 or outHi % TWO_31 ~= 0
+		outHi >= SIGN,
+		outLo ~= 0 or outHi % SIGN ~= 0
 	)
 end
 
@@ -122,10 +123,10 @@ local function divu(al: number, ah: number, bl: number, bh: number): ...number
 end
 
 local function divs(al: number, ah: number, bl: number, bh: number): ...number
-	if ah == TWO_31 and al == 0 and bl == MAX and bh == MAX then
-		return 0, TWO_31, 0, 0
+	if ah == SIGN and al == 0 and bl == ONES and bh == ONES then
+		return 0, SIGN, 0, 0
 	end
-	local sign = if ah >= TWO_31 then MAX else 0
+	local sign = if ah >= SIGN then ONES else 0
 	return Int64.divs(al, ah, sign, sign, bl, bh, 64)
 end
 
@@ -145,7 +146,7 @@ end
 local function clmul(al: number, ah: number, bl: number, bh: number): ...number
 	local r0, r1, r2, r3 = 0, 0, 0, 0
 	for i = 0, 63 do
-		if bit32.btest(if i < 32 then bl else bh, lshift(1, i % 32)) then
+		if btest(if i < 32 then bl else bh, lshift(1, i % 32)) then
 			local l0, l1 = shl(al, ah, i)
 			r0 = bxor(r0, l0)
 			r1 = bxor(r1, l1)
@@ -272,8 +273,8 @@ local narrow: { [string]: Narrow } = {
 	smul = function(a, b, m, n, mode)
 		if n < 32 then
 			return clamp(rounded(signed(a, m) * signed(b, m), n - 1, mode), m)
-		elseif a == TWO_31 and b == TWO_31 then
-			return TWO_31 - 1, true
+		elseif a == SIGN and b == SIGN then
+			return SIGN - 1, true
 		end
 		local lo, hi = Int32.mul(a, b), Int32.mulh(a, b)
 		local r = shr(lo, hi, 31)
@@ -300,16 +301,16 @@ local narrow: { [string]: Narrow } = {
 		return reverse(a)
 	end,
 	rev8 = function(a, _, _, n)
-		return rshift(bit32.byteswap(a), 32 - n)
+		return rshift(byteswap(a), 32 - n)
 	end,
 	brev = function(a, _, _, n)
-		return rshift(bit32.byteswap(reverse(a)), 32 - n)
+		return rshift(byteswap(reverse(a)), 32 - n)
 	end,
 	clz = function(a, _, _, n)
-		return bit32.countlz(a) - 32 + n
+		return countlz(a) - 32 + n
 	end,
 	ctz = function(a, _, _, n)
-		return math.min(bit32.countrz(a), n)
+		return math.min(countrz(a), n)
 	end,
 	cpop = function(a)
 		return ones(a)
@@ -387,14 +388,14 @@ local wide: { [string]: Wide } = {
 	end,
 	mulhsu = function(al, ah, bl, bh)
 		local _, _, lo, hi = Int64.mulu(al, ah, bl, bh)
-		if ah >= TWO_31 then
+		if ah >= SIGN then
 			return sub(lo, hi, bl, bh)
 		end
 		return lo, hi
 	end,
 	divu = function(al, ah, bl, bh)
 		if bl == 0 and bh == 0 then
-			return MAX, MAX
+			return ONES, ONES
 		end
 		local lo, hi = divu(al, ah, bl, bh)
 		return lo, hi
@@ -408,7 +409,7 @@ local wide: { [string]: Wide } = {
 	end,
 	div = function(al, ah, bl, bh)
 		if bl == 0 and bh == 0 then
-			return MAX, MAX
+			return ONES, ONES
 		end
 		local lo, hi = divs(al, ah, bl, bh)
 		return lo, hi
@@ -423,16 +424,14 @@ local wide: { [string]: Wide } = {
 	saddu = function(al, ah, bl, bh)
 		local lo, hi = add(al, ah, bl, bh)
 		if below(lo, hi, al, ah) then
-			return MAX, MAX, true
+			return ONES, ONES, true
 		end
 		return lo, hi
 	end,
 	sadd = function(al, ah, bl, bh)
 		local lo, hi = add(al, ah, bl, bh)
-		if (ah >= TWO_31) == (bh >= TWO_31) and (hi >= TWO_31) ~= (ah >= TWO_31) then
-			return if ah >= TWO_31 then 0 else MAX,
-				if ah >= TWO_31 then TWO_31 else TWO_31 - 1,
-				true
+		if (ah >= SIGN) == (bh >= SIGN) and (hi >= SIGN) ~= (ah >= SIGN) then
+			return if ah >= SIGN then 0 else ONES, if ah >= SIGN then SIGN else SIGN - 1, true
 		end
 		return lo, hi
 	end,
@@ -444,10 +443,8 @@ local wide: { [string]: Wide } = {
 	end,
 	ssub = function(al, ah, bl, bh)
 		local lo, hi = sub(al, ah, bl, bh)
-		if (ah >= TWO_31) ~= (bh >= TWO_31) and (hi >= TWO_31) ~= (ah >= TWO_31) then
-			return if ah >= TWO_31 then 0 else MAX,
-				if ah >= TWO_31 then TWO_31 else TWO_31 - 1,
-				true
+		if (ah >= SIGN) ~= (bh >= SIGN) and (hi >= SIGN) ~= (ah >= SIGN) then
+			return if ah >= SIGN then 0 else ONES, if ah >= SIGN then SIGN else SIGN - 1, true
 		end
 		return lo, hi
 	end,
@@ -456,7 +453,7 @@ local wide: { [string]: Wide } = {
 		local up = increment(mode, lo // 2 % 2 == 1, lo % 2 == 1, false)
 		local rlo, rhi = shr(lo, hi, 1)
 		if below(lo, hi, al, ah) then
-			rhi += TWO_31
+			rhi += SIGN
 		end
 		return carried(rlo, rhi, up)
 	end,
@@ -465,8 +462,8 @@ local wide: { [string]: Wide } = {
 		local up = increment(mode, lo // 2 % 2 == 1, lo % 2 == 1, false)
 		local rlo, rhi = shr(lo, hi, 1)
 		-- The sum's sign as a 65-bit number.
-		if ah >= TWO_31 and bh >= TWO_31 or (ah >= TWO_31) ~= (bh >= TWO_31) and hi >= TWO_31 then
-			rhi += TWO_31
+		if ah >= SIGN and bh >= SIGN or (ah >= SIGN) ~= (bh >= SIGN) and hi >= SIGN then
+			rhi += SIGN
 		end
 		return carried(rlo, rhi, up)
 	end,
@@ -475,7 +472,7 @@ local wide: { [string]: Wide } = {
 		local up = increment(mode, lo // 2 % 2 == 1, lo % 2 == 1, false)
 		local rlo, rhi = shr(lo, hi, 1)
 		if below(al, ah, bl, bh) then
-			rhi += TWO_31
+			rhi += SIGN
 		end
 		return carried(rlo, rhi, up)
 	end,
@@ -484,23 +481,19 @@ local wide: { [string]: Wide } = {
 		local up = increment(mode, lo // 2 % 2 == 1, lo % 2 == 1, false)
 		local rlo, rhi = shr(lo, hi, 1)
 		if less(al, ah, bl, bh) then
-			rhi += TWO_31
+			rhi += SIGN
 		end
 		return carried(rlo, rhi, up)
 	end,
 	smul = function(al, ah, bl, bh, mode)
-		if al == 0 and ah == TWO_31 and bl == 0 and bh == TWO_31 then
-			return MAX, TWO_31 - 1, true
+		if al == 0 and ah == SIGN and bl == 0 and bh == SIGN then
+			return ONES, SIGN - 1, true
 		end
 		local w0, w1, w2, w3 = Int64.muls(al, ah, bl, bh)
 		local lo, hi = shl(w2, w3, 1)
 		lo += rshift(w1, 31)
-		local up = increment(
-			mode,
-			lo % 2 == 1,
-			bit32.btest(w1, 0x40000000),
-			w0 ~= 0 or w1 % 0x40000000 ~= 0
-		)
+		local up =
+			increment(mode, lo % 2 == 1, btest(w1, 0x40000000), w0 ~= 0 or w1 % 0x40000000 ~= 0)
 		return carried(lo, hi, up)
 	end,
 	ssrl = function(al, ah, bl, _, mode)
@@ -518,7 +511,7 @@ local wide: { [string]: Wide } = {
 		local lo, hi = shr(al, ah, n)
 		lo, hi = carried(lo, hi, lost(al, ah, n, mode))
 		if hi ~= 0 then
-			return MAX, 0, true
+			return ONES, 0, true
 		end
 		return lo, 0
 	end,
@@ -526,8 +519,8 @@ local wide: { [string]: Wide } = {
 		local n = bl % 64
 		local lo, hi = sar(al, ah, n)
 		lo, hi = carried(lo, hi, lost(al, ah, n, mode))
-		if hi ~= (if lo >= TWO_31 then MAX else 0) then
-			return if hi >= TWO_31 then TWO_31 else TWO_31 - 1, 0, true
+		if hi ~= (if lo >= SIGN then ONES else 0) then
+			return if hi >= SIGN then SIGN else SIGN - 1, 0, true
 		end
 		return lo, 0
 	end,
@@ -543,16 +536,16 @@ local wide: { [string]: Wide } = {
 		return reverse(al), reverse(ah)
 	end,
 	rev8 = function(al, ah)
-		return bit32.byteswap(ah), bit32.byteswap(al)
+		return byteswap(ah), byteswap(al)
 	end,
 	brev = function(al, ah)
-		return bit32.byteswap(reverse(ah)), bit32.byteswap(reverse(al))
+		return byteswap(reverse(ah)), byteswap(reverse(al))
 	end,
 	clz = function(al, ah)
-		return if ah == 0 then 32 + bit32.countlz(al) else bit32.countlz(ah), 0
+		return if ah == 0 then 32 + countlz(al) else countlz(ah), 0
 	end,
 	ctz = function(al, ah)
-		return if al == 0 then 32 + bit32.countrz(ah) else bit32.countrz(al), 0
+		return if al == 0 then 32 + countrz(ah) else countrz(al), 0
 	end,
 	cpop = function(al, ah)
 		return ones(al) + ones(ah), 0

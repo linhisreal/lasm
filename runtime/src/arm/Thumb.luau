@@ -6,6 +6,7 @@ local ArmState = require("./ArmState")
 type Step = ArmState.Step
 
 local extract = bit32.extract
+local band, btest, lshift, rrotate = bit32.band, bit32.btest, bit32.lshift, bit32.rrotate
 
 -- The A32 opcodes of the 16-bit instructions on two low registers; the others are apart.
 local LOW: { [number]: number } = {
@@ -142,7 +143,7 @@ function Thumb.new(
 			return nil
 		elseif group == 12 then
 			local loads, base = extract(code, 11) == 1, extract(code, 8, 3)
-			local writes = not loads or not bit32.btest(byte, bit32.lshift(1, base))
+			local writes = not loads or not btest(byte, lshift(1, base))
 			return core.multiple(loads, byte, base, true, false, writes)
 		elseif group == 13 then
 			local condition = extract(code, 8, 4)
@@ -208,7 +209,7 @@ function Thumb.new(
 		local value = field(code)
 		local byte, kind = value % 256, value // 256
 		if kind >= 4 then
-			local word = bit32.rrotate(128 + value % 128, value // 128)
+			local word = rrotate(128 + value % 128, value // 128)
 			return core.constant(word, word // 0x80000000)
 		end
 		local spread = ({ [0] = 1, [1] = 0x10001, [2] = 0x1000100, [3] = 0x1010101 })[kind]
@@ -287,18 +288,18 @@ function Thumb.new(
 				return if holds() then to else nil
 			end
 		end
-		local top = bit32.band(code, 0xFFFFFFF0)
+		local top = band(code, 0xFFFFFFF0)
 		if top == 0xF3BF8F60 then
 			return core.refetch()
 		elseif top == 0xF3BF8F20 or top == 0xF3BF8F40 or top == 0xF3BF8F50 then
 			return core.nothing()
-		elseif bit32.band(code, 0xFFFFFF00) == 0xF3AF8000 then
+		elseif band(code, 0xFFFFFF00) == 0xF3AF8000 then
 			return core.nothing()
-		elseif bit32.band(code, 0xFFFFF0FF) == 0xF3EF8000 then
+		elseif band(code, 0xFFFFF0FF) == 0xF3EF8000 then
 			return core.flags(extract(code, 8, 4))
-		elseif bit32.band(code, 0xFFF0F3FF) == 0xF3808000 and extract(code, 10, 2) > 0 then
+		elseif band(code, 0xFFF0F3FF) == 0xF3808000 and extract(code, 10, 2) > 0 then
 			return core.setFlags(extract(code, 10, 2), core.shifted(extract(code, 16, 4), 0, 0))
-		elseif bit32.band(code, 0xFFF0F000) == 0xF7F0A000 then
+		elseif band(code, 0xFFF0F000) == 0xF7F0A000 then
 			return ArmState.trap("udf", extract(code, 16, 4) * 0x1000 + extract(code, 0, 12))
 		end
 		return nil

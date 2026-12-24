@@ -2,6 +2,7 @@ mod avx512;
 mod bits;
 mod flags;
 mod integer;
+mod lengths;
 mod prelude;
 mod program;
 mod simd;

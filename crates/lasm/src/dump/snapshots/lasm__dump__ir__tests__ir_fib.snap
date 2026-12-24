@@ -1,12 +1,13 @@
 ---
 source: crates/lasm/src/dump/ir.rs
+assertion_line: 203
 expression: ir(&dump(&program))
 ---
 main  block 1 of 2 · starts here because the program starts here
       2 │ movq $10, %rdi      │ rdi_lo = 0xa
         │                     │ rdi_hi = 0
       3 │ call fib            │ rsp_lo = sub rsp_lo, 8
-        │                     │ store32 [rsp_lo], 0x80000008
+        │                     │ store32 [rsp_lo], 0x8000000c
         │                     │ store32 [rsp_lo + 4], 0
         next: fib
 
@@ -33,7 +34,7 @@ fib  block 2 of 4 · starts here because it's a jump target
         │                     │ rdi_hi = add t172, t171
         │                     │ rdi_lo = t170
      11 │ call fib            │ rsp_lo = sub rsp_lo, 8
-        │                     │ store32 [rsp_lo], 0x80000024
+        │                     │ store32 [rsp_lo], 0x80000020
         │                     │ store32 [rsp_lo + 4], 0
       6 │ cmpq $2, %rdi       │
       7 │ jl 1f               │ t174 = lt rdi_hi, 0

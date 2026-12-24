@@ -22,7 +22,7 @@ A length that spans Thumb instructions is counted with the sizes GNU `as` gives 
 
 Thumb-2 code compiles too, on its own or mixed with A32 through `.thumb`, `.thumb_func`, `.code 16` and `.arm`: IT blocks, `cbz`/`cbnz`, `tbb`/`tbh` and the `.w`/`.n` suffixes. Function addresses don't carry the Thumb bit.
 
-Code may count bytes from `pc` by hand, in A32 and Thumb: `ldr r0, [pc, #8]`, `add pc, r0`, `mov lr, pc`, `b .+6`, or a callee that reads the data after the call through `lr`. lasm then gives every instruction the size GNU `as` would and keeps `.text` in memory with its literals in place. Other programs keep the plain layout, 4 bytes per instruction.
+Code may count bytes from `pc` by hand, in A32 and Thumb: `ldr r0, [pc, #8]`, `add pc, r0`, `mov lr, pc`, `b .+6`, or a callee that reads the data after the call through `lr`. lasm then gives every instruction the size GNU `as` would and keeps `.text` in memory with its literals in place. Other ARM programs keep the plain layout, 4 bytes per instruction.
 
 Thread-local variables (`__thread`, `_Thread_local`) work on all four architectures, in every model GCC and Clang compile them for (`-fPIC`, `-ftls-model`, TLS descriptors). A program has one thread, so each variable has one copy, laid out with the rest of the data. The thread pointer is 0 on AArch64, AArch32 and RISC-V until the program sets it (`msr tpidr_el0`, `tp`).
 
@@ -66,6 +66,6 @@ Every instruction set has the parts of GNU `as` that work on the source text:
 - Files: `.include "file"` and `.incbin "file", start, length`, looked for beside the file that names them, beside the program and in the current directory. An error gives the included file and its line; comments and crash reports give the line of the `.include`.
 - On ARM, `.req`, `.unreq`, `.dn` and `.qn` name registers.
 
-Errors, crash reports and dumps give the line inside the macro. Code addresses in expressions count 4 bytes for every instruction, so `. - start` over x86 or compressed RISC-V code is not what GNU `as` gives.
+Errors, crash reports and dumps give the line inside the macro. `. - start` over code is what the assembler gives: x86-64 instructions, jumps and alignment take the room GNU `as` 2.42 gives them, and RISC-V ones what clang gives them, compressed if `.option rvc` or the `arch` attribute says so. RISC-V sizes are from before the linker, which can shorten a `call`; `.option norelax` turns that off.
 
-Directives that only matter to a linker or debugger (`.globl .type .size .file .loc .cfi_*` and the like) are ignored. Every instruction takes 4 bytes, so code offsets you compute by hand can be off.
+Directives that only matter to a linker or debugger (`.globl .type .size .file .loc .cfi_*` and the like) are ignored.

@@ -1,0 +1,204 @@
+evex -: tcvtrowd2ps tcvtrowps2bf16h tcvtrowps2bf16l tcvtrowps2phh tcvtrowps2phl tilemovrow vcvtpd2ph
+  vcvtqq2ph vcvtuqq2ph vpbroadcastmb2q vpbroadcastmw2d vpmovb2m vpmovd2m vpmovm2b vpmovm2d vpmovm2q
+  vpmovm2w vpmovq2m vpmovw2m
+evex 1: vpcompressb vpexpandb
+evex 1/1: vaddph valignd valignq vblendmpd vblendmps vcmpph vcvtne2ps2bf16 vcvtpd2qq vcvtpd2uqq
+  vcvtph2uw vcvtph2w vcvtps2udq vcvtqq2pd vcvttpd2qq vcvttpd2uqq vcvttph2uw vcvttph2w vcvttps2udq
+  vcvtudq2ps vcvtuqq2pd vcvtuw2ph vcvtw2ph vdbpsadbw vdivph vdpbf16ps vexp2pd vexp2ps vfcmaddcph
+  vfcmulcph vfixupimmpd vfixupimmps vfmadd132ph vfmadd213ph vfmadd231ph vfmaddcph vfmaddsub132ph
+  vfmaddsub213ph vfmaddsub231ph vfmsub132ph vfmsub213ph vfmsub231ph vfmsubadd132ph vfmsubadd213ph
+  vfmsubadd231ph vfmulcph vfnmadd132ph vfnmadd213ph vfnmadd231ph vfnmsub132ph vfnmsub213ph
+  vfnmsub231ph vfpclasspd vfpclassph vfpclassps vgetexppd vgetexpph vgetexpps vgetmantpd vgetmantph
+  vgetmantps vmaxph vminph vmovdqa32 vmovdqa64 vmovdqu16 vmovdqu32 vmovdqu64 vmovdqu8 vmulph
+  vp2intersectd vp2intersectq vpabsq vpandd vpandnd vpandnq vpandq vpblendmb vpblendmd vpblendmq
+  vpblendmw vpcmpb vpcmpd vpcmpq vpcmpub vpcmpud vpcmpuq vpcmpuw vpcmpw vpconflictd vpconflictq
+  vpdpbusd vpdpbusds vpdpwssd vpdpwssds vpermb vpermi2b vpermi2d vpermi2pd vpermi2ps vpermi2q
+  vpermi2w vpermt2b vpermt2d vpermt2pd vpermt2ps vpermt2q vpermt2w vpermw vplzcntd vplzcntq
+  vpmadd52huq vpmadd52luq vpmaxsq vpmaxuq vpminsq vpminuq vpmullq vpmultishiftqb vpopcntb vpopcntd
+  vpopcntq vpopcntw vpord vporq vprold vprolq vprolvd vprolvq vprord vprorq vprorvd vprorvq vpshldd
+  vpshldq vpshldvd vpshldvq vpshldvw vpshldw vpshrdd vpshrdq vpshrdvd vpshrdvq vpshrdvw vpshrdw
+  vpshufbitqmb vpsllvw vpsravq vpsravw vpsrlvw vpternlogd vpternlogq vptestmb vptestmd vptestmq
+  vptestmw vptestnmb vptestnmd vptestnmq vptestnmw vpxord vpxorq vrangepd vrangeps vrcp14pd vrcp14ps
+  vrcp28pd vrcp28ps vrcpph vreducepd vreduceph vreduceps vrndscalepd vrndscaleph vrndscaleps
+  vrsqrt14pd vrsqrt14ps vrsqrt28pd vrsqrt28ps vrsqrtph vscalefpd vscalefph vscalefps vshuff32x4
+  vshuff64x2 vshufi32x4 vshufi64x2 vsqrtph vsubph
+evex 1/1 imm: vcmpeq_oqph vcmpeq_osph vcmpeq_uqph vcmpeq_usph vcmpeqph vcmpfalse_oqph vcmpfalse_osph
+  vcmpfalseph vcmpge_oqph vcmpge_osph vcmpgeph vcmpgt_oqph vcmpgt_osph vcmpgtph vcmple_oqph
+  vcmple_osph vcmpleph vcmplt_oqph vcmplt_osph vcmpltph vcmpneq_oqph vcmpneq_osph vcmpneq_uqph
+  vcmpneq_usph vcmpneqph vcmpnge_uqph vcmpnge_usph vcmpngeph vcmpngt_uqph vcmpngt_usph vcmpngtph
+  vcmpnle_uqph vcmpnle_usph vcmpnleph vcmpnlt_uqph vcmpnlt_usph vcmpnltph vcmpord_qph vcmpord_sph
+  vcmpordph vcmptrue_uqph vcmptrue_usph vcmptrueph vcmpunord_qph vcmpunord_sph vcmpunordph vpcmpequb
+  vpcmpequd vpcmpequq vpcmpequw vpcmpleb vpcmpled vpcmpleq vpcmpleub vpcmpleud vpcmpleuq vpcmpleuw
+  vpcmplew vpcmpltb vpcmpltd vpcmpltq vpcmpltub vpcmpltud vpcmpltuq vpcmpltuw vpcmpltw vpcmpneqb
+  vpcmpneqd vpcmpneqq vpcmpnequb vpcmpnequd vpcmpnequq vpcmpnequw vpcmpneqw vpcmpnleb vpcmpnled
+  vpcmpnleq vpcmpnleub vpcmpnleud vpcmpnleuq vpcmpnleuw vpcmpnlew vpcmpnltb vpcmpnltd vpcmpnltq
+  vpcmpnltub vpcmpnltud vpcmpnltuq vpcmpnltuw vpcmpnltw
+evex 1/2: vcvtph2dq vcvtph2psx vcvtph2udq vcvtps2qq vcvtps2uqq vcvttph2dq vcvttph2udq vcvttps2qq
+  vcvttps2uqq vcvtudq2pd vpmovdw vpmovqd vpmovsdw vpmovsqd vpmovswb vpmovusdw vpmovusqd vpmovuswb
+  vpmovwb
+evex 1/4: vcvtph2pd vcvtph2qq vcvtph2uqq vcvttph2qq vcvttph2uqq vpmovdb vpmovqw vpmovsdb vpmovsqw
+  vpmovusdb vpmovusqw
+evex 1/8: vpmovqb vpmovsqb vpmovusqb
+evex 16: vbroadcastf32x4 vbroadcastf64x2 vbroadcasti32x4 vbroadcasti64x2 vcvtdq2phx vcvtneps2bf16x
+  vcvtpd2phx vcvtpd2udqx vcvtps2phxx vcvtqq2phx vcvtqq2psx vcvttpd2udqx vcvtudq2phx vcvtuqq2phx
+  vcvtuqq2psx vextractf32x4 vextractf64x2 vextracti32x4 vextracti64x2 vfpclasspdx vfpclassphx
+  vfpclasspsx vinsertf32x4 vinsertf64x2 vinserti32x4 vinserti64x2
+evex 2: vaddsh vcmpsh vcomish vcvtsh2sd vcvtsh2si vcvtsh2ss vcvtsh2usi vcvttsh2si vcvttsh2usi vdivsh
+  vfmadd132sh vfmadd213sh vfmadd231sh vfmsub132sh vfmsub213sh vfmsub231sh vfnmadd132sh vfnmadd213sh
+  vfnmadd231sh vfnmsub132sh vfnmsub213sh vfnmsub231sh vfpclasssh vgetexpsh vgetmantsh vmaxsh vminsh
+  vmovsh vmovw vmulsh vpcompressw vpexpandw vrcpsh vreducesh vrndscalesh vrsqrtsh vscalefsh vsqrtsh
+  vsubsh vucomish
+evex 2 imm: vcmpeq_oqsh vcmpeq_ossh vcmpeq_uqsh vcmpeq_ussh vcmpeqsh vcmpfalse_oqsh vcmpfalse_ossh
+  vcmpfalsesh vcmpge_oqsh vcmpge_ossh vcmpgesh vcmpgt_oqsh vcmpgt_ossh vcmpgtsh vcmple_oqsh
+  vcmple_ossh vcmplesh vcmplt_oqsh vcmplt_ossh vcmpltsh vcmpneq_oqsh vcmpneq_ossh vcmpneq_uqsh
+  vcmpneq_ussh vcmpneqsh vcmpnge_uqsh vcmpnge_ussh vcmpngesh vcmpngt_uqsh vcmpngt_ussh vcmpngtsh
+  vcmpnle_uqsh vcmpnle_ussh vcmpnlesh vcmpnlt_uqsh vcmpnlt_ussh vcmpnltsh vcmpord_qsh vcmpord_ssh
+  vcmpordsh vcmptrue_uqsh vcmptrue_ussh vcmptruesh vcmpunord_qsh vcmpunord_ssh vcmpunordsh
+evex 32: vbroadcastf32x8 vbroadcastf64x4 vbroadcasti32x8 vbroadcasti64x4 vcvtdq2phy vcvtneps2bf16y
+  vcvtpd2phy vcvtpd2udqy vcvtps2phxy vcvtqq2phy vcvtqq2psy vcvttpd2udqy vcvtudq2phy vcvtuqq2phy
+  vcvtuqq2psy vextractf32x8 vextractf64x4 vextracti32x8 vextracti64x4 vfpclasspdy vfpclassphy
+  vfpclasspsy vinsertf32x8 vinsertf64x4 vinserti32x8 vinserti64x4
+evex 4: vcompressps vcvtss2sh vcvtss2usi vcvttss2usi vexpandps vfcmaddcsh vfcmulcsh vfixupimmss
+  vfmaddcsh vfmulcsh vfpclassss vgetexpss vgetmantss vpcompressd vpexpandd vrangess vrcp14ss
+  vrcp28ss vreducess vrndscaless vrsqrt14ss vrsqrt28ss vscalefss
+evex 64: vcvtdq2ph vcvtneps2bf16 vcvtpd2phz vcvtpd2udq vcvtps2phx vcvtqq2phz vcvtqq2ps vcvttpd2udq
+  vcvtudq2ph vcvtuqq2phz vcvtuqq2ps vfpclasspdz vfpclassphz vfpclasspsz
+evex 8: vbroadcastf32x2 vbroadcasti32x2 vcompresspd vcvtsd2sh vcvtsd2usi vcvttsd2usi vexpandpd
+  vfixupimmsd vfpclasssd vgetexpsd vgetmantsd vpcompressq vpexpandq vrangesd vrcp14sd vrcp28sd
+  vreducesd vrndscalesd vrsqrt14sd vrsqrt28sd vscalefsd
+evex gpr: vcvtsi2sh vcvtusi2sd vcvtusi2sh vcvtusi2ss
+evex shift: vpsraq
+gp 1: fxch
+gp 1 w: dec div idiv inc lea mul neg not rcl rcr rol ror sal sar shl shr
+gp 2: cldemote clflush cmpxchg8b fxrstor fxsave ldmxcsr prefetchnta prefetcht0 prefetcht1 prefetcht2
+  prefetchw prefetchwt1 seta setae setb setbe setc sete setg setge setl setle setna setnae setnb
+  setnbe setnc setne setng setnge setnl setnle setno setnp setns setnz seto setp setpe setpo sets
+  setz stmxcsr
+gp 2 w: bsf bsr bt btc btr bts cmova cmovae cmovb cmovbe cmovc cmove cmovg cmovge cmovl cmovle
+  cmovna cmovnae cmovnb cmovnbe cmovnc cmovne cmovng cmovnge cmovnl cmovnle cmovno cmovnp cmovns
+  cmovnz cmovo cmovp cmovpe cmovpo cmovs cmovz cmpxchg cmpxchg16b fxrstor64 fxsave64 movnti rdrand
+  rdseed shld shrd xadd
+gp 3: clflushopt clwb rdpid
+gp 3 w: lzcnt movbe movdiri popcnt rdfsbase rdgsbase tzcnt wrfsbase wrgsbase
+gp 4 w: adcx adox crc32
+mmx 3: packssdw packsswb packuswb paddb paddd paddq paddsb paddsw paddusb paddusw paddw pand pandn
+  pavgb pavgw pcmpeqb pcmpeqd pcmpeqw pcmpgtb pcmpgtd pcmpgtw pextrw pinsrw pmaddwd pmaxsw pmaxub
+  pminsw pminub pmovmskb pmulhuw pmulhw pmullw pmuludq por psadbw pslld psllq psllw psrad psraw
+  psrld psrlq psrlw psubb psubd psubq psubsb psubsw psubusb psubusw psubw punpckhbw punpckhdq
+  punpckhwd punpcklbw punpckldq punpcklwd pxor
+mmx 3 w: movd movq
+mmx 4: pabsb pabsd pabsw palignr phaddd phaddsw phaddw phsubd phsubsw phsubw pmaddubsw pmulhrsw
+  pshufb psignb psignd psignw
+op 1: cdq clc cld cmc cmpsb cmpsl cwde hlt int3 lahf lodsb lodsl movsb movsl popfq pushfq sahf scasb
+  scasl stc std stosb stosl wait xlat xlatb
+op 2: cbw cdqe cmpsq cmpsw cpuid cqo cwd emms fxam fxtract lodsq lodsw movsq movsw pause rdpmc rdtsc
+  scasq scasw stosq stosw syscall
+op 3: lfence mfence rdtscp serialize sfence xgetbv
+op 4: endbr64
+op 5: tilerelease
+sse 2: addps andnps andps cmpps comiss cvtdq2ps cvtpi2ps cvtps2pd cvtps2pi cvttps2pi divps maskmovq
+  maxps minps movaps movhlps movhps movlhps movlps movmskps movntps movntq movups mulps orps pshufw
+  rcpps rsqrtps shufps sqrtps subps ucomiss unpckhps unpcklps xorps
+sse 3: addpd addsd addss addsubpd addsubps andnpd andpd cmpeqps cmpleps cmpltps cmpneqps cmpnleps
+  cmpnltps cmpordps cmppd cmpsd cmpss cmpunordps comisd cvtdq2pd cvtpd2dq cvtpd2pi cvtpd2ps cvtpi2pd
+  cvtps2dq cvtsd2ss cvtss2sd cvttpd2dq cvttpd2pi cvttps2dq divpd divsd divss haddpd haddps hsubpd
+  hsubps lddqu maskmovdqu maxpd maxsd maxss minpd minsd minss movapd movddup movdq2q movdqa movdqu
+  movhpd movlpd movmskpd movntdq movntpd movq2dq movsd movshdup movsldup movss movupd mulpd mulsd
+  mulss orpd pshufd pshufhw pshuflw pslldq psrldq punpckhqdq punpcklqdq rcpss rsqrtss sha1msg1
+  sha1msg2 sha1nexte sha1rnds4 sha256msg1 sha256msg2 sha256rnds2 shufpd sqrtpd sqrtsd sqrtss subpd
+  subsd subss ucomisd unpckhpd unpcklpd xorpd
+sse 3 w: cvtsd2si cvtsi2sd cvtsi2ss cvtss2si cvttsd2si cvttss2si
+sse 4: aesdec aesdeclast aesenc aesenclast aesimc aeskeygenassist blendpd blendps blendvpd blendvps
+  cmpeqpd cmpeqsd cmpeqss cmplepd cmplesd cmpless cmpltpd cmpltsd cmpltss cmpneqpd cmpneqsd cmpneqss
+  cmpnlepd cmpnlesd cmpnless cmpnltpd cmpnltsd cmpnltss cmpordpd cmpordsd cmpordss cmpunordpd
+  cmpunordsd cmpunordss dppd dpps extractps gf2p8affineinvqb gf2p8affineqb gf2p8mulb insertps
+  movntdqa mpsadbw packusdw pblendvb pblendw pclmulqdq pcmpeqq pcmpgtq pcmpistri pcmpistrm pextrb
+  pextrd phminposuw pinsrb pinsrd pmaxsb pmaxsd pmaxud pmaxuw pminsb pminsd pminud pminuw pmovsxbd
+  pmovsxbq pmovsxbw pmovsxdq pmovsxwd pmovsxwq pmovzxbd pmovzxbq pmovzxbw pmovzxdq pmovzxwd pmovzxwq
+  pmuldq pmulld ptest roundpd roundps roundsd roundss
+sse 4 w: pcmpestri pcmpestrm pextrq pinsrq
+vex* -: kmovd
+vex* 2: vpextrw
+vex* 4: vcvtss2si vcvttss2si vmovd
+vex* 8: vcvtsd2si vcvttsd2si vmovq
+vex* gpr: vcvtsi2sd vcvtsi2ss
+vex2 -: kaddb kaddw kandb kandnb kandnw kandw kmovb kmovw knotb knotw korb kortestb kortestw korw
+  ktestb ktestw kunpckbw kunpckwd kxnorb kxnorw kxorb kxorw vaddsubpd vaddsubps vhaddpd vhaddps
+  vhsubpd vhsubps vlddqu vldmxcsr vmaskmovdqu vmovdqa vmovdqu vmovhlps vmovlhps vmovmskpd vmovmskps
+  vpand vpandn vpmovmskb vpor vpxor vrcpps vrcpss vrsqrtps vrsqrtss vstmxcsr vzeroall vzeroupper
+vex2 1/1: vaddpd vaddps vandnpd vandnps vandpd vandps vcmppd vcmpps vcvtdq2ps vcvtps2dq vcvttps2dq
+  vdivpd vdivps vmaxpd vmaxps vminpd vminps vmovapd vmovaps vmovntdq vmovntpd vmovntps vmovshdup
+  vmovsldup vmovupd vmovups vmulpd vmulps vorpd vorps vpackssdw vpacksswb vpackuswb vpaddb vpaddd
+  vpaddq vpaddsb vpaddsw vpaddusb vpaddusw vpaddw vpavgb vpavgw vpcmpeqb vpcmpeqd vpcmpeqw vpcmpgtb
+  vpcmpgtd vpcmpgtw vpmaddwd vpmaxsw vpmaxub vpminsw vpminub vpmulhuw vpmulhw vpmullw vpmuludq
+  vpsadbw vpshufd vpshufhw vpshuflw vpslldq vpsrldq vpsubb vpsubd vpsubq vpsubsb vpsubsw vpsubusb
+  vpsubusw vpsubw vpunpckhbw vpunpckhdq vpunpckhqdq vpunpckhwd vpunpcklbw vpunpckldq vpunpcklqdq
+  vpunpcklwd vshufpd vshufps vsqrtpd vsqrtps vsubpd vsubps vunpckhpd vunpckhps vunpcklpd vunpcklps
+  vxorpd vxorps
+vex2 1/1 imm: vcmpeq_oqpd vcmpeq_oqps vcmpeq_ospd vcmpeq_osps vcmpeq_uqpd vcmpeq_uqps vcmpeq_uspd
+  vcmpeq_usps vcmpeqpd vcmpeqps vcmpfalse_oqpd vcmpfalse_oqps vcmpfalse_ospd vcmpfalse_osps
+  vcmpfalsepd vcmpfalseps vcmpge_oqpd vcmpge_oqps vcmpge_ospd vcmpge_osps vcmpgepd vcmpgeps
+  vcmpgt_oqpd vcmpgt_oqps vcmpgt_ospd vcmpgt_osps vcmpgtpd vcmpgtps vcmple_oqpd vcmple_oqps
+  vcmple_ospd vcmple_osps vcmplepd vcmpleps vcmplt_oqpd vcmplt_oqps vcmplt_ospd vcmplt_osps vcmpltpd
+  vcmpltps vcmpneq_oqpd vcmpneq_oqps vcmpneq_ospd vcmpneq_osps vcmpneq_uqpd vcmpneq_uqps
+  vcmpneq_uspd vcmpneq_usps vcmpneqpd vcmpneqps vcmpnge_uqpd vcmpnge_uqps vcmpnge_uspd vcmpnge_usps
+  vcmpngepd vcmpngeps vcmpngt_uqpd vcmpngt_uqps vcmpngt_uspd vcmpngt_usps vcmpngtpd vcmpngtps
+  vcmpnle_uqpd vcmpnle_uqps vcmpnle_uspd vcmpnle_usps vcmpnlepd vcmpnleps vcmpnlt_uqpd vcmpnlt_uqps
+  vcmpnlt_uspd vcmpnlt_usps vcmpnltpd vcmpnltps vcmpord_qpd vcmpord_qps vcmpord_spd vcmpord_sps
+  vcmpordpd vcmpordps vcmptrue_uqpd vcmptrue_uqps vcmptrue_uspd vcmptrue_usps vcmptruepd vcmptrueps
+  vcmpunord_qpd vcmpunord_qps vcmpunord_spd vcmpunord_sps vcmpunordpd vcmpunordps
+vex2 1/2: vcvtdq2pd vcvtps2pd
+vex2 16: vcvtpd2dqx vcvtpd2psx vcvttpd2dqx
+vex2 2: vpinsrw
+vex2 32: vcvtpd2dqy vcvtpd2psy vcvttpd2dqy
+vex2 4: vaddss vcmpss vcomiss vcvtss2sd vdivss vmaxss vminss vmovss vmulss vsqrtss vsubss vucomiss
+vex2 4 imm: vcmpeq_oqss vcmpeq_osss vcmpeq_uqss vcmpeq_usss vcmpeqss vcmpfalse_oqss vcmpfalse_osss
+  vcmpfalsess vcmpge_oqss vcmpge_osss vcmpgess vcmpgt_oqss vcmpgt_osss vcmpgtss vcmple_oqss
+  vcmple_osss vcmpless vcmplt_oqss vcmplt_osss vcmpltss vcmpneq_oqss vcmpneq_osss vcmpneq_uqss
+  vcmpneq_usss vcmpneqss vcmpnge_uqss vcmpnge_usss vcmpngess vcmpngt_uqss vcmpngt_usss vcmpngtss
+  vcmpnle_uqss vcmpnle_usss vcmpnless vcmpnlt_uqss vcmpnlt_usss vcmpnltss vcmpord_qss vcmpord_sss
+  vcmpordss vcmptrue_uqss vcmptrue_usss vcmptruess vcmpunord_qss vcmpunord_sss vcmpunordss
+vex2 64: vcvtpd2dq vcvtpd2ps vcvttpd2dq
+vex2 8: vaddsd vcmpsd vcomisd vcvtsd2ss vdivsd vmaxsd vminsd vmovhpd vmovhps vmovlpd vmovlps vmovsd
+  vmulsd vsqrtsd vsubsd vucomisd
+vex2 8 imm: vcmpeq_oqsd vcmpeq_ossd vcmpeq_uqsd vcmpeq_ussd vcmpeqsd vcmpfalse_oqsd vcmpfalse_ossd
+  vcmpfalsesd vcmpge_oqsd vcmpge_ossd vcmpgesd vcmpgt_oqsd vcmpgt_ossd vcmpgtsd vcmple_oqsd
+  vcmple_ossd vcmplesd vcmplt_oqsd vcmplt_ossd vcmpltsd vcmpneq_oqsd vcmpneq_ossd vcmpneq_uqsd
+  vcmpneq_ussd vcmpneqsd vcmpnge_uqsd vcmpnge_ussd vcmpngesd vcmpngt_uqsd vcmpngt_ussd vcmpngtsd
+  vcmpnle_uqsd vcmpnle_ussd vcmpnlesd vcmpnlt_uqsd vcmpnlt_ussd vcmpnltsd vcmpord_qsd vcmpord_ssd
+  vcmpordsd vcmptrue_uqsd vcmptrue_ussd vcmptruesd vcmpunord_qsd vcmpunord_ssd vcmpunordsd
+vex2 dup: vmovddup
+vex2 shift: vpslld vpsllq vpsllw vpsrad vpsraw vpsrld vpsrlq vpsrlw
+vex3 -: andn bextr blsi blsmsk blsr bzhi kaddd kaddq kandd kandnd kandnq kandq kmovq knotd knotq
+  kord korq kortestd kortestq kshiftlb kshiftld kshiftlq kshiftlw kshiftrb kshiftrd kshiftrq
+  kshiftrw ktestd ktestq kunpckdq kxnord kxnorq kxord kxorq ldtilecfg mulx pdep pext rorx sarx shlx
+  shrx sttilecfg tcmmimfp16ps tcmmrlfp16ps tconjtcmmimfp16ps tconjtfp16 tdpbf16ps tdpbf8ps tdpbhf8ps
+  tdpbssd tdpbsud tdpbusd tdpbuud tdpfp16ps tdphbf8ps tdphf8ps tilezero tmmultf32ps ttcmmimfp16ps
+  ttcmmrlfp16ps ttdpbf16ps ttdpfp16ps ttmmultf32ps ttransposed vaesimc vaeskeygenassist vblendpd
+  vblendps vbroadcastf128 vbroadcasti128 vdppd vdpps vextractf128 vextracti128 vinsertf128
+  vinserti128 vmaskmovpd vmaskmovps vmpsadbw vpblendd vpblendw vpcmpestri vpcmpestrm vpcmpistri
+  vpcmpistrm vperm2f128 vperm2i128 vphaddd vphaddsw vphaddw vphminposuw vphsubd vphsubsw vphsubw
+  vpmaskmovd vpmaskmovq vpsignb vpsignd vpsignw vptest vtestpd vtestps
+vex3 - imm: vblendvpd vblendvps vpblendvb
+vex3 1: vpbroadcastb vpextrb vpinsrb
+vex3 1/1: vaesdec vaesdeclast vaesenc vaesenclast vfmadd132pd vfmadd132ps vfmadd213pd vfmadd213ps
+  vfmadd231pd vfmadd231ps vfmaddsub132pd vfmaddsub132ps vfmaddsub213pd vfmaddsub213ps vfmaddsub231pd
+  vfmaddsub231ps vfmsub132pd vfmsub132ps vfmsub213pd vfmsub213ps vfmsub231pd vfmsub231ps
+  vfmsubadd132pd vfmsubadd132ps vfmsubadd213pd vfmsubadd213ps vfmsubadd231pd vfmsubadd231ps
+  vfnmadd132pd vfnmadd132ps vfnmadd213pd vfnmadd213ps vfnmadd231pd vfnmadd231ps vfnmsub132pd
+  vfnmsub132ps vfnmsub213pd vfnmsub213ps vfnmsub231pd vfnmsub231ps vgf2p8affineinvqb vgf2p8affineqb
+  vgf2p8mulb vmovntdqa vpabsb vpabsd vpabsw vpackusdw vpalignr vpclmulqdq vpcmpeqq vpcmpgtq vpermd
+  vpermilpd vpermilps vpermpd vpermps vpermq vpmaddubsw vpmaxsb vpmaxsd vpmaxud vpmaxuw vpminsb
+  vpminsd vpminud vpminuw vpmuldq vpmulhrsw vpmulld vpshufb vpsllvd vpsllvq vpsravd vpsrlvd vpsrlvq
+  vroundpd vroundps
+vex3 1/2: vcvtph2ps vcvtps2ph vpmovsxbw vpmovsxdq vpmovsxwd vpmovzxbw vpmovzxdq vpmovzxwd
+vex3 1/4: vpmovsxbd vpmovsxwq vpmovzxbd vpmovzxwq
+vex3 1/8: vpmovsxbq vpmovzxbq
+vex3 2: vpbroadcastw
+vex3 4: vbroadcastss vextractps vfmadd132ss vfmadd213ss vfmadd231ss vfmsub132ss vfmsub213ss
+  vfmsub231ss vfnmadd132ss vfnmadd213ss vfnmadd231ss vfnmsub132ss vfnmsub213ss vfnmsub231ss
+  vgatherdps vgatherqps vinsertps vpbroadcastd vpextrd vpgatherdd vpgatherqd vpinsrd vroundss
+vex3 8: vbroadcastsd vfmadd132sd vfmadd213sd vfmadd231sd vfmsub132sd vfmsub213sd vfmsub231sd
+  vfnmadd132sd vfnmadd213sd vfnmadd231sd vfnmsub132sd vfnmsub213sd vfnmsub231sd vgatherdpd
+  vgatherqpd vpbroadcastq vpextrq vpgatherdq vpgatherqq vpinsrq vroundsd
+vex3 sib: tileloadd tileloaddt1 tilestored

@@ -43,13 +43,15 @@ pub(crate) struct Layout {
     pub(crate) tls_base: Addr,
     pub(crate) image_len: usize,
     pub(crate) bss_size: u32,
+    /// The address of every item, and the end of the code last.
+    pub(crate) pcs: Vec<Addr>,
 }
 
 pub(crate) fn layout(items: &[Item]) -> (Layout, Vec<Diagnostic>) {
     let mut problems = Vec::new();
     let mut sections = Sections::new();
     let mut aliases = Vec::new();
-    let mut pc = TEXT_BASE;
+    let pcs = super::length::place(items);
     let mut sizes: HashMap<&str, u64> = HashMap::new();
     let mut scratch = Vec::new();
     let mut placed: Vec<(String, Section, u64)> = Vec::new();
@@ -58,7 +60,8 @@ pub(crate) fn layout(items: &[Item]) -> (Layout, Vec<Diagnostic>) {
     let mut bss_align: u64 = 16;
     let zero = |_: &Expr| Ok(0);
 
-    for item in items {
+    for (index, item) in items.iter().enumerate() {
+        let (pc, next) = (pcs[index], pcs[index + 1]);
         if or_next!(problems, sections.apply(item)) {
             continue;
         }
@@ -88,15 +91,13 @@ pub(crate) fn layout(items: &[Item]) -> (Layout, Vec<Diagnostic>) {
             ItemKind::Instr(Instruction { mnemonic, .. }) => {
                 if section != Section::Text {
                     problems.push(err(item, "instructions belong in .text"));
-                    pc += 4;
                     continue;
                 }
                 if ends_block(mnemonic) && string_op(mnemonic).is_some() {
                     block_starts.insert(pc);
                 }
-                pc += 4;
                 if ends_block(mnemonic) {
-                    block_starts.insert(pc);
+                    block_starts.insert(next);
                 }
             }
             ItemKind::Directive { name, args } => {
@@ -172,6 +173,7 @@ pub(crate) fn layout(items: &[Item]) -> (Layout, Vec<Diagnostic>) {
         tls_base: (base + tls_offset) as Addr,
         image_len: image_len as usize,
         bss_size: (tls_offset - image_len) as u32 + TLS_SIZE,
+        pcs,
     };
     (layout, problems)
 }

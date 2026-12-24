@@ -64,9 +64,9 @@ fn call_sets_return_address() {
             addr: 0x8000_0000,
             ops: vec![Op::Mov {
                 dst: Reg(1),
-                src: Value::Imm(0x8000_0004)
+                src: Value::Imm(0x8000_0008)
             }],
-            term: Terminator::Jump(0x8000_0008),
+            term: Terminator::Jump(0x8000_000C),
         }
     );
 }
@@ -1013,4 +1013,63 @@ fn thread_locals_and_the_got_name_the_symbol_itself() {
     assert_eq!(got.data, [1, 0, 0, 0, 7, 0, 0, 0, 4, 0x10, 0, 0]);
     let add = program("lui a0, %tprel_hi(v)\nadd a0, a0, tp, %tprel_add(v)");
     assert_eq!(add.blocks, program("lui a0, %hi(v)\nadd a0, a0, tp").blocks);
+}
+
+fn end(arch: &str, body: &str) -> u32 {
+    let src = format!(".attribute 5, \"{arch}\"\nmain:\n{body}\nend: ret\n");
+    super::label_addresses(crate::parser::parse(&src).unwrap()).unwrap()["end"] - lasm_ir::TEXT_BASE
+}
+
+#[test]
+fn instructions_have_the_length_clang_gives_them() {
+    let (plain, short) = ("rv32i2p1_m2p0", "rv32i2p1_m2p0_f2p2_d2p2_c2p0");
+    for (body, long, compressed) in [
+        ("addi a0, a0, 31", 4, 2),
+        ("addi a0, a0, 32", 4, 4),
+        ("addi sp, sp, -512", 4, 2),
+        ("addi a0, sp, 1020", 4, 2),
+        ("addi a6, sp, 16", 4, 4),
+        ("add a0, a1, a0", 4, 2),
+        ("sub a0, a1, a0", 4, 4),
+        ("mv t0, t1", 4, 2),
+        ("li a0, 2048", 8, 4),
+        ("li a0, 0x1f01f", 8, 4),
+        ("li a0, 0x12345678", 8, 8),
+        ("lui sp, 1", 4, 4),
+        ("lw a0, 124(a1)", 4, 2),
+        ("lw a0, 128(a1)", 4, 4),
+        ("lw ra, 252(sp)", 4, 2),
+        ("fld fa0, 248(a0)", 4, 2),
+        ("lw a0, end", 8, 8),
+        ("la a0, end", 8, 8),
+        ("call end", 8, 8),
+        ("j end", 4, 2),
+        ("beqz a0, end", 4, 2),
+        ("beqz t0, end", 4, 4),
+        ("jr a0", 4, 2),
+        ("jalr a0", 4, 2),
+        ("sext.b a0, a0", 8, 4),
+        ("c.addi a0, 1", 2, 2),
+        (".option push\n.option norvc\nnop\n.option pop\nnop", 8, 6),
+        (".option rvc\nnop", 2, 2),
+    ] {
+        assert_eq!(end(plain, body), long, "{body}");
+        assert_eq!(end(short, body), compressed, "{body}");
+    }
+    assert_eq!(end("rv32i2p1_m2p0_c2p0_zcb1p0", "mul a0, a0, a1"), 2);
+    assert_eq!(end("rv32i2p1_zbb1p0", "sext.b a0, a0"), 4);
+}
+
+#[test]
+fn branches_grow_when_their_target_is_far() {
+    let far = |arch: &str, branch: &str, n: usize| {
+        end(arch, &format!("{branch}, end\n{}", "ecall\n".repeat(n))) - 4 * n as u32
+    };
+    let short = "rv32i2p1_c2p0";
+    assert_eq!(far(short, "beqz a0", 63), 2);
+    assert_eq!(far(short, "beqz a0", 64), 4);
+    assert_eq!(far(short, "beqz a0", 1024), 6);
+    assert_eq!(far(short, "blt a0, a1", 1024), 8);
+    assert_eq!(far("rv32i2p1", "beqz a0", 1022), 4);
+    assert_eq!(far("rv32i2p1", "beqz a0", 1023), 8);
 }

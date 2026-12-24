@@ -1,5 +1,6 @@
 ---
 source: crates/lasm/src/dump/passes.rs
+assertion_line: 292
 expression: passes(&d)
 ---
 Passes
@@ -10,9 +11,9 @@ Passes
   sweep                 36 ops  ████████████              6 blocks  −24
   forward, round 2      36 ops  ████████████              6 blocks
 
-duplicate  fib  0x80000014  +13
+duplicate  fib  0x80000013  +13
   ⋯
-  15 15 │   store32 [rsp_lo], 0x80000024
+  15 15 │   store32 [rsp_lo], 0x80000020
   16 16 │   store32 [rsp_lo + 4], 0
      17 │ + t170 = sub rdi_lo, 2
      18 │ + t171 = ltu rdi_lo, 2
@@ -28,7 +29,7 @@ duplicate  fib  0x80000014  +13
      28 │ + t177 = and t175, t176
      29 │ + t178 = or t174, t177
 
-coalesce  fib  0x80000014  +1 −2
+coalesce  fib  0x80000013  +1 −2
   ⋯
    9  9 │   t171 = ltu t170, 0xffffffff
   10 10 │   t172 = add 0xffffffff, rdi_hi
@@ -37,10 +38,10 @@ coalesce  fib  0x80000014  +1 −2
   12 12 │   rdi_lo = t170
   13    │ − rdi_hi = t173
   14 13 │   rsp_lo = sub rsp_lo, 8
-  15 14 │   store32 [rsp_lo], 0x80000024
+  15 14 │   store32 [rsp_lo], 0x80000020
   ⋯
 
-coalesce  fib  0x80000024  +2 −4
+coalesce  fib  0x80000020  +2 −4
   1   │ − t170 = load32 [rsp_lo]
   2   │ − t171 = load32 [rsp_lo + 4]
     1 │ + rbx_lo = load32 [rsp_lo]
@@ -52,7 +53,7 @@ coalesce  fib  0x80000024  +2 −4
   7 5 │   t171 = load32 [rsp_lo + 4]
   ⋯
 
-forward  fib  0x8000000c  +13 −13
+forward  fib  0x8000000d  +13 −13
    1    │ − t170 = sub rdi_lo, 2
    2    │ − t171 = ltu rdi_lo, 2
    3    │ − t172 = sub rdi_hi, 0
@@ -80,7 +81,7 @@ forward  fib  0x8000000c  +13 −13
      12 │ + t177 = 0
      13 │ + t178 = 0
 
-forward  fib  0x80000014  +7 −7
+forward  fib  0x80000013  +7 −7
   ⋯
    2  2 │   t171 = rbx_hi
    3  3 │   rsp_lo = sub rsp_lo, 8
@@ -91,7 +92,7 @@ forward  fib  0x80000014  +7 −7
    6  6 │   rbx_lo = rdi_lo
    7  7 │   rbx_hi = rdi_hi
   ⋯
-  14 14 │   store32 [rsp_lo], 0x80000024
+  14 14 │   store32 [rsp_lo], 0x80000020
   15 15 │   store32 [rsp_lo + 4], 0
   16    │ − t170 = sub rdi_lo, 2
      16 │ + t170 = sub t170, 2
@@ -110,7 +111,7 @@ forward  fib  0x80000014  +7 −7
   25 25 │   t175 = eq rdi_hi, 0
   ⋯
 
-sweep  fib  0x8000000c  −13
+sweep  fib  0x8000000d  −13
    1    │ − t170 = 8
    2    │ − t171 = 0
    3    │ − t172 = rdi_hi
@@ -125,13 +126,13 @@ sweep  fib  0x8000000c  −13
   12    │ − t177 = 0
   13    │ − t178 = 0
 
-sweep  fib  0x80000014  −10
+sweep  fib  0x80000013  −10
    1    │ − t170 = rbx_lo
    2    │ − t171 = rbx_hi
    3  1 │   rsp_lo = sub rsp_lo, 8
    4  2 │   store32 [rsp_lo], rbx_lo
   ⋯
-  14 12 │   store32 [rsp_lo], 0x80000024
+  14 12 │   store32 [rsp_lo], 0x80000020
   15 13 │   store32 [rsp_lo + 4], 0
   16    │ − t170 = sub t170, 2
   17    │ − t171 = ltu rdi_lo, 2
@@ -145,14 +146,14 @@ sweep  fib  0x80000014  −10
   25 15 │   t175 = eq rdi_hi, 0
   ⋯
 
-sweep  fib  0x8000002c  −1
+sweep  fib  0x80000022  −1
   1 1 │   rax_lo = rdi_lo
   2   │ − rax_hi = rdi_hi
   3 2 │   t170 = load32 [rsp_lo]
   4 3 │   t171 = load32 [rsp_lo + 4]
   ⋯
 
-forward, round 2  fib  0x80000014  +1 −1
+forward, round 2  fib  0x80000013  +1 −1
   ⋯
   14 14 │   t174 = lt rdi_hi, 0
   15 15 │   t175 = eq rdi_hi, 0

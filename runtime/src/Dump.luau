@@ -44,7 +44,7 @@ export type Debug = {
 	roles: { [number]: string }?,
 	names: { [number]: string }?,
 	accesses: { [number]: Access }?,
-	calls: { [number]: boolean }?,
+	calls: { [number]: number }?,
 	divides: { [number]: { dividend: { number }, divisor: number?, set: number? } }?,
 	floats: { [number]: { bits: number, args: { number } } }?,
 	dataLabels: { [number]: string }?,
@@ -823,14 +823,15 @@ local function f32(word: number): string
 	return tostring(value)
 end
 
--- The call that returns to `value`: 4 bytes before it, or a 2-byte Thumb one.
-local function callBefore(debug: Debug, value: number): number?
-	local lines, calls = debug.source, debug.calls or {}
-	if lines and value >= 0x80000000 then
-		return if lines[value - 4] then value - 4 else nil
+-- The call that returns to `value`, which has bit 0 set in Thumb code.
+local function callBefore(program: Program, debug: Debug, value: number): number?
+	local back = if program.arch == "arm" then value - value % 2 else value
+	for at, after in debug.calls or {} do
+		if after == back then
+			return at
+		end
 	end
-	local at = value - value % 2
-	return if calls[at - 4] then at - 4 elseif calls[at - 2] then at - 2 else nil
+	return nil
 end
 
 local function pointer(program: Program, value: number): string?
@@ -1418,7 +1419,7 @@ local function stack(program: Program, state: State, memorySize: number, tint: T
 		local lo = buffer.readu32(mem, addr)
 		local hi = if size == 8 then buffer.readu32(mem, addr + 4) else 0
 		local note = ""
-		local call = if hi == 0 then callBefore(debug, lo) else nil
+		local call = if hi == 0 then callBefore(program, debug, lo) else nil
 		if call and debug.source then
 			local name = label(debug, lo)
 			local line = debug.source[call]

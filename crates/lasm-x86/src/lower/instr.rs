@@ -300,7 +300,7 @@ impl Lowerer<'_> {
             "call" => {
                 self.expect_operands(ops, &[1])?;
                 let target = self.target(&ops[0])?;
-                self.push_words(&split(self.pc as u64 + 4));
+                self.push_words(&split(self.next as u64));
                 return Ok(Some(match target {
                     Ok(addr) => Terminator::Jump(addr),
                     Err(base) => Terminator::JumpIndirect {

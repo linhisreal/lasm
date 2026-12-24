@@ -28,6 +28,8 @@ pub struct Access {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Source {
     pub addr: Addr,
+    /// The address after it.
+    pub end: Addr,
     pub line: u32,
     pub text: String,
     pub note: Option<String>,
@@ -90,8 +92,13 @@ impl Program {
             Some(first) if first.addr < TEXT_BASE => {
                 first.addr..DATA_BASE + self.data.len() as Addr
             }
-            _ => TEXT_BASE..TEXT_BASE + 4 * self.sources.len() as Addr,
+            _ => TEXT_BASE..self.sources.last().map_or(TEXT_BASE, |last| last.end),
         }
+    }
+
+    /// Whether a computed jump goes to an odd address as it is; other processors clear bit 0.
+    pub fn jumps_to_odd(&self) -> bool {
+        self.arch == Arch::X86_64
     }
 }
 

@@ -60,7 +60,7 @@ pub fn section_size<I>(item: &Item<I>, size: u64) -> Result<u64, Diagnostic> {
     Ok(size)
 }
 
-fn number(arg: &Arg) -> Option<i64> {
+pub(crate) fn number(arg: &Arg) -> Option<i64> {
     match arg {
         Arg::Expr(Expr {
             sym: None,

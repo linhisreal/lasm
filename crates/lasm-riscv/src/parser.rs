@@ -12,6 +12,8 @@ pub type ItemKind = lasm_asm::ItemKind<Instruction>;
 pub struct Instruction {
     pub mnemonic: String,
     pub operands: Vec<Operand>,
+    /// Whether it was written with `c.`.
+    pub compressed: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -320,14 +322,27 @@ impl Parser<'_> {
         if let Some(directive) = name.strip_prefix('.')
             && (SKIPPED.contains(&directive) || directive.starts_with("cfi_"))
         {
-            while self.next().tok != Tok::End {}
+            let mut args = Vec::new();
+            let mut on = true;
+            loop {
+                match &self.next().tok {
+                    Tok::End => break,
+                    Tok::Minus => on = false,
+                    Tok::Ident(word) if directive == "option" => {
+                        let sign = if std::mem::replace(&mut on, true) {
+                            ""
+                        } else {
+                            "-"
+                        };
+                        args.push(Arg::Word(format!("{sign}{word}")));
+                    }
+                    _ => {}
+                }
+            }
             items.push(Item {
                 line: token.line,
                 col: token.col,
-                kind: ItemKind::Directive {
-                    name,
-                    args: Vec::new(),
-                },
+                kind: ItemKind::Directive { name, args },
                 operand_cols: Vec::new(),
             });
             return Ok(());
@@ -352,6 +367,7 @@ impl Parser<'_> {
             ItemKind::Instr(Instruction {
                 mnemonic: name.to_ascii_lowercase(),
                 operands,
+                compressed: false,
             })
         };
         items.push(Item {
@@ -600,6 +616,7 @@ mod tests {
                     kind: ItemKind::Instr(Instruction {
                         mnemonic: "addi".into(),
                         operands: vec![Operand::Reg(10), Operand::Reg(0), Operand::Imm(5)],
+                        compressed: false,
                     }),
                     operand_cols: vec![12, 16, 22],
                 },

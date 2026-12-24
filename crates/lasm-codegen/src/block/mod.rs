@@ -51,8 +51,7 @@ fn closing(
     quiet: &mut Option<(usize, String, String)>,
     slot: (Addr, Addr),
 ) -> String {
-    if quiet.is_none() || slot.0 + 4 != slot.1 || pending.as_ref().is_none_or(|p| p.0 != out.len())
-    {
+    if quiet.is_none() || slot.0 != slot.1 || pending.as_ref().is_none_or(|p| p.0 != out.len()) {
         return String::new();
     }
     place(out, pending.take());
@@ -153,7 +152,9 @@ impl Emitter {
         let mut out = String::new();
         let mut pending: Option<(usize, String, String)> = None;
         let mut quiet: Option<(usize, String, String)> = None;
+        // Where the instruction before ends, and where this one is.
         let mut slot = (0, 0);
+        let mut end = 0;
         for (i, o) in b.ops.iter().enumerate() {
             self.store_ahead = self.rodata && !self.debug && stored_later(o, &b.ops[i + 1..]);
             if self.compare.as_ref().is_some_and(|f| f.replaced_by(o)) {
@@ -197,7 +198,8 @@ impl Emitter {
                         place(&mut out, prev);
                     }
                     let s = &sources[i as usize];
-                    slot = (slot.1, s.addr);
+                    slot = (end, s.addr);
+                    end = s.end;
                     let at = if s.line == 0 {
                         String::new()
                     } else {
@@ -269,7 +271,7 @@ impl Emitter {
                 self.mode = None;
             }
         }
-        let closes = pending.as_ref().is_some_and(|p| p.0 == out.len()) && slot.0 + 4 == slot.1;
+        let closes = pending.as_ref().is_some_and(|p| p.0 == out.len()) && slot.0 == slot.1;
         place(&mut out, pending);
         match quiet {
             Some((_, _, short)) if closes && matches!(b.term, Terminator::Branch { .. }) => {

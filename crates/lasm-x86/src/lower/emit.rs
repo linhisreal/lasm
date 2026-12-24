@@ -32,7 +32,6 @@ pub(crate) fn emit(
     let mut sources = Vec::new();
     let mut labels = Vec::new();
     let mut sections = Sections::new();
-    let mut pc = TEXT_BASE;
     let mut data = Vec::new();
     let mut rodata = Vec::new();
     let mut builder = BlockBuilder::default();
@@ -58,19 +57,10 @@ pub(crate) fn emit(
     let wide = (items.iter()).any(|item| {
         matches!(&item.kind, ItemKind::Instr(i) if needs(&i.mnemonic, &i.decor, &i.operands))
     });
-    let mut next_pc = TEXT_BASE;
-    let pcs: Vec<Addr> = items
-        .iter()
-        .map(|item| {
-            let pc = next_pc;
-            if matches!(item.kind, ItemKind::Instr(Instruction { .. })) {
-                next_pc += 4;
-            }
-            pc
-        })
-        .collect();
+    let pcs = &layout.pcs;
 
     for (index, item) in items.iter().enumerate() {
+        let (pc, next) = (pcs[index], pcs[index + 1]);
         if or_next!(problems, sections.apply(item)) {
             continue;
         }
@@ -87,6 +77,10 @@ pub(crate) fn emit(
                 }
             }
             ItemKind::Directive { name, args } => {
+                if section == Section::Text && next > pc {
+                    builder.pad(pc, labels.last().is_some_and(|&(at, _)| at == pc));
+                    proven.clear();
+                }
                 if or_next!(problems, common(item, name, args)).is_some() {
                     continue;
                 }
@@ -107,6 +101,7 @@ pub(crate) fn emit(
                 src_size,
                 operands,
                 decor,
+                ..
             }) => {
                 if layout.block_starts.contains(&pc) {
                     builder.split(pc);
@@ -115,13 +110,13 @@ pub(crate) fn emit(
                 if (plan.readers.get(&index)).is_some_and(|(producer, _)| failed.contains(producer))
                 {
                     failed.insert(index);
-                    pc += 4;
                     continue;
                 }
                 let tracked = debug && plan.producers.contains(&index);
                 let mut lowerer = Lowerer {
                     item,
                     pc,
+                    next,
                     symbols,
                     tls_base: layout.tls_base,
                     ops: Vec::new(),
@@ -145,7 +140,7 @@ pub(crate) fn emit(
                     moves_fs,
                     moves_gs,
                     proven: std::mem::take(&mut proven),
-                    pcs: &pcs,
+                    pcs,
                     retest: 0,
                     access: None,
                     wide,
@@ -163,7 +158,6 @@ pub(crate) fn emit(
                         problems.push(d);
                         failed.insert(index);
                         proven = HashSet::new();
-                        pc += 4;
                         continue;
                     }
                 };
@@ -181,7 +175,7 @@ pub(crate) fn emit(
                     });
                 }
                 let adjacent = plan.readers.get(&index).is_some_and(|&(producer, _)| {
-                    pcs[producer] + 4 == pc && !layout.block_starts.contains(&pc)
+                    pcs[producer + 1] == pc && !layout.block_starts.contains(&pc)
                 });
                 let split = if adjacent { lowerer.retest } else { 0 };
                 let mut rest = lowerer.ops.split_off(split);
@@ -190,6 +184,7 @@ pub(crate) fn emit(
                 ops.append(&mut rest);
                 sources.push(Source {
                     addr: pc,
+                    end: next,
                     line: item.line,
                     text: text(index, item.line),
                     note: crate::describe::describe(mnemonic, operands),
@@ -199,14 +194,14 @@ pub(crate) fn emit(
                 builder.push(pc, ops, term);
                 builder.blocks.extend(lowerer.extra);
                 builder.blocks.extend(lowerer.trap);
-                pc += 4;
             }
         }
     }
     if !problems.is_empty() {
         return Err(lasm_asm::tidy(problems));
     }
-    builder.finish(pc);
+    let end = pcs[items.len()];
+    builder.finish(end);
 
     let mut image = data;
     image.resize(image.len().next_multiple_of(16), 0);
@@ -237,7 +232,7 @@ pub(crate) fn emit(
     }
     let mut entry = (symbols.get("_start").or(symbols.get("main"))).map_or(TEXT_BASE, |&at| at);
     if !first.is_empty() {
-        let stub = pc + 2;
+        let stub = end + 2;
         builder.blocks.push(Block {
             addr: stub,
             ops: first,

@@ -1,13 +1,14 @@
 ---
 source: crates/lasm-codegen/src/tests/debug.rs
+assertion_line: 14
 expression: table(&out)
 ---
 	debug = {
 		file = "fib.s",
 		lines = {
 			[0x80000000] = { 2, 3 },
-			[0x80000008] = { 4, 4 },
-			[0x8000000C] = { 6, 8 },
+			[0x8000000C] = { 4, 4 },
+			[0x8000000D] = { 6, 8 },
 		},
 		text = {
 			[2] = "movq $1, %rax",
@@ -19,6 +20,6 @@ expression: table(&out)
 		},
 		labels = {
 			[0x80000000] = "main",
-			[0x8000000C] = "print_u64",
+			[0x8000000D] = "print_u64",
 		},
 	},

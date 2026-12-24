@@ -191,8 +191,6 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    // The row is in the low half of a register and which 64 bytes of it in the high half, or in the
-    // low six bits of an immediate and the two above.
     fn tile_row(&mut self, instr: &Instr, call: &str) -> Result<(), Diagnostic> {
         let ops = instr.operands;
         self.expect_operands(ops, &[3])?;
@@ -203,10 +201,7 @@ impl Lowerer<'_> {
         let tile = self.tile(instr, 1)?;
         let which = match &ops[2] {
             Operand::Reg(r) if r.size == 4 => Value::Reg(Reg(r.slot)),
-            Operand::Imm(_) => {
-                let imm = self.imm(ops.get(2), 2)? as u32 & 0xFF;
-                Value::Imm(imm & 63 | (imm >> 6) << 16)
-            }
+            Operand::Imm(_) => Value::Imm(self.imm(ops.get(2), 2)? as u32 & 0xFF),
             _ => return Err(self.error_at(2, "this must be a 32-bit register or an immediate")),
         };
         let words: Vec<Reg> = (0..16).map(|_| self.temp()).collect();

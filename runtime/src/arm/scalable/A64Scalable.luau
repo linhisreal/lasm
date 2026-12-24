@@ -47,7 +47,6 @@ local ALIASES: { [string]: string } = {
 	extq = "ext",
 }
 
--- Moves that stay within each 128 bits.
 local OWN: { [string]: boolean } = { histseg = true, revd = true }
 
 -- What SVE2.1 took from SME2's instructions on groups of vectors.
@@ -103,7 +102,6 @@ end
 local function onlyReads(code: number): boolean
 	local low, op = extract(code, 10, 6), extract(code, 16, 3)
 	if band(code, 0x5F200000) == 0x1E200000 then
-		-- `fccmp`, `fcmp`, then conversions and moves to a general register.
 		return low % 4 == 1 or low == 8 or low == 0 and op ~= 2 and op ~= 3 and op ~= 7
 	elseif band(code, 0x5F200000) == 0x1E000000 then
 		return op // 2 % 2 == 0
@@ -113,7 +111,6 @@ local function onlyReads(code: number): boolean
 	return kind == 0x0E002C00 or kind == 0x0E003C00
 end
 
--- How many registers `ld1` to `ld4` fill, from their `opcode` bits.
 local FILLS = { [0] = 4, [2] = 4, [4] = 3, [6] = 3, [7] = 1, [8] = 2, [10] = 2 }
 
 local function refusal(name: string, ops: { Operand }, mode: number): string?

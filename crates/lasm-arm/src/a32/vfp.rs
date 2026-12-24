@@ -101,7 +101,6 @@ impl Lowerer<'_> {
             return Ok(());
         }
         let unary = matches!(d.base, "vabs" | "vneg" | "vsqrt") || d.base.starts_with("vrint");
-        // `vadd.f32 s0, s1` is `vadd.f32 s0, s0, s1`.
         let (first, second) = match (unary, ops.len()) {
             (true, 2) => (1, 1),
             (false, 2) => (0, 1),
@@ -285,7 +284,6 @@ impl Lowerer<'_> {
             }
             return Ok(());
         }
-        // Core registers and VFP words, copied in order from one side to the other.
         let mut from = Vec::new();
         let mut to = Vec::new();
         let vector_first = matches!(ops.first(), Some(Operand::Vector(_)));

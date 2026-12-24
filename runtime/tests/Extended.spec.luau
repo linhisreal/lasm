@@ -9,7 +9,6 @@ local function top(x87: any): string
 	return string.format("%04x:%08x%08x", se, hi, lo)
 end
 
--- What a real processor gives.
 return {
 	constantsRound = function()
 		local x87 = Extended.new()

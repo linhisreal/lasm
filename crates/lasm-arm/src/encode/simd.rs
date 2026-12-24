@@ -23,7 +23,6 @@ const fn u(code: u32) -> u32 {
     code | U
 }
 
-// Bits 15 to 11.
 pub(crate) const SAME: Table = &[
     ("shadd", 0),
     ("sqadd", 1 << 11),

@@ -12,7 +12,6 @@ type Sum = (i: number, k: number, lo: number, hi: number) -> (number, number)
 local TWO_32 = 4294967296
 local FPCR = ArmState.FPCR
 local DEFAULT_NAN = 0x7FC00000
--- The smallest normal `float`.
 local LEAST = 2 ^ -126
 local NEG_ZERO = -0.0
 
@@ -84,7 +83,6 @@ function ScalableProducts.new(state: ScalableState.State, m: buffer, za: number)
 		local floats = kind == "f" or kind == "bf"
 		local a = lanes(ops[4], from, kind == "s" or kind == "su")
 		local b = lanes(ops[5], from, kind == "s" or kind == "us")
-		-- The lanes' words, their values, and which lanes of each group are on, a bit for each.
 		local xlo: Numbers, xhi: Numbers, x: Numbers, xOn: Numbers = {}, {}, {}, {}
 		local ylo: Numbers, yhi: Numbers, y: Numbers, yOn: Numbers = {}, {}, {}, {}
 

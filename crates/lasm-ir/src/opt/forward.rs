@@ -11,7 +11,6 @@ struct Facts<'a> {
     // Luau compares a local faster than a constant, so these are used only to fold.
     held: Values,
     loaded: Vec<(Place, Reg)>,
-    // The bits a slot may have set.
     bits: BTreeMap<Reg, u32>,
     masked: BTreeMap<Reg, (Reg, u32)>,
 }

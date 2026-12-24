@@ -48,7 +48,6 @@ local function registers(program: Program, setup: Setup, memorySize: number): Re
 	local regs = {}
 	local slots = setup.slots
 	if program.vector then
-		-- What is past the first 128 bits of a vector comes after all else.
 		slots = math.max(slots, 16 * program.vector)
 	end
 	for i = 0, slots - 1 do

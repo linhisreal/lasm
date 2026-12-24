@@ -20,7 +20,6 @@ export type Trap = {
 	size: number?,
 	store: boolean?,
 	number: number?,
-	-- A divide error's operands in hex, from its message.
 	dividend: string?,
 	divisor: string?,
 	signed: boolean?,
@@ -46,13 +45,10 @@ export type Debug = {
 	divides: { [number]: { dividend: { number }, divisor: number?, set: number? } }?,
 	floats: { [number]: { bits: number, args: { number } } }?,
 	dataLabels: { [number]: string }?,
-	-- Per block: the instruction, float register and kind ("f64", "f32" or "int") of each write.
 	floatViews: { [number]: { { any } } }?,
-	-- The slot that holds the flags, and each bit's name from bit 0.
 	flags: { any }?,
 }
 
--- `arg` is of the first call and `ret` of the last.
 export type Call = {
 	label: string,
 	caller: string,
@@ -63,7 +59,6 @@ export type Call = {
 	returned: boolean,
 }
 
--- `cut` says older calls fell out of the ring.
 export type State = {
 	pos: number?,
 	regs: { [number]: number },
@@ -92,7 +87,6 @@ DumpProgram.ARCH = {
 	arm = "armv7",
 } :: { [string]: string }
 
--- How many slots from 0 hold two-word general registers, low word first.
 DumpProgram.PAIRED = { x86_64 = 32, aarch64 = 64 } :: { [string]: number }
 
 DumpProgram.EXCEPTIONS = {
@@ -104,7 +98,6 @@ DumpProgram.EXCEPTIONS = {
 	PE = { name = "inexact result", bit = 12 },
 } :: { [string]: { name: string, bit: number } }
 
--- Memory the program limited itself, by the kind of trap.
 DumpProgram.PAGES = {
 	unmapped = "memory it gave back",
 	noAccess = "memory with PROT_NONE",
@@ -131,7 +124,6 @@ function DumpProgram.codeIsReadOnly(program: Program): boolean
 end
 
 function DumpProgram.isWritten(program: Program, block: number): boolean
-	-- Code at run time is below the program's own if that isn't in memory.
 	local debug = program.debug
 	return debug ~= nil
 		and debug.lines[block] == nil

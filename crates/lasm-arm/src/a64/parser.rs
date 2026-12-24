@@ -77,11 +77,8 @@ impl Extend {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Reloc {
-    // `:lo12:`
     Lo12,
-    // `:tprel_hi12:`
     Hi12,
-    // `:tlsgd:` and `:tlsdesc:` in `adrp`
     Page,
     Got,
     GotLo12,
@@ -115,11 +112,8 @@ pub enum Offset {
 pub enum Form {
     // `b0`, `h0`, `s0`, `d0`, `q0`
     Scalar(u8),
-    // `v0.4s`: lanes and the bytes of each.
     Lanes(u8, u8),
-    // `v0.s[1]`: the lane's bytes and index.
     Element(u8, u8),
-    // Every other lane from the first or second, by their bytes.
     Alternate(u8, u8),
 }
 
@@ -164,9 +158,7 @@ pub enum Operand {
     // `{d0[1], d1[1]}`, or `None` for `{d0[], d1[]}`.
     LaneList(Vec<Vreg>, Option<u8>),
     Regs(Vec<Gpr>),
-    // `r0!`
     Writeback(Gpr),
-    // `-r1`
     Neg(Gpr),
     Scalable(Vreg),
     Scalables(Vec<Vreg>),

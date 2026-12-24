@@ -32,7 +32,6 @@ pub(crate) fn regions(program: &Program) -> Vec<Vec<usize>> {
 }
 
 fn cycles(edges: &[Vec<usize>]) -> Vec<Vec<usize>> {
-    // Kosaraju's algorithm.
     let mut back = vec![Vec::new(); edges.len()];
     for (from, next) in edges.iter().enumerate() {
         for &to in next {
@@ -82,7 +81,6 @@ fn cycles(edges: &[Vec<usize>]) -> Vec<Vec<usize>> {
 
 pub(crate) struct Loops {
     pub(crate) functions: Vec<(Addr, String)>,
-    // Function numbers start at 1.
     pub(crate) of: HashMap<usize, usize>,
     pub(crate) entered: HashSet<Addr>,
 }

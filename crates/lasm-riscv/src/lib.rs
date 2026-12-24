@@ -11,9 +11,7 @@ pub fn compile(src: &str) -> Result<lasm_ir::Program, lasm_ir::Diagnostic> {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FloatAbi {
-    // ilp32
     Soft,
-    // ilp32d
     Double,
 }
 

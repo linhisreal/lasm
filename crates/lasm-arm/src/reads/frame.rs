@@ -7,7 +7,6 @@ use crate::a64::lower::copy;
 use crate::a64::parser::{Operand, SP};
 use crate::common::Isa;
 
-// The function whose `sp` a register counts from and how far it is past it.
 type Frames = [Option<(usize, i64)>; SP as usize + 1];
 
 impl Search<'_> {
@@ -100,7 +99,6 @@ impl Search<'_> {
             ("sub", [_, Operand::Reg(g), Operand::Imm(n)]) => from(g.n, -*n),
             ("add", [Operand::Reg(g), Operand::Imm(n)]) => from(g.n, *n),
             ("sub", [Operand::Reg(g), Operand::Imm(n)]) => from(g.n, -*n),
-            // These write nothing, or only what the pieces above say.
             ("cmp" | "cmn" | "tst" | "teq" | "ccmp" | "ccmn" | "bx" | "br", _) => return,
             _ if step.transfer.as_ref().is_some_and(|t| t.store) || is_jump(step.name) => return,
             _ => None,

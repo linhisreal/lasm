@@ -1,6 +1,5 @@
 --!strict
 
--- Plain output gets the text as it is.
 export type Tint = (code: string, text: string) -> string
 
 local DumpText = {}

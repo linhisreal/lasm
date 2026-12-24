@@ -37,7 +37,6 @@ const COPIES: [&str; 6] = [
 ];
 const READERS: [&str; 2] = ["memcmp", "write"];
 
-// Longer paths, as in `a->b->c`, stand for any with the same start and end.
 const DEPTH: usize = 4;
 // Past this many offsets at one place, the offset counts as one that changes.
 const OFFSETS: usize = 4;
@@ -48,14 +47,11 @@ enum Place {
     Vec(u8, i64),
 }
 
-// Each link adds its number, with a load between one and the next.
 type Chain = Vec<Link>;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 struct Link {
-    // `None` stands for any number.
     by: Option<i64>,
-    // One or more such links, as in a loop over a list.
     many: bool,
 }
 
@@ -83,7 +79,6 @@ struct Step<'a> {
     ops: &'a [Operand],
     name: &'a str,
     always: bool,
-    // Vector registers from bit 33.
     named: u64,
     transfer: Option<Transfer>,
 }
@@ -716,7 +711,6 @@ impl<'a> Search<'a> {
     }
 
     fn past(&self, a: (Root<'a>, Option<i64>), b: (Root<'a>, Option<i64>)) -> Option<Option<i64>> {
-        // `None` inside is any distance.
         match (a.0, b.0) {
             (Root::Label(x), Root::Label(y)) if x != y => self.memory.past((x, a.1), (y, b.1)),
             (x, y) => (x == y).then(|| a.1.zip(b.1).map(|(m, n)| m - n)),

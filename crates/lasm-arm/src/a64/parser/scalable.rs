@@ -4,15 +4,10 @@ use super::{Form, Gpr, Modifier, Offset, Operand, Parser, Tok, Vreg, lane_bytes,
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Use {
-    // `p0`
     Whole,
-    // `p0/m`
     Merging,
-    // `p0/z`
     Zeroing,
-    // `p0.s`, by the lane's bytes.
     Lanes(u8),
-    // `p0.s[w12, 1]`
     Flag(u8, Gpr, u8),
 }
 
@@ -24,13 +19,9 @@ pub struct Preg {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CounterUse {
-    // `pn8`
     Whole,
-    // `pn8/z`
     Zeroing,
-    // `pn8.s`
     Lanes(u8),
-    // `pn8[1]`
     Part(u8),
 }
 
@@ -43,9 +34,7 @@ pub struct Counter {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Table {
     Whole,
-    // `{zt0}`
     Listed,
-    // `zt0[8]`, by its byte.
     At(u8),
 }
 
@@ -54,9 +43,7 @@ pub struct Slice {
     pub vertical: bool,
     pub index: Gpr,
     pub offset: u8,
-    // 4 for `0:3`.
     pub count: u8,
-    // From `vgx2` or `vgx4`, 0 if it isn't written.
     pub groups: u8,
 }
 

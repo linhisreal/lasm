@@ -16,14 +16,12 @@ local REPEATED = 489
 local SIZES: { [string]: number } = { b = 1, h = 2, w = 4, d = 8, q = 16 }
 
 export type Place = {
-	-- The address of number `n` of a row, or of lane `n`.
 	spot: (n: number) -> number,
 	-- Stops the program if the base every lane shares isn't an address.
 	checkRow: () -> (),
 	checkLane: (n: number) -> (),
 	-- Sets the tag of lane `n`'s own address as the one its access is checked with.
 	tagLane: (n: number) -> (),
-	-- Whether lane `n`'s address has something in its upper bits.
 	strays: (n: number) -> boolean,
 }
 
@@ -38,7 +36,6 @@ function ScalableMemory.new(state: ScalableState.State)
 	local function nothing() end
 
 	local function place(mem: Operand, bits: number, size: number, row: number): Place
-		-- `size` is a number's bytes, and `row` how many `mul vl` counts.
 		local base, offset = mem.base :: Operand, mem.offset
 		local tag = expect or nothing
 		local x = if base.kind == "r" then slot(base, true) else 0

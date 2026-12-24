@@ -10,7 +10,6 @@ use crate::parser::{Mem, Operand, RegRef};
 pub(crate) const ST: u16 = 1000;
 pub(crate) const MM: u16 = 1010;
 
-// Each of these is one call that takes and gives nothing.
 const PLAIN: [(&str, &str, &[u32]); 32] = [
     ("fld1", "ldconst", &[0]),
     ("fldl2t", "ldconst", &[1]),

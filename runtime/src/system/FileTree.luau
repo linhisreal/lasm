@@ -3,18 +3,14 @@ local Errno = require("./Errno")
 local Locales = require("./Locales")
 local ZoneFiles = require("./ZoneFiles")
 
--- How many symbolic links a path may go through.
 local MOST_LINKS = 40
 local SEARCH = 1
--- Modes of what the host gives, of /tmp and of what lasm adds.
 local FILE, FOLDER, SHARED, READ_FILE, READ_FOLDER = 0x1A4, 0x1ED, 0x3FF, 0x124, 0x16D
 
 export type Node = {
-	-- What a folder holds; nil for a file.
 	entries: { [string]: Node }?,
 	parent: Node?,
 	target: string?,
-	-- Gives a time zone's bytes until the file is first used.
 	fill: (() -> string)?,
 	system: boolean?,
 	data: buffer,

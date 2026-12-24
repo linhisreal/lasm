@@ -152,7 +152,6 @@ impl Emitter {
         let mut out = String::new();
         let mut pending: Option<(usize, String, String)> = None;
         let mut quiet: Option<(usize, String, String)> = None;
-        // Where the instruction before ends, and where this one is.
         let mut slot = (0, 0);
         let mut end = 0;
         for (i, o) in b.ops.iter().enumerate() {

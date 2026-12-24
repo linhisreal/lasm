@@ -525,7 +525,6 @@ function Vector.new(
 		fields: number,
 		first: boolean
 	): (number, number, number, number, number, number) -> ()
-		-- `index` is a register, `stride` a step.
 		local check = if store then atStore else at
 		return function(vd, base, vm, stride, index, wide)
 			local n = if width == 0 then sew else width
@@ -611,7 +610,6 @@ function Vector.new(
 	end
 
 	local function gathered(vd: number, vs2: number, vm: number, pick: (number) -> number?)
-		-- `pick` gives nil for a zero.
 		local n = sew
 		local a, d = group(vs2, n), group(vd, n)
 		masked(vd, vm)

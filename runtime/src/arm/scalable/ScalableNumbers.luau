@@ -8,9 +8,7 @@ local ScalableState = require("./ScalableState")
 type Step = ArmState.Step
 type Operand = ScalableCode.Operand
 type Numbers = { number }
--- From the two operands' lanes, then the lane as it was.
 type Element = (a: number, b: number, c: number) -> number
--- Which lanes are signed: the first operand's, the second's and the old ones.
 type Way = { f: Element, a: boolean, b: boolean, c: boolean }
 
 local TWO_32 = 4294967296
@@ -150,7 +148,6 @@ local function ways(bits: number): { [string]: Way }
 	way("sli", false, function(a, b, c)
 		return a * 2 ^ b % size + c % 2 ^ b
 	end)
-	-- Those without an index have a quicker way.
 	way("mul", false, function(a, b)
 		return Int32.mul(a, b)
 	end)
@@ -489,7 +486,6 @@ function ScalableNumbers.new(
 		if not a or not b then
 			return nil
 		elseif pairwise then
-			-- Lanes of both in turn, each from two side by side.
 			local lanes, first, second = 8 * SIZE // bits, a, b
 			local x: Numbers, y: Numbers = {}, {}
 			return each(d, p, way.f, function(to)
@@ -541,7 +537,6 @@ function ScalableNumbers.new(
 		local first = if which == "t" then 1 else 0
 		local second = first
 		if string.sub(kind, -2) == "lb" and which == "t" then
-			-- `saddlbt` takes even lanes, then odd ones.
 			kind, first = string.sub(kind, 1, -2), 0
 		elseif string.sub(kind, -2) == "lt" and which == "b" then
 			kind, second = string.sub(kind, 1, -2), 0
@@ -640,7 +635,6 @@ function ScalableNumbers.new(
 	end
 
 	local function placed(d: Operand, n: number, k: number, bits: number, order: Numbers): Step
-		-- `order` has where in the two operands each lane of the result comes from.
 		local to = slot(d)
 		local lanes = 8 * SIZE // bits
 		return function()
@@ -658,7 +652,6 @@ function ScalableNumbers.new(
 
 	local function arranged(name: string, ops: { Operand }): Step?
 		local d, n, k = ops[1], ops[2], ops[3]
-		-- Wider lanes move as several words.
 		local bits = math.min(d.bits, 32)
 		local lanes, per = 8 * SIZE // d.bits, d.bits // bits
 		local kind, half = string.match(name, "^(%a+)([12])$")

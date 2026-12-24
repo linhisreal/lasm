@@ -8,7 +8,6 @@ local ArmVector = require("./ArmVector")
 local NONE, NZCV, VECTORS = ArmState.NONE, ArmState.NZCV, ArmState.VECTORS
 -- The slot of the last `vcmp`'s order, or 4 and the flags `vmsr` wrote.
 local ORDER, WRITTEN = 1, 4
--- Holds one result while a permute computes the other.
 local SPARE = ArmState.IT + 2
 
 type Step = ArmState.Step
@@ -45,7 +44,6 @@ local PAIRS: { [number]: string } = { [18] = "add", [22] = "max", [30] = "min" }
 local WIDENING: { [number]: number } =
 	{ [2] = 8, [3] = 9, [6] = 10, [7] = 11, [10] = 12, [11] = 13 }
 local ZEROS = { [0] = "gt", [1] = "ge", [2] = "eq", [3] = "le", [4] = "lt" }
--- The registers of each `vld1` to `vld4` form: how many at a time, how far apart, how often.
 local FORMS: { [number]: { number } } = {
 	[0] = { 4, 1, 1 },
 	[1] = { 4, 2, 1 },

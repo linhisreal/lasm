@@ -165,7 +165,6 @@ impl Lowerer<'_> {
                 if mem.rip {
                     return Err(self.error("a tile's rows need a base register for their address"));
                 }
-                // The index is how far apart the rows are.
                 let stride = match mem.index {
                     Some(index) => self.bin(
                         BinOp::Sll,

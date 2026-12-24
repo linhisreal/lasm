@@ -183,7 +183,6 @@ function Tiles.new(mem: buffer, at: At, atStore: At): { [string]: Method }
 	type Each = (left: number, step: number, right: number, inner: number, old: number) -> number
 
 	local function multiply(to: number, a: number, b: number, turned: boolean, each: Each)
-		-- With `turned`, `a` is read with its rows as columns.
 		local height, width, target = whole(to)
 		local leftRows, leftWidth, left = whole(a)
 		local inner, rightWidth, right = whole(b)

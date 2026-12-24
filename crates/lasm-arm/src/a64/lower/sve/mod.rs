@@ -26,7 +26,6 @@ use crate::a64::parser::{Form, Item, ItemKind, Modifier, Offset, Operand, Preg, 
 type Result<T> = std::result::Result<T, Diagnostic>;
 type Test = (IrCond, Value, Value);
 
-// `p0` to `p15`, then the first-fault register and SVCR.
 pub(crate) const PREDICATES: u16 = 270;
 pub(crate) const FFR: u16 = PREDICATES + 16;
 pub(crate) const SVCR: u16 = FFR + 1;

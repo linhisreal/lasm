@@ -8,7 +8,6 @@ type Program = DumpProgram.Program
 
 local TWO_32 = 4294967296
 
--- Each call: its name and which argument words it reads, by its number in each arch.
 local CALLS: { [string]: { [number]: string } } = {
 	x86_64 = {
 		[0] = "read",
@@ -149,7 +148,6 @@ CALLS.arm = {
 	[439] = "faccessat2",
 }
 
--- Linux numbers of calls people expect and lasm doesn't have, by arch.
 local MISSING: { [string]: { [number]: string } } = {
 	x86_64 = {
 		[41] = "socket",
@@ -189,7 +187,6 @@ end
 
 local ESCAPES = { ["\\"] = "\\\\", ['"'] = '\\"', ["\n"] = "\\n", ["\t"] = "\\t", ["\r"] = "\\r" }
 
--- The calls whose first or second argument is a path, or whose first is a file.
 local PATHS = {
 	open = true,
 	unlink = true,

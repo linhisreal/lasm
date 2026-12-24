@@ -73,7 +73,6 @@ local function decode16(w: number): number
 end
 
 local function encode16(x: number): number
-	-- Rounds once to 11 bits, ties to even.
 	if x ~= x then
 		return 0xFE00
 	end
@@ -233,7 +232,6 @@ local function raised(c: Control): number
 	return flags
 end
 
--- Worth `m * 2^e` after denormals-are-zero; an f32 has one word, in `lo`.
 export type Num = {
 	neg: boolean,
 	m: number,
@@ -1529,7 +1527,6 @@ function Float.halve64(lo: number, hi: number, word: number?): (number, number)
 	return halve(F64, decode(F64, lo, hi, c.daz), c, bit32.btest(word or 0, 0x8000)), raised(c)
 end
 
--- For the files that build other operations from them.
 Float.exact = {
 	control = control,
 	raise = raise,

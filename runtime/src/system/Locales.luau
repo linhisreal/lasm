@@ -29,7 +29,6 @@ local function times(index: number): { [number]: string }
 	for i = 0, 3 do
 		items[103 + i] = string.char(tonumber(texts[51 + i]) :: number)
 	end
-	-- How many eras there are.
 	local _, eras = string.gsub(texts[45], "[^>]+", "")
 	items[50] = string.pack("<I4", eras)
 	items[108] = texts[55] .. "\0"

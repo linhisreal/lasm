@@ -2,13 +2,11 @@
 local ExtendedMath = require("./ExtendedMath")
 local Numbers = require("./ExtendedNumbers")
 
--- What the functions below need of the register stack and the status word.
 export type Unit = {
 	raise: (flags: number) -> (),
 	condition: (mask: number, bits: number) -> (),
 	has: (mask: number) -> boolean,
 	empty: (i: number) -> boolean,
-	-- The top register as it is, empty or not.
 	peek: () -> (number, number, number, number),
 	read: (i: number) -> (number, number, number, number),
 	write: (i: number, s: number, e: number, h: number, l: number) -> (),
@@ -23,7 +21,6 @@ export type Unit = {
 	) -> (number, number, number, number),
 	invalid: () -> (number, number, number, number),
 	indefinite: () -> (number, number, number, number),
-	-- The NaN that an operation on these two gives.
 	pick: (
 		sa: number,
 		ea: number,
@@ -62,7 +59,6 @@ function ExtendedFunctions.install(self: any, unit: Unit)
 	local whole, rounded = unit.whole, unit.rounded
 
 	local function operand(i: number): (number?, number, number, number, number)
-		-- Nil once a special value has been dealt with.
 		local missing = unit.empty(i)
 		local s, e, h, l = read(i)
 		if missing then
@@ -190,7 +186,6 @@ function ExtendedFunctions.install(self: any, unit: Unit)
 	end
 
 	local function again(one: boolean)
-		-- What a second result pushes when the first is a NaN, or 1 for the tangent.
 		if not unit.has(C2) then
 			local s, e, h, l = unit.peek()
 			if one and kind(e, h, l) ~= NAN then
@@ -235,7 +230,6 @@ function ExtendedFunctions.install(self: any, unit: Unit)
 		number,
 		number
 	)
-		-- Gives classes, then st(1) and st(0), or nil once a NaN or a missing one has been dealt with.
 		local missing = unit.empty(0) or unit.empty(1)
 		local sy, ey, hy, ly = read(1)
 		local sx, ex, hx, lx = read(0)
@@ -475,7 +469,6 @@ function ExtendedFunctions.install(self: any, unit: Unit)
 		lb: number,
 		odd: boolean
 	): (boolean, number, number)
-		-- Whether the quotient goes up to the nearest whole number, and what is left then.
 		local th, tl = ha, la
 		if gap >= 0 then
 			th, tl = double(ha, la)

@@ -9,7 +9,6 @@ type Operand = ScalableCode.Operand
 type Numbers = { number }
 
 local FPCR, FPSR, INEXACT = ArmState.FPCR, ArmState.FPSR, 32
--- The smallest normal `float`.
 local LEAST = 2 ^ -126
 
 local ADD, SUB, MUL, DIV, FUSED, MORE, LESS, APART = 1, 2, 3, 4, 5, 6, 7, 8
@@ -24,7 +23,6 @@ local TWO: { [string]: number } = {
 	minnm = LESS,
 	abd = APART,
 }
--- Whether the first register is what is added, and what negates the product (1) and that (2).
 local THREE: { [string]: { own: boolean, neg: number } } = {
 	fmla = { own = true, neg = 0 },
 	fmls = { own = true, neg = 1 },

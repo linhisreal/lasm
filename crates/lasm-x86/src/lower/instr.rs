@@ -282,7 +282,6 @@ impl Lowerer<'_> {
         let size = self.size(instr)?;
         let words = match &ops[1] {
             Operand::Mem(mem) => self.effective_address(mem, size)?,
-            // `x@tlsdesc(%rip)`
             Operand::Imm(e) if e.minus.is_some() => self.read(&ops[1], size)?,
             _ => return Err(self.error_at(1, "`lea` needs a memory operand")),
         };

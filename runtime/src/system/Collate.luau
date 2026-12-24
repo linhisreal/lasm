@@ -2,9 +2,7 @@
 local Packed = require("./Packed")
 
 type Shape = { rule: number, first: number, middle: { { number } }, last: number }
--- `key` is all of the sequence but its last character.
 type Token = { shape: number, key: { number }, step: number, first: { number }, last: { number } }
--- `first` and `last` are the weights before the run.
 type Run = { from: number, by: number, count: number, token: Token, first: number, last: number }
 type Weights = { rule: number, levels: { { number } } }
 type Entry = { rule: number, levels: { string } }
@@ -17,7 +15,6 @@ type Order = {
 	shapes: { Shape },
 	runs: { Run },
 	own: { [number]: Weights },
-	-- Characters with one weight, on the first level: 4 times the weight, plus the rule.
 	plain: { [number]: number },
 	starts: { [number]: { Sequence } },
 	gone: { [string]: boolean },
@@ -285,7 +282,6 @@ local function entry(order: Order, char: number): Entry
 end
 
 local function sequences(order: Order, char: number): Sequences
-	-- The longest first.
 	local known = order.sequences[char]
 	if known then
 		return known
@@ -403,7 +399,6 @@ local function walk(order: Order, text: Walk, level: number): () -> (number, str
 	-- As glibc does, counts a backwards run from an entry without a weight just before it.
 	local read = text.read
 	local at, kept, count = 1, 1, 0
-	-- Where the run being read backwards starts, -1 for none.
 	local first, left, from, saved, now = -1, 0, 1, 0, 0
 	return function()
 		local distance = 0
@@ -504,7 +499,6 @@ local function compare(order: Order, a: { number }, b: { number }, wide: boolean
 end
 
 export type Collate = {
-	-- `wide` is for `wchar_t`.
 	key: (index: number, chars: { number }, wide: boolean) -> string,
 	compare: (index: number, a: { number }, b: { number }, wide: boolean) -> number,
 }
@@ -512,7 +506,6 @@ export type Collate = {
 local Collate = {}
 
 function Collate.new(): Collate
-	-- Each order is unpacked when it is first used.
 	local orders: { [number]: Order } = {}
 	return {
 		key = function(index, chars, wide)

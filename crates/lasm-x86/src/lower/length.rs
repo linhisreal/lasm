@@ -192,7 +192,6 @@ fn operand_size(i: &Instruction) -> u8 {
         _ => None,
     });
     match i.operands.first() {
-        // A shift by `%cl`: the register doesn't tell the size.
         Some(Operand::Mem(_)) if register == Some(1) => i.size.or(memory).or(register),
         _ => i.size.or(register).or(memory),
     }
@@ -349,7 +348,6 @@ fn legacy(i: &Instruction, form: &Form) -> u32 {
     }
     wide |= matches!(m, "fxsave64" | "fxrstor64" | "cmpxchg16b");
     let short = form.kind == "mmx" && of(is_vector).is_none();
-    // `shl $1` has an opcode of its own.
     let one = matches!(
         m,
         "rcl" | "rcr" | "rol" | "ror" | "sal" | "sar" | "shl" | "shr"

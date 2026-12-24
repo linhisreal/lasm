@@ -27,7 +27,6 @@ enum Kind {
     },
     Either(f64, f64),
     Float,
-    // 8 bits and whether they are 256 times as much.
     Wide {
         signed: bool,
     },
@@ -679,7 +678,6 @@ fn find(name: &str, ops: &[Operand]) -> Option<u32> {
         0 => name.to_string(),
         _ => format!("{name} {}", shown.join(", ")),
     };
-    // What the source may leave out.
     let mut spellings = vec![text.clone()];
     if let Some(open) = text.strip_suffix(']') {
         let more = [

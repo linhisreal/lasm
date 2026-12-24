@@ -22,7 +22,6 @@ local LOW: { [number]: number } = {
 	[15] = 15,
 }
 local SHIFTS: { [number]: number } = { [2] = 0, [3] = 1, [4] = 2, [7] = 3 }
--- The A32 opcodes of the 32-bit ones.
 local WIDE: { [number]: number } = {
 	[0] = 0,
 	[1] = 14,
@@ -37,7 +36,6 @@ local WIDE: { [number]: number } = {
 }
 -- Those that only compare when their destination is `pc`.
 local COMPARES: { [number]: number } = { [0] = 8, [4] = 9, [8] = 11, [13] = 10 }
--- The size and sign of a 16-bit load or store by a register.
 local SIZES = { [0] = 4, [1] = 2, [2] = 1, [3] = 1, [4] = 4, [5] = 2, [6] = 1, [7] = 2 }
 local LINK, STACK = 14, 13
 

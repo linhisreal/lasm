@@ -33,7 +33,6 @@ pub(crate) fn link_prelude(items: Vec<Item>, isa: Isa) -> Vec<Item> {
         operands: Vec::new(),
     };
     let soft = isa == Isa::A32 && crate::a32::passes_floats_in_core(&items);
-    // `name.soft` replaces `name` for programs that pass floats in core registers.
     let mut suffixes = Vec::from_iter(soft.then_some(".soft"));
     let sets = |item: &Item| referenced_symbols(item).iter().any(|s| uses_fenv(s));
     if super::status::tracks(&items) || items.iter().any(sets) {

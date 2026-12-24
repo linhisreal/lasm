@@ -9,7 +9,6 @@ use super::{FIRST_TEMP, LAST_TEMP, SP, xlo};
 use crate::a64::parser::{Extend, Gpr, Instruction, Item, ItemKind, PC, Shift, ZR};
 use crate::common::Isa;
 
-// Low word first: one for a `w` register, two for an `x` register.
 pub(crate) type Words = Vec<Value>;
 
 pub(crate) const ZERO: Value = Value::Imm(0);
@@ -48,7 +47,6 @@ pub(crate) struct Lowerer<'a> {
 }
 
 pub(crate) fn slot(g: Gpr) -> Option<Reg> {
-    // The zero register has none.
     match g.n {
         ZR | PC => None,
         crate::a64::parser::SP => Some(Reg(SP)),
@@ -305,7 +303,6 @@ impl<'a> Lowerer<'a> {
 
     pub(crate) fn mul_high(&mut self, a: &[Value], b: &[Value], signed: bool) -> Words {
         let (a0, a1, b0, b1) = (a[0], a[1], b[0], b[1]);
-        // Column 1: the high word of a0*b0 plus the low words of the cross products.
         let p00 = self.bin(BinOp::Mulhu, a0, b0);
         let p01 = self.bin(BinOp::Mul, a0, b1);
         let p10 = self.bin(BinOp::Mul, a1, b0);
@@ -314,7 +311,6 @@ impl<'a> Lowerer<'a> {
         let s2 = self.bin(BinOp::Add, s1, p10);
         let c2 = self.set(IrCond::Ltu, s2, s1);
         let carry = self.bin(BinOp::Add, c1, c2);
-        // Columns 2 and 3: a1*b1 plus the high words of the cross products and the carry.
         let h01 = self.bin(BinOp::Mulhu, a0, b1);
         let h10 = self.bin(BinOp::Mulhu, a1, b0);
         let l11 = self.bin(BinOp::Mul, a1, b1);
@@ -389,7 +385,6 @@ impl<'a> Lowerer<'a> {
                 vec![self.shift_word(BinOp::Sra, hi, k - 32), sign]
             }
             Shift::Ror => {
-                // Rotating by 32 or more swaps the words first.
                 let (lo, hi, k) = if k >= 32 {
                     (hi, lo, k - 32)
                 } else {

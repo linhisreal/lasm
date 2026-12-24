@@ -4,7 +4,6 @@ use crate::a64::lower::copy;
 use crate::a64::parser::{Form, Offset, Operand, Vreg};
 use Operand::{Imm, Mem, Reg, Vector};
 
-// In the order destination, first, second and third source.
 const PLAIN: Table = &[
     ("aese", 0x4E28_4800),
     ("aesd", 0x4E28_5800),
@@ -45,7 +44,6 @@ const ROUND: Table = &[
     ("sm3tt2b", 0xCE40_8C00),
 ];
 
-// By vector, then by element.
 const DOT: &[(&str, u32, u32)] = &[
     ("bfdot", 0x2E40_FC00, 0x0F40_F000),
     ("sdot", 0x0E80_9400, 0x0F80_E000),

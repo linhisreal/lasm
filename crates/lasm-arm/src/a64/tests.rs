@@ -810,7 +810,6 @@ get:\n    ldr w0, [x0]\n    ret\n    .data\nt:  .quad get\n    .text",
 get:\n    ldr x1, [sp]\n    ldr w0, [x1]\n    ret",
         "    adr x9, get\n    blr x9\n    ldr w0, [x0]\n    ret\nget:\n    adr x0, other\n    ret",
         "    bl get\n    ldr w0, [x1]\n    ret\nget:\n    b pair\npair:\n    adr x1, other\n    ret",
-        // Six pointers deep, and at the end of a list.
         "    ldr x0, =a\n    ldr x0, [x0]\n    ldr x0, [x0, #8]\n    ldr x0, [x0]\n    ldr x0, [x0]
     ldr x0, [x0, #8]\n    ldr w0, [x0]\n    ret\n    .data\na:  .quad b\nb:  .quad 0, c\nc:  .quad d
 d:  .quad e\ne:  .quad 0, other\n    .text",
@@ -888,10 +887,8 @@ fn names_for_numbers_work_in_operands() {
     let head = ".equ N, 1 << 4 | 1\nM = N * 2";
     assert_eq!(program(head, "mov x0, #M + 1"), Ok(35));
     assert_eq!(program(head, "mov x0, #1\n lsl x0, x0, #(N - 12)"), Ok(32));
-    // Each use takes the last value set before it.
     let body = ".set K, 1\n mov x0, K\n .set K, K + 5\n add x0, x0, K";
     assert_eq!(program("", body), Ok(7));
-    // A length counted from a numbered label.
     let head = ".data\n1: .word 1, 2, 3\nsize = . - 1b\n1: .word 4";
     assert_eq!(program(head, "mov x0, size"), Ok(12));
     // An address isn't a number that fits an instruction.
@@ -1057,7 +1054,6 @@ fn accesses_check_their_tag_in_programs_that_use_tags() {
     assert_eq!(checks("irg x1, x1\n ldr w0, [sp, #8]!"), 1);
     assert_eq!(checks("irg x1, x1\n ldr w0, [sp, x2]"), 1);
     assert_eq!(checks("stg x1, [x1]\n stzg x1, [x1, #16]"), 0);
-    // Each lane is an address of its own.
     assert_eq!(checks("irg x1, x1\n ld1d {z0.d}, p0/z, [z1.d]"), 2);
 }
 

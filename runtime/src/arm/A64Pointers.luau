@@ -36,7 +36,6 @@ local function access(r: { number }, code: number): (() -> ())?
 			end
 		end
 	elseif group == 1 and extract(code, 24) == 0 then
-		-- A literal.
 		return nil
 	elseif group == 3 then
 		local across = extract(code, 24) == 0 and extract(code, 21) == 1

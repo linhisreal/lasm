@@ -523,7 +523,6 @@ mod tests {
         let got: Vec<u16> = (out.chunks(2))
             .map(|b| u16::from_le_bytes([b[0], b[1]]))
             .collect();
-        // What GNU as gives.
         let want = [
             0x3E00, 0xC000, 0x2E66, 0x7BFF, 0x7C00, 0x0001, 0x0000, 0x03FF, 0x8000, 0x7C00, 0x6800,
             0x6802,

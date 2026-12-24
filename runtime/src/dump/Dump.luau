@@ -201,7 +201,6 @@ function Dump.crash(
 end
 
 function Dump.paint(text: string): string
-	-- The colors are those `lasm build` gives build errors.
 	local out = {}
 	for i, line in string.split(text, "\n") do
 		if i == 1 then

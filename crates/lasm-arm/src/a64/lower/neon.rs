@@ -414,7 +414,6 @@ impl Lowerer<'_> {
                     let nb = not(self, b);
                     self.bin(BinOp::Or, a, nb)
                 }
-                // bsl picks n where d is set; bit inserts n where m is set, bif where it isn't.
                 _ => {
                     let (sel, x, y) = match mnemonic {
                         "bsl" => (dv, a, b),

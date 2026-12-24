@@ -25,7 +25,6 @@ local TWO: { [string]: boolean } = {
 	rsqrts = true,
 }
 
--- Whether the first register is the addend, then what is negated: the product (1) or that (2).
 local FUSED: { [string]: { own: boolean, neg: number } } = {
 	fmla = { own = true, neg = 0 },
 	fmls = { own = true, neg = 1 },
@@ -284,7 +283,6 @@ function ScalableFloats.new(state: ScalableState.State)
 			local multiply, sum = unit.two("mul", bits), unit.two("add", bits)
 			local a, b, c = lanes(n, bits, false), lanes(m, bits, false), lanes(d, bits, false)
 			return state.lanesInto(d, nil, bits, function(k)
-				-- Four lanes are one matrix.
 				local row, column = k // 2 * 2, k - k % 4 + k % 2 * 2
 				local function times(i: number): (number, number)
 					local alo, ahi = a(row + i)
@@ -508,7 +506,6 @@ function ScalableFloats.new(state: ScalableState.State)
 		if not f then
 			return nil
 		end
-		-- What a lane that is off counts as.
 		local offLow, offHigh = 0, 0
 		if kind == "max" or kind == "min" then
 			offLow, offHigh = ArmUnit.infinity(bits, kind == "max")

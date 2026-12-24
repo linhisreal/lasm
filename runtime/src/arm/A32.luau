@@ -263,7 +263,6 @@ function A32.new(
 			end
 			return if kind == 1 or kind == 4 or kind == 5 then core.nothing() else nil
 		elseif (top == 4 or top == 5 or top == 6 or top == 7) and extract(code, 20, 2) == 1 then
-			-- `pld`, `pldw` and `pli`.
 			return if extract(code, 12, 4) == 15 then core.nothing() else nil
 		end
 		return vector(code)

@@ -193,7 +193,6 @@ impl<'a> Parser<'a> {
                 self.folded = true;
                 Some(Value::number(if m == "~" { !n } else { i64::from(n == 0) }))
             }
-            // A register such as `%rax`.
             Tok::Mark("%") if self.dialect.percent_registers => {
                 let next = self.pieces.get(self.at)?;
                 (next.from == piece.to && next.tok == Tok::Word).then_some(())?;
@@ -241,7 +240,6 @@ impl<'a> Parser<'a> {
                     };
                     match self.settle(sum.clone()).terms.is_empty() || self.open {
                         true => Value::number(self.constant(sum)?.wrapping_mul(by)),
-                        // A distance that can't be worked out.
                         false if sum.terms.len() > 1 => return None,
                         false => sum.times(by),
                     }

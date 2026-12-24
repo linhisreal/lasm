@@ -8,7 +8,6 @@ local Unseen = require("../arm/Unseen")
 type Check = (base: number, offset: number, size: number) -> number
 type Test = (base: number, offset: number, size: number) -> boolean
 
--- `at` and `atStore` give the address or stop the program; `span` and `stores` only answer.
 export type Access = {
 	at: Check,
 	atStore: Check,
@@ -35,7 +34,6 @@ function Access.new(
 	local rodata = program.rodata
 	local first = if rodata then rodata.base else 0
 	local past = if rodata then rodata.base + rodata.size else 0
-	-- Where the copy that ran last is, in programs that may change it as it runs.
 	local copyFirst, copyPast = 0, 0
 	local unseen: Unseen.Unseen? = nil
 	local tracking = program.debug ~= nil and program.debug.build == "debug"

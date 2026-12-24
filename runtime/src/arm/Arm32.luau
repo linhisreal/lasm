@@ -8,7 +8,6 @@ local N, Z, C, V = ArmState.NZCV, ArmState.NZCV + 1, ArmState.NZCV + 2, ArmState
 local PC, NEXT, NONE = ArmState.PC, ArmState.NEXT, ArmState.NONE
 
 type Step = ArmState.Step
--- The last operand of a data instruction, and the carry its shift gives, if it does.
 export type Operand = () -> (number, number?)
 
 local extract = bit32.extract
@@ -137,7 +136,6 @@ function Arm32.new(cpu: ArmState.Cpu)
 				return r[at], nil
 			end
 		elseif by == 0 and kind == 3 then
-			-- `rrx`
 			return function()
 				return r[C] * SIGN + r[at] // 2, r[at] % 2
 			end

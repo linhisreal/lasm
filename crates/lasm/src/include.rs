@@ -9,7 +9,6 @@ use lasm_ir::Program;
 const MAX_DEPTH: usize = 32;
 
 struct Origin {
-    // `None` is the file being built.
     file: Option<PathBuf>,
     line: u32,
     top: u32,

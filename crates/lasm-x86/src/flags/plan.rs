@@ -9,7 +9,6 @@ use crate::parser::{Expr, Instruction, Item, ItemKind, Operand};
 
 #[derive(Default)]
 pub(crate) struct Plan {
-    // Reader to (producer, fused).
     pub readers: HashMap<usize, (usize, bool)>,
     pub live: HashSet<usize>,
     pub snapshot: HashSet<usize>,

@@ -38,7 +38,6 @@ pub(super) fn thumb1_only(items: &[Item]) -> bool {
 
 enum Size {
     Fixed(u32),
-    // Two bytes while the target is within the range of the short branch.
     Branch(usize, i64, i64),
     // Two bytes while the word is aligned and up to 1020 bytes ahead.
     Ahead(usize, i64),

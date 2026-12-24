@@ -62,7 +62,6 @@ function ScalableMoves.new(state: ScalableState.State)
 		local size, count = bits // 8, BITS // bits
 		local kind, second = string.match(name, "^(%a+)([12])$")
 		if kind == "zip" or kind == "uzp" or kind == "trn" then
-			-- Lanes of 128 bits go in two parts.
 			local part = math.min(bits, 64)
 			local each, more = bits // part, if second == "2" then 1 else 0
 			local a, b, half = lanes(n, part, false), lanes(m, part, false), count // 2
@@ -258,7 +257,6 @@ function ScalableMoves.new(state: ScalableState.State)
 		local signed, how = string.match(kind, "^([su]?)(%a%a%a?)$")
 		local bits, on = n.bits, slot(p)
 		local a, to = lanes(n, bits, signed == "s"), slot(d)
-		-- What a lane that is off counts as.
 		local none: { [string]: { number } } = {
 			["and"] = { ONES, ONES },
 			["or"] = { 0, 0 },

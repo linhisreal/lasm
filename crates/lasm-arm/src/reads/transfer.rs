@@ -12,7 +12,6 @@ pub(super) struct Transfer {
     pub(super) store: bool,
     // `u8::MAX` when the address comes from a symbol, not a register.
     pub(super) base: u8,
-    // Counted from `base` as it was before the instruction.
     pub(super) offset: Option<i64>,
     pub(super) change: Option<Option<i64>>,
     pub(super) pieces: Vec<Piece>,
@@ -158,7 +157,6 @@ pub(super) fn transfer(name: &str, ops: &[Operand], isa: Isa) -> Option<Transfer
             Operand::Mem { .. } | Operand::Sym(..) | Operand::Literal(_)
         )
     })?;
-    // `stxr w0, x1, [x2]` writes w0.
     let skip = usize::from(store && k > 1 && v.contains('x'));
     let narrow = matches!(ops.first(), Some(Operand::Reg(_))) && v.ends_with(['b', 'h']);
     let interleaved = matches!(v.as_bytes(), [_, _, b'2'..=b'4', ..]);

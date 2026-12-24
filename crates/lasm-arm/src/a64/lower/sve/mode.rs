@@ -7,7 +7,6 @@ use crate::a64::parser::{Form, Instruction, Offset, Operand, Tile};
 use crate::common::Isa;
 use crate::encode::{At, encode};
 
-// The bits of SVCR a mask keeps and what they have to be.
 type Need = (u32, u32);
 
 const OUTSIDE: Need = (STREAMING, 0);

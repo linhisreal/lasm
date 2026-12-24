@@ -4,7 +4,6 @@ use super::sve;
 use crate::common::Isa;
 
 pub(crate) const fn xlo(n: u8) -> Reg {
-    // `xN` is slots 2N (low word) and 2N + 1.
     Reg(2 * n as u16)
 }
 pub(crate) const X8: u16 = 16;
@@ -12,7 +11,6 @@ pub(crate) const X30: u16 = 60;
 pub(crate) const SP: u16 = 62;
 // N, Z, C and V, each 0 or 1.
 pub(crate) const NZCV: u16 = 64;
-// Copies of a flag producer's operands and result that a later reader in the block compares.
 pub(crate) const SAVED: u16 = 68;
 // The runtime's float control word, then the exceptions raised so far in its order with QC.
 pub(crate) const FPCR: u16 = 74;

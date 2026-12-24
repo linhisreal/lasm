@@ -511,7 +511,6 @@ impl Lowerer<'_> {
             let (a, b) = (self.read_as(n, true), self.read_as(m, true));
             self.mul_high(&a, &b, mnemonic == "smulh")
         } else if long {
-            // 32 x 32 to 64 bits.
             let (a, b) = (self.read(n)[0], self.read(m)[0]);
             let high = if mnemonic.starts_with('s') {
                 BinOp::Mulh
@@ -642,7 +641,6 @@ impl Lowerer<'_> {
                 self.shift_const(Shift::Lsl, &field, lsb)
             }
             _ => {
-                // bfi, bfxil and bfc keep the destination's other bits.
                 let (field, placed) = if mnemonic == "bfxil" {
                     let down = self.shift_const(Shift::Lsr, &source, lsb);
                     (self.logic(BinOp::And, &down, &field_mask), 0)
@@ -712,7 +710,6 @@ impl Lowerer<'_> {
                 })
                 .collect(),
             _ => {
-                // rbit: reverse the bits of each word, then the words.
                 let reversed: Words = (value.iter())
                     .map(|&w| {
                         let x = self.reverse_in_bytes(w);
@@ -775,7 +772,6 @@ impl Lowerer<'_> {
             }
         };
         let test = self.test(c);
-        // `cset` of one word is a plain compare.
         let result: Words = if then == [Value::Imm(1)] && otherwise == [ZERO] {
             vec![self.set(test.0, test.1, test.2)]
         } else {
@@ -1008,7 +1004,6 @@ impl Lowerer<'_> {
                     return Ok(());
                 }
                 Some(Operand::Sym(name, offset)) => {
-                    // A load from a label: the address is a constant.
                     self.count(ops, &[2])?;
                     let addr = self.symbol(1, name, *offset)?;
                     let base = self.temp();

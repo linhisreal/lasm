@@ -36,7 +36,6 @@ impl<I> Item<I> {
 #[derive(Debug, Clone, PartialEq)]
 pub enum ItemKind<I> {
     Label(String),
-    // `name` keeps its leading dot.
     Directive { name: String, args: Vec<Arg> },
     Instr(I),
 }
@@ -50,7 +49,6 @@ pub enum Arg {
     Empty,
 }
 
-// `(sym - minus + offset) >> shift`, any part optional.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Expr {
     pub sym: Option<String>,

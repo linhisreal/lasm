@@ -26,6 +26,38 @@ return {
 		words("0/0 is the default NaN", { 0, 0xFFF80000 }, Float.div64(0, 0, 0, 0))
 		words("sqrt -1", { 0, 0xFFF80000 }, Float.sqrt64(0, 0xBFF00000))
 	end,
+	roundsOnceWithFlags = function()
+		-- 1 + 2^-24 is halfway between two floats, and what is past it decides.
+		words(
+			"just above",
+			{ 0x3F800001, 32 },
+			Float.fma32(0x33800001, 0x3F800000, 0x3F800000, 0, 0)
+		)
+		words("halfway", { 0x3F800000, 32 }, Float.fma32(0x33800000, 0x3F800000, 0x3F800000, 0, 0))
+		words(
+			"above by a product's last bits",
+			{ 0x3F800001, 32 },
+			Float.fma32(0x3F800001, 0x3F800001, 0xB3FFFFFF, 0, 0)
+		)
+		words(
+			"the last bit of a 106-bit product",
+			{ 1, 0x3FF00000, 32 },
+			Float.fma64(1, 0x3CA00000, 0, 0x3FF00000, 0, 0x3FF00000, 0, 0)
+		)
+		words(
+			"exact",
+			{ 0, 0x401C0000, 0 },
+			Float.fma64(0, 0x40000000, 0, 0x40080000, 0, 0x3FF00000, 0, 0)
+		)
+		words(
+			"a third",
+			{ 0x55555555, 0x3FD55555, 32 },
+			Float.div64(0, 0x3FF00000, 0, 0x40080000, 0)
+		)
+		words("a half", { 0, 0x3FE00000, 0 }, Float.div64(0, 0x3FF00000, 0, 0x40000000, 0))
+		words("the root of 2", { 0x3FB504F3, 32 }, Float.sqrt32(0x40000000, 0))
+		words("the root of 4", { 0x40000000, 0 }, Float.sqrt32(0x40800000, 0))
+	end,
 	tiesAway = function()
 		words(
 			"1 + half ulp away",

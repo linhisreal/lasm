@@ -760,6 +760,85 @@ function ScalableLanes.new(state: ScalableState.State)
 		end)
 	end
 
+	local function turnedAdd(name: string, own: { Operand }, p: Operand?): Step
+		local d, n, m = own[1], own[2], own[3]
+		local bits = d.bits
+		local a, b = lanes(n, bits, true), lanes(m, bits, true)
+		local saturates, back = name == "sqcadd", own[4].value == 270
+		return state.lanesInto(d, p, bits, function(k)
+			local alo, ahi = a(k)
+			local blo, bhi = b(bit32.bxor(k, 1))
+			local minus = (k % 2 == 0) ~= back
+			if saturates then
+				return vector.saturatingAdd(alo, ahi, blo, bhi, bits, true, minus)
+			end
+			return (if minus then sub else add)(alo, ahi, blo, bhi)
+		end)
+	end
+
+	local function turnedXor(own: { Operand }, p: Operand?): Step
+		local d, n, m = own[1], own[2], own[3]
+		local bits = d.bits
+		local a, b, by = lanes(n, bits, false), lanes(m, bits, false), own[4].value
+		return state.lanesInto(d, p, bits, function(k)
+			local alo, ahi = a(k)
+			local blo, bhi = b(k)
+			alo, ahi = bit32.bxor(alo, blo), bit32.bxor(ahi, bhi)
+			blo, bhi = shl(alo, ahi, bits - by)
+			alo, ahi = shr(alo, ahi, by)
+			return bit32.bor(alo, blo), bit32.bor(ahi, bhi)
+		end)
+	end
+
+	local function clamped(name: string, d: Operand, p: Operand?, n: Operand, m: Operand): Step
+		local bits = d.bits
+		local signed = name == "sclamp"
+		local before = if signed then less else ArmState.below
+		local a, b, c = lanes(d, bits, signed), lanes(n, bits, signed), lanes(m, bits, signed)
+		return state.lanesInto(d, p, bits, function(k)
+			local lo, hi = a(k)
+			local blo, bhi = b(k)
+			local clo, chi = c(k)
+			if before(lo, hi, blo, bhi) then
+				lo, hi = blo, bhi
+			end
+			if before(clo, chi, lo, hi) then
+				return clo, chi
+			end
+			return lo, hi
+		end)
+	end
+
+	local function addedPairs(name: string, d: Operand, p: Operand?, n: Operand): Step
+		local bits = d.bits
+		local get = lanes(n, bits // 2, name == "sadalp")
+		local c = lanes(d, bits, false)
+		return state.lanesInto(d, p, bits, function(k)
+			local alo, ahi = get(2 * k)
+			local blo, bhi = get(2 * k + 1)
+			local clo, chi = c(k)
+			alo, ahi = add(alo, ahi, blo, bhi)
+			return add(clo, chi, alo, ahi)
+		end)
+	end
+
+	local function second(name: string, n: Operand, m: Operand, bits: number, signed: boolean): Lane
+		if m.kind == "imm" or n.kind == "imm" then
+			return lanes(m, bits, signed)
+		elseif m.bits > bits then
+			-- A shift's amounts may be in 64-bit lanes.
+			local get, per = lanes(m, m.bits, false), m.bits // bits
+			return function(k: number)
+				return get(k // per)
+			end
+		elseif string.find(name, "^[su]q?r?shl$") then
+			return lanes(m, bits, true)
+		elseif name == "lsl" or name == "asr" then
+			return lanes(m, bits, false)
+		end
+		return lanes(m, m.bits, signed)
+	end
+
 	local function rest(name: string, ops: { Operand }): Step?
 		local own, p = ScalableState.governed(ops)
 		local d, n, m = own[1], own[2], own[3]
@@ -769,55 +848,15 @@ function ScalableLanes.new(state: ScalableState.State)
 		elseif name == "cdot" or name == "cmla" or name == "sqrdcmlah" then
 			return complex(name, own)
 		elseif name == "cadd" or name == "sqcadd" then
-			local a, b = lanes(n, bits, true), lanes(m, bits, true)
-			local saturates, back = name == "sqcadd", own[4].value == 270
-			return state.lanesInto(d, p, bits, function(k)
-				local alo, ahi = a(k)
-				local blo, bhi = b(bit32.bxor(k, 1))
-				local minus = (k % 2 == 0) ~= back
-				if saturates then
-					return vector.saturatingAdd(alo, ahi, blo, bhi, bits, true, minus)
-				end
-				return (if minus then sub else add)(alo, ahi, blo, bhi)
-			end)
+			return turnedAdd(name, own, p)
 		elseif #own == 4 and own[4].kind == "z" then
 			return bitwise(name, own)
 		elseif name == "xar" then
-			local a, b, by = lanes(n, bits, false), lanes(m, bits, false), own[4].value
-			return state.lanesInto(d, p, bits, function(k)
-				local alo, ahi = a(k)
-				local blo, bhi = b(k)
-				alo, ahi = bit32.bxor(alo, blo), bit32.bxor(ahi, bhi)
-				blo, bhi = shl(alo, ahi, bits - by)
-				alo, ahi = shr(alo, ahi, by)
-				return bit32.bor(alo, blo), bit32.bor(ahi, bhi)
-			end)
+			return turnedXor(own, p)
 		elseif name == "sclamp" or name == "uclamp" then
-			local signed = name == "sclamp"
-			local before = if signed then less else ArmState.below
-			local a, b, c = lanes(d, bits, signed), lanes(n, bits, signed), lanes(m, bits, signed)
-			return state.lanesInto(d, p, bits, function(k)
-				local lo, hi = a(k)
-				local blo, bhi = b(k)
-				local clo, chi = c(k)
-				if before(lo, hi, blo, bhi) then
-					lo, hi = blo, bhi
-				end
-				if before(clo, chi, lo, hi) then
-					return clo, chi
-				end
-				return lo, hi
-			end)
+			return clamped(name, d, p, n, m)
 		elseif name == "sadalp" or name == "uadalp" then
-			local get = lanes(n, bits // 2, name == "sadalp")
-			local c = lanes(d, bits, false)
-			return state.lanesInto(d, p, bits, function(k)
-				local alo, ahi = get(2 * k)
-				local blo, bhi = get(2 * k + 1)
-				local clo, chi = c(k)
-				alo, ahi = add(alo, ahi, blo, bhi)
-				return add(clo, chi, alo, ahi)
-			end)
+			return addedPairs(name, d, p, n)
 		elseif name == "suqadd" or name == "usqadd" then
 			return mixedSigns(name, d, p, m)
 		elseif name == "mad" or name == "msb" then
@@ -866,21 +905,15 @@ function ScalableLanes.new(state: ScalableState.State)
 		if not f then
 			return nil
 		end
-		-- A shift's amounts may be in 64-bit lanes.
-		local b = lanes(m, m.bits, signed)
-		if m.kind == "imm" or n.kind == "imm" then
-			b = lanes(m, bits, signed)
-		elseif m.bits > bits then
-			local get, per = lanes(m, m.bits, false), m.bits // bits
-			b = function(k: number)
-				return get(k // per)
-			end
-		elseif string.find(plain or name, "^[su]q?r?shl$") then
-			b = lanes(m, bits, true)
-		elseif plain == "lsl" or name == "lsl" or plain == "asr" or name == "asr" then
-			b = lanes(m, bits, false)
-		end
-		return two(d, p, bits, f, lanes(n, bits, signed), b, lanes(d, bits, signed))
+		return two(
+			d,
+			p,
+			bits,
+			f,
+			lanes(n, bits, signed),
+			second(plain or name, n, m, bits, signed),
+			lanes(d, bits, signed)
+		)
 	end
 
 	return function(name: string, ops: { Operand }): Step?

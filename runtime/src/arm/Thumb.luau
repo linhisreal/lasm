@@ -66,20 +66,65 @@ function Thumb.new(
 		end
 	end
 
+	local function shiftOrAdd(code: number, sets: boolean): Step?
+		local d, n, m = extract(code, 0, 3), extract(code, 3, 3), extract(code, 6, 3)
+		local kind, by = extract(code, 11, 2), extract(code, 6, 5)
+		if kind < 3 then
+			return core.data(13, sets, d, 0, core.shifted(n, kind, by))
+		end
+		local op = if extract(code, 9) == 1 then 2 else 4
+		local second = if extract(code, 10) == 1 then core.constant(m) else core.shifted(m, 0, 0)
+		return core.data(op, sets, d, n, second)
+	end
+
+	local function lowOrHigh(code: number, sets: boolean): Step?
+		local d, n = extract(code, 0, 3), extract(code, 3, 3)
+		local op = extract(code, 6, 4)
+		if extract(code, 10, 2) == 0 then
+			if SHIFTS[op] then
+				return core.data(13, sets, d, 0, core.shiftedBy(d, SHIFTS[op], n))
+			elseif op == 9 then
+				return core.data(3, sets, d, n, core.constant(0))
+			elseif op == 13 then
+				return core.multiply(sets, d, n, d, nil, false)
+			end
+			return core.data(LOW[op], sets, d, d, core.shifted(n, 0, 0))
+		elseif extract(code, 11) == 1 then
+			local t, by = extract(code, 8, 3), fixed(extract(code, 0, 8) * 4)
+			return core.transfer(true, 4, false, t, 15, by, true, false)
+		end
+		d += extract(code, 7) * 8
+		local from, kind = extract(code, 3, 4), extract(code, 8, 2)
+		if kind == 3 then
+			if extract(code, 0, 3) ~= 0 then
+				return nil
+			end
+			return core.jumpTo(from, if extract(code, 7) == 1 then core.link(2) else nil)
+		end
+		local second = core.shifted(from, 0, 0)
+		return core.data(({ [0] = 4, [1] = 10, [2] = 13 })[kind], kind == 1, d, d, second)
+	end
+
+	local function shortBranch(code: number, pc: number): Step?
+		local condition = extract(code, 8, 4)
+		if condition == 15 then
+			return core.syscall()
+		elseif condition == 14 then
+			return ArmState.trap("udf", extract(code, 0, 8))
+		end
+		local holds = ArmState.condition(r, condition)
+		local to = pc + 5 + ArmState.signed(code, 0, 8) * 2
+		return function()
+			return if holds() then to else nil
+		end
+	end
+
 	local function short(code: number, pc: number, sets: boolean): Step?
 		local group = extract(code, 12, 4)
 		local d, n, m = extract(code, 0, 3), extract(code, 3, 3), extract(code, 6, 3)
 		local byte = extract(code, 0, 8)
 		if group <= 1 then
-			local kind, by = extract(code, 11, 2), extract(code, 6, 5)
-			if kind < 3 then
-				return core.data(13, sets, d, 0, core.shifted(n, kind, by))
-			end
-			local op = if extract(code, 9) == 1 then 2 else 4
-			local second = if extract(code, 10) == 1
-				then core.constant(m)
-				else core.shifted(m, 0, 0)
-			return core.data(op, sets, d, n, second)
+			return shiftOrAdd(code, sets)
 		elseif group <= 3 then
 			local op, at = extract(code, 11, 2), extract(code, 8, 3)
 			return core.data(
@@ -90,30 +135,7 @@ function Thumb.new(
 				core.constant(byte)
 			)
 		elseif group == 4 then
-			local op = extract(code, 6, 4)
-			if extract(code, 10, 2) == 0 then
-				if SHIFTS[op] then
-					return core.data(13, sets, d, 0, core.shiftedBy(d, SHIFTS[op], n))
-				elseif op == 9 then
-					return core.data(3, sets, d, n, core.constant(0))
-				elseif op == 13 then
-					return core.multiply(sets, d, n, d, nil, false)
-				end
-				return core.data(LOW[op], sets, d, d, core.shifted(n, 0, 0))
-			elseif extract(code, 11) == 1 then
-				local t, by = extract(code, 8, 3), fixed(byte * 4)
-				return core.transfer(true, 4, false, t, 15, by, true, false)
-			end
-			d += extract(code, 7) * 8
-			local from, kind = extract(code, 3, 4), extract(code, 8, 2)
-			if kind == 3 then
-				if extract(code, 0, 3) ~= 0 then
-					return nil
-				end
-				return core.jumpTo(from, if extract(code, 7) == 1 then core.link(2) else nil)
-			end
-			local second = core.shifted(from, 0, 0)
-			return core.data(({ [0] = 4, [1] = 10, [2] = 13 })[kind], kind == 1, d, d, second)
+			return lowOrHigh(code, sets)
 		elseif group == 5 then
 			local kind = extract(code, 9, 3)
 			local second = core.shifted(m, 0, 0)
@@ -146,17 +168,7 @@ function Thumb.new(
 			local writes = not loads or not btest(byte, lshift(1, base))
 			return core.multiple(loads, byte, base, true, false, writes)
 		elseif group == 13 then
-			local condition = extract(code, 8, 4)
-			if condition == 15 then
-				return core.syscall()
-			elseif condition == 14 then
-				return ArmState.trap("udf", byte)
-			end
-			local holds = ArmState.condition(r, condition)
-			local to = pc + 5 + ArmState.signed(code, 0, 8) * 2
-			return function()
-				return if holds() then to else nil
-			end
+			return shortBranch(code, pc)
 		end
 		return core.jump(pc + 5 + ArmState.signed(code, 0, 11) * 2)
 	end

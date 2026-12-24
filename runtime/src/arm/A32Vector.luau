@@ -722,70 +722,81 @@ function A32Vector.new(cpu: ArmState.Cpu, core: Arm32.Core): Decoder
 		end
 	end
 
-	local function unary(code: number, bytes: number): Step?
-		local d, _, m = double(code)
-		local size, group = extract(code, 18, 2), extract(code, 16, 2)
-		local op, bits = extract(code, 7, 4), 8 * 2 ^ size
-		local second = extract(code, 6) == 1
-		local isFloat = bits == 16 or bits == 32
-		if group == 0 then
-			if op == 6 then
-				return extension.crypto(if second then "aesd" else "aese", d, m, m)
-			elseif op == 7 then
-				return extension.crypto(if second then "aesimc" else "aesmc", d, m, m)
-			elseif op == 3 or bits == 64 then
+	local function reversed(code: number, bits: number, bytes: number, d: number, m: number): Step?
+		local op, second = extract(code, 7, 4), extract(code, 6) == 1
+		if op == 6 then
+			return extension.crypto(if second then "aesd" else "aese", d, m, m)
+		elseif op == 7 then
+			return extension.crypto(if second then "aesimc" else "aesmc", d, m, m)
+		elseif op == 3 or bits == 64 then
+			return nil
+		end
+		local u = op % 2 == 1
+		local kind = if op <= 1
+			then 0
+			elseif op == 2 then 1
+			elseif op <= 5 then 2
+			elseif op <= 9 then 4
+			elseif op <= 11 then 5
+			elseif op <= 13 then 6
+			else 7
+		return vector.unary(u, kind, bits, bytes, false, d, m)
+	end
+
+	local function compared(code: number, bits: number, bytes: number, d: number, m: number): Step?
+		local op = extract(code, 7, 4)
+		local kind = op % 8
+		if kind == 5 then
+			return extension.crypto("sha1h", d, m, m)
+		elseif op >= 8 then
+			if bits ~= 16 and bits ~= 32 then
 				return nil
-			end
-			local u = op % 2 == 1
-			local kind = if op <= 1
-				then 0
-				elseif op == 2 then 1
-				elseif op <= 5 then 2
-				elseif op <= 9 then 4
-				elseif op <= 11 then 5
-				elseif op <= 13 then 6
-				else 7
-			return vector.unary(u, kind, bits, bytes, false, d, m)
-		elseif group == 1 then
-			local kind = op % 8
-			if kind == 5 then
-				return extension.crypto("sha1h", d, m, m)
-			elseif op >= 8 then
-				if not isFloat then
-					return nil
-				elseif kind >= 6 then
-					local f = if kind == 6 then unit.abs(bits) else unit.neg(bits)
-					return vector.each1(d, bits, bytes, false, m, false, f)
-				end
-				return vector.floatZero(ZEROS[kind], bits, bytes, false, d, m)
-			elseif bits == 64 then
-				return nil
-			end
-			local as = if kind < 5 then 8 + kind // 2 else 11
-			return vector.unary(kind % 2 == 1, as, bits, bytes, false, d, m)
-		elseif group == 3 then
-			if op == 8 or op == 9 then
-				local estimate = unit.estimate(op == 9)
-				if bits ~= 32 then
-					return nil
-				end
-				return vector.each1(d, 32, bytes, false, m, false, function(lo)
-					return estimate(lo), 0
-				end)
-			elseif not isFloat then
-				return nil
-			elseif op == 10 or op == 11 then
-				local f = unit.one(if op == 10 then "rcp" else "rsqrt", bits)
+			elseif kind >= 6 then
+				local f = if kind == 6 then unit.abs(bits) else unit.neg(bits)
 				return vector.each1(d, bits, bytes, false, m, false, f)
-			elseif op == 12 or op == 13 then
-				local f = unit.fromInt(bits, op == 12, false, 0)
-				return vector.each1(d, bits, bytes, false, m, op == 12, f)
 			end
-			local ways = { [0] = ArmUnit.AWAY, [1] = 0, [2] = ArmUnit.UP, [3] = ArmUnit.DOWN }
-			local way: number? = if op < 8 then ways[op // 2] else nil
-			local f = unit.toInt(bits, op % 2 == 0, bits, 0, way)
+			return vector.floatZero(ZEROS[kind], bits, bytes, false, d, m)
+		elseif bits == 64 then
+			return nil
+		end
+		local as = if kind < 5 then 8 + kind // 2 else 11
+		return vector.unary(kind % 2 == 1, as, bits, bytes, false, d, m)
+	end
+
+	local function converted(code: number, bits: number, bytes: number, d: number, m: number): Step?
+		local op = extract(code, 7, 4)
+		if op == 8 or op == 9 then
+			local estimate = unit.estimate(op == 9)
+			if bits ~= 32 then
+				return nil
+			end
+			return vector.each1(d, 32, bytes, false, m, false, function(lo)
+				return estimate(lo), 0
+			end)
+		elseif bits ~= 16 and bits ~= 32 then
+			return nil
+		elseif op == 10 or op == 11 then
+			local f = unit.one(if op == 10 then "rcp" else "rsqrt", bits)
 			return vector.each1(d, bits, bytes, false, m, false, f)
-		elseif op == 0 then
+		elseif op == 12 or op == 13 then
+			local f = unit.fromInt(bits, op == 12, false, 0)
+			return vector.each1(d, bits, bytes, false, m, op == 12, f)
+		end
+		local ways = { [0] = ArmUnit.AWAY, [1] = 0, [2] = ArmUnit.UP, [3] = ArmUnit.DOWN }
+		local way: number? = if op < 8 then ways[op // 2] else nil
+		local f = unit.toInt(bits, op % 2 == 0, bits, 0, way)
+		return vector.each1(d, bits, bytes, false, m, false, f)
+	end
+
+	local function rearranged(
+		code: number,
+		bits: number,
+		bytes: number,
+		d: number,
+		m: number
+	): Step?
+		local op, second = extract(code, 7, 4), extract(code, 6) == 1
+		if op == 0 then
 			return function()
 				for w = 0, bytes // 4 - 1 do
 					r[d + w], r[m + w] = r[m + w], r[d + w]
@@ -827,10 +838,24 @@ function A32Vector.new(cpu: ArmState.Cpu, core: Arm32.Core): Decoder
 			return vector.floatLong(16, false, false, d, m)
 		end
 		local way = ({ [8] = "n", [9] = "x", [10] = "a", [11] = "z", [13] = "m", [15] = "p" })[op]
-		if not way or not isFloat then
+		if not way or bits ~= 16 and bits ~= 32 then
 			return nil
 		end
 		return vector.each1(d, bits, bytes, false, m, false, unit.integral(bits, way))
+	end
+
+	local function unary(code: number, bytes: number): Step?
+		local d, _, m = double(code)
+		local size, group = extract(code, 18, 2), extract(code, 16, 2)
+		local bits = 8 * 2 ^ size
+		if group == 0 then
+			return reversed(code, bits, bytes, d, m)
+		elseif group == 1 then
+			return compared(code, bits, bytes, d, m)
+		elseif group == 3 then
+			return converted(code, bits, bytes, d, m)
+		end
+		return rearranged(code, bits, bytes, d, m)
 	end
 
 	local function neon(code: number): Step?
@@ -875,6 +900,43 @@ function A32Vector.new(cpu: ArmState.Cpu, core: Arm32.Core): Decoder
 		return nil
 	end
 
+	local function extendedLane(
+		code: number,
+		by: number,
+		bytes: number,
+		d: number,
+		n: number,
+		m: number
+	): Step?
+		local kind, second = extract(code, 8, 4), extract(code, 4) == 1
+		local half = VECTORS + 2 * extract(code, 0, 4)
+		if kind == 13 and (by % 8 == 2 or by % 8 == 0) and by >= 2 then
+			-- `vsdot` and `vudot`, or `vusdot` and `vsudot`.
+			local mixed = by >= 8
+			local first = if mixed then second else not second
+			local other = if mixed then not second else not second
+			return extension.dot(first, other, bytes, false, d, n, half, extract(code, 5))
+		elseif kind ~= 8 then
+			return nil
+		elseif second then
+			local register, index = extract(code, 0, 3), extract(code, 3)
+			if bytes == 16 then
+				index += 2 * extract(code, 5)
+			else
+				n = place(code, 16, 7, false)
+			end
+			local from = if bytes == 16
+				then VECTORS + 2 * register
+				else VECTORS + 2 * register + extract(code, 5)
+			return vector.floatHalves(by % 2 == 1, false, bytes, false, d, n, from, index)
+		end
+		local turn = by % 4
+		if by >= 8 then
+			return extension.complex(turn, 32, bytes, d, n, m, 0, true)
+		end
+		return extension.complex(turn, 16, bytes, d, n, half, extract(code, 5), true)
+	end
+
 	local function extended(code: number): Step?
 		local d, n, m = double(code)
 		local bytes = if extract(code, 6) == 1 then 16 else 8
@@ -900,31 +962,7 @@ function A32Vector.new(cpu: ArmState.Cpu, core: Arm32.Core): Decoder
 			local top = extract(code, 6)
 			return vector.brainLong(d, n, from, top, if element then index else nil)
 		elseif element then
-			if kind == 13 and (by % 8 == 2 or by % 8 == 0) and by >= 2 then
-				-- `vsdot` and `vudot`, or `vusdot` and `vsudot`.
-				local mixed = by >= 8
-				local first = if mixed then second else not second
-				local other = if mixed then not second else not second
-				return extension.dot(first, other, bytes, false, d, n, half, extract(code, 5))
-			elseif kind ~= 8 then
-				return nil
-			elseif second then
-				local register, index = extract(code, 0, 3), extract(code, 3)
-				if bytes == 16 then
-					index += 2 * extract(code, 5)
-				else
-					n = place(code, 16, 7, false)
-				end
-				local from = if bytes == 16
-					then VECTORS + 2 * register
-					else VECTORS + 2 * register + extract(code, 5)
-				return vector.floatHalves(by % 2 == 1, false, bytes, false, d, n, from, index)
-			end
-			local turn = by % 4
-			if by >= 8 then
-				return extension.complex(turn, 32, bytes, d, n, m, 0, true)
-			end
-			return extension.complex(turn, 16, bytes, d, n, half, extract(code, 5), true)
+			return extendedLane(code, by, bytes, d, n, m)
 		elseif kind == 13 and by % 4 == 2 then
 			local mixed = by >= 8
 			return extension.dot(

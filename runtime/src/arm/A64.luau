@@ -215,6 +215,58 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 		end
 	end
 
+	local function moveWide(code: number, op: number, wide: boolean, d: number): Step?
+		local slot, value = extract(code, 21, 2), extract(code, 5, 16)
+		if op == 1 or (not wide and slot > 1) then
+			return nil
+		end
+		local word = slot // 2
+		local by = slot % 2 * 16
+		if op == 3 then
+			return function()
+				r[d + word] = replace(r[d + word], value, by, 16)
+				if not wide then
+					r[d + 1] = 0
+				end
+				return nil
+			end
+		end
+		local lo = if word == 0 then value * 2 ^ by else 0
+		local hi = if word == 1 then value * 2 ^ by else 0
+		if op == 0 then
+			lo, hi = bnot(lo), if wide then bnot(hi) else 0
+		end
+		return put(d, constant(lo, hi))
+	end
+
+	local function bitfield(code: number, op: number, wide: boolean, d: number, n: number): Step?
+		local wlo, whi, tlo, thi = masks(code, false)
+		local by, top = extract(code, 16, 6), extract(code, 10, 6)
+		if not wlo or op == 3 or (extract(code, 22) == 1) ~= wide then
+			return nil
+		elseif not wide and (by > 31 or top > 31) then
+			return nil
+		end
+		return function()
+			local lo, hi = rotate(r[n], r[n + 1], by, wide)
+			local under, underHigh, over, overHigh = 0, 0, 0, 0
+			if op == 0 then
+				local word = if top >= 32 then r[n + 1] else r[n]
+				over = if extract(word, top % 32) == 1 then ONES else 0
+				overHigh = over
+			elseif op == 1 then
+				under, underHigh = r[d], r[d + 1]
+				over, overHigh = under, underHigh
+			end
+			lo = bor(band(lo, wlo), band(under, bnot(wlo)))
+			hi = bor(band(hi, whi), band(underHigh, bnot(whi)))
+			lo = bor(band(lo, tlo), band(over, bnot(tlo)))
+			hi = bor(band(hi, thi), band(overHigh, bnot(thi)))
+			r[d], r[d + 1] = lo, if wide then hi else 0
+			return nil
+		end
+	end
+
 	local function immediate(code: number, pc: number): Step?
 		local wide = code >= SIGN
 		local op = extract(code, 29, 2)
@@ -245,54 +297,9 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 			local d = if op == 3 then target(rd) else 2 * rd
 			return logic(op, wide, d, source(rn), constant(lo, hi))
 		elseif group == 5 then
-			local slot, value = extract(code, 21, 2), extract(code, 5, 16)
-			if op == 1 or (not wide and slot > 1) then
-				return nil
-			end
-			local d, word = target(rd), slot // 2
-			local by = slot % 2 * 16
-			if op == 3 then
-				return function()
-					r[d + word] = replace(r[d + word], value, by, 16)
-					if not wide then
-						r[d + 1] = 0
-					end
-					return nil
-				end
-			end
-			local lo = if word == 0 then value * 2 ^ by else 0
-			local hi = if word == 1 then value * 2 ^ by else 0
-			if op == 0 then
-				lo, hi = bnot(lo), if wide then bnot(hi) else 0
-			end
-			return put(d, constant(lo, hi))
+			return moveWide(code, op, wide, target(rd))
 		elseif group == 6 then
-			local wlo, whi, tlo, thi = masks(code, false)
-			local by, top = extract(code, 16, 6), extract(code, 10, 6)
-			if not wlo or op == 3 or (extract(code, 22) == 1) ~= wide then
-				return nil
-			elseif not wide and (by > 31 or top > 31) then
-				return nil
-			end
-			local d, n = target(rd), source(rn)
-			return function()
-				local lo, hi = rotate(r[n], r[n + 1], by, wide)
-				local under, underHigh, over, overHigh = 0, 0, 0, 0
-				if op == 0 then
-					local word = if top >= 32 then r[n + 1] else r[n]
-					over = if extract(word, top % 32) == 1 then ONES else 0
-					overHigh = over
-				elseif op == 1 then
-					under, underHigh = r[d], r[d + 1]
-					over, overHigh = under, underHigh
-				end
-				lo = bor(band(lo, wlo), band(under, bnot(wlo)))
-				hi = bor(band(hi, whi), band(underHigh, bnot(whi)))
-				lo = bor(band(lo, tlo), band(over, bnot(tlo)))
-				hi = bor(band(hi, thi), band(overHigh, bnot(thi)))
-				r[d], r[d + 1] = lo, if wide then hi else 0
-				return nil
-			end
+			return bitfield(code, op, wide, target(rd), source(rn))
 		elseif group == 7 then
 			local by = extract(code, 10, 6)
 			if op ~= 0 or extract(code, 21) == 1 or (not wide and by > 31) then
@@ -472,37 +479,176 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 		end
 	end
 
+	local function shiftedRegister(
+		code: number,
+		wide: boolean,
+		d: number,
+		n: number,
+		m: number
+	): Step?
+		local op = extract(code, 29, 2)
+		local group = extract(code, 21, 8)
+		local by, kind = extract(code, 10, 6), extract(code, 22, 2)
+		if not wide and by > 31 then
+			return nil
+		end
+		local arithmeticOp = group >= 0x58
+		local inverted = not arithmeticOp and group % 2 == 1
+		if arithmeticOp and kind == 3 then
+			return nil
+		end
+		local plain = register(m, wide)
+		local second = plain
+		if by ~= 0 or inverted then
+			second = function()
+				local lo, hi = shifted(kind, r[m], r[m + 1], by, wide)
+				if inverted then
+					return bnot(lo), bnot(hi)
+				end
+				return lo, hi
+			end
+		end
+		if arithmeticOp then
+			return arithmetic(op, wide, d, n, second)
+		end
+		return logic(op, wide, d, n, second)
+	end
+
+	local function carried(code: number, wide: boolean, d: number, n: number, m: number): Step?
+		local op = extract(code, 29, 2)
+		local by = extract(code, 10, 6)
+		if by == 0 then
+			return function()
+				local blo, bhi = r[m], r[m + 1]
+				if op >= 2 then
+					blo, bhi = bnot(blo), bnot(bhi)
+				end
+				local lo, hi, c, v = ArmState.addCarry(r[n], r[n + 1], blo, bhi, r[NZCV + 2], wide)
+				if op % 2 == 1 then
+					flags(lo, hi, c, v, wide)
+				end
+				r[d], r[d + 1] = lo, hi
+				return nil
+			end
+		elseif op ~= 1 then
+			return nil
+		elseif by % 32 == 1 and wide then
+			-- `rmif`
+			local turn, mask = extract(code, 15, 6), extract(code, 0, 4)
+			return function()
+				local lo = rotate(r[n], r[n + 1], turn, true)
+				for k = 0, 3 do
+					if extract(mask, 3 - k) == 1 then
+						r[NZCV + k] = extract(lo, 3 - k)
+					end
+				end
+				return nil
+			end
+		elseif (by == 2 or by == 18) and not wide and extract(code, 0, 5) == 13 then
+			local top = if by == 2 then 7 else 15
+			return function()
+				local w = r[n]
+				r[NZCV] = extract(w, top)
+				r[NZCV + 1] = if w % 2 ^ (top + 1) == 0 then 1 else 0
+				r[NZCV + 3] = bxor(extract(w, top), extract(w, top + 1))
+				return nil
+			end
+		end
+		return nil
+	end
+
+	local function comparedIf(code: number, wide: boolean, n: number, m: number): Step?
+		local op = extract(code, 29, 2)
+		if op % 2 == 0 or extract(code, 10) == 1 or extract(code, 4) == 1 then
+			return nil
+		end
+		local holds = ArmState.condition(r, extract(code, 12, 4))
+		local otherwise = extract(code, 0, 4)
+		local second = if extract(code, 11) == 1
+			then constant(extract(code, 16, 5), 0)
+			else register(m, wide)
+		local compare = arithmetic(op, wide, NONE, n, second)
+		return function()
+			if holds() then
+				return compare()
+			end
+			for k = 0, 3 do
+				r[NZCV + k] = extract(otherwise, 3 - k)
+			end
+			return nil
+		end
+	end
+
+	local function selected(code: number, wide: boolean, d: number, n: number, m: number): Step?
+		local op = extract(code, 29, 2)
+		if op % 2 == 1 or extract(code, 11) == 1 then
+			return nil
+		end
+		local holds = ArmState.condition(r, extract(code, 12, 4))
+		local inverts, increments = op == 2, extract(code, 10) == 1
+		return function()
+			local lo, hi = r[n], r[n + 1]
+			if not holds() then
+				lo, hi = r[m], r[m + 1]
+				if inverts then
+					lo, hi = bnot(lo), bnot(hi)
+				end
+				if increments then
+					lo, hi = ArmState.add(lo, hi, 1, 0)
+				end
+			end
+			r[d], r[d + 1] = lo, if wide then hi else 0
+			return nil
+		end
+	end
+
+	local function twoSources(code: number, wide: boolean, d: number, n: number, m: number): Step?
+		local op = extract(code, 29, 2)
+		local by = extract(code, 10, 6)
+		if op == 2 then
+			return oneSource(code, wide, d, n)
+		elseif op ~= 0 then
+			return nil
+		elseif by == 2 or by == 3 then
+			return divide(wide, by == 3, d, n, m)
+		elseif by >= 8 and by <= 11 then
+			local size = if wide then 64 else 32
+			return function()
+				local lo, hi = shifted(by - 8, r[n], r[n + 1], r[m] % size, wide)
+				r[d], r[d + 1] = lo, if wide then hi else 0
+				return nil
+			end
+		elseif by == 12 and wide then
+			local with = if extract(code, 16, 5) == 31 then SP else m
+			return function()
+				local high = Sign.generic(r[n], r[n + 1], r[with], r[with + 1])
+				r[d], r[d + 1] = 0, high
+				return nil
+			end
+		elseif by >= 24 and by <= 27 then
+			return picked(by - 24, wide, d, n, register(m, wide))
+		elseif by >= 16 and by <= 23 then
+			local size = 8 * 2 ^ (by % 4)
+			if (size == 64) ~= wide then
+				return nil
+			end
+			local crc = cpu.simd[(if by < 20 then "crcieee" else "crc") .. size]
+			return function()
+				r[d], r[d + 1] = crc(r[n], r[m], r[m + 1]), 0
+				return nil
+			end
+		end
+		return nil
+	end
+
 	local function registers(code: number): Step?
 		local wide = code >= SIGN
 		local op = extract(code, 29, 2)
 		local rd, rn, rm = extract(code, 0, 5), extract(code, 5, 5), extract(code, 16, 5)
 		local d, n, m = target(rd), source(rn), source(rm)
-		local by, kind = extract(code, 10, 6), extract(code, 22, 2)
 		local group = extract(code, 21, 8)
 		if group <= 0x57 or (group <= 0x5F and group % 2 == 0) then
-			if not wide and by > 31 then
-				return nil
-			end
-			local arithmeticOp = group >= 0x58
-			local inverted = not arithmeticOp and group % 2 == 1
-			if arithmeticOp and kind == 3 then
-				return nil
-			end
-			local plain = register(m, wide)
-			local second = plain
-			if by ~= 0 or inverted then
-				second = function()
-					local lo, hi = shifted(kind, r[m], r[m + 1], by, wide)
-					if inverted then
-						return bnot(lo), bnot(hi)
-					end
-					return lo, hi
-				end
-			end
-			if arithmeticOp then
-				return arithmetic(op, wide, d, n, second)
-			end
-			return logic(op, wide, d, n, second)
+			return shiftedRegister(code, wide, d, n, m)
 		elseif group == 0x59 then
 			local extend, left = extract(code, 13, 3), extract(code, 10, 3)
 			if left > 4 then
@@ -514,117 +660,13 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 				return lo, if wide then hi else 0
 			end)
 		elseif group == 0xD0 then
-			if by == 0 then
-				return function()
-					local blo, bhi = r[m], r[m + 1]
-					if op >= 2 then
-						blo, bhi = bnot(blo), bnot(bhi)
-					end
-					local lo, hi, c, v =
-						ArmState.addCarry(r[n], r[n + 1], blo, bhi, r[NZCV + 2], wide)
-					if op % 2 == 1 then
-						flags(lo, hi, c, v, wide)
-					end
-					r[d], r[d + 1] = lo, hi
-					return nil
-				end
-			elseif op ~= 1 then
-				return nil
-			elseif by % 32 == 1 and wide then
-				-- `rmif`
-				local turn, mask = extract(code, 15, 6), extract(code, 0, 4)
-				return function()
-					local lo = rotate(r[n], r[n + 1], turn, true)
-					for k = 0, 3 do
-						if extract(mask, 3 - k) == 1 then
-							r[NZCV + k] = extract(lo, 3 - k)
-						end
-					end
-					return nil
-				end
-			elseif (by == 2 or by == 18) and not wide and extract(code, 0, 5) == 13 then
-				local top = if by == 2 then 7 else 15
-				return function()
-					local w = r[n]
-					r[NZCV] = extract(w, top)
-					r[NZCV + 1] = if w % 2 ^ (top + 1) == 0 then 1 else 0
-					r[NZCV + 3] = bxor(extract(w, top), extract(w, top + 1))
-					return nil
-				end
-			end
-			return nil
+			return carried(code, wide, d, n, m)
 		elseif group == 0xD2 then
-			if op % 2 == 0 or extract(code, 10) == 1 or extract(code, 4) == 1 then
-				return nil
-			end
-			local holds = ArmState.condition(r, extract(code, 12, 4))
-			local otherwise = extract(code, 0, 4)
-			local second = if extract(code, 11) == 1 then constant(rm, 0) else register(m, wide)
-			local compare = arithmetic(op, wide, NONE, n, second)
-			return function()
-				if holds() then
-					return compare()
-				end
-				for k = 0, 3 do
-					r[NZCV + k] = extract(otherwise, 3 - k)
-				end
-				return nil
-			end
+			return comparedIf(code, wide, n, m)
 		elseif group == 0xD4 then
-			if op % 2 == 1 or extract(code, 11) == 1 then
-				return nil
-			end
-			local holds = ArmState.condition(r, extract(code, 12, 4))
-			local inverts, increments = op == 2, extract(code, 10) == 1
-			return function()
-				local lo, hi = r[n], r[n + 1]
-				if not holds() then
-					lo, hi = r[m], r[m + 1]
-					if inverts then
-						lo, hi = bnot(lo), bnot(hi)
-					end
-					if increments then
-						lo, hi = ArmState.add(lo, hi, 1, 0)
-					end
-				end
-				r[d], r[d + 1] = lo, if wide then hi else 0
-				return nil
-			end
+			return selected(code, wide, d, n, m)
 		elseif group == 0xD6 then
-			if op == 2 then
-				return oneSource(code, wide, d, n)
-			elseif op ~= 0 then
-				return nil
-			elseif by == 2 or by == 3 then
-				return divide(wide, by == 3, d, n, m)
-			elseif by >= 8 and by <= 11 then
-				local size = if wide then 64 else 32
-				return function()
-					local lo, hi = shifted(by - 8, r[n], r[n + 1], r[m] % size, wide)
-					r[d], r[d + 1] = lo, if wide then hi else 0
-					return nil
-				end
-			elseif by == 12 and wide then
-				local with = if extract(code, 16, 5) == 31 then SP else m
-				return function()
-					local high = Sign.generic(r[n], r[n + 1], r[with], r[with + 1])
-					r[d], r[d + 1] = 0, high
-					return nil
-				end
-			elseif by >= 24 and by <= 27 then
-				return picked(by - 24, wide, d, n, register(m, wide))
-			elseif by >= 16 and by <= 23 then
-				local size = 8 * 2 ^ (by % 4)
-				if (size == 64) ~= wide then
-					return nil
-				end
-				local crc = cpu.simd[(if by < 20 then "crcieee" else "crc") .. size]
-				return function()
-					r[d], r[d + 1] = crc(r[n], r[m], r[m + 1]), 0
-					return nil
-				end
-			end
-			return nil
+			return twoSources(code, wide, d, n, m)
 		elseif group >= 0xD8 and group <= 0xDF then
 			return multiply(code, wide, d, n, m)
 		end
@@ -650,6 +692,44 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 		end
 	end
 
+	local function hintOrCache(code: number, pc: number, t: number): Step?
+		local field = extract(code, 12, 8)
+		if field == 0x32 then
+			if t ~= 31 then
+				return nil
+			end
+			return signs(extract(code, 5, 7)) or function()
+				return nil
+			end
+		elseif field == 0x33 and t == 31 then
+			-- Code after `isb` may be new, so it is looked up again.
+			local isIsb = extract(code, 5, 3) == 6
+			return function()
+				return if isIsb then pc + 4 else nil
+			end
+		elseif band(code, 0xFFFFFF9F) == 0xD500401F then
+			return flagsTurned(extract(code, 5, 2))
+		end
+		-- `dc` and `ic`, of which only `dc zva` does something here.
+		if extract(code, 19, 2) == 1 and extract(code, 12, 4) == 7 then
+			if band(code, 0xFFFFFFE0) == 0xD50B7420 then
+				local n = source(t)
+				return function()
+					local base = r[n] - r[n] % 64
+					for at = 0, 56, 8 do
+						local addr = cpu.atStore(base, at, 8)
+						buffer.writef64(cpu.m, addr, 0)
+					end
+					return nil
+				end
+			end
+			return function()
+				return nil
+			end
+		end
+		return nil
+	end
+
 	local function system(code: number, pc: number): Step?
 		local operation = band(code, 0xFFE0001F)
 		local mode = scalable.system(code, pc)
@@ -669,41 +749,7 @@ function A64.new(cpu: ArmState.Cpu): (number, number) -> Step?
 		local t = extract(code, 0, 5)
 		local top = extract(code, 20, 12)
 		if top == 0xD50 then
-			local field = extract(code, 12, 8)
-			if field == 0x32 then
-				if t ~= 31 then
-					return nil
-				end
-				return signs(extract(code, 5, 7)) or function()
-					return nil
-				end
-			elseif field == 0x33 and t == 31 then
-				-- Code after `isb` may be new, so it is looked up again.
-				local isIsb = extract(code, 5, 3) == 6
-				return function()
-					return if isIsb then pc + 4 else nil
-				end
-			elseif band(code, 0xFFFFFF9F) == 0xD500401F then
-				return flagsTurned(extract(code, 5, 2))
-			end
-			-- `dc` and `ic`, of which only `dc zva` does something here.
-			if extract(code, 19, 2) == 1 and extract(code, 12, 4) == 7 then
-				if band(code, 0xFFFFFFE0) == 0xD50B7420 then
-					local n = source(t)
-					return function()
-						local base = r[n] - r[n] % 64
-						for at = 0, 56, 8 do
-							local addr = cpu.atStore(base, at, 8)
-							buffer.writef64(cpu.m, addr, 0)
-						end
-						return nil
-					end
-				end
-				return function()
-					return nil
-				end
-			end
-			return nil
+			return hintOrCache(code, pc, t)
 		end
 		if top ~= 0xD51 and top ~= 0xD53 then
 			return nil

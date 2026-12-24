@@ -49,6 +49,16 @@ back:   addq    $4, %rbx
         leaq    format(%rip), %rdi
         xorl    %eax, %eax
         call    printf
+        # Padding right after an instruction that repeats.
+        leaq    table(%rip), %rsi
+        leaq    copied(%rip), %rdi
+        movl    $2, %ecx
+        rep movsl
+        .balign 16
+        movl    copied + 4(%rip), %esi
+        leaq    format(%rip), %rdi
+        xorl    %eax, %eax
+        call    printf
         .if     PLAIN == 10
         movl    $0, %eax
         .else
@@ -58,6 +68,8 @@ back:   addq    $4, %rbx
         ret
 main_end:
 
+        .local  copied
+        .comm   copied, 8, 4
         .section .rodata
 format: .string "%d\n"
         .balign 4

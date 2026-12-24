@@ -7,7 +7,7 @@ Everything lasm prints about a program, such as build errors and crashes, uses o
 - A `hint:` line appears only when lasm knows what to change.
 - Sections have lowercase headings and come in a fixed order. An empty section is left out.
 - Addresses and raw values are lowercase hex with `0x`. Counts are decimal.
-- Color is used only on a terminal, and only when `NO_COLOR` is unset; `FORCE_COLOR` turns it on anywhere. `run-program` can only tell a terminal on Linux. Studio's Output gets plain text. The text reads the same without color. In a crash dump the bad line is bold and the lines around it dim, addresses are cyan, labels green, registers named in the cause bold red, and in the memory bar data is blue and stack green. `lasm dump` dims the gutter, colors addresses cyan and targets and labels green, and in `passes` added lines green and removed ones red.
+- Color is used only on a terminal. `NO_COLOR` turns it off and `FORCE_COLOR` turns it on anywhere. `run-program` can only tell a terminal on Linux. The text reads the same without color.
 - Output is the same every time for the same input: no times, and no paths but the one you passed.
 
 ## Build errors
@@ -110,10 +110,10 @@ cause
 - An address that went below 0 or past 4 GiB says so; lasm keeps its low 32 bits. A 64-bit x86 register shows all 64 bits.
 - A crash in the prelude names the prelude function and the line of yours that called it.
 - The memory bar has 20 cells: `█` for data and the top 64 KiB of stack, `░` for the rest. An address past the end shows after `┄┄┄`.
-- backtrace is a tree under the function the program started in, each call with the line it was made on. The crash is always the last row; a crash in a function after its calls returned gets a row of its own. It follows real calls and returns, not label changes. Calls from one caller to one function in a row share a line with a count, and so do a function's calls to itself. Only the first argument and the last return value are shown. It keeps the last 64 lines and says when older ones were dropped.
-- A `hint:` appears only when one of a few rules matches: a null pointer, one pop too many (debug builds, off the stack pointer), a store into .rodata or .text, a read of an instruction that isn't in memory, an offset larger than memory, a native ELF jump target, a Linux call lasm doesn't have, an x86 divide whose rdx/edx wasn't cleared or sign-extended, or an x86 float exception (which MXCSR bit masks it).
+- backtrace is a tree of real calls, each with the line it was made on, and the crash is the last row. Repeated calls share a row with a count. Only the first argument and the last return value are shown. It keeps the last 64 lines and says when older ones were dropped.
+- A `hint:` appears only when a rule matches, such as a null pointer, one pop too many, a store into read-only memory, a system call lasm doesn't have, or `edx` not cleared before a divide.
 - A register that points into data shows `label+N` in place of its decimal value.
-- A float register that isn't zero is read the way the last instruction before the crash in its block wrote it: f32 lanes after a single-precision op, hex words after a packed integer op, and otherwise a double when the low two words make a normal one, else hex words. An AArch64 `v` register is all four words.
+- A float register is shown the way it was last written: as floats, a double, or hex words after an integer instruction.
 
 ## Exit and system calls
 
@@ -145,11 +145,11 @@ fib  block 1 of 4 · starts here because main calls it
         next: block 2
 ```
 
-- listing: each block's source lines with the Luau they became. The heading says why the block starts there (the program starts here, a function calls it, a jump table points here, a call returns here, it's a jump target, or a branch falls through here). Code that belongs to no line, such as a loop's header, comes before the first line. The prelude and lasm's startup code come last, under `built-in prelude`.
+- listing: each block's source lines with the Luau they became, and why the block starts there. Code that belongs to no line comes before the first one. The prelude and lasm's startup code come last, under `built-in prelude`.
 - ir: the same layout with IR ops, registers by name and temps as `t170`.
 - cfg: blocks by function, each as `address  lines  → targets  kept: reason`, then a Loops section for loops that run as one function or jump back to themselves.
 - cfg-dot: Graphviz input. When it's the only view, the headline is a `//` comment.
-- passes: op and block counts after each pass that changed something, with a bar for the op count, then each changed block as a diff: a header with the pass, function, block and `+N −N`, then the `−` and `+` IR lines with their old and new op numbers and two unchanged lines around each change. `⋯` marks lines left out.
+- passes: op and block counts after each pass that changed something, then each changed block as a diff of its IR. `⋯` marks lines left out.
 - data: the memory map, a hexdump of .data and .rodata with labels marked under their first byte, and the data symbols with their sizes and the source lines that name them. A size runs to the next label, so it can include padding.
 
 With `--json`, the views come as `{"file","arch","views":{"listing":[…],"ir":[…],"cfg":[…],"cfg-dot":"…","passes":[…],"data":{"memory":[…],"symbols":[…]}}}`, keyed as in the text. `listing-ir` and `ir` give one `"ir"` key. A listing or IR block has `preamble` (code before its first source line), `lines` and `closing` (code after its last, such as a loop's close). A passes row has `changes`, each a block with its `diff` of `{"mark","op"}`, `before`/`after` op counts when too big to compare, or `removed`. A symbol has `lines`, the source lines that name it. An unknown `--only` label prints `{"file","arch","error"}` and exits 1.

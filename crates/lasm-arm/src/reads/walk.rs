@@ -1,8 +1,8 @@
 use lasm_asm::ItemKind;
 
-use super::points::{Key, Points, Then, Want, sum};
+use super::points::{By, Key, Points, Then, sum};
 use super::transfer::{self, pieces};
-use super::{Place, Root, Step, is_call, is_number, leaves, named};
+use super::{Place, Root, Step, is_call, is_number, named};
 use crate::a64::lower::copy;
 use crate::a64::parser::{Form, Offset, Operand, Reloc, SP};
 use crate::common::Isa;
@@ -11,7 +11,7 @@ impl<'a> Points<'_, 'a> {
     pub(super) fn starts(&mut self, read: usize, at: usize, step: &Step<'a>) {
         for (n, offset) in self.search.addresses(at, step) {
             if n < SP {
-                self.go(read, at, Place::Reg(n), Want::Value(offset));
+                self.go(read, at, Place::Reg(n), offset);
             }
         }
         if step.transfer.as_ref().is_some_and(|t| !t.store) {
@@ -22,7 +22,7 @@ impl<'a> Points<'_, 'a> {
                         ..
                     }
                     | Operand::Sym(name, by) => {
-                        self.reach(read, Root::Label(name), Want::Value(Some(*by)));
+                        self.reach(read, Root::Label(name), Some(*by));
                     }
                     _ => {}
                 }
@@ -30,26 +30,52 @@ impl<'a> Points<'_, 'a> {
         }
     }
 
-    pub(super) fn callers(&mut self, to: usize, name: &str, n: u8, want: Want) {
+    pub(super) fn callers(&mut self, to: usize, name: &'a str, n: u8, then: Then) {
         let direct = self.search.calls.get(name);
         for &at in direct.map_or(&[][..], Vec::as_slice) {
-            self.go(to, at, Place::Reg(n), want);
+            self.passed(to, at, n, then);
         }
         if self.search.taken.binary_search(&name).is_ok() {
-            let from = self.node(Key::Passed(n, want.offset()));
-            self.anywhere(from, to, want);
+            self.ask(to, name, n, then);
         }
     }
 
-    fn anywhere(&mut self, from: usize, to: usize, want: Want) {
-        let by = match want {
-            Want::Value(by) => by,
-            Want::Memory(_) => Some(0),
-        };
-        self.edge(from, to, Then::Add(by));
+    // Stores through the same register earlier in the block, and where to ask for the rest.
+    pub(super) fn stored_before(&mut self, to: usize, from: usize, n: u8, by: By) -> (usize, By) {
+        let search = self.search;
+        let mut by = by;
+        for at in (0..from).rev() {
+            if let ItemKind::Label(_) = search.lines[at].kind {
+                return (at + 1, by);
+            }
+            let Some(step) = &search.steps[at] else {
+                continue;
+            };
+            if step.named & Place::Reg(n).bit() == 0 {
+                continue;
+            }
+            match &step.transfer {
+                Some(t) if t.store => {
+                    if n != t.base {
+                        continue;
+                    }
+                    if let Some(change) = t.change {
+                        by = sum(by, change);
+                    }
+                    for place in t.at(by.zip(t.offset).map(|(a, b)| a - b)) {
+                        self.go(to, at, place, Some(0));
+                    }
+                }
+                Some(t) if n == t.base && t.change.is_none() && !t.gives(n) => {}
+                None if compares(step.name) => {}
+                _ => return (at + 1, by),
+            }
+        }
+        (0, by)
     }
 
-    pub(super) fn walk(&mut self, to: usize, from: usize, place: Place, mut want: Want) {
+    pub(super) fn walk(&mut self, to: usize, from: usize, place: Place) {
+        let mut want = Some(0);
         let search = self.search;
         for at in (0..from).rev() {
             if let ItemKind::Label(name) = search.lines[at].kind {
@@ -82,7 +108,7 @@ impl<'a> Points<'_, 'a> {
         }
     }
 
-    fn enter(&mut self, to: usize, at: usize, name: &str, place: Place, want: Want) -> bool {
+    fn enter(&mut self, to: usize, at: usize, name: &'a str, place: Place, want: By) -> bool {
         let search = self.search;
         let function = search.functions.contains(name);
         if place == Place::Reg(SP) && function {
@@ -94,14 +120,13 @@ impl<'a> Points<'_, 'a> {
         if let Place::Reg(n) = place
             && n < args
         {
-            self.callers(to, name, n, want);
+            self.callers(to, name, n, Then::Add(want));
         }
         let jumps = search.jumps.get(name).map_or(&[][..], Vec::as_slice);
         for &site in jumps {
             self.go(to, site, place, want);
         }
-        let mut above = (0..at).rev().filter_map(|k| search.steps[k].as_ref());
-        if above.next().is_some_and(|step| !leaves(step)) {
+        if search.follows(at) {
             return false;
         }
         let tables = if search.tabled.contains(name) && !function {
@@ -116,22 +141,20 @@ impl<'a> Points<'_, 'a> {
         function || !jumps.is_empty() || !tables.is_empty()
     }
 
-    fn register(&mut self, to: usize, at: usize, step: &Step<'a>, n: u8, want: &mut Want) -> bool {
+    fn register(&mut self, to: usize, at: usize, step: &Step<'a>, n: u8, want: &mut By) -> bool {
         let search = self.search;
         if is_call(step.name) || matches!(step.name, "svc" | "swi") {
-            if n == 0 {
+            if n == 0 && !is_call(step.name) {
                 self.reach(to, Root::Call(at), *want);
             }
             if n < 2 && is_call(step.name) {
                 match step.ops.first() {
                     Some(Operand::Sym(name, 0)) => {
-                        for &end in search.ends(search.memory.label_of(name).0).iter() {
-                            self.go(to, end, Place::Reg(n), *want);
-                        }
+                        self.returned(to, at, search.memory.label_of(name).0, n, *want);
                     }
                     Some(Operand::Reg(_)) => {
-                        let from = self.node(Key::Returned(n, want.offset()));
-                        self.anywhere(from, to, *want);
+                        let from = self.node(Key::Returned(at, n));
+                        self.edge(from, to, Then::Add(*want));
                     }
                     _ => {}
                 }
@@ -139,34 +162,24 @@ impl<'a> Points<'_, 'a> {
             return !(search.kept(n) || n == SP || !is_call(step.name) && n != 0);
         }
         if let Some(t) = &step.transfer {
-            if !t.store && t.pieces.iter().any(|p| p.place == Place::Reg(n)) {
-                self.load(to, at, step, Place::Reg(n), *want);
+            if !t.store && t.gives(n) {
+                self.loads(to, at, step, Place::Reg(n), *want);
                 return true;
             }
             if n != t.base {
                 return !t.store && matches!(step.ops.first(), Some(Operand::Reg(g)) if g.n == n);
             }
             if let Some(by) = t.change {
-                *want = want.plus(by);
+                *want = sum(*want, by);
             }
-            if let (true, Want::Memory(by)) = (t.store, *want) {
-                for place in t.at(by.zip(t.offset).map(|(a, b)| a - b)) {
-                    self.go(to, at, place, Want::Value(Some(0)));
-                }
-            }
-            // Something else may have written there since.
             return false;
         }
         if copy::parse(step.name).is_some() {
-            *want = want.plus(None);
+            *want = sum(*want, None);
             return false;
         }
-        let compares = matches!(
-            step.name,
-            "cmp" | "cmn" | "tst" | "teq" | "ccmp" | "ccmn" | "cbz" | "cbnz" | "tbz" | "tbnz"
-        );
         let writes = matches!(step.ops.first(), Some(Operand::Reg(g)) if g.n == n);
-        if compares || !writes {
+        if compares(step.name) || !writes {
             return false;
         }
         let plain = step.name.trim_end_matches('s');
@@ -194,7 +207,7 @@ impl<'a> Points<'_, 'a> {
             ("add" | "sub", Some(Operand::Reg(_) | Operand::Modifier(_))) => None,
             _ => Some(0),
         };
-        let (unmoved, want) = (*want, want.plus(by));
+        let (unmoved, want) = (*want, sum(*want, by));
         if alone {
             self.go(to, at, Place::Reg(n), want);
         }
@@ -211,7 +224,7 @@ impl<'a> Points<'_, 'a> {
                 // The low half of an address comes with the high half.
                 (Operand::Reloc(reloc, ..), _) if sums && *reloc != Reloc::Hi12 => {}
                 (_, Some((name, past))) => {
-                    self.reach(to, Root::Label(name), unmoved.plus(Some(past)));
+                    self.reach(to, Root::Label(name), sum(unmoved, Some(past)));
                 }
                 _ => {}
             }
@@ -219,11 +232,11 @@ impl<'a> Points<'_, 'a> {
         true
     }
 
-    fn vector(&mut self, to: usize, at: usize, step: &Step<'a>, place: Place, want: Want) -> bool {
+    fn vector(&mut self, to: usize, at: usize, step: &Step<'a>, place: Place, want: By) -> bool {
         if let Some(t) = &step.transfer {
             let loads = !t.store && t.pieces.iter().any(|p| p.holds(place).is_some());
             if loads {
-                self.load(to, at, step, place, want);
+                self.loads(to, at, step, place, want);
             }
             return loads;
         }
@@ -245,7 +258,7 @@ impl<'a> Points<'_, 'a> {
             step.name,
             "mov" | "fmov" | "vmov" | "dup" | "vdup" | "ins" | "umov"
         );
-        let want = want.plus(moves.then_some(0));
+        let want = sum(want, moves.then_some(0));
         for o in &step.ops[1..] {
             match o {
                 Operand::Reg(g) if g.n <= SP => self.go(to, at, Place::Reg(g.n), want),
@@ -262,7 +275,7 @@ impl<'a> Points<'_, 'a> {
         true
     }
 
-    fn load(&mut self, to: usize, at: usize, step: &Step<'a>, place: Place, want: Want) {
+    fn loads(&mut self, to: usize, at: usize, step: &Step<'a>, place: Place, want: By) {
         let Some(t) = &step.transfer else { return };
         let past = t.pieces.iter().find_map(|p| p.holds(place));
         let address = step.ops.iter().find(|o| {
@@ -274,34 +287,36 @@ impl<'a> Points<'_, 'a> {
         match address {
             Some(Operand::Literal(value)) => {
                 if let Some((name, by)) = named(value) {
-                    self.reach(to, Root::Label(name), want.plus(Some(by)));
+                    self.reach(to, Root::Label(name), sum(want, Some(by)));
                 }
             }
             Some(Operand::Sym(name, by)) => {
                 let cell = self.cell(Root::Label(name), past.map(|past| by + past));
-                self.loaded(to, cell, want);
+                self.edge(cell, to, Then::Add(want));
             }
             Some(Operand::Mem {
                 offset: Offset::Reloc(Reloc::GotLo12, name, by),
                 ..
-            }) => self.reach(to, Root::Label(name), want.plus(Some(*by))),
+            }) => self.reach(to, Root::Label(name), sum(want, Some(*by))),
             Some(Operand::Mem {
                 offset: Offset::Reloc(_, name, by),
                 ..
             }) => {
                 let cell = self.cell(Root::Label(name), past.map(|past| by + past));
-                self.loaded(to, cell, want);
+                self.edge(cell, to, Then::Add(want));
             }
             _ => {
-                let mut through = |n: u8, offset| {
-                    if n <= SP {
-                        let from = self.memory(at, Place::Reg(n), offset);
-                        self.loaded(to, from, want);
+                let indexed = super::index(step.ops).map(|g| (g, None));
+                for (n, offset) in [(t.base, sum(t.offset, past))].into_iter().chain(indexed) {
+                    if n > SP {
+                        continue;
                     }
-                };
-                through(t.base, sum(t.offset, past));
-                if let Some(g) = super::index(step.ops) {
-                    through(g, None);
+                    if want == Some(0) {
+                        self.load(to, at, n, offset);
+                    } else {
+                        let found = self.node(Key::Taken(at, n, offset));
+                        self.edge(found, to, Then::Add(want));
+                    }
                 }
             }
         }
@@ -312,4 +327,11 @@ fn places(o: &Operand) -> Vec<Place> {
     let mut all = Vec::new();
     pieces(o, &mut all, &mut 0);
     transfer::at(&all, None)
+}
+
+fn compares(name: &str) -> bool {
+    matches!(
+        name,
+        "cmp" | "cmn" | "tst" | "teq" | "ccmp" | "ccmn" | "cbz" | "cbnz" | "tbz" | "tbnz"
+    )
 }

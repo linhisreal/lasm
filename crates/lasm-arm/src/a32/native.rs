@@ -182,7 +182,15 @@ pub(crate) fn labels<'a>(items: &'a [Item], lines: &[Line<'a>]) -> Labels<'a> {
     }
 }
 
+pub(crate) fn needed(items: &[Item]) -> bool {
+    planned(items, true).needed
+}
+
 pub(crate) fn plan(items: &[Item]) -> Plan {
+    planned(items, false)
+}
+
+fn planned(items: &[Item], just_needed: bool) -> Plan {
     let lines = text(items);
     let Labels {
         code,
@@ -222,8 +230,10 @@ pub(crate) fn plan(items: &[Item]) -> Plan {
         mut plan,
         ..
     } = scan;
-    plan.reads = reads(items, &lines, &code, Isa::A32);
     plan.rewrites = rewrites(&lines, Isa::A32);
+    if !(just_needed && (plan.needed || plan.rewrites)) {
+        plan.reads = reads(items, &lines, &code, Isa::A32, just_needed);
+    }
     plan.needed |= plan.rewrites || !plan.reads.is_empty();
     plan
 }
@@ -466,7 +476,8 @@ pub(crate) fn arrange(items: Vec<Item>, isa: Isa) -> Vec<Item> {
             rest.push(made(&item, directive(name, Vec::new())));
             continue;
         }
-        if sections.current != Section::Text {
+        // `.thumb` and `.arm` hold whatever section they are in.
+        if sections.current != Section::Text && sets_thumb(&item.kind).is_none() {
             rest.push(item);
             continue;
         }

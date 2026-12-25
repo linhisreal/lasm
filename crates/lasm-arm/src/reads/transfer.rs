@@ -35,6 +35,10 @@ impl Transfer {
         self.pieces.iter().map(|p| p.size as u32).sum()
     }
 
+    pub(super) fn gives(&self, n: u8) -> bool {
+        !self.store && self.pieces.iter().any(|p| p.place == Place::Reg(n))
+    }
+
     pub(super) fn at(&self, past: Option<i64>) -> Vec<Place> {
         at(&self.pieces, past)
     }

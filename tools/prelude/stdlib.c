@@ -14,22 +14,22 @@ _Noreturn void _exit(int code)
 
 _Noreturn void _Exit(int code) { _exit(code); }
 
-typedef void hook(void);
-hook *__lasm_hooks[32];
-int __lasm_hook_count;
+hooks __lasm_hooks, *__lasm_last_hooks = &__lasm_hooks;
 
-int atexit(hook *f)
-{
-    if (__lasm_hook_count == 32)
-        return -1;
-    __lasm_hooks[__lasm_hook_count++] = f;
-    return 0;
-}
+int __cxa_atexit(hook *f, void *with, void *library);
+int atexit(void (*f)(void)) { return __cxa_atexit((hook *)f, 0, 0); }
 
 _Noreturn void exit(int code)
 {
-    while (__lasm_hook_count)
-        __lasm_hooks[--__lasm_hook_count]();
+    // A function that runs here may add more.
+    for (hooks *last; last = __lasm_last_hooks, last->count || last->before;) {
+        if (last->count) {
+            last->count--;
+            last->of[last->count].run(last->of[last->count].with);
+        } else {
+            __lasm_last_hooks = last->before;
+        }
+    }
     _exit(code);
 }
 

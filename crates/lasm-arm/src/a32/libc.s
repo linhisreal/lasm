@@ -941,47 +941,41 @@ _Exit:
     b .l56_0
 
 atexit:
-    movw r2, :lower16:__lasm_hook_count
-    mvn r1, #0
-    movt r2, :upper16:__lasm_hook_count
-    ldr r3, [r2]
-    cmp r3, #32
-    beq .l57_0
-    movw r1, :lower16:__lasm_hooks
-    movt r1, :upper16:__lasm_hooks
-    str r0, [r1, r3, lsl #2]
     mov r1, #0
-    add r0, r3, #1
-    str r0, [r2]
-.l57_0:
-    mov r0, r1
-    bx lr
+    mov r2, #0
+    b __cxa_atexit
 
 exit:
-    movw r5, :lower16:__lasm_hook_count
+    movw r5, :lower16:__lasm_last_hooks
     mov r4, r0
-    movt r5, :upper16:__lasm_hook_count
-    ldr r0, [r5]
-    cmp r0, #0
-    beq .l58_0
-    movw r6, :lower16:__lasm_hooks
-    movt r6, :upper16:__lasm_hooks
-.l58_1:
-    sub r0, r0, #1
-    str r0, [r5]
-    ldr r1, [r6, r0, lsl #2]
-    blx r1
-    ldr r0, [r5]
-    cmp r0, #0
-    bne .l58_1
+    movt r5, :upper16:__lasm_last_hooks
 .l58_0:
+    ldr r0, [r5]
+.l58_1:
+    ldr r1, [r0, #4]
+    cmp r1, #0
+    bne .l58_2
+    ldr r0, [r0]
+    cmp r0, #0
+    beq .l58_3
+    str r0, [r5]
+    b .l58_1
+.l58_2:
+    sub r1, r1, #1
+    str r1, [r0, #4]
+    add r2, r0, r1, lsl #3
+    ldrd r2, r3, [r2, #8]
+    mov r0, r3
+    blx r2
+    b .l58_0
+.l58_3:
     mov r7, #1
     mov r1, #0
     mov r2, #0
-.l58_2:
+.l58_4:
     mov r0, r4
     svc #0
-    b .l58_2
+    b .l58_4
 
 abort:
     mov r7, #1
@@ -1862,12 +1856,12 @@ random:
 srandom:
     b srand
 
-__lasm_hook_count:
-    .long 0
+__lasm_hooks:
+    .zero 264
     .balign 4
 
-__lasm_hooks:
-    .zero 128
+__lasm_last_hooks:
+    .long __lasm_hooks
     .balign 4
 
 __lasm_errno:
@@ -46358,4 +46352,116 @@ __lasm_upper_at:
 
 __lasm_own_case:
     .zero 3072
+    .balign 4
+
+__lasm_finish:
+    push {r4, r5, r11, lr}
+    movw r4, :lower16:__fini_array_start
+    movw r5, :lower16:__fini_array_end
+    movt r4, :upper16:__fini_array_start
+    movt r5, :upper16:__fini_array_end
+.l976_0:
+    cmp r5, r4
+    beq .l976_1
+    ldr r0, [r5, #-4]!
+    blx r0
+    b .l976_0
+.l976_1:
+    pop {r4, r5, r11, pc}
+
+__lasm_start:
+    mov r6, r0
+    movw r0, :lower16:__lasm_finish
+    movt r0, :upper16:__lasm_finish
+    mov r4, r2
+    mov r5, r1
+    bl atexit
+    movw r8, :lower16:__preinit_array_end
+    movw r7, :lower16:__preinit_array_start
+    movt r8, :upper16:__preinit_array_end
+    movt r7, :upper16:__preinit_array_start
+.l977_0:
+    cmp r7, r8
+    beq .l977_1
+    ldr r3, [r7], #4
+    mov r0, r6
+    mov r1, r5
+    mov r2, r4
+    blx r3
+    b .l977_0
+.l977_1:
+    movw r8, :lower16:__init_array_end
+    movw r7, :lower16:__init_array_start
+    movt r8, :upper16:__init_array_end
+    movt r7, :upper16:__init_array_start
+.l977_2:
+    cmp r7, r8
+    beq .l977_3
+    ldr r3, [r7], #4
+    mov r0, r6
+    mov r1, r5
+    mov r2, r4
+    blx r3
+    b .l977_2
+.l977_3:
+    mov r0, r6
+    mov r1, r5
+    mov r2, r4
+    bl main
+    bl exit
+
+__cxa_atexit:
+    push {r4, r5, r6, r7, r11, lr}
+    movw r7, :lower16:__lasm_last_hooks
+    mov r5, r1
+    movt r7, :upper16:__lasm_last_hooks
+    mov r4, r0
+    ldr r6, [r7]
+    ldr r1, [r6, #4]
+    cmp r1, #32
+    bne .l978_0
+    mov r0, #264
+    bl malloc
+    cmp r0, #0
+    beq .l978_1
+    mov r1, #0
+    str r6, [r0]
+    str r1, [r0, #4]
+    str r0, [r7]
+    b .l978_2
+.l978_0:
+    mov r0, r6
+.l978_2:
+    add r2, r1, #1
+    str r2, [r0, #4]
+    add r0, r0, r1, lsl #3
+    strd r4, r5, [r0, #8]
+    mov r0, #0
+    pop {r4, r5, r6, r7, r11, pc}
+.l978_1:
+    mvn r0, #0
+    pop {r4, r5, r6, r7, r11, pc}
+
+__aeabi_atexit:
+    mov r2, r0
+    mov r0, r1
+    mov r1, r2
+    b __cxa_atexit
+
+__cxa_guard_acquire:
+    ldrb r0, [r0]
+    clz r0, r0
+    lsr r0, r0, #5
+    bx lr
+
+__cxa_guard_release:
+    mov r1, #1
+    strb r1, [r0]
+    bx lr
+
+__cxa_guard_abort:
+    bx lr
+
+__dso_handle:
+    .long 0
     .balign 4

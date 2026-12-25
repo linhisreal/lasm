@@ -910,48 +910,40 @@ _Exit:
     b .l56_0
 
 atexit:
-    adrp x10, __lasm_hook_count
-    ldrsw x9, [x10, :lo12:__lasm_hook_count]
-    cmp w9, #32
-    b.ne .l57_0
-    mov w0, #-1
-    ret
-.l57_0:
-    add w11, w9, #1
-    mov x8, x0
-    mov w0, wzr
-    str w11, [x10, :lo12:__lasm_hook_count]
-    adrp x10, __lasm_hooks
-    add x10, x10, :lo12:__lasm_hooks
-    str x8, [x10, x9, lsl #3]
-    ret
+    mov x1, xzr
+    mov x2, xzr
+    b __cxa_atexit
 
 exit:
-    stp x30, x21, [sp, #-32]!
+    str x30, [sp, #-32]!
     stp x20, x19, [sp, #16]
-    adrp x20, __lasm_hook_count
+    adrp x20, __lasm_last_hooks
     mov w19, w0
-    ldr w8, [x20, :lo12:__lasm_hook_count]
-    cbz w8, .l58_0
-    adrp x21, __lasm_hooks
-    add x21, x21, :lo12:__lasm_hooks
-.l58_1:
-    sxtw x8, w8
-    sub x8, x8, #1
-    ldr x9, [x21, x8, lsl #3]
-    str w8, [x20, :lo12:__lasm_hook_count]
-    blr x9
-    ldr w8, [x20, :lo12:__lasm_hook_count]
-    cbnz w8, .l58_1
+    ldr x8, [x20, :lo12:__lasm_last_hooks]
 .l58_0:
+    ldr w9, [x8, #8]
+    cbz w9, .l58_1
+    sub w9, w9, #1
+    add x10, x8, w9, sxtw #4
+    str w9, [x8, #8]
+    ldp x11, x0, [x10, #16]
+    blr x11
+    ldr x8, [x20, :lo12:__lasm_last_hooks]
+    b .l58_0
+.l58_1:
+    ldr x8, [x8]
+    cbz x8, .l58_2
+    str x8, [x20, :lo12:__lasm_last_hooks]
+    b .l58_0
+.l58_2:
     sxtw x9, w19
     mov x1, xzr
     mov x2, xzr
-.l58_2:
+.l58_3:
     mov x0, x9
     mov w8, #93
     svc #0
-    b .l58_2
+    b .l58_3
 
 abort:
     mov x1, xzr
@@ -1741,12 +1733,12 @@ random:
 srandom:
     b srand
 
-__lasm_hook_count:
-    .word 0
+__lasm_hooks:
+    .zero 528
     .balign 4
 
-__lasm_hooks:
-    .zero 256
+__lasm_last_hooks:
+    .xword __lasm_hooks
     .balign 4
 
 __lasm_errno:
@@ -45625,6 +45617,129 @@ sqrtl:
     .balign 16
 .l872_6:
     .xword 0x0000000000000000, 0x7fff800000000000
+    .balign 4
+
+__lasm_finish:
+    str x30, [sp, #-32]!
+    stp x20, x19, [sp, #16]
+    adrp x19, __fini_array_start
+    add x19, x19, :lo12:__fini_array_start
+    adrp x8, __fini_array_end
+    add x8, x8, :lo12:__fini_array_end
+    cmp x8, x19
+    b.eq .l873_0
+    adrp x20, __fini_array_end
+    add x20, x20, :lo12:__fini_array_end
+.l873_1:
+    ldr x8, [x20, #-8]!
+    blr x8
+    cmp x20, x19
+    b.ne .l873_1
+.l873_0:
+    ldp x20, x19, [sp, #16]
+    ldr x30, [sp], #32
+    ret
+
+__lasm_start:
+    stp x30, x23, [sp, #-48]!
+    stp x22, x21, [sp, #16]
+    mov w21, w0
+    adrp x0, __lasm_finish
+    add x0, x0, :lo12:__lasm_finish
+    stp x20, x19, [sp, #32]
+    mov x19, x2
+    mov x20, x1
+    bl atexit
+    adrp x22, __preinit_array_end
+    add x22, x22, :lo12:__preinit_array_end
+    adrp x8, __preinit_array_start
+    add x8, x8, :lo12:__preinit_array_start
+    cmp x8, x22
+    b.eq .l874_0
+    adrp x23, __preinit_array_start
+    add x23, x23, :lo12:__preinit_array_start
+.l874_1:
+    ldr x8, [x23], #8
+    mov w0, w21
+    mov x1, x20
+    mov x2, x19
+    blr x8
+    cmp x23, x22
+    b.ne .l874_1
+.l874_0:
+    adrp x22, __init_array_end
+    add x22, x22, :lo12:__init_array_end
+    adrp x8, __init_array_start
+    add x8, x8, :lo12:__init_array_start
+    cmp x8, x22
+    b.eq .l874_2
+    adrp x23, __init_array_start
+    add x23, x23, :lo12:__init_array_start
+.l874_3:
+    ldr x8, [x23], #8
+    mov w0, w21
+    mov x1, x20
+    mov x2, x19
+    blr x8
+    cmp x23, x22
+    b.ne .l874_3
+.l874_2:
+    mov w0, w21
+    mov x1, x20
+    mov x2, x19
+    bl main
+    bl exit
+
+__cxa_atexit:
+    str x30, [sp, #-48]!
+    stp x22, x21, [sp, #16]
+    adrp x22, __lasm_last_hooks
+    ldr x21, [x22, :lo12:__lasm_last_hooks]
+    stp x20, x19, [sp, #32]
+    mov x19, x1
+    mov x20, x0
+    ldr w8, [x21, #8]
+    cmp w8, #32
+    b.ne .l875_0
+    mov w0, #528
+    bl malloc
+    cbz x0, .l875_1
+    mov w8, wzr
+    str x21, [x0]
+    mov x21, x0
+    str wzr, [x0, #8]
+    str x0, [x22, :lo12:__lasm_last_hooks]
+.l875_0:
+    add x9, x21, w8, sxtw #4
+    mov w0, wzr
+    add w8, w8, #1
+    str w8, [x21, #8]
+    stp x20, x19, [x9, #16]
+.l875_2:
+    ldp x20, x19, [sp, #32]
+    ldp x22, x21, [sp, #16]
+    ldr x30, [sp], #48
+    ret
+.l875_1:
+    mov w0, #-1
+    b .l875_2
+
+__cxa_guard_acquire:
+    ldrb w8, [x0]
+    cmp w8, #0
+    cset w0, eq
+    ret
+
+__cxa_guard_release:
+    mov w8, #1
+    strb w8, [x0]
+    ret
+
+__cxa_guard_abort:
+    ret
+
+__dso_handle:
+    .xword 0
     .balign 4
 
 __aarch64_swp1_relax:

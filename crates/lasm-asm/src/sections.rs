@@ -23,10 +23,11 @@ pub fn section_named(name: &str) -> Section {
     }
 }
 
-pub struct Sections {
-    pub current: Section,
-    previous: Section,
-    stack: Vec<(Section, Section)>,
+pub struct Sections<S = Section> {
+    pub current: S,
+    previous: S,
+    stack: Vec<(S, S)>,
+    kind: fn(&str) -> S,
 }
 
 impl Default for Sections {
@@ -37,10 +38,17 @@ impl Default for Sections {
 
 impl Sections {
     pub fn new() -> Self {
+        Sections::sorted_by(section_named)
+    }
+}
+
+impl<S: Copy> Sections<S> {
+    pub fn sorted_by(kind: fn(&str) -> S) -> Self {
         Sections {
-            current: Section::Text,
-            previous: Section::Text,
+            current: kind(".text"),
+            previous: kind(".text"),
             stack: Vec::new(),
+            kind,
         }
     }
 
@@ -63,10 +71,7 @@ impl Sections {
                 self.previous = previous;
                 return Ok(true);
             }
-            ".text" => Section::Text,
-            ".data" => Section::Data,
-            ".rodata" => Section::Rodata,
-            ".bss" => Section::Bss,
+            ".text" | ".data" | ".rodata" | ".bss" => (self.kind)(name),
             ".section" | ".pushsection" => {
                 let section = match args.first() {
                     Some(Arg::Expr(Expr { sym: Some(s), .. })) => s.clone(),
@@ -76,7 +81,7 @@ impl Sections {
                 if name == ".pushsection" {
                     self.stack.push((self.current, self.previous));
                 }
-                section_named(&section)
+                (self.kind)(&section)
             }
             _ => return Ok(false),
         };

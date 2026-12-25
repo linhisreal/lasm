@@ -10,6 +10,7 @@ A built program is a Luau module that returns a table. `Runtime.run(program, opt
 - Memory is one `buffer`, 1 MiB unless `memorySize` says otherwise. Data starts at `0x1000` and code at `0x80000000`, outside memory. An access below `0x1000` or past the end stops the program. `.rodata` is read-only on x86-64.
 - Some ARM programs have their code in memory too, after the data. [Supported](supported.md#arm-code-as-data) says which.
 - `main` gets `argc`, `argv` and an empty `envp`, kept after `.bss`. `argv[0]` is the name of the source file without `.s`. A program that starts at `_start` gets nothing.
+- Constructors (`.preinit_array`, then `.init_array` by priority) run before `main`. When it returns or calls `exit`, `atexit` functions and then `.fini_array` run. A program with its own `_start` has to do that itself, between `__init_array_start` and `__init_array_end`.
 - Returning to address 0 exits with the value in `a0`, `rax`, `x0` or `r0`.
 - The runtime yields every 10,000 blocks so that Studio doesn't freeze. A loop counts each turn as a block.
 

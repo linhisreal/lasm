@@ -188,7 +188,7 @@ impl<'a> Emitter<'a> {
             rodata = base..base + SHADOW_STACK;
         }
 
-        let entry = ["_start", "main"]
+        let entry = lasm_asm::starts::ENTRIES
             .iter()
             .find_map(|name| symbols.get(*name).copied())
             .unwrap_or(TEXT_BASE);

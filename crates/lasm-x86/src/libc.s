@@ -978,37 +978,39 @@ _Exit:
     jmp .l56_0
 
 atexit:
-    movslq __lasm_hook_count(%rip), %rcx
-    movl $-1, %eax
-    cmpq $32, %rcx
-    je .l57_0
-    leal 1(%rcx), %eax
-    movl %eax, __lasm_hook_count(%rip)
-    movq %rdi, __lasm_hooks(,%rcx,8)
-    xorl %eax, %eax
-.l57_0:
-    retq
+    xorl %esi, %esi
+    xorl %edx, %edx
+    jmp __cxa_atexit
 
 exit:
     pushq %rbx
     movl %edi, %ebx
 .l58_0:
-    movl __lasm_hook_count(%rip), %eax
-    testl %eax, %eax
-    je .l58_1
-    leal -1(%rax), %ecx
-    movl %ecx, __lasm_hook_count(%rip)
-    cltq
-    callq *__lasm_hooks-8(,%rax,8)
-    jmp .l58_0
+    movq __lasm_last_hooks(%rip), %rax
 .l58_1:
-    movslq %ebx, %rdi
+    movslq 8(%rax), %rcx
+    testq %rcx, %rcx
+    jne .l58_2
+    movq (%rax), %rax
+    testq %rax, %rax
+    je .l58_3
+    movq %rax, __lasm_last_hooks(%rip)
+    jmp .l58_1
 .l58_2:
+    decq %rcx
+    movl %ecx, 8(%rax)
+    shlq $4, %rcx
+    movq 24(%rax,%rcx), %rdi
+    callq *16(%rax,%rcx)
+    jmp .l58_0
+.l58_3:
+    movslq %ebx, %rdi
+.l58_4:
     movl $60, %eax
     xorl %esi, %esi
     xorl %edx, %edx
     syscall
-    jmp .l58_2
+    jmp .l58_4
 
 abort:
     movl $134, %edi
@@ -1871,12 +1873,12 @@ random:
 srandom:
     jmp srand
 
-__lasm_hook_count:
-    .long 0
+__lasm_hooks:
+    .zero 528
     .balign 4
 
-__lasm_hooks:
-    .zero 256
+__lasm_last_hooks:
+    .quad __lasm_hooks
     .balign 4
 
 __lasm_errno:
@@ -52164,3 +52166,112 @@ __trunctfxf2:
 .l888_30:
     xorl %r12d, %r12d
     jmp .l888_28
+
+__lasm_finish:
+    movl $__fini_array_end, %eax
+    cmpq $__fini_array_start, %rax
+    je .l889_0
+    pushq %rbx
+.l889_1:
+    leaq -8(%rax), %rbx
+    callq *-8(%rax)
+    movq %rbx, %rax
+    cmpq $__fini_array_start, %rbx
+    jne .l889_1
+    popq %rbx
+.l889_0:
+    retq
+
+__lasm_start:
+    pushq %rbp
+    pushq %r15
+    pushq %r14
+    pushq %rbx
+    pushq %rax
+    movq %rdx, %rbx
+    movq %rsi, %r14
+    movl %edi, %ebp
+    movl $__lasm_finish, %edi
+    callq atexit
+    movl $__preinit_array_start, %r15d
+.l890_0:
+    cmpq $__preinit_array_end, %r15
+    je .l890_1
+    movl %ebp, %edi
+    movq %r14, %rsi
+    movq %rbx, %rdx
+    callq *(%r15)
+    addq $8, %r15
+    jmp .l890_0
+.l890_1:
+    movl $__init_array_start, %r15d
+.l890_2:
+    cmpq $__init_array_end, %r15
+    je .l890_3
+    movl %ebp, %edi
+    movq %r14, %rsi
+    movq %rbx, %rdx
+    callq *(%r15)
+    addq $8, %r15
+    jmp .l890_2
+.l890_3:
+    movl %ebp, %edi
+    movq %r14, %rsi
+    movq %rbx, %rdx
+    callq main
+    movl %eax, %edi
+    callq exit
+
+__cxa_atexit:
+    pushq %r15
+    pushq %r14
+    pushq %rbx
+    movq %rsi, %rbx
+    movq %rdi, %r14
+    movq __lasm_last_hooks(%rip), %r15
+    movl 8(%r15), %ecx
+    cmpl $32, %ecx
+    jne .l891_0
+    movl $528, %edi
+    callq malloc
+    testq %rax, %rax
+    je .l891_1
+    movq %r15, (%rax)
+    movl $0, 8(%rax)
+    movq %rax, __lasm_last_hooks(%rip)
+    xorl %ecx, %ecx
+    movq %rax, %r15
+.l891_0:
+    movslq %ecx, %rax
+    movq %rax, %rcx
+    shlq $4, %rcx
+    movq %r14, 16(%r15,%rcx)
+    incl %eax
+    movl %eax, 8(%r15)
+    movq %rbx, 24(%r15,%rcx)
+    xorl %eax, %eax
+.l891_2:
+    popq %rbx
+    popq %r14
+    popq %r15
+    retq
+.l891_1:
+    movl $-1, %eax
+    jmp .l891_2
+
+__cxa_guard_acquire:
+    xorl %eax, %eax
+    cmpb $0, (%rdi)
+    sete %al
+    retq
+
+__cxa_guard_release:
+    movb $1, (%rdi)
+    retq
+
+__cxa_guard_abort:
+    retq
+
+__dso_handle:
+    .quad 0
+    .balign 4

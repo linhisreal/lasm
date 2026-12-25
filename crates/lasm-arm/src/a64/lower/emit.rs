@@ -407,7 +407,7 @@ impl<'a> Emitter<'a> {
             narrow_syscalls(block, isa);
         }
 
-        let entry = ["_start", "main"]
+        let entry = lasm_asm::starts::ENTRIES
             .iter()
             .find_map(|name| layout.symbols.get(*name).copied())
             .or_else(|| self.sources.first().map(|s| s.addr))

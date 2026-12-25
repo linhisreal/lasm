@@ -29,6 +29,18 @@ INLINE const char *point_text(void) { return __lasm_rules[LC_NUMERIC] ? locale_t
 // What letters do that differs: 1 for the i and I of Turkish, 2 for the space of Ethiopic.
 extern int __lasm_alphabet;
 
+// What `exit` calls, the last one first.
+typedef void hook(void *with);
+typedef struct hooks {
+    struct hooks *before;
+    int count;
+    struct {
+        hook *run;
+        void *with;
+    } of[32];
+} hooks;
+extern hooks *__lasm_last_hooks;
+
 int __lasm_rounding(void);
 INLINE int leaning(int minus)
 {

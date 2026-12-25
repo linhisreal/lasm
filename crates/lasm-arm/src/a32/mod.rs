@@ -12,6 +12,7 @@ use lasm_asm::{Arg, Expr, Item, ItemKind};
 use lasm_ir::{Slot, SlotKind};
 
 use crate::a64::lower::labels::{dots, instruction_symbols};
+use crate::a64::lower::prelude::referenced_symbols;
 use crate::a64::lower::{FIRST_TEMP, LAST_TEMP, NZCV, VECTORS};
 use crate::a64::parser::{self, GOT, GOT_SLOT, Instruction, Offset, Operand, PC};
 use crate::common::Isa;
@@ -27,6 +28,7 @@ pub fn compile_report(
 ) -> Result<lasm_ir::Program, Vec<lasm_ir::Diagnostic>> {
     let (items, sized) = parser::parse_sized(src, Isa::A32).map_err(|d| vec![d])?;
     let items = resolve_local_labels(got(dots(items)), instruction_symbols).map_err(|d| vec![d])?;
+    let items = lasm_asm::starts::gather(items, referenced_symbols);
     let native = in_memory || sized || native::plan(&items).needed;
     let items = if native {
         native::arrange(items, Isa::A32)

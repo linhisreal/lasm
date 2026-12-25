@@ -52,7 +52,7 @@ fn parsed(text: &str, isa: Isa) -> Vec<Item> {
     items
 }
 
-fn referenced_symbols(item: &Item) -> Vec<&String> {
+pub(crate) fn referenced_symbols(item: &Item) -> Vec<&String> {
     match &item.kind {
         ItemKind::Instr(Instruction { operands, .. }) => {
             operands.iter().filter_map(named).map(|(n, _)| n).collect()

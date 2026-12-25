@@ -11,7 +11,7 @@ pub(crate) mod layout;
 pub(crate) mod neon;
 pub(crate) mod ops;
 mod pointers;
-mod prelude;
+pub(crate) mod prelude;
 mod program;
 mod saturate;
 mod sign;

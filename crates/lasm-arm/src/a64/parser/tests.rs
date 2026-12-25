@@ -290,3 +290,32 @@ fn a_jump_table_entry_shifts_a_label_difference() {
         })]
     );
 }
+
+#[test]
+fn a_symbol_may_be_named_like_a_register() {
+    let last = |src: &str| match &parse(src).unwrap()[0].kind {
+        ItemKind::Instr(i) => i.operands.last().unwrap().clone(),
+        other => panic!("{other:?}"),
+    };
+    for (src, name, offset) in [
+        ("adrp x13, q1+4", "q1", 4),
+        ("adrp x8, d0", "d0", 0),
+        ("adr x8, sp", "sp", 0),
+        ("bl x1", "x1", 0),
+        ("b.eq s0", "s0", 0),
+        ("cbz x0, x1", "x1", 0),
+        ("tbz w0, #3, w3", "w3", 0),
+    ] {
+        assert_eq!(last(src), Operand::Sym(name.into(), offset), "{src}");
+    }
+    let items = parse(".xword q1+8").unwrap();
+    let ItemKind::Directive { args, .. } = &items[0].kind else {
+        panic!()
+    };
+    let to = Expr {
+        sym: Some("q1".into()),
+        offset: 8,
+        ..Expr::default()
+    };
+    assert_eq!(args[..], [Arg::Expr(to)]);
+}

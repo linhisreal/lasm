@@ -196,6 +196,7 @@ const SKIPPED: &[&str] = &[
     "loc",
     "globl",
     "global",
+    "extern",
     "local",
     "weak",
     "hidden",
@@ -221,6 +222,28 @@ fn names(mnemonic: &str) -> Names {
         | "beq" | "bne" | "blt" | "bge" | "bltu" | "bgeu" | "bgt" | "ble" | "bgtu" | "bleu"
         | "beqz" | "bnez" | "bltz" | "bgez" | "blez" | "bgtz" => Names::Last,
         _ => Names::Never,
+    }
+}
+
+fn real_name(name: String, operands: &[Operand]) -> String {
+    let constant = matches!(
+        operands,
+        [
+            _,
+            _,
+            Operand::Imm(_) | Operand::Lo(..) | Operand::PcrelLo(_)
+        ]
+    );
+    match name.as_str() {
+        "move" => "mv".into(),
+        "sltu" if constant => "sltiu".into(),
+        "add" | "and" | "or" | "xor" | "sll" | "srl" | "sra" | "slt" | "ror" | "bset" | "bclr"
+        | "binv" | "bext"
+            if constant =>
+        {
+            name + "i"
+        }
+        _ => name,
     }
 }
 
@@ -298,7 +321,7 @@ impl Parser<'_> {
             ItemKind::Directive { name, args }
         } else {
             ItemKind::Instr(Instruction {
-                mnemonic: name.to_ascii_lowercase(),
+                mnemonic: real_name(name.to_ascii_lowercase(), &operands),
                 operands,
                 compressed: false,
             })

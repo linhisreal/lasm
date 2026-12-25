@@ -19,6 +19,7 @@ pub(crate) const DIALECT: Dialect = Dialect {
     ignored: &[
         ".globl",
         ".global",
+        ".extern",
         ".local",
         ".weak",
         ".hidden",

@@ -95,10 +95,12 @@ pub(crate) fn skips_args(name: &str) -> bool {
                 | ".loc"
                 | ".globl"
                 | ".global"
+                | ".extern"
                 | ".local"
                 | ".weak"
                 | ".hidden"
                 | ".protected"
+                | ".internal"
                 | ".addrsig"
                 | ".addrsig_sym"
         )

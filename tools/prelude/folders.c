@@ -370,18 +370,21 @@ typedef struct {
     u8 kind;
     char name[256];
 } entry;
+#if defined(__arm__)
+typedef struct {
+    u32 id, next;
+    unsigned short length;
+    u8 kind;
+    char name[256];
+} short_entry;
+#endif
 typedef struct {
     int fd;
     int at, end;
     long told;
     __attribute__((aligned(8))) char room[2048];
 #if defined(__arm__)
-    struct {
-        u32 id, next;
-        unsigned short length;
-        u8 kind;
-        char name[256];
-    } shorter;
+    short_entry shorter;
 #endif
 } folder;
 
@@ -477,6 +480,29 @@ int alphasort(const entry **a, const entry **b) { return alphasort64(a, b); }
 int scandir(const char *path, entry ***to, int (*keep)(const entry *), int (*order)(const entry **, const entry **))
 {
     return scandir64(path, to, keep, order);
+}
+#else
+int alphasort(const short_entry **a, const short_entry **b) { return strcmp((*a)->name, (*b)->name); }
+int scandir(const char *path, short_entry ***to, int (*keep)(const short_entry *), int (*order)(const short_entry **, const short_entry **))
+{
+    folder *f = opendir(path);
+    short_entry **all = 0, *e;
+    int n = 0, room = 0;
+    if (!f)
+        return -1;
+    while ((e = readdir(f))) {
+        if (keep && !keep(e))
+            continue;
+        if (n == room)
+            all = realloc(all, (room = room ? 2 * room : 16) * sizeof *all);
+        all[n] = malloc(sizeof *e);
+        memcpy(all[n++], e, sizeof *e);
+    }
+    closedir(f);
+    if (order)
+        qsort(all, n, sizeof *all, (void *)order);
+    *to = all;
+    return n;
 }
 #endif
 

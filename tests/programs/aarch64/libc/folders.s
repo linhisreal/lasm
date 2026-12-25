@@ -6,18 +6,19 @@
 main:                                   // @main
 	.cfi_startproc
 // %bb.0:
-	sub	sp, sp, #352
-	.cfi_def_cfa_offset 352
-	stp	x29, x30, [sp, #288]            // 16-byte Folded Spill
-	str	x28, [sp, #304]                 // 8-byte Folded Spill
-	stp	x22, x21, [sp, #320]            // 16-byte Folded Spill
-	stp	x20, x19, [sp, #336]            // 16-byte Folded Spill
-	add	x29, sp, #288
+	sub	sp, sp, #368
+	.cfi_def_cfa_offset 368
+	stp	x29, x30, [sp, #304]            // 16-byte Folded Spill
+	stp	x28, x23, [sp, #320]            // 16-byte Folded Spill
+	stp	x22, x21, [sp, #336]            // 16-byte Folded Spill
+	stp	x20, x19, [sp, #352]            // 16-byte Folded Spill
+	add	x29, sp, #304
 	.cfi_def_cfa w29, 64
 	.cfi_offset w19, -8
 	.cfi_offset w20, -16
 	.cfi_offset w21, -24
 	.cfi_offset w22, -32
+	.cfi_offset w23, -40
 	.cfi_offset w28, -48
 	.cfi_offset w30, -56
 	.cfi_offset w29, -64
@@ -169,27 +170,70 @@ main:                                   // @main
 	adrp	x1, .L.str.11
 	add	x1, x1, :lo12:.L.str.11
 	bl	printf
-	tbnz	w19, #31, .LBB0_14
+	adrp	x21, .L.str.54
+	add	x21, x21, :lo12:.L.str.54
+	mov	x1, x21
+	mov	x2, x21
+	tbz	w19, #31, .LBB0_14
 // %bb.13:
-	adrp	x1, .L.str.54
-	add	x1, x1, :lo12:.L.str.54
-	mov	x2, x1
-	b	.LBB0_15
-.LBB0_14:
 	bl	__errno_location
 	ldr	w0, [x0]
 	bl	strerror
 	mov	x2, x0
 	adrp	x1, .L.str.53
 	add	x1, x1, :lo12:.L.str.53
-.LBB0_15:
+.LBB0_14:
 	adrp	x0, .L.str.52
 	add	x0, x0, :lo12:.L.str.52
 	bl	printf
+	adrp	x20, .L.str.1
+	add	x20, x20, :lo12:.L.str.1
+	mov	x0, x20
+	bl	list
+	adrp	x2, late
+	add	x2, x2, :lo12:late
+	adrp	x3, alphasort
+	add	x3, x3, :lo12:alphasort
+	add	x1, sp, #8
+	mov	x0, x20
+	bl	scandir
+	mov	w19, w0
+	adrp	x0, .L.str.61
+	add	x0, x0, :lo12:.L.str.61
+	mov	x1, x20
+	mov	w2, w19
+	bl	printf
+	cmp	w19, #1
+	b.lt	.LBB0_17
+// %bb.15:
+	ubfiz	x22, x19, #3, #32
+	mov	x20, xzr
+	adrp	x23, .L.str.59
+	add	x23, x23, :lo12:.L.str.59
+	adrp	x19, .L.str.58
+	add	x19, x19, :lo12:.L.str.58
+.LBB0_16:                               // =>This Inner Loop Header: Depth=1
+	ldr	x8, [sp, #8]
+	mov	x0, x19
+	ldr	x8, [x8, x20]
+	ldrb	w9, [x8, #18]
+	add	x1, x8, #19
+	cmp	w9, #4
+	csel	x2, x23, x21, eq
+	bl	printf
+	ldr	x8, [sp, #8]
+	ldr	x0, [x8, x20]
+	bl	free
+	add	x20, x20, #8
+	cmp	x22, x20
+	b.ne	.LBB0_16
+.LBB0_17:
+	mov	w0, #10                         // =0xa
+	bl	putchar
+	ldr	x0, [sp, #8]
+	bl	free
 	adrp	x19, .L.str.1
 	add	x19, x19, :lo12:.L.str.1
-	mov	x0, x19
-	bl	list
 	mov	x0, x19
 	bl	show
 	adrp	x0, .L.str.6
@@ -216,20 +260,20 @@ main:                                   // @main
 	adrp	x1, .L.str.16
 	add	x1, x1, :lo12:.L.str.16
 	bl	printf
-	tbnz	w19, #31, .LBB0_17
-// %bb.16:
+	tbnz	w19, #31, .LBB0_19
+// %bb.18:
 	adrp	x1, .L.str.54
 	add	x1, x1, :lo12:.L.str.54
 	mov	x2, x1
-	b	.LBB0_18
-.LBB0_17:
+	b	.LBB0_20
+.LBB0_19:
 	bl	__errno_location
 	ldr	w0, [x0]
 	bl	strerror
 	mov	x2, x0
 	adrp	x1, .L.str.53
 	add	x1, x1, :lo12:.L.str.53
-.LBB0_18:
+.LBB0_20:
 	adrp	x0, .L.str.52
 	add	x0, x0, :lo12:.L.str.52
 	bl	printf
@@ -243,20 +287,20 @@ main:                                   // @main
 	adrp	x1, .L.str.17
 	add	x1, x1, :lo12:.L.str.17
 	bl	printf
-	tbnz	w19, #31, .LBB0_20
-// %bb.19:
+	tbnz	w19, #31, .LBB0_22
+// %bb.21:
 	adrp	x1, .L.str.54
 	add	x1, x1, :lo12:.L.str.54
 	mov	x2, x1
-	b	.LBB0_21
-.LBB0_20:
+	b	.LBB0_23
+.LBB0_22:
 	bl	__errno_location
 	ldr	w0, [x0]
 	bl	strerror
 	mov	x2, x0
 	adrp	x1, .L.str.53
 	add	x1, x1, :lo12:.L.str.53
-.LBB0_21:
+.LBB0_23:
 	adrp	x20, .L.str.52
 	add	x20, x20, :lo12:.L.str.52
 	mov	x0, x20
@@ -287,15 +331,15 @@ main:                                   // @main
 	mov	x0, x21
 	bl	printf
 	mov	x2, x19
-	tbz	w20, #31, .LBB0_23
-// %bb.22:
+	tbz	w20, #31, .LBB0_25
+// %bb.24:
 	bl	__errno_location
 	ldr	w0, [x0]
 	bl	strerror
 	mov	x2, x0
 	adrp	x19, .L.str.53
 	add	x19, x19, :lo12:.L.str.53
-.LBB0_23:
+.LBB0_25:
 	adrp	x0, .L.str.52
 	add	x0, x0, :lo12:.L.str.52
 	mov	x1, x19
@@ -304,7 +348,7 @@ main:                                   // @main
 	add	x0, x0, :lo12:.L.str.1
 	mov	w1, wzr
 	bl	open
-	sub	x1, x29, #32
+	sub	x1, x29, #40
 	mov	w2, #1                          // =0x1
 	mov	w19, w0
 	bl	read
@@ -315,20 +359,20 @@ main:                                   // @main
 	add	x1, x1, :lo12:.L.str.21
 	mov	x2, x20
 	bl	printf
-	tbnz	x20, #63, .LBB0_25
-// %bb.24:
+	tbnz	x20, #63, .LBB0_27
+// %bb.26:
 	adrp	x1, .L.str.54
 	add	x1, x1, :lo12:.L.str.54
 	mov	x2, x1
-	b	.LBB0_26
-.LBB0_25:
+	b	.LBB0_28
+.LBB0_27:
 	bl	__errno_location
 	ldr	w0, [x0]
 	bl	strerror
 	mov	x2, x0
 	adrp	x1, .L.str.53
 	add	x1, x1, :lo12:.L.str.53
-.LBB0_26:
+.LBB0_28:
 	adrp	x0, .L.str.52
 	add	x0, x0, :lo12:.L.str.52
 	bl	printf
@@ -343,20 +387,20 @@ main:                                   // @main
 	adrp	x1, .L.str.22
 	add	x1, x1, :lo12:.L.str.22
 	bl	printf
-	tbnz	w20, #31, .LBB0_28
-// %bb.27:
+	tbnz	w20, #31, .LBB0_30
+// %bb.29:
 	adrp	x1, .L.str.54
 	add	x1, x1, :lo12:.L.str.54
 	mov	x2, x1
-	b	.LBB0_29
-.LBB0_28:
+	b	.LBB0_31
+.LBB0_30:
 	bl	__errno_location
 	ldr	w0, [x0]
 	bl	strerror
 	mov	x2, x0
 	adrp	x1, .L.str.53
 	add	x1, x1, :lo12:.L.str.53
-.LBB0_29:
+.LBB0_31:
 	adrp	x0, .L.str.52
 	add	x0, x0, :lo12:.L.str.52
 	bl	printf
@@ -365,7 +409,7 @@ main:                                   // @main
 	mov	w0, w19
 	mov	w2, wzr
 	bl	openat
-	sub	x1, x29, #32
+	sub	x1, x29, #40
 	mov	w2, #1                          // =0x1
 	mov	w20, w0
 	bl	read
@@ -376,20 +420,20 @@ main:                                   // @main
 	add	x1, x1, :lo12:.L.str.24
 	mov	x2, x21
 	bl	printf
-	tbnz	x21, #63, .LBB0_31
-// %bb.30:
+	tbnz	x21, #63, .LBB0_33
+// %bb.32:
 	adrp	x1, .L.str.54
 	add	x1, x1, :lo12:.L.str.54
 	mov	x2, x1
-	b	.LBB0_32
-.LBB0_31:
+	b	.LBB0_34
+.LBB0_33:
 	bl	__errno_location
 	ldr	w0, [x0]
 	bl	strerror
 	mov	x2, x0
 	adrp	x1, .L.str.53
 	add	x1, x1, :lo12:.L.str.53
-.LBB0_32:
+.LBB0_34:
 	adrp	x0, .L.str.52
 	add	x0, x0, :lo12:.L.str.52
 	bl	printf
@@ -405,20 +449,20 @@ main:                                   // @main
 	adrp	x1, .L.str.25
 	add	x1, x1, :lo12:.L.str.25
 	bl	printf
-	tbnz	w21, #31, .LBB0_34
-// %bb.33:
+	tbnz	w21, #31, .LBB0_36
+// %bb.35:
 	adrp	x1, .L.str.54
 	add	x1, x1, :lo12:.L.str.54
 	mov	x2, x1
-	b	.LBB0_35
-.LBB0_34:
+	b	.LBB0_37
+.LBB0_36:
 	bl	__errno_location
 	ldr	w0, [x0]
 	bl	strerror
 	mov	x2, x0
 	adrp	x1, .L.str.53
 	add	x1, x1, :lo12:.L.str.53
-.LBB0_35:
+.LBB0_37:
 	adrp	x0, .L.str.52
 	add	x0, x0, :lo12:.L.str.52
 	bl	printf
@@ -434,20 +478,20 @@ main:                                   // @main
 	adrp	x1, .L.str.27
 	add	x1, x1, :lo12:.L.str.27
 	bl	printf
-	tbnz	w21, #31, .LBB0_37
-// %bb.36:
+	tbnz	w21, #31, .LBB0_39
+// %bb.38:
 	adrp	x1, .L.str.54
 	add	x1, x1, :lo12:.L.str.54
 	mov	x2, x1
-	b	.LBB0_38
-.LBB0_37:
+	b	.LBB0_40
+.LBB0_39:
 	bl	__errno_location
 	ldr	w0, [x0]
 	bl	strerror
 	mov	x2, x0
 	adrp	x1, .L.str.53
 	add	x1, x1, :lo12:.L.str.53
-.LBB0_38:
+.LBB0_40:
 	adrp	x0, .L.str.52
 	add	x0, x0, :lo12:.L.str.52
 	bl	printf
@@ -463,20 +507,20 @@ main:                                   // @main
 	adrp	x1, .L.str.28
 	add	x1, x1, :lo12:.L.str.28
 	bl	printf
-	tbnz	w21, #31, .LBB0_40
-// %bb.39:
+	tbnz	w21, #31, .LBB0_42
+// %bb.41:
 	adrp	x1, .L.str.54
 	add	x1, x1, :lo12:.L.str.54
 	mov	x2, x1
-	b	.LBB0_41
-.LBB0_40:
+	b	.LBB0_43
+.LBB0_42:
 	bl	__errno_location
 	ldr	w0, [x0]
 	bl	strerror
 	mov	x2, x0
 	adrp	x1, .L.str.53
 	add	x1, x1, :lo12:.L.str.53
-.LBB0_41:
+.LBB0_43:
 	adrp	x0, .L.str.52
 	add	x0, x0, :lo12:.L.str.52
 	bl	printf
@@ -492,20 +536,20 @@ main:                                   // @main
 	adrp	x1, .L.str.29
 	add	x1, x1, :lo12:.L.str.29
 	bl	printf
-	tbnz	w21, #31, .LBB0_43
-// %bb.42:
+	tbnz	w21, #31, .LBB0_45
+// %bb.44:
 	adrp	x1, .L.str.54
 	add	x1, x1, :lo12:.L.str.54
 	mov	x2, x1
-	b	.LBB0_44
-.LBB0_43:
+	b	.LBB0_46
+.LBB0_45:
 	bl	__errno_location
 	ldr	w0, [x0]
 	bl	strerror
 	mov	x2, x0
 	adrp	x1, .L.str.53
 	add	x1, x1, :lo12:.L.str.53
-.LBB0_44:
+.LBB0_46:
 	adrp	x0, .L.str.52
 	add	x0, x0, :lo12:.L.str.52
 	bl	printf
@@ -518,20 +562,20 @@ main:                                   // @main
 	bl	opendir
 	mov	x19, x0
 	mov	x20, #-2                        // =0xfffffffffffffffe
-.LBB0_45:                               // =>This Inner Loop Header: Depth=1
-	mov	x0, x19
-	bl	readdir64
-	add	x20, x20, #1
-	cbnz	x0, .LBB0_45
-// %bb.46:
-	mov	x0, x19
-	bl	rewinddir
 .LBB0_47:                               // =>This Inner Loop Header: Depth=1
 	mov	x0, x19
 	bl	readdir64
 	add	x20, x20, #1
 	cbnz	x0, .LBB0_47
 // %bb.48:
+	mov	x0, x19
+	bl	rewinddir
+.LBB0_49:                               // =>This Inner Loop Header: Depth=1
+	mov	x0, x19
+	bl	readdir64
+	add	x20, x20, #1
+	cbnz	x0, .LBB0_49
+// %bb.50:
 	adrp	x21, .L.str.51
 	add	x21, x21, :lo12:.L.str.51
 	adrp	x1, .L.str.30
@@ -555,15 +599,15 @@ main:                                   // @main
 	mov	x0, x21
 	bl	printf
 	mov	x2, x20
-	tbz	w19, #31, .LBB0_50
-// %bb.49:
+	tbz	w19, #31, .LBB0_52
+// %bb.51:
 	bl	__errno_location
 	ldr	w0, [x0]
 	bl	strerror
 	mov	x2, x0
 	adrp	x20, .L.str.53
 	add	x20, x20, :lo12:.L.str.53
-.LBB0_50:
+.LBB0_52:
 	adrp	x0, .L.str.52
 	add	x0, x0, :lo12:.L.str.52
 	mov	x1, x20
@@ -579,20 +623,20 @@ main:                                   // @main
 	adrp	x1, .L.str.32
 	add	x1, x1, :lo12:.L.str.32
 	bl	printf
-	cbz	x19, .LBB0_52
-// %bb.51:
+	cbz	x19, .LBB0_54
+// %bb.53:
 	adrp	x1, .L.str.54
 	add	x1, x1, :lo12:.L.str.54
 	mov	x2, x1
-	b	.LBB0_53
-.LBB0_52:
+	b	.LBB0_55
+.LBB0_54:
 	bl	__errno_location
 	ldr	w0, [x0]
 	bl	strerror
 	mov	x2, x0
 	adrp	x1, .L.str.53
 	add	x1, x1, :lo12:.L.str.53
-.LBB0_53:
+.LBB0_55:
 	adrp	x0, .L.str.52
 	add	x0, x0, :lo12:.L.str.52
 	bl	printf
@@ -610,32 +654,32 @@ main:                                   // @main
 	adrp	x1, .L.str.33
 	add	x1, x1, :lo12:.L.str.33
 	bl	printf
-	tbnz	w20, #31, .LBB0_55
-// %bb.54:
+	tbnz	w20, #31, .LBB0_57
+// %bb.56:
 	adrp	x1, .L.str.54
 	add	x1, x1, :lo12:.L.str.54
 	mov	x2, x1
-	b	.LBB0_56
-.LBB0_55:
+	b	.LBB0_58
+.LBB0_57:
 	bl	__errno_location
 	ldr	w0, [x0]
 	bl	strerror
 	mov	x2, x0
 	adrp	x1, .L.str.53
 	add	x1, x1, :lo12:.L.str.53
-.LBB0_56:
+.LBB0_58:
 	adrp	x0, .L.str.52
 	add	x0, x0, :lo12:.L.str.52
 	bl	printf
-	mov	x0, sp
+	add	x0, sp, #8
 	mov	w1, #256                        // =0x100
 	bl	getcwd
 	adrp	x1, .L.str.35
 	add	x1, x1, :lo12:.L.str.35
-	mov	x0, sp
+	add	x0, sp, #8
 	bl	strstr
 	bl	puts
-	mov	x0, sp
+	add	x0, sp, #8
 	mov	w1, #3                          // =0x3
 	bl	getcwd
 	cmp	x0, #0
@@ -646,20 +690,20 @@ main:                                   // @main
 	adrp	x1, .L.str.36
 	add	x1, x1, :lo12:.L.str.36
 	bl	printf
-	cbz	x20, .LBB0_58
-// %bb.57:
+	cbz	x20, .LBB0_60
+// %bb.59:
 	adrp	x1, .L.str.54
 	add	x1, x1, :lo12:.L.str.54
 	mov	x2, x1
-	b	.LBB0_59
-.LBB0_58:
+	b	.LBB0_61
+.LBB0_60:
 	bl	__errno_location
 	ldr	w0, [x0]
 	bl	strerror
 	mov	x2, x0
 	adrp	x1, .L.str.53
 	add	x1, x1, :lo12:.L.str.53
-.LBB0_59:
+.LBB0_61:
 	adrp	x0, .L.str.52
 	add	x0, x0, :lo12:.L.str.52
 	bl	printf
@@ -690,20 +734,20 @@ main:                                   // @main
 	adrp	x1, .L.str.40
 	add	x1, x1, :lo12:.L.str.40
 	bl	printf
-	tbnz	w20, #31, .LBB0_61
-// %bb.60:
+	tbnz	w20, #31, .LBB0_63
+// %bb.62:
 	adrp	x1, .L.str.54
 	add	x1, x1, :lo12:.L.str.54
 	mov	x2, x1
-	b	.LBB0_62
-.LBB0_61:
+	b	.LBB0_64
+.LBB0_63:
 	bl	__errno_location
 	ldr	w0, [x0]
 	bl	strerror
 	mov	x2, x0
 	adrp	x1, .L.str.53
 	add	x1, x1, :lo12:.L.str.53
-.LBB0_62:
+.LBB0_64:
 	adrp	x0, .L.str.52
 	add	x0, x0, :lo12:.L.str.52
 	bl	printf
@@ -717,20 +761,20 @@ main:                                   // @main
 	sxtw	x2, w21
 	mov	x1, x20
 	bl	printf
-	tbnz	w21, #31, .LBB0_64
-// %bb.63:
+	tbnz	w21, #31, .LBB0_66
+// %bb.65:
 	adrp	x1, .L.str.54
 	add	x1, x1, :lo12:.L.str.54
 	mov	x2, x1
-	b	.LBB0_65
-.LBB0_64:
+	b	.LBB0_67
+.LBB0_66:
 	bl	__errno_location
 	ldr	w0, [x0]
 	bl	strerror
 	mov	x2, x0
 	adrp	x1, .L.str.53
 	add	x1, x1, :lo12:.L.str.53
-.LBB0_65:
+.LBB0_67:
 	adrp	x0, .L.str.52
 	add	x0, x0, :lo12:.L.str.52
 	bl	printf
@@ -749,20 +793,20 @@ main:                                   // @main
 	adrp	x1, .L.str.43
 	add	x1, x1, :lo12:.L.str.43
 	bl	printf
-	tbnz	w20, #31, .LBB0_67
-// %bb.66:
+	tbnz	w20, #31, .LBB0_69
+// %bb.68:
 	adrp	x1, .L.str.54
 	add	x1, x1, :lo12:.L.str.54
 	mov	x2, x1
-	b	.LBB0_68
-.LBB0_67:
+	b	.LBB0_70
+.LBB0_69:
 	bl	__errno_location
 	ldr	w0, [x0]
 	bl	strerror
 	mov	x2, x0
 	adrp	x1, .L.str.53
 	add	x1, x1, :lo12:.L.str.53
-.LBB0_68:
+.LBB0_70:
 	adrp	x0, .L.str.52
 	add	x0, x0, :lo12:.L.str.52
 	bl	printf
@@ -778,20 +822,20 @@ main:                                   // @main
 	adrp	x1, .L.str.45
 	add	x1, x1, :lo12:.L.str.45
 	bl	printf
-	tbnz	w20, #31, .LBB0_70
-// %bb.69:
+	tbnz	w20, #31, .LBB0_72
+// %bb.71:
 	adrp	x1, .L.str.54
 	add	x1, x1, :lo12:.L.str.54
 	mov	x2, x1
-	b	.LBB0_71
-.LBB0_70:
+	b	.LBB0_73
+.LBB0_72:
 	bl	__errno_location
 	ldr	w0, [x0]
 	bl	strerror
 	mov	x2, x0
 	adrp	x1, .L.str.53
 	add	x1, x1, :lo12:.L.str.53
-.LBB0_71:
+.LBB0_73:
 	adrp	x0, .L.str.52
 	add	x0, x0, :lo12:.L.str.52
 	bl	printf
@@ -807,20 +851,20 @@ main:                                   // @main
 	adrp	x1, .L.str.46
 	add	x1, x1, :lo12:.L.str.46
 	bl	printf
-	tbnz	w20, #31, .LBB0_73
-// %bb.72:
+	tbnz	w20, #31, .LBB0_75
+// %bb.74:
 	adrp	x1, .L.str.54
 	add	x1, x1, :lo12:.L.str.54
 	mov	x2, x1
-	b	.LBB0_74
-.LBB0_73:
+	b	.LBB0_76
+.LBB0_75:
 	bl	__errno_location
 	ldr	w0, [x0]
 	bl	strerror
 	mov	x2, x0
 	adrp	x1, .L.str.53
 	add	x1, x1, :lo12:.L.str.53
-.LBB0_74:
+.LBB0_76:
 	adrp	x0, .L.str.52
 	add	x0, x0, :lo12:.L.str.52
 	bl	printf
@@ -836,20 +880,20 @@ main:                                   // @main
 	adrp	x1, .L.str.47
 	add	x1, x1, :lo12:.L.str.47
 	bl	printf
-	tbnz	w20, #31, .LBB0_76
-// %bb.75:
+	tbnz	w20, #31, .LBB0_78
+// %bb.77:
 	adrp	x1, .L.str.54
 	add	x1, x1, :lo12:.L.str.54
 	mov	x2, x1
-	b	.LBB0_77
-.LBB0_76:
+	b	.LBB0_79
+.LBB0_78:
 	bl	__errno_location
 	ldr	w0, [x0]
 	bl	strerror
 	mov	x2, x0
 	adrp	x1, .L.str.53
 	add	x1, x1, :lo12:.L.str.53
-.LBB0_77:
+.LBB0_79:
 	adrp	x0, .L.str.52
 	add	x0, x0, :lo12:.L.str.52
 	bl	printf
@@ -869,20 +913,20 @@ main:                                   // @main
 	adrp	x1, .L.str.49
 	add	x1, x1, :lo12:.L.str.49
 	bl	printf
-	tbnz	w20, #31, .LBB0_79
-// %bb.78:
+	tbnz	w20, #31, .LBB0_81
+// %bb.80:
 	adrp	x1, .L.str.54
 	add	x1, x1, :lo12:.L.str.54
 	mov	x2, x1
-	b	.LBB0_80
-.LBB0_79:
+	b	.LBB0_82
+.LBB0_81:
 	bl	__errno_location
 	ldr	w0, [x0]
 	bl	strerror
 	mov	x2, x0
 	adrp	x1, .L.str.53
 	add	x1, x1, :lo12:.L.str.53
-.LBB0_80:
+.LBB0_82:
 	adrp	x0, .L.str.52
 	add	x0, x0, :lo12:.L.str.52
 	bl	printf
@@ -896,34 +940,34 @@ main:                                   // @main
 	adrp	x1, .L.str.49
 	add	x1, x1, :lo12:.L.str.49
 	bl	printf
-	tbnz	w20, #31, .LBB0_82
-// %bb.81:
+	tbnz	w20, #31, .LBB0_84
+// %bb.83:
 	adrp	x1, .L.str.54
 	add	x1, x1, :lo12:.L.str.54
 	mov	x2, x1
-	b	.LBB0_83
-.LBB0_82:
+	b	.LBB0_85
+.LBB0_84:
 	bl	__errno_location
 	ldr	w0, [x0]
 	bl	strerror
 	mov	x2, x0
 	adrp	x1, .L.str.53
 	add	x1, x1, :lo12:.L.str.53
-.LBB0_83:
+.LBB0_85:
 	adrp	x0, .L.str.52
 	add	x0, x0, :lo12:.L.str.52
 	bl	printf
 	mov	x0, x19
 	bl	free
-	adrp	x19, .L.str.62
-	add	x19, x19, :lo12:.L.str.62
+	adrp	x19, .L.str.63
+	add	x19, x19, :lo12:.L.str.63
 	adrp	x1, .L.str.55
 	add	x1, x1, :lo12:.L.str.55
 	mov	x0, x19
 	bl	fopen
 	mov	x20, x0
-	adrp	x0, .L.str.63
-	add	x0, x0, :lo12:.L.str.63
+	adrp	x0, .L.str.64
+	add	x0, x0, :lo12:.L.str.64
 	mov	w1, #4                          // =0x4
 	mov	w2, #1                          // =0x1
 	mov	x3, x20
@@ -937,65 +981,65 @@ main:                                   // @main
 	adrp	x0, .L.str.51
 	add	x0, x0, :lo12:.L.str.51
 	sxtw	x2, w19
-	adrp	x1, .L.str.64
-	add	x1, x1, :lo12:.L.str.64
+	adrp	x1, .L.str.65
+	add	x1, x1, :lo12:.L.str.65
 	bl	printf
-	tbnz	w19, #31, .LBB0_85
-// %bb.84:
+	tbnz	w19, #31, .LBB0_87
+// %bb.86:
 	adrp	x1, .L.str.54
 	add	x1, x1, :lo12:.L.str.54
 	mov	x2, x1
-	b	.LBB0_86
-.LBB0_85:
+	b	.LBB0_88
+.LBB0_87:
 	bl	__errno_location
 	ldr	w0, [x0]
 	bl	strerror
 	mov	x2, x0
 	adrp	x1, .L.str.53
 	add	x1, x1, :lo12:.L.str.53
-.LBB0_86:
+.LBB0_88:
 	adrp	x0, .L.str.52
 	add	x0, x0, :lo12:.L.str.52
 	bl	printf
-	adrp	x0, .L.str.62
-	add	x0, x0, :lo12:.L.str.62
+	adrp	x0, .L.str.63
+	add	x0, x0, :lo12:.L.str.63
 	mov	w1, #1                          // =0x1
 	bl	open
 	mov	w19, w0
 	adrp	x0, .L.str.51
 	add	x0, x0, :lo12:.L.str.51
 	sxtw	x2, w19
-	adrp	x1, .L.str.65
-	add	x1, x1, :lo12:.L.str.65
+	adrp	x1, .L.str.66
+	add	x1, x1, :lo12:.L.str.66
 	bl	printf
-	tbnz	w19, #31, .LBB0_88
-// %bb.87:
+	tbnz	w19, #31, .LBB0_90
+// %bb.89:
 	adrp	x1, .L.str.54
 	add	x1, x1, :lo12:.L.str.54
 	mov	x2, x1
-	b	.LBB0_89
-.LBB0_88:
+	b	.LBB0_91
+.LBB0_90:
 	bl	__errno_location
 	ldr	w0, [x0]
 	bl	strerror
 	mov	x2, x0
 	adrp	x1, .L.str.53
 	add	x1, x1, :lo12:.L.str.53
-.LBB0_89:
+.LBB0_91:
 	adrp	x20, .L.str.52
 	add	x20, x20, :lo12:.L.str.52
 	mov	x0, x20
 	bl	printf
-	adrp	x21, .L.str.62
-	add	x21, x21, :lo12:.L.str.62
+	adrp	x21, .L.str.63
+	add	x21, x21, :lo12:.L.str.63
 	mov	w1, wzr
 	mov	x0, x21
 	bl	open
 	lsr	w2, w0, #31
 	adrp	x22, .L.str.51
 	add	x22, x22, :lo12:.L.str.51
-	adrp	x1, .L.str.66
-	add	x1, x1, :lo12:.L.str.66
+	adrp	x1, .L.str.67
+	add	x1, x1, :lo12:.L.str.67
 	mov	x0, x22
 	bl	printf
 	adrp	x19, .L.str.54
@@ -1008,55 +1052,55 @@ main:                                   // @main
 	mov	w1, #4                          // =0x4
 	bl	access
 	mov	w20, w0
-	adrp	x1, .L.str.67
-	add	x1, x1, :lo12:.L.str.67
+	adrp	x1, .L.str.68
+	add	x1, x1, :lo12:.L.str.68
 	sxtw	x2, w20
 	mov	x0, x22
 	bl	printf
 	mov	x2, x19
-	tbz	w20, #31, .LBB0_91
-// %bb.90:
+	tbz	w20, #31, .LBB0_93
+// %bb.92:
 	bl	__errno_location
 	ldr	w0, [x0]
 	bl	strerror
 	mov	x2, x0
 	adrp	x19, .L.str.53
 	add	x19, x19, :lo12:.L.str.53
-.LBB0_91:
+.LBB0_93:
 	adrp	x0, .L.str.52
 	add	x0, x0, :lo12:.L.str.52
 	mov	x1, x19
 	bl	printf
-	adrp	x0, .L.str.62
-	add	x0, x0, :lo12:.L.str.62
+	adrp	x0, .L.str.63
+	add	x0, x0, :lo12:.L.str.63
 	mov	w1, #2                          // =0x2
 	bl	access
 	mov	w19, w0
 	adrp	x0, .L.str.51
 	add	x0, x0, :lo12:.L.str.51
 	sxtw	x2, w19
-	adrp	x1, .L.str.67
-	add	x1, x1, :lo12:.L.str.67
+	adrp	x1, .L.str.68
+	add	x1, x1, :lo12:.L.str.68
 	bl	printf
-	tbnz	w19, #31, .LBB0_93
-// %bb.92:
+	tbnz	w19, #31, .LBB0_95
+// %bb.94:
 	adrp	x1, .L.str.54
 	add	x1, x1, :lo12:.L.str.54
 	mov	x2, x1
-	b	.LBB0_94
-.LBB0_93:
+	b	.LBB0_96
+.LBB0_95:
 	bl	__errno_location
 	ldr	w0, [x0]
 	bl	strerror
 	mov	x2, x0
 	adrp	x1, .L.str.53
 	add	x1, x1, :lo12:.L.str.53
-.LBB0_94:
+.LBB0_96:
 	adrp	x0, .L.str.52
 	add	x0, x0, :lo12:.L.str.52
 	bl	printf
-	adrp	x19, .L.str.68
-	add	x19, x19, :lo12:.L.str.68
+	adrp	x19, .L.str.69
+	add	x19, x19, :lo12:.L.str.69
 	mov	w1, wzr
 	mov	x0, x19
 	bl	access
@@ -1064,23 +1108,23 @@ main:                                   // @main
 	adrp	x0, .L.str.51
 	add	x0, x0, :lo12:.L.str.51
 	sxtw	x2, w20
-	adrp	x1, .L.str.67
-	add	x1, x1, :lo12:.L.str.67
+	adrp	x1, .L.str.68
+	add	x1, x1, :lo12:.L.str.68
 	bl	printf
-	tbnz	w20, #31, .LBB0_96
-// %bb.95:
+	tbnz	w20, #31, .LBB0_98
+// %bb.97:
 	adrp	x1, .L.str.54
 	add	x1, x1, :lo12:.L.str.54
 	mov	x2, x1
-	b	.LBB0_97
-.LBB0_96:
+	b	.LBB0_99
+.LBB0_98:
 	bl	__errno_location
 	ldr	w0, [x0]
 	bl	strerror
 	mov	x2, x0
 	adrp	x1, .L.str.53
 	add	x1, x1, :lo12:.L.str.53
-.LBB0_97:
+.LBB0_99:
 	adrp	x0, .L.str.52
 	add	x0, x0, :lo12:.L.str.52
 	bl	printf
@@ -1092,28 +1136,28 @@ main:                                   // @main
 	adrp	x0, .L.str.51
 	add	x0, x0, :lo12:.L.str.51
 	sxtw	x2, w20
-	adrp	x1, .L.str.69
-	add	x1, x1, :lo12:.L.str.69
+	adrp	x1, .L.str.70
+	add	x1, x1, :lo12:.L.str.70
 	bl	printf
-	tbnz	w20, #31, .LBB0_99
-// %bb.98:
+	tbnz	w20, #31, .LBB0_101
+// %bb.100:
 	adrp	x1, .L.str.54
 	add	x1, x1, :lo12:.L.str.54
 	mov	x2, x1
-	b	.LBB0_100
-.LBB0_99:
+	b	.LBB0_102
+.LBB0_101:
 	bl	__errno_location
 	ldr	w0, [x0]
 	bl	strerror
 	mov	x2, x0
 	adrp	x1, .L.str.53
 	add	x1, x1, :lo12:.L.str.53
-.LBB0_100:
+.LBB0_102:
 	adrp	x0, .L.str.52
 	add	x0, x0, :lo12:.L.str.52
 	bl	printf
-	adrp	x0, .L.str.71
-	add	x0, x0, :lo12:.L.str.71
+	adrp	x0, .L.str.72
+	add	x0, x0, :lo12:.L.str.72
 	mov	w1, #65                         // =0x41
 	mov	w2, #384                        // =0x180
 	bl	open
@@ -1121,23 +1165,23 @@ main:                                   // @main
 	adrp	x0, .L.str.51
 	add	x0, x0, :lo12:.L.str.51
 	sxtw	x2, w20
-	adrp	x1, .L.str.70
-	add	x1, x1, :lo12:.L.str.70
+	adrp	x1, .L.str.71
+	add	x1, x1, :lo12:.L.str.71
 	bl	printf
-	tbnz	w20, #31, .LBB0_102
-// %bb.101:
+	tbnz	w20, #31, .LBB0_104
+// %bb.103:
 	adrp	x1, .L.str.54
 	add	x1, x1, :lo12:.L.str.54
 	mov	x2, x1
-	b	.LBB0_103
-.LBB0_102:
+	b	.LBB0_105
+.LBB0_104:
 	bl	__errno_location
 	ldr	w0, [x0]
 	bl	strerror
 	mov	x2, x0
 	adrp	x1, .L.str.53
 	add	x1, x1, :lo12:.L.str.53
-.LBB0_103:
+.LBB0_105:
 	adrp	x0, .L.str.52
 	add	x0, x0, :lo12:.L.str.52
 	bl	printf
@@ -1148,23 +1192,23 @@ main:                                   // @main
 	adrp	x0, .L.str.51
 	add	x0, x0, :lo12:.L.str.51
 	sxtw	x2, w20
-	adrp	x1, .L.str.72
-	add	x1, x1, :lo12:.L.str.72
+	adrp	x1, .L.str.73
+	add	x1, x1, :lo12:.L.str.73
 	bl	printf
-	tbnz	w20, #31, .LBB0_105
-// %bb.104:
+	tbnz	w20, #31, .LBB0_107
+// %bb.106:
 	adrp	x1, .L.str.54
 	add	x1, x1, :lo12:.L.str.54
 	mov	x2, x1
-	b	.LBB0_106
-.LBB0_105:
+	b	.LBB0_108
+.LBB0_107:
 	bl	__errno_location
 	ldr	w0, [x0]
 	bl	strerror
 	mov	x2, x0
 	adrp	x1, .L.str.53
 	add	x1, x1, :lo12:.L.str.53
-.LBB0_106:
+.LBB0_108:
 	adrp	x0, .L.str.52
 	add	x0, x0, :lo12:.L.str.52
 	bl	printf
@@ -1183,20 +1227,20 @@ main:                                   // @main
 	adrp	x1, .L.str.5
 	add	x1, x1, :lo12:.L.str.5
 	bl	printf
-	tbnz	w20, #31, .LBB0_108
-// %bb.107:
+	tbnz	w20, #31, .LBB0_110
+// %bb.109:
 	adrp	x1, .L.str.54
 	add	x1, x1, :lo12:.L.str.54
 	mov	x2, x1
-	b	.LBB0_109
-.LBB0_108:
+	b	.LBB0_111
+.LBB0_110:
 	bl	__errno_location
 	ldr	w0, [x0]
 	bl	strerror
 	mov	x2, x0
 	adrp	x1, .L.str.53
 	add	x1, x1, :lo12:.L.str.53
-.LBB0_109:
+.LBB0_111:
 	adrp	x0, .L.str.52
 	add	x0, x0, :lo12:.L.str.52
 	bl	printf
@@ -1208,11 +1252,11 @@ main:                                   // @main
 	mov	w0, #63                         // =0x3f
 	bl	umask
 	mov	w1, w0
-	adrp	x0, .L.str.73
-	add	x0, x0, :lo12:.L.str.73
+	adrp	x0, .L.str.74
+	add	x0, x0, :lo12:.L.str.74
 	bl	printf
-	adrp	x21, .L.str.74
-	add	x21, x21, :lo12:.L.str.74
+	adrp	x21, .L.str.75
+	add	x21, x21, :lo12:.L.str.75
 	mov	w1, #65                         // =0x41
 	mov	x0, x21
 	mov	w2, #438                        // =0x1b6
@@ -1221,15 +1265,15 @@ main:                                   // @main
 	mov	w0, #18                         // =0x12
 	bl	umask
 	mov	w1, w0
-	adrp	x0, .L.str.75
-	add	x0, x0, :lo12:.L.str.75
+	adrp	x0, .L.str.76
+	add	x0, x0, :lo12:.L.str.76
 	bl	printf
 	mov	x0, x21
 	bl	show
 	mov	x0, x21
 	bl	unlink
-	adrp	x0, .L.str.62
-	add	x0, x0, :lo12:.L.str.62
+	adrp	x0, .L.str.63
+	add	x0, x0, :lo12:.L.str.63
 	bl	unlink
 	adrp	x0, .L.str.7
 	add	x0, x0, :lo12:.L.str.7
@@ -1243,60 +1287,59 @@ main:                                   // @main
 	adrp	x0, .L.str.51
 	add	x0, x0, :lo12:.L.str.51
 	sxtw	x2, w20
-	adrp	x1, .L.str.76
-	add	x1, x1, :lo12:.L.str.76
+	adrp	x1, .L.str.77
+	add	x1, x1, :lo12:.L.str.77
 	bl	printf
-	tbnz	w20, #31, .LBB0_111
-// %bb.110:
+	tbnz	w20, #31, .LBB0_113
+// %bb.112:
 	adrp	x1, .L.str.54
 	add	x1, x1, :lo12:.L.str.54
 	mov	x2, x1
-	b	.LBB0_112
-.LBB0_111:
+	b	.LBB0_114
+.LBB0_113:
 	bl	__errno_location
 	ldr	w0, [x0]
 	bl	strerror
 	mov	x2, x0
 	adrp	x1, .L.str.53
 	add	x1, x1, :lo12:.L.str.53
-.LBB0_112:
+.LBB0_114:
 	adrp	x0, .L.str.52
 	add	x0, x0, :lo12:.L.str.52
 	bl	printf
 	mov	x21, #22644                     // =0x5874
 	mov	w8, #22616                      // =0x5858
-	stp	xzr, xzr, [x29, #-32]
+	stp	xzr, xzr, [x29, #-40]
 	movk	x21, #22616, lsl #16
 	movk	w8, #88, lsl #16
 	movk	x21, #22616, lsl #32
-	stur	w8, [x29, #-13]
+	stur	w8, [x29, #-21]
 	mov	w8, #22644                      // =0x5874
 	movk	x21, #88, lsl #48
 	movk	w8, #22616, lsl #16
 	sub	x9, x21, #16
-	str	x21, [x29, #24]
-	stur	x9, [x29, #-8]
-	stur	w8, [x29, #-16]
+	stur	w8, [x29, #-24]
+	stp	x9, x21, [x29, #-16]
 	bl	tmpfile
 	mov	x20, x0
-	adrp	x0, .L.str.77
-	add	x0, x0, :lo12:.L.str.77
+	adrp	x0, .L.str.78
+	add	x0, x0, :lo12:.L.str.78
 	mov	w1, #7                          // =0x7
 	mov	w2, #1                          // =0x1
 	mov	x3, x20
 	bl	fwrite
 	mov	x0, x20
 	bl	rewind
-	sub	x0, x29, #32
+	sub	x0, x29, #40
 	mov	w1, #16                         // =0x10
 	mov	x2, x20
 	bl	fgets
 	mov	x0, x20
 	bl	ftell
 	mov	x2, x0
-	adrp	x0, .L.str.78
-	add	x0, x0, :lo12:.L.str.78
-	sub	x1, x29, #32
+	adrp	x0, .L.str.79
+	add	x0, x0, :lo12:.L.str.79
+	sub	x1, x29, #40
 	bl	printf
 	mov	w0, #99                         // =0x63
 	mov	x1, x20
@@ -1310,17 +1353,17 @@ main:                                   // @main
 	mov	x0, x20
 	bl	ftell
 	mov	x1, x0
-	adrp	x0, .L.str.80
-	add	x0, x0, :lo12:.L.str.80
-	bl	printf
-	mov	x0, x20
-	bl	fgetc
-	mov	w1, w0
 	adrp	x0, .L.str.81
 	add	x0, x0, :lo12:.L.str.81
 	bl	printf
 	mov	x0, x20
 	bl	fgetc
+	mov	w1, w0
+	adrp	x0, .L.str.82
+	add	x0, x0, :lo12:.L.str.82
+	bl	printf
+	mov	x0, x20
+	bl	fgetc
 	bl	putchar
 	mov	x0, x20
 	bl	fgetc
@@ -1328,29 +1371,29 @@ main:                                   // @main
 	mov	x0, x20
 	bl	fgetc
 	mov	w1, w0
-	adrp	x0, .L.str.83
-	add	x0, x0, :lo12:.L.str.83
+	adrp	x0, .L.str.84
+	add	x0, x0, :lo12:.L.str.84
 	bl	printf
 	mov	x0, x20
 	bl	fclose
-	add	x0, x29, #24
-	add	x22, x29, #24
+	sub	x0, x29, #8
+	sub	x22, x29, #8
 	bl	mkstemp
-	ldr	x8, [x29, #24]
+	ldur	x8, [x29, #-8]
 	mov	w20, w0
 	cmp	x8, x21
 	csel	x0, x22, x19, eq
 	bl	show
-	mov	x1, sp
+	add	x1, sp, #8
 	mov	w0, w20
 	bl	fstat
-	ldr	w1, [sp, #16]
-	ldr	w2, [sp, #48]
-	adrp	x0, .L.str.85
-	add	x0, x0, :lo12:.L.str.85
+	ldr	w1, [sp, #24]
+	ldr	w2, [sp, #56]
+	adrp	x0, .L.str.86
+	add	x0, x0, :lo12:.L.str.86
 	bl	printf
-	adrp	x1, .L.str.86
-	add	x1, x1, :lo12:.L.str.86
+	adrp	x1, .L.str.87
+	add	x1, x1, :lo12:.L.str.87
 	mov	w0, w20
 	mov	w2, #10                         // =0xa
 	bl	write
@@ -1361,23 +1404,23 @@ main:                                   // @main
 	adrp	x0, .L.str.51
 	add	x0, x0, :lo12:.L.str.51
 	sxtw	x2, w19
-	adrp	x1, .L.str.87
-	add	x1, x1, :lo12:.L.str.87
+	adrp	x1, .L.str.88
+	add	x1, x1, :lo12:.L.str.88
 	bl	printf
-	tbnz	w19, #31, .LBB0_114
-// %bb.113:
+	tbnz	w19, #31, .LBB0_116
+// %bb.115:
 	adrp	x1, .L.str.54
 	add	x1, x1, :lo12:.L.str.54
 	mov	x2, x1
-	b	.LBB0_115
-.LBB0_114:
+	b	.LBB0_117
+.LBB0_116:
 	bl	__errno_location
 	ldr	w0, [x0]
 	bl	strerror
 	mov	x2, x0
 	adrp	x1, .L.str.53
 	add	x1, x1, :lo12:.L.str.53
-.LBB0_115:
+.LBB0_117:
 	adrp	x0, .L.str.52
 	add	x0, x0, :lo12:.L.str.52
 	bl	printf
@@ -1388,46 +1431,46 @@ main:                                   // @main
 	adrp	x0, .L.str.51
 	add	x0, x0, :lo12:.L.str.51
 	sxtw	x2, w19
-	adrp	x1, .L.str.88
-	add	x1, x1, :lo12:.L.str.88
+	adrp	x1, .L.str.89
+	add	x1, x1, :lo12:.L.str.89
 	bl	printf
-	tbnz	w19, #31, .LBB0_117
-// %bb.116:
+	tbnz	w19, #31, .LBB0_119
+// %bb.118:
 	adrp	x1, .L.str.54
 	add	x1, x1, :lo12:.L.str.54
 	mov	x2, x1
-	b	.LBB0_118
-.LBB0_117:
+	b	.LBB0_120
+.LBB0_119:
 	bl	__errno_location
 	ldr	w0, [x0]
 	bl	strerror
 	mov	x2, x0
 	adrp	x1, .L.str.53
 	add	x1, x1, :lo12:.L.str.53
-.LBB0_118:
+.LBB0_120:
 	adrp	x0, .L.str.52
 	add	x0, x0, :lo12:.L.str.52
 	bl	printf
 	mov	w0, w20
 	bl	dup
-	adrp	x1, .L.str.89
-	add	x1, x1, :lo12:.L.str.89
+	adrp	x1, .L.str.90
+	add	x1, x1, :lo12:.L.str.90
 	mov	w2, #1                          // =0x1
 	mov	w19, w0
 	bl	write
-	mov	x1, sp
+	add	x1, sp, #8
 	mov	w0, w20
 	bl	fstat
-	ldr	w1, [sp, #48]
-	adrp	x0, .L.str.90
-	add	x0, x0, :lo12:.L.str.90
+	ldr	w1, [sp, #56]
+	adrp	x0, .L.str.91
+	add	x0, x0, :lo12:.L.str.91
 	bl	printf
 	mov	w0, w20
 	mov	w1, #20                         // =0x14
 	bl	dup2
 	mov	w1, w0
-	adrp	x0, .L.str.83
-	add	x0, x0, :lo12:.L.str.83
+	adrp	x0, .L.str.84
+	add	x0, x0, :lo12:.L.str.84
 	bl	printf
 	mov	w0, w20
 	bl	close
@@ -1440,23 +1483,23 @@ main:                                   // @main
 	adrp	x0, .L.str.51
 	add	x0, x0, :lo12:.L.str.51
 	sxtw	x2, w19
-	adrp	x1, .L.str.91
-	add	x1, x1, :lo12:.L.str.91
+	adrp	x1, .L.str.92
+	add	x1, x1, :lo12:.L.str.92
 	bl	printf
-	tbnz	w19, #31, .LBB0_120
-// %bb.119:
+	tbnz	w19, #31, .LBB0_122
+// %bb.121:
 	adrp	x1, .L.str.54
 	add	x1, x1, :lo12:.L.str.54
 	mov	x2, x1
-	b	.LBB0_121
-.LBB0_120:
+	b	.LBB0_123
+.LBB0_122:
 	bl	__errno_location
 	ldr	w0, [x0]
 	bl	strerror
 	mov	x2, x0
 	adrp	x1, .L.str.53
 	add	x1, x1, :lo12:.L.str.53
-.LBB0_121:
+.LBB0_123:
 	adrp	x0, .L.str.52
 	add	x0, x0, :lo12:.L.str.52
 	bl	printf
@@ -1469,146 +1512,147 @@ main:                                   // @main
 	adrp	x0, .L.str.51
 	add	x0, x0, :lo12:.L.str.51
 	sxtw	x2, w19
-	adrp	x1, .L.str.92
-	add	x1, x1, :lo12:.L.str.92
+	adrp	x1, .L.str.93
+	add	x1, x1, :lo12:.L.str.93
 	bl	printf
-	tbnz	w19, #31, .LBB0_123
-// %bb.122:
+	tbnz	w19, #31, .LBB0_125
+// %bb.124:
 	adrp	x1, .L.str.54
 	add	x1, x1, :lo12:.L.str.54
 	mov	x2, x1
-	b	.LBB0_124
-.LBB0_123:
+	b	.LBB0_126
+.LBB0_125:
 	bl	__errno_location
 	ldr	w0, [x0]
 	bl	strerror
 	mov	x2, x0
 	adrp	x1, .L.str.53
 	add	x1, x1, :lo12:.L.str.53
-.LBB0_124:
+.LBB0_126:
 	adrp	x0, .L.str.52
 	add	x0, x0, :lo12:.L.str.52
 	bl	printf
-	add	x0, x29, #24
+	sub	x0, x29, #8
 	mov	w1, #1                          // =0x1
 	bl	truncate
 	mov	w19, w0
 	adrp	x0, .L.str.51
 	add	x0, x0, :lo12:.L.str.51
 	sxtw	x2, w19
-	adrp	x1, .L.str.93
-	add	x1, x1, :lo12:.L.str.93
+	adrp	x1, .L.str.94
+	add	x1, x1, :lo12:.L.str.94
 	bl	printf
-	tbnz	w19, #31, .LBB0_126
-// %bb.125:
+	tbnz	w19, #31, .LBB0_128
+// %bb.127:
 	adrp	x1, .L.str.54
 	add	x1, x1, :lo12:.L.str.54
 	mov	x2, x1
-	b	.LBB0_127
-.LBB0_126:
+	b	.LBB0_129
+.LBB0_128:
 	bl	__errno_location
 	ldr	w0, [x0]
 	bl	strerror
 	mov	x2, x0
 	adrp	x1, .L.str.53
 	add	x1, x1, :lo12:.L.str.53
-.LBB0_127:
+.LBB0_129:
 	adrp	x0, .L.str.52
 	add	x0, x0, :lo12:.L.str.52
 	bl	printf
-	add	x0, x29, #24
-	bl	unlink
 	sub	x0, x29, #8
+	bl	unlink
+	sub	x0, x29, #16
 	bl	mkdtemp
 	cmp	x0, #0
 	mov	x19, x0
 	adrp	x0, .L.str.51
 	add	x0, x0, :lo12:.L.str.51
 	csetm	x2, eq
-	adrp	x1, .L.str.94
-	add	x1, x1, :lo12:.L.str.94
+	adrp	x1, .L.str.95
+	add	x1, x1, :lo12:.L.str.95
 	bl	printf
-	cbz	x19, .LBB0_129
-// %bb.128:
+	cbz	x19, .LBB0_131
+// %bb.130:
 	adrp	x1, .L.str.54
 	add	x1, x1, :lo12:.L.str.54
 	mov	x2, x1
-	b	.LBB0_130
-.LBB0_129:
+	b	.LBB0_132
+.LBB0_131:
 	bl	__errno_location
 	ldr	w0, [x0]
 	bl	strerror
 	mov	x2, x0
 	adrp	x1, .L.str.53
 	add	x1, x1, :lo12:.L.str.53
-.LBB0_130:
+.LBB0_132:
 	adrp	x0, .L.str.52
 	add	x0, x0, :lo12:.L.str.52
 	bl	printf
-	sub	x0, x29, #8
+	sub	x0, x29, #16
 	bl	rmdir
 	mov	w19, w0
 	adrp	x0, .L.str.51
 	add	x0, x0, :lo12:.L.str.51
 	sxtw	x2, w19
-	adrp	x1, .L.str.76
-	add	x1, x1, :lo12:.L.str.76
+	adrp	x1, .L.str.77
+	add	x1, x1, :lo12:.L.str.77
 	bl	printf
-	tbnz	w19, #31, .LBB0_132
-// %bb.131:
+	tbnz	w19, #31, .LBB0_134
+// %bb.133:
 	adrp	x1, .L.str.54
 	add	x1, x1, :lo12:.L.str.54
 	mov	x2, x1
-	b	.LBB0_133
-.LBB0_132:
+	b	.LBB0_135
+.LBB0_134:
 	bl	__errno_location
 	ldr	w0, [x0]
 	bl	strerror
 	mov	x2, x0
 	adrp	x1, .L.str.53
 	add	x1, x1, :lo12:.L.str.53
-.LBB0_133:
+.LBB0_135:
 	adrp	x0, .L.str.52
 	add	x0, x0, :lo12:.L.str.52
 	bl	printf
-	sub	x0, x29, #16
+	sub	x0, x29, #24
 	bl	mkstemp
 	mov	w19, w0
 	adrp	x0, .L.str.51
 	add	x0, x0, :lo12:.L.str.51
 	sxtw	x2, w19
-	adrp	x1, .L.str.95
-	add	x1, x1, :lo12:.L.str.95
+	adrp	x1, .L.str.96
+	add	x1, x1, :lo12:.L.str.96
 	bl	printf
-	tbnz	w19, #31, .LBB0_135
-// %bb.134:
+	tbnz	w19, #31, .LBB0_137
+// %bb.136:
 	adrp	x1, .L.str.54
 	add	x1, x1, :lo12:.L.str.54
 	mov	x2, x1
-	b	.LBB0_136
-.LBB0_135:
+	b	.LBB0_138
+.LBB0_137:
 	bl	__errno_location
 	ldr	w0, [x0]
 	bl	strerror
 	mov	x2, x0
 	adrp	x1, .L.str.53
 	add	x1, x1, :lo12:.L.str.53
-.LBB0_136:
+.LBB0_138:
 	adrp	x0, .L.str.52
 	add	x0, x0, :lo12:.L.str.52
 	bl	printf
 	mov	w0, wzr
-	.cfi_def_cfa wsp, 352
-	ldp	x20, x19, [sp, #336]            // 16-byte Folded Reload
-	ldr	x28, [sp, #304]                 // 8-byte Folded Reload
-	ldp	x22, x21, [sp, #320]            // 16-byte Folded Reload
-	ldp	x29, x30, [sp, #288]            // 16-byte Folded Reload
-	add	sp, sp, #352
+	.cfi_def_cfa wsp, 368
+	ldp	x20, x19, [sp, #352]            // 16-byte Folded Reload
+	ldp	x22, x21, [sp, #336]            // 16-byte Folded Reload
+	ldp	x28, x23, [sp, #320]            // 16-byte Folded Reload
+	ldp	x29, x30, [sp, #304]            // 16-byte Folded Reload
+	add	sp, sp, #368
 	.cfi_def_cfa_offset 0
 	.cfi_restore w19
 	.cfi_restore w20
 	.cfi_restore w21
 	.cfi_restore w22
+	.cfi_restore w23
 	.cfi_restore w28
 	.cfi_restore w30
 	.cfi_restore w29
@@ -1721,8 +1765,8 @@ show:                                   // @show
 // %bb.1:
 	ldp	w2, w3, [sp, #16]
 	ldr	x8, [sp, #48]
-	adrp	x0, .L.str.61
-	add	x0, x0, :lo12:.L.str.61
+	adrp	x0, .L.str.62
+	add	x0, x0, :lo12:.L.str.62
 	tst	w2, #0x8000
 	csel	x4, xzr, x8, eq
 	mov	x1, x19
@@ -1774,6 +1818,19 @@ plain:                                  // @plain
 	ret
 .Lfunc_end3:
 	.size	plain, .Lfunc_end3-plain
+	.cfi_endproc
+                                        // -- End function
+	.p2align	2                               // -- Begin function late
+	.type	late,@function
+late:                                   // @late
+	.cfi_startproc
+// %bb.0:
+	ldrb	w8, [x0, #19]
+	cmp	w8, #97
+	cset	w0, hi
+	ret
+.Lfunc_end4:
+	.size	late, .Lfunc_end4-late
 	.cfi_endproc
                                         // -- End function
 	.type	.L.str,@object                  // @.str
@@ -2064,171 +2121,178 @@ plain:                                  // @plain
 
 	.type	.L.str.61,@object               // @.str.61
 .L.str.61:
-	.asciz	"%s %o %d %ld\n"
-	.size	.L.str.61, 14
+	.asciz	"%s has %d late:"
+	.size	.L.str.61, 16
 
 	.type	.L.str.62,@object               // @.str.62
 .L.str.62:
-	.asciz	"locked"
-	.size	.L.str.62, 7
+	.asciz	"%s %o %d %ld\n"
+	.size	.L.str.62, 14
 
 	.type	.L.str.63,@object               // @.str.63
 .L.str.63:
-	.asciz	"text"
-	.size	.L.str.63, 5
+	.asciz	"locked"
+	.size	.L.str.63, 7
 
 	.type	.L.str.64,@object               // @.str.64
 .L.str.64:
-	.asciz	"chmod"
-	.size	.L.str.64, 6
+	.asciz	"text"
+	.size	.L.str.64, 5
 
 	.type	.L.str.65,@object               // @.str.65
 .L.str.65:
-	.asciz	"write"
+	.asciz	"chmod"
 	.size	.L.str.65, 6
 
 	.type	.L.str.66,@object               // @.str.66
 .L.str.66:
-	.asciz	"read"
-	.size	.L.str.66, 5
+	.asciz	"write"
+	.size	.L.str.66, 6
 
 	.type	.L.str.67,@object               // @.str.67
 .L.str.67:
-	.asciz	"access"
-	.size	.L.str.67, 7
+	.asciz	"read"
+	.size	.L.str.67, 5
 
 	.type	.L.str.68,@object               // @.str.68
 .L.str.68:
-	.asciz	"missing"
-	.size	.L.str.68, 8
+	.asciz	"access"
+	.size	.L.str.68, 7
 
 	.type	.L.str.69,@object               // @.str.69
 .L.str.69:
-	.asciz	"shut"
-	.size	.L.str.69, 5
+	.asciz	"missing"
+	.size	.L.str.69, 8
 
 	.type	.L.str.70,@object               // @.str.70
 .L.str.70:
-	.asciz	"create"
-	.size	.L.str.70, 7
+	.asciz	"shut"
+	.size	.L.str.70, 5
 
 	.type	.L.str.71,@object               // @.str.71
 .L.str.71:
-	.asciz	"a/new"
-	.size	.L.str.71, 6
+	.asciz	"create"
+	.size	.L.str.71, 7
 
 	.type	.L.str.72,@object               // @.str.72
 .L.str.72:
-	.asciz	"unlink"
-	.size	.L.str.72, 7
+	.asciz	"a/new"
+	.size	.L.str.72, 6
 
 	.type	.L.str.73,@object               // @.str.73
 .L.str.73:
-	.asciz	"%o"
-	.size	.L.str.73, 3
+	.asciz	"unlink"
+	.size	.L.str.73, 7
 
 	.type	.L.str.74,@object               // @.str.74
 .L.str.74:
-	.asciz	"mine"
-	.size	.L.str.74, 5
+	.asciz	"%o"
+	.size	.L.str.74, 3
 
 	.type	.L.str.75,@object               // @.str.75
 .L.str.75:
-	.asciz	" %o\n"
+	.asciz	"mine"
 	.size	.L.str.75, 5
 
 	.type	.L.str.76,@object               // @.str.76
 .L.str.76:
+	.asciz	" %o\n"
+	.size	.L.str.76, 5
+
+	.type	.L.str.77,@object               // @.str.77
+.L.str.77:
 	.asciz	"rmdir"
-	.size	.L.str.76, 6
+	.size	.L.str.77, 6
 
 	.type	.L__const.temporary.bad,@object // @__const.temporary.bad
 .L__const.temporary.bad:
 	.asciz	"tXXXXX"
 	.size	.L__const.temporary.bad, 7
 
-	.type	.L.str.77,@object               // @.str.77
-.L.str.77:
-	.asciz	"scratch"
-	.size	.L.str.77, 8
-
 	.type	.L.str.78,@object               // @.str.78
 .L.str.78:
-	.asciz	"%s %ld\n"
+	.asciz	"scratch"
 	.size	.L.str.78, 8
 
-	.type	.L.str.80,@object               // @.str.80
-.L.str.80:
-	.asciz	"%ld"
-	.size	.L.str.80, 4
+	.type	.L.str.79,@object               // @.str.79
+.L.str.79:
+	.asciz	"%s %ld\n"
+	.size	.L.str.79, 8
 
 	.type	.L.str.81,@object               // @.str.81
 .L.str.81:
-	.asciz	" %c"
+	.asciz	"%ld"
 	.size	.L.str.81, 4
 
-	.type	.L.str.83,@object               // @.str.83
-.L.str.83:
-	.asciz	" %d\n"
-	.size	.L.str.83, 5
+	.type	.L.str.82,@object               // @.str.82
+.L.str.82:
+	.asciz	" %c"
+	.size	.L.str.82, 4
 
-	.type	.L.str.85,@object               // @.str.85
-.L.str.85:
-	.asciz	"%o %d\n"
-	.size	.L.str.85, 7
+	.type	.L.str.84,@object               // @.str.84
+.L.str.84:
+	.asciz	" %d\n"
+	.size	.L.str.84, 5
 
 	.type	.L.str.86,@object               // @.str.86
 .L.str.86:
-	.asciz	"0123456789"
-	.size	.L.str.86, 11
+	.asciz	"%o %d\n"
+	.size	.L.str.86, 7
 
 	.type	.L.str.87,@object               // @.str.87
 .L.str.87:
-	.asciz	"shorter"
-	.size	.L.str.87, 8
+	.asciz	"0123456789"
+	.size	.L.str.87, 11
 
 	.type	.L.str.88,@object               // @.str.88
 .L.str.88:
-	.asciz	"longer"
-	.size	.L.str.88, 7
+	.asciz	"shorter"
+	.size	.L.str.88, 8
 
 	.type	.L.str.89,@object               // @.str.89
 .L.str.89:
-	.asciz	"z"
-	.size	.L.str.89, 2
+	.asciz	"longer"
+	.size	.L.str.89, 7
 
 	.type	.L.str.90,@object               // @.str.90
 .L.str.90:
-	.asciz	"%d"
-	.size	.L.str.90, 3
+	.asciz	"z"
+	.size	.L.str.90, 2
 
 	.type	.L.str.91,@object               // @.str.91
 .L.str.91:
-	.asciz	"still open"
-	.size	.L.str.91, 11
+	.asciz	"%d"
+	.size	.L.str.91, 3
 
 	.type	.L.str.92,@object               // @.str.92
 .L.str.92:
-	.asciz	"closed"
-	.size	.L.str.92, 7
+	.asciz	"still open"
+	.size	.L.str.92, 11
 
 	.type	.L.str.93,@object               // @.str.93
 .L.str.93:
-	.asciz	"by name"
-	.size	.L.str.93, 8
+	.asciz	"closed"
+	.size	.L.str.93, 7
 
 	.type	.L.str.94,@object               // @.str.94
 .L.str.94:
-	.asciz	"folder"
-	.size	.L.str.94, 7
+	.asciz	"by name"
+	.size	.L.str.94, 8
 
 	.type	.L.str.95,@object               // @.str.95
 .L.str.95:
+	.asciz	"folder"
+	.size	.L.str.95, 7
+
+	.type	.L.str.96,@object               // @.str.96
+.L.str.96:
 	.asciz	"bad name"
-	.size	.L.str.95, 9
+	.size	.L.str.96, 9
 
 	.ident	"Ubuntu clang version 18.1.3 (1ubuntu1)"
 	.section	".note.GNU-stack","",@progbits
 	.addrsig
 	.addrsig_sym plain
 	.addrsig_sym alphasort64
+	.addrsig_sym late
+	.addrsig_sym alphasort

@@ -4,6 +4,7 @@ no parent -1 No such file or directory
 inside 0
 in a file -1 Not a directory
 a has 3: b/ one two
+a has 3 late: b/ one two
 a 40755 3 0
 a/b 40750 2 0
 a/two 100644 1 2

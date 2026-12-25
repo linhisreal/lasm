@@ -450,6 +450,8 @@ fn programs() {
                     | "sme_written"
                     | "sve_tags"
                     | "made_thread"
+                    | "callbacks"
+                    | "usage"
                     | "sve_written"
                     | "sve2p1"
                     | "sve2p1_written"

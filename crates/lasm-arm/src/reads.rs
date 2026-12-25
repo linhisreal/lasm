@@ -1,9 +1,12 @@
 mod copies;
+mod cycles;
 mod frame;
 mod memory;
+mod points;
 mod transfer;
+mod walk;
 
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
@@ -14,12 +17,12 @@ use crate::a32::native::{Line, is_data};
 use crate::a64::lower::copy::{self, Kind};
 use crate::a64::lower::extension::plain;
 use crate::a64::lower::labels::named;
-use crate::a64::parser::{Form, GOT_SLOT, Instruction, Item, Offset, Operand, PC, Reloc, SP};
+use crate::a64::parser::{GOT_SLOT, Instruction, Item, Offset, Operand, PC, SP};
 use crate::common::Isa;
 use crate::common::cond::Cond;
 pub(crate) use copies::copies;
 use memory::Memory;
-use transfer::{Transfer, pair, pieces, transfer};
+use transfer::{Transfer, pair, transfer};
 
 // How far past the label it loads, or `None` if that changes as the program runs.
 pub(crate) type Read = (String, Option<i64>);
@@ -37,26 +40,10 @@ const COPIES: [&str; 6] = [
 ];
 const READERS: [&str; 2] = ["memcmp", "write"];
 
-const DEPTH: usize = 4;
-// Past this many offsets at one place, the offset counts as one that changes.
-const OFFSETS: usize = 4;
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 enum Place {
     Reg(u8),
     Vec(u8, i64),
-}
-
-type Chain = Vec<Link>;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-struct Link {
-    by: Option<i64>,
-    many: bool,
-}
-
-fn link(by: Option<i64>) -> Link {
-    Link { by, many: false }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -65,15 +52,6 @@ enum Root<'a> {
     Call(usize),
     Frame(usize),
 }
-
-enum Todo<'a> {
-    Walk(usize, Place, Chain),
-    Reach(Root<'a>, Chain),
-    Passed(u8, Chain),
-    Returned(u8, Chain),
-}
-
-type Roots<'a> = HashSet<(Root<'a>, Option<i64>)>;
 
 struct Step<'a> {
     ops: &'a [Operand],
@@ -106,19 +84,6 @@ impl<'a> Step<'a> {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-enum Home {
-    Section(Option<usize>),
-    Call(usize),
-    Frame(usize),
-}
-
-struct Store<'a> {
-    at: usize,
-    root: Root<'a>,
-    offset: Option<i64>,
-}
-
 struct Search<'a> {
     lines: &'a [Line<'a>],
     steps: Vec<Option<Step<'a>>>,
@@ -133,13 +98,8 @@ struct Search<'a> {
     taken: Vec<&'a str>,
     indirect: Vec<usize>,
     ends: RefCell<HashMap<&'a str, Rc<[usize]>>>,
-    stores: Vec<Store<'a>>,
-    stored: HashMap<Home, Vec<usize>>,
-    shared: RefCell<HashMap<(bool, u8, Chain), Rc<Roots<'a>>>>,
     framed: HashMap<usize, (usize, i64)>,
     variadic: HashSet<usize>,
-    asked: Cell<bool>,
-    lost: Cell<bool>,
 }
 
 pub(crate) fn base(i: &Instruction, isa: Isa) -> (&str, bool) {
@@ -264,44 +224,6 @@ impl Place {
     }
 }
 
-fn plus(mut chain: Chain, by: Option<i64>) -> Chain {
-    chain[0].by = chain[0].by.zip(by).map(|(a, b)| a + b);
-    chain
-}
-
-fn loaded(offset: Option<i64>, chain: &Chain) -> Chain {
-    let mut out = Vec::with_capacity(chain.len() + 1);
-    if let [a, b, ..] = chain[..]
-        && a.by == offset
-        && b.by == offset
-    {
-        out.extend_from_slice(chain);
-        out[1].many = true;
-        return out;
-    }
-    out.push(link(offset));
-    out.extend_from_slice(chain);
-    if out.len() > DEPTH {
-        let any = Link {
-            by: None,
-            many: true,
-        };
-        out.splice(DEPTH - 2..out.len() - 1, [any]);
-    }
-    out
-}
-
-fn rest(chain: &Chain) -> Vec<Chain> {
-    let mut once = chain[1..].to_vec();
-    let Some(next) = once.first_mut().filter(|l| l.many) else {
-        return vec![once];
-    };
-    next.many = false;
-    let mut again = vec![*next];
-    again.extend_from_slice(&chain[1..]);
-    vec![once, again]
-}
-
 pub(crate) fn reads<'a>(
     items: &'a [Item],
     lines: &'a [Line<'a>],
@@ -345,13 +267,8 @@ pub(crate) fn reads<'a>(
         taken,
         indirect: Vec::new(),
         ends: RefCell::default(),
-        stores: Vec::new(),
-        stored: HashMap::new(),
-        shared: RefCell::default(),
         framed: HashMap::new(),
         variadic: HashSet::new(),
-        asked: Cell::new(false),
-        lost: Cell::new(false),
         steps: Vec::new(),
     };
     for (at, line) in lines.iter().enumerate() {
@@ -374,28 +291,8 @@ pub(crate) fn reads<'a>(
         }
     }
     search.steps = steps;
-    let mut found = search.found();
-    let mut strays = Vec::new();
-    if search.asked.get() {
-        (search.framed, search.variadic) = search.framed();
-        // The second time also finds the stores through a pointer that was stored itself.
-        for _ in 0..2 {
-            search.stores = search.stores(&mut strays);
-            search.stored.clear();
-            for (k, store) in search.stores.iter().enumerate() {
-                let home = search.home(store.root);
-                search.stored.entry(home).or_default().push(k);
-            }
-            search.shared.borrow_mut().clear();
-        }
-        search.lost.set(false);
-        found = search.found();
-        found.extend(search.stored_code(&strays));
-    }
-    // Something stored where it can't tell may be what the program then loads from there.
-    if search.lost.get() && !strays.is_empty() {
-        found.extend(search.taken.iter().map(|name| (name.to_string(), None)));
-    }
+    (search.framed, search.variadic) = search.framed();
+    let mut found = points::found(&search);
     found.sort();
     found.dedup();
     found
@@ -433,67 +330,39 @@ fn functions(items: &[Item]) -> HashSet<&str> {
 }
 
 impl<'a> Search<'a> {
-    fn found(&self) -> Vec<Read> {
-        let mut left = Vec::new();
-        for (at, step) in self.steps.iter().enumerate() {
-            if let Some(step) = step {
-                self.starts(at, step, &mut left);
-            }
-        }
-        let mut found = Vec::new();
-        for (root, offset) in self.roots(left, false) {
-            if let Root::Label(name) = root
-                && self.code.contains(name)
-            {
-                found.push((name.to_string(), offset));
-            }
-        }
-        found
-    }
-
-    fn starts(&self, at: usize, step: &Step<'a>, left: &mut Vec<Todo<'a>>) {
-        let mut reg = |n: u8, offset| {
-            if n < SP {
-                left.push(Todo::Walk(at, Place::Reg(n), vec![link(offset)]));
-            }
-        };
+    fn addresses(&self, at: usize, step: &Step) -> Vec<(u8, Option<i64>)> {
         if matches!(step.name, "svc" | "swi") {
             let read = match (self.isa, self.number(at)) {
                 (Isa::A64, Some(64)) | (Isa::A32, Some(4)) => 1..2,
                 (Isa::A64, Some(93 | 94)) | (Isa::A32, Some(1 | 248)) => 0..0,
                 _ => 0..6,
             };
-            read.for_each(|n| reg(n, None));
-        } else if let Some((_, from)) = copied(step) {
-            reg(from, None);
-        } else if is_call(step.name) {
-            if matches!(step.ops.first(), Some(Operand::Sym(to, 0)) if READERS.contains(&to.as_str()))
-            {
-                reg(0, None);
-                reg(1, None);
-            }
-        } else if let Some(t) = step.transfer.as_ref().filter(|t| !t.store) {
-            reg(t.base, t.offset);
-            if let Some(g) = index(step.ops).filter(|_| t.base != PC) {
-                reg(g, None);
-            }
-            for o in step.ops {
-                match o {
-                    Operand::Mem {
-                        offset: Offset::Reloc(Reloc::Lo12, name, by),
-                        ..
-                    }
-                    | Operand::Sym(name, by) => {
-                        left.push(Todo::Reach(Root::Label(name), vec![link(Some(*by))]));
-                    }
-                    _ => {}
-                }
-            }
+            return read.map(|n| (n, None)).collect();
         }
+        if let Some((_, from)) = copied(step) {
+            return vec![(from, None)];
+        }
+        if is_call(step.name) {
+            let reads = matches!(step.ops.first(), Some(Operand::Sym(to, 0)) if READERS.contains(&to.as_str()));
+            return if reads {
+                vec![(0, None), (1, None)]
+            } else {
+                Vec::new()
+            };
+        }
+        let mut out = Vec::new();
+        if let Some(t) = step.transfer.as_ref().filter(|t| !t.store) {
+            out.push((t.base, t.offset));
+            out.extend(index(step.ops).filter(|_| t.base != PC).map(|g| (g, None)));
+        }
+        out
     }
 
     fn number(&self, at: usize) -> Option<i64> {
-        let holds = if self.isa == Isa::A64 { 8 } else { 7 };
+        self.constant(at, if self.isa == Isa::A64 { 8 } else { 7 })
+    }
+
+    fn constant(&self, at: usize, holds: u8) -> Option<i64> {
         for at in (0..at).rev() {
             match (self.lines[at].kind, &self.steps[at]) {
                 (ItemKind::Label(_), _) => return None,
@@ -511,396 +380,6 @@ impl<'a> Search<'a> {
             }
         }
         None
-    }
-
-    fn stored_code(&self, at: &[usize]) -> Vec<Read> {
-        let mut left = Vec::new();
-        for &at in at {
-            let step = self.steps[at].as_ref();
-            for piece in step
-                .and_then(|s| s.transfer.as_ref())
-                .iter()
-                .flat_map(|t| &t.pieces)
-            {
-                left.push(Todo::Walk(at, piece.place, vec![link(Some(0))]));
-            }
-        }
-        let labels = self
-            .roots(left, false)
-            .into_iter()
-            .filter_map(|(root, _)| match root {
-                Root::Label(name) if self.taken.binary_search(&name).is_ok() => {
-                    Some((name.to_string(), None))
-                }
-                _ => None,
-            });
-        labels.collect()
-    }
-
-    fn stores(&self, strays: &mut Vec<usize>) -> Vec<Store<'a>> {
-        let mut out = Vec::new();
-        strays.clear();
-        for (at, step) in self.steps.iter().enumerate() {
-            let Some(step) = step else { continue };
-            let start = match (&step.transfer, copied(step)) {
-                (Some(t), _) if t.store && !t.pieces.is_empty() => (t.base, t.offset),
-                (None, Some((to, _))) => (to, Some(0)),
-                _ => continue,
-            };
-            if let Some(&(frame, by)) = self.framed.get(&at)
-                && let Some(offset) = start.1
-            {
-                out.push(Store {
-                    at,
-                    root: Root::Frame(frame),
-                    offset: Some(by + offset),
-                });
-                continue;
-            }
-            let mut left = Vec::new();
-            if start.0 <= SP {
-                left.push(Todo::Walk(at, Place::Reg(start.0), vec![link(start.1)]));
-            }
-            for o in step.ops {
-                if let Operand::Mem {
-                    offset: Offset::Reloc(Reloc::Lo12, name, by),
-                    ..
-                } = o
-                {
-                    left.push(Todo::Reach(Root::Label(name), vec![link(Some(*by))]));
-                }
-            }
-            let roots = self.roots(left, true);
-            if roots.is_empty() {
-                strays.push(at);
-            }
-            let roots = roots.into_iter();
-            out.extend(roots.map(|(root, offset)| Store { at, root, offset }));
-        }
-        out
-    }
-
-    fn roots(&self, mut left: Vec<Todo<'a>>, share: bool) -> Roots<'a> {
-        let mut found = HashSet::new();
-        let mut reached = HashSet::new();
-        let mut shared = HashSet::new();
-        let mut seen = Seen::default();
-        while let Some(todo) = left.pop() {
-            let todo = match todo {
-                Todo::Reach(Root::Label(name), chain) => {
-                    let (name, past) = self.memory.label_of(name);
-                    Todo::Reach(Root::Label(name), plus(chain, Some(past)))
-                }
-                walk => walk,
-            };
-            let passed = matches!(todo, Todo::Passed(..));
-            match todo {
-                Todo::Walk(from, place, chain) => {
-                    self.walk(from, place, chain, &mut seen, &mut left);
-                }
-                Todo::Passed(n, chain) | Todo::Returned(n, chain) if share => {
-                    let key = (passed, n, chain);
-                    if !shared.insert(key.clone()) {
-                        continue;
-                    }
-                    let known = self.shared.borrow().get(&key).cloned();
-                    let roots = known.unwrap_or_else(|| {
-                        let (_, n, chain) = key.clone();
-                        let start = if passed {
-                            Todo::Passed(n, chain)
-                        } else {
-                            Todo::Returned(n, chain)
-                        };
-                        let roots = Rc::new(self.roots(vec![start], false));
-                        self.shared.borrow_mut().insert(key, roots.clone());
-                        roots
-                    });
-                    found.extend(roots.iter().copied());
-                }
-                Todo::Passed(n, chain) | Todo::Returned(n, chain) => {
-                    if shared.insert((passed, n, chain.clone())) {
-                        let ends;
-                        let sites = if passed {
-                            &self.indirect[..]
-                        } else {
-                            ends = self.ends("");
-                            &ends
-                        };
-                        let walk = |&at: &usize| Todo::Walk(at, Place::Reg(n), chain.clone());
-                        left.extend(sites.iter().map(walk));
-                    }
-                }
-                Todo::Reach(root, chain) if chain.len() == 1 => {
-                    found.insert((root, chain[0].by));
-                }
-                Todo::Reach(root, chain) => {
-                    if reached.insert((root, chain.clone())) {
-                        self.load(root, chain, &mut left);
-                    }
-                }
-            }
-        }
-        found
-    }
-
-    fn load(&self, root: Root<'a>, chain: Chain, left: &mut Vec<Todo<'a>>) {
-        let offset = chain[0].by;
-        let before = left.len();
-        if let Root::Label(name) = root {
-            if let Some(symbol) = name.strip_suffix(GOT_SLOT) {
-                let rest = rest(&chain).into_iter();
-                left.extend(rest.map(|rest| Todo::Reach(Root::Label(symbol), rest)));
-                return;
-            }
-            for (name, by) in self.memory.words(name, offset) {
-                for rest in rest(&chain) {
-                    left.push(Todo::Reach(Root::Label(name), plus(rest, by)));
-                }
-            }
-        }
-        // Arguments that didn't fit in registers are the caller's.
-        if let Root::Frame(at) = root
-            && offset.map_or(self.variadic.contains(&at), |n| n >= 0)
-            && let ItemKind::Label(name) = self.lines[at].kind
-        {
-            self.callers(name, SP, &chain, left);
-        }
-        self.asked.set(true);
-        let stores = self
-            .stored
-            .get(&self.home(root))
-            .map_or(&[][..], Vec::as_slice);
-        for store in stores.iter().map(|&k| &self.stores[k]) {
-            let Some(past) = self.past((root, offset), (store.root, store.offset)) else {
-                continue;
-            };
-            let step = self.steps[store.at].as_ref();
-            for rest in rest(&chain) {
-                match step.and_then(|s| s.transfer.as_ref()) {
-                    Some(t) => {
-                        let places = t.at(past).into_iter();
-                        left.extend(places.map(|p| Todo::Walk(store.at, p, rest.clone())));
-                    }
-                    None if past.is_none_or(|n| n >= 0) => {
-                        let from = step.and_then(copied).map_or(1, |(_, from)| from);
-                        left.push(Todo::Walk(store.at, Place::Reg(from), loaded(past, &rest)));
-                    }
-                    None => {}
-                }
-            }
-        }
-        if left.len() == before {
-            self.lost.set(true);
-        }
-    }
-
-    fn home(&self, root: Root) -> Home {
-        match root {
-            Root::Label(name) => Home::Section(self.memory.section(name)),
-            Root::Call(at) => Home::Call(at),
-            Root::Frame(at) => Home::Frame(at),
-        }
-    }
-
-    fn callers(&self, name: &str, n: u8, chain: &Chain, left: &mut Vec<Todo<'a>>) {
-        let direct = self.calls.get(name).map_or(&[][..], Vec::as_slice);
-        left.extend((direct.iter()).map(|&at| Todo::Walk(at, Place::Reg(n), chain.clone())));
-        if self.taken.binary_search(&name).is_ok() {
-            left.push(Todo::Passed(n, chain.clone()));
-        }
-    }
-
-    fn past(&self, a: (Root<'a>, Option<i64>), b: (Root<'a>, Option<i64>)) -> Option<Option<i64>> {
-        match (a.0, b.0) {
-            (Root::Label(x), Root::Label(y)) if x != y => self.memory.past((x, a.1), (y, b.1)),
-            (x, y) => (x == y).then(|| a.1.zip(b.1).map(|(m, n)| m - n)),
-        }
-    }
-
-    fn walk(
-        &self,
-        from: usize,
-        place: Place,
-        mut chain: Chain,
-        seen: &mut Seen,
-        left: &mut Vec<Todo<'a>>,
-    ) {
-        for at in (0..from).rev() {
-            if let ItemKind::Label(name) = self.lines[at].kind {
-                if !seen.first(at, place, &mut chain) {
-                    return;
-                }
-                if self.enter(at, name, place, &chain, left) {
-                    return;
-                }
-                continue;
-            }
-            let Some(step) = &self.steps[at] else {
-                continue;
-            };
-            if step.named & place.bit() == 0 {
-                continue;
-            }
-            if !seen.first(at, place, &mut chain) {
-                return;
-            }
-            let ends = match place {
-                Place::Reg(n) => self.register(at, step, n, &mut chain, left),
-                Place::Vec(..) => self.vector(at, step, place, &chain, left),
-            };
-            if ends && step.always {
-                return;
-            }
-        }
-        if place == Place::Reg(SP) {
-            left.push(Todo::Reach(Root::Frame(0), chain));
-        }
-    }
-
-    fn enter(
-        &self,
-        at: usize,
-        name: &str,
-        place: Place,
-        chain: &Chain,
-        left: &mut Vec<Todo<'a>>,
-    ) -> bool {
-        let function = self.functions.contains(name);
-        let jumps = self.jumps.get(name).map_or(&[][..], Vec::as_slice);
-        if place == Place::Reg(SP) && function {
-            left.push(Todo::Reach(Root::Frame(at), chain.clone()));
-            return true;
-        }
-        // x8 holds where to put a large result.
-        let args = if self.isa == Isa::A64 { 9 } else { 4 };
-        if let Place::Reg(n) = place
-            && n < args
-        {
-            self.callers(name, n, chain, left);
-        }
-        left.extend((jumps.iter()).map(|&site| Todo::Walk(site, place, chain.clone())));
-        let mut above = (0..at).rev().filter_map(|k| self.steps[k].as_ref());
-        if above.next().is_some_and(|step| !leaves(step)) {
-            return false;
-        }
-        let tables = if self.tabled.contains(name) && !function {
-            self.computed(at)
-        } else {
-            Vec::new()
-        };
-        left.extend((tables.iter()).map(|&site| Todo::Walk(site, place, chain.clone())));
-        // Any other label nobody names in a jump may still be reached somehow.
-        function || !jumps.is_empty() || !tables.is_empty()
-    }
-
-    fn register(
-        &self,
-        at: usize,
-        step: &Step<'a>,
-        n: u8,
-        chain: &mut Chain,
-        left: &mut Vec<Todo<'a>>,
-    ) -> bool {
-        let reg = |n: u8, chain: Chain| Todo::Walk(at, Place::Reg(n), chain);
-        if is_call(step.name) || matches!(step.name, "svc" | "swi") {
-            if n == 0 {
-                left.push(Todo::Reach(Root::Call(at), chain.clone()));
-            }
-            if n < 2 && is_call(step.name) {
-                match step.ops.first() {
-                    Some(Operand::Sym(to, 0)) => {
-                        let ends = self.ends(self.memory.label_of(to).0);
-                        let walk = |&at: &usize| Todo::Walk(at, Place::Reg(n), chain.clone());
-                        left.extend(ends.iter().map(walk));
-                    }
-                    Some(Operand::Reg(_)) => left.push(Todo::Returned(n, chain.clone())),
-                    _ => {}
-                }
-            }
-            let kept = self.kept(n);
-            return !(kept || n == SP || !is_call(step.name) && n != 0);
-        }
-        if let Some(t) = &step.transfer {
-            if !t.store && t.pieces.iter().any(|p| p.place == Place::Reg(n)) {
-                load(at, step, t, Place::Reg(n), chain, left);
-                return true;
-            }
-            if n != t.base {
-                return !t.store && matches!(step.ops.first(), Some(Operand::Reg(g)) if g.n == n);
-            }
-            if let Some(by) = t.change {
-                *chain = plus(std::mem::take(chain), by);
-            }
-            if !t.store || chain.len() == 1 {
-                return false;
-            }
-            let past = chain[0].by.zip(t.offset).map(|(a, b)| a - b);
-            let places = t.at(past);
-            for rest in rest(chain) {
-                left.extend((places.iter()).map(|&place| Todo::Walk(at, place, rest.clone())));
-            }
-            // Something else may have written there since.
-            return false;
-        }
-        if copy::parse(step.name).is_some() {
-            *chain = plus(std::mem::take(chain), None);
-            return false;
-        }
-        let compares = matches!(
-            step.name,
-            "cmp" | "cmn" | "tst" | "teq" | "ccmp" | "ccmn" | "cbz" | "cbnz" | "tbz" | "tbnz"
-        );
-        let writes = matches!(step.ops.first(), Some(Operand::Reg(g)) if g.n == n);
-        if compares || !writes {
-            return false;
-        }
-        let plain = step.name.trim_end_matches('s');
-        let moves = matches!(
-            plain,
-            "mov" | "movw" | "adr" | "adrp" | "csel" | "fmov" | "umov" | "vmov"
-        );
-        let sums = matches!(
-            plain,
-            "add" | "sub" | "bic" | "and" | "orr" | "movt" | "movk"
-        );
-        if is_number(step.name) {
-            return true;
-        }
-        // Whatever else is done to an address, it may be undone later.
-        let other = !(moves || sums);
-        let values = step.ops.iter();
-        let values = values.filter(|o| !matches!(o, Operand::Modifier(_)));
-        let alone = values.clone().count() == 2 && !moves
-            || matches!(plain, "bfi" | "bfxil" | "bfc" | "bfm");
-        let by = match (plain, step.ops.last()) {
-            _ if other => None,
-            ("add", Some(Operand::Imm(n))) => Some(*n),
-            ("sub", Some(Operand::Imm(n))) => Some(-*n),
-            ("add" | "sub", Some(Operand::Reg(_) | Operand::Modifier(_))) => None,
-            _ => Some(0),
-        };
-        if alone {
-            left.push(reg(n, plus(chain.clone(), by)));
-        }
-        for o in values.skip(1) {
-            match (o, named(o)) {
-                (Operand::Reg(g), _) if g.n <= SP => {
-                    left.push(reg(g.n, plus(chain.clone(), by)));
-                }
-                (Operand::Vector(_) | Operand::Lane(..), _) => {
-                    let places = places(o).into_iter();
-                    left.extend(places.map(|p| Todo::Walk(at, p, plus(chain.clone(), by))));
-                }
-                // The low half of an address comes with the high half.
-                (Operand::Reloc(reloc, ..), _) if sums && *reloc != Reloc::Hi12 => {}
-                (_, Some((name, by))) => {
-                    let chain = plus(chain.clone(), Some(by));
-                    left.push(Todo::Reach(Root::Label(name), chain));
-                }
-                _ => {}
-            }
-        }
-        true
     }
 
     fn kept(&self, n: u8) -> bool {
@@ -965,137 +444,5 @@ impl<'a> Search<'a> {
         let ends: Rc<[usize]> = ends.into();
         self.ends.borrow_mut().insert(name, ends.clone());
         ends
-    }
-
-    fn vector(
-        &self,
-        at: usize,
-        step: &Step<'a>,
-        place: Place,
-        chain: &Chain,
-        left: &mut Vec<Todo<'a>>,
-    ) -> bool {
-        if let Some(t) = &step.transfer {
-            let loads = !t.store && t.pieces.iter().any(|p| p.holds(place).is_some());
-            if loads {
-                load(at, step, t, place, chain, left);
-            }
-            return loads;
-        }
-        if is_call(step.name) {
-            return true;
-        }
-        let Some(first) = step.ops.first() else {
-            return false;
-        };
-        let mut written = Vec::new();
-        pieces(first, &mut written, &mut 0);
-        let Some(past) = written.iter().find_map(|p| p.holds(place)) else {
-            // A write to a scalar clears the rest.
-            return self.isa == Isa::A64
-                && matches!(first, Operand::Vector(v) if !matches!(v.form, Form::Element(..)))
-                && registers(std::slice::from_ref(first)) & place.bit() != 0;
-        };
-        let moves = matches!(
-            step.name,
-            "mov" | "fmov" | "vmov" | "dup" | "vdup" | "ins" | "umov"
-        );
-        let by = moves.then_some(0);
-        for o in &step.ops[1..] {
-            match o {
-                Operand::Reg(g) if g.n <= SP => {
-                    let chain = plus(chain.clone(), by);
-                    left.push(Todo::Walk(at, Place::Reg(g.n), chain));
-                }
-                _ => {
-                    let mut from = Vec::new();
-                    pieces(o, &mut from, &mut 0);
-                    let whole = matches!(o, Operand::Vector(v) if v.bytes() as i64 > past);
-                    let past = (moves && whole).then_some(past);
-                    let places = transfer::at(&from, past).into_iter();
-                    left.extend(places.map(|p| Todo::Walk(at, p, plus(chain.clone(), by))));
-                }
-            }
-        }
-        true
-    }
-}
-
-fn places(o: &Operand) -> Vec<Place> {
-    let mut all = Vec::new();
-    pieces(o, &mut all, &mut 0);
-    transfer::at(&all, None)
-}
-
-fn load<'a>(
-    at: usize,
-    step: &Step<'a>,
-    t: &Transfer,
-    place: Place,
-    chain: &Chain,
-    left: &mut Vec<Todo<'a>>,
-) {
-    let past = t.pieces.iter().find_map(|p| p.holds(place));
-    let mut reg = |n: u8, offset| {
-        if n <= SP {
-            left.push(Todo::Walk(at, Place::Reg(n), loaded(offset, chain)));
-        }
-    };
-    let Some(address) = step.ops.iter().find(|o| {
-        matches!(
-            o,
-            Operand::Mem { .. } | Operand::Sym(..) | Operand::Literal(_)
-        )
-    }) else {
-        reg(t.base, t.offset.zip(past).map(|(a, b)| a + b));
-        return;
-    };
-    match address {
-        Operand::Literal(value) => {
-            if let Some((name, by)) = named(value) {
-                let chain = plus(chain.clone(), Some(by));
-                left.push(Todo::Reach(Root::Label(name), chain));
-            }
-        }
-        Operand::Sym(name, by) => {
-            let offset = past.map(|past| by + past);
-            left.push(Todo::Reach(Root::Label(name), loaded(offset, chain)));
-        }
-        Operand::Mem {
-            offset: Offset::Reloc(reloc, name, by),
-            ..
-        } => {
-            let chain = if *reloc == Reloc::GotLo12 {
-                plus(chain.clone(), Some(*by))
-            } else {
-                loaded(past.map(|past| by + past), chain)
-            };
-            left.push(Todo::Reach(Root::Label(name), chain));
-        }
-        Operand::Mem { .. } => {
-            reg(t.base, t.offset.zip(past).map(|(a, b)| a + b));
-            if let Some(g) = index(step.ops) {
-                reg(g, None);
-            }
-        }
-        _ => {}
-    }
-}
-
-#[derive(Default)]
-struct Seen(HashMap<(usize, Place, Chain), Vec<Option<i64>>>);
-
-impl Seen {
-    fn first(&mut self, at: usize, place: Place, chain: &mut Chain) -> bool {
-        let offsets = self.0.entry((at, place, chain[1..].to_vec())).or_default();
-        if offsets.contains(&None) || offsets.contains(&chain[0].by) {
-            return false;
-        }
-        // An offset that keeps changing, as in a loop, becomes `None`.
-        if offsets.len() == OFFSETS {
-            chain[0].by = None;
-        }
-        offsets.push(chain[0].by);
-        true
     }
 }

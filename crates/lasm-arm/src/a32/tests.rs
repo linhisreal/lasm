@@ -51,6 +51,8 @@ fn programs() {
                 | "extensions"
                 | "made_code"
                 | "made_thread"
+                | "callbacks"
+                | "usage"
                 | "changed_copy"
                 | "changed_copy_thumb"
                 | "patched_pool"

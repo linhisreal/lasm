@@ -38,6 +38,19 @@ impl Transfer {
     pub(super) fn at(&self, past: Option<i64>) -> Vec<Place> {
         at(&self.pieces, past)
     }
+
+    pub(super) fn spots(&self) -> impl Iterator<Item = (Place, i64)> {
+        self.pieces.iter().flat_map(|piece| {
+            let words = match piece.place {
+                Place::Reg(_) => 0..1,
+                Place::Vec(..) => 0..piece.size,
+            };
+            words.step_by(4).map(|by| match piece.place {
+                Place::Vec(n, from) => (Place::Vec(n, from + by), piece.at + by),
+                place => (place, piece.at),
+            })
+        })
+    }
 }
 
 pub(super) fn at(pieces: &[Piece], past: Option<i64>) -> Vec<Place> {

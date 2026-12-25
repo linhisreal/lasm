@@ -447,6 +447,7 @@ fn programs() {
                     | "sme_tiles"
                     | "sme_products"
                     | "sme_call"
+                    | "lazy_za"
                     | "sme_written"
                     | "sve_tags"
                     | "made_thread"
@@ -810,6 +811,10 @@ fn only_code_that_needs_it_gets_the_native_layout() {
 get:\n    ldr w0, [x0]\n    ret\n    .data\nt:  .quad get\n    .text",
         "    adr x0, other\n    adr x9, get\n    str x0, [sp, #-16]!\n    blr x9\n    ret
 get:\n    ldr x1, [sp]\n    ldr w0, [x1]\n    ret",
+        "    adr x0, other\n    str x0, [sp, #-16]!\n    b get\n    .type get, %function
+get:\n1:  ldr x1, [sp], #8\n    ldr w0, [x1]\n    cbnz w0, 1b",
+        "    adr x0, other\n    adr x9, sum\n    blr x9\n    ret\n    .type sum, %function
+sum:\n1:  ldr w1, [x0], #4\n    cbnz w1, 1b",
         "    adr x9, get\n    blr x9\n    ldr w0, [x0]\n    ret\nget:\n    adr x0, other\n    ret",
         "    bl get\n    ldr w0, [x1]\n    ret\nget:\n    b pair\npair:\n    adr x1, other\n    ret",
         "    ldr x0, =a\n    ldr x0, [x0]\n    ldr x0, [x0, #8]\n    ldr x0, [x0]\n    ldr x0, [x0]

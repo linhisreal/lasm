@@ -52275,3 +52275,530 @@ __cxa_guard_abort:
 __dso_handle:
     .quad 0
     .balign 4
+
+__addvsi3:
+    addl %esi, %edi
+    jo .l896_0
+    movl %edi, %eax
+    retq
+.l896_0:
+    pushq %rax
+    callq abort
+
+__subvsi3:
+    subl %esi, %edi
+    jo .l897_0
+    movl %edi, %eax
+    retq
+.l897_0:
+    pushq %rax
+    callq abort
+
+__mulvsi3:
+    imull %esi, %edi
+    jo .l898_0
+    movl %edi, %eax
+    retq
+.l898_0:
+    pushq %rax
+    callq abort
+
+__negvsi2:
+    negl %edi
+    jo .l899_0
+    movl %edi, %eax
+    retq
+.l899_0:
+    pushq %rax
+    callq abort
+
+__absvsi2:
+    testl %edi, %edi
+    jns .l900_0
+    negl %edi
+    jo .l900_1
+.l900_0:
+    movl %edi, %eax
+    retq
+.l900_1:
+    pushq %rax
+    callq abort
+
+__addvdi3:
+    addq %rsi, %rdi
+    jo .l901_0
+    movq %rdi, %rax
+    retq
+.l901_0:
+    pushq %rax
+    callq abort
+
+__subvdi3:
+    subq %rsi, %rdi
+    jo .l902_0
+    movq %rdi, %rax
+    retq
+.l902_0:
+    pushq %rax
+    callq abort
+
+__mulvdi3:
+    imulq %rsi, %rdi
+    jo .l903_0
+    movq %rdi, %rax
+    retq
+.l903_0:
+    pushq %rax
+    callq abort
+
+__negvdi2:
+    negq %rdi
+    jo .l904_0
+    movq %rdi, %rax
+    retq
+.l904_0:
+    pushq %rax
+    callq abort
+
+__absvdi2:
+    testq %rdi, %rdi
+    jns .l905_0
+    negq %rdi
+    jo .l905_1
+.l905_0:
+    movq %rdi, %rax
+    retq
+.l905_1:
+    pushq %rax
+    callq abort
+
+__mulosi4:
+    movl %edi, %eax
+    xorl %ecx, %ecx
+    imull %esi, %eax
+    seto %cl
+    movl %ecx, (%rdx)
+    retq
+
+__mulodi4:
+    movq %rdi, %rax
+    xorl %ecx, %ecx
+    imulq %rsi, %rax
+    seto %cl
+    movl %ecx, (%rdx)
+    retq
+
+__negdi2:
+    movq %rdi, %rax
+    negq %rax
+    retq
+
+__clrsbsi2:
+    movl %edi, %eax
+    sarl $31, %eax
+    xorl %edi, %eax
+    je .l909_0
+    bsrl %eax, %eax
+    xorl $31, %eax
+    jmp .l909_1
+.l909_0:
+    movl $32, %eax
+.l909_1:
+    decl %eax
+    retq
+
+__clrsbdi2:
+    movq %rdi, %rax
+    sarq $63, %rax
+    xorq %rdi, %rax
+    je .l910_0
+    bsrq %rax, %rax
+    xorq $63, %rax
+    jmp .l910_1
+.l910_0:
+    movl $64, %eax
+.l910_1:
+    decl %eax
+    retq
+
+__addvti3:
+    addq %rdx, %rdi
+    adcq %rcx, %rsi
+    jo .l911_0
+    movq %rdi, %rax
+    movq %rsi, %rdx
+    retq
+.l911_0:
+    pushq %rax
+    callq abort
+
+__subvti3:
+    subq %rdx, %rdi
+    sbbq %rcx, %rsi
+    jo .l912_0
+    movq %rdi, %rax
+    movq %rsi, %rdx
+    retq
+.l912_0:
+    pushq %rax
+    callq abort
+
+__mulvti3:
+    pushq %r14
+    pushq %rbx
+    pushq %rax
+    movq %rdx, %r11
+    movq %rdi, %r10
+    movq %rsi, %rdi
+    sarq $63, %rdi
+    movq %rcx, %r8
+    movq %rdx, %rax
+    mulq %rdi
+    movq %rax, %r9
+    movq %rdx, %rbx
+    imulq %rdi, %r8
+    addq %r8, %rbx
+    addq %rax, %rbx
+    movq %rcx, %rax
+    sarq $63, %rax
+    movq %rax, %r14
+    imulq %rsi, %r14
+    mulq %r10
+    movq %rax, %r8
+    movq %rdx, %rdi
+    addq %r14, %rdi
+    addq %rax, %rdi
+    addq %r9, %r8
+    adcq %rbx, %rdi
+    movq %r10, %rax
+    mulq %r11
+    movq %rdx, %rbx
+    movq %rax, %r9
+    movq %rsi, %rax
+    mulq %r11
+    movq %rdx, %r11
+    movq %rax, %r14
+    addq %rbx, %r14
+    adcq $0, %r11
+    movq %r10, %rax
+    mulq %rcx
+    movq %rdx, %rbx
+    movq %rax, %r10
+    addq %r14, %r10
+    adcq %r11, %rbx
+    setb %al
+    movzbl %al, %r11d
+    movq %rsi, %rax
+    mulq %rcx
+    addq %rbx, %rax
+    adcq %r11, %rdx
+    addq %r8, %rax
+    adcq %rdi, %rdx
+    movq %r10, %rcx
+    sarq $63, %rcx
+    xorq %rcx, %rdx
+    xorq %rax, %rcx
+    orq %rdx, %rcx
+    jne .l913_0
+    movq %r9, %rax
+    movq %r10, %rdx
+    addq $8, %rsp
+    popq %rbx
+    popq %r14
+    retq
+.l913_0:
+    callq abort
+
+__negvti2:
+    xorl %edx, %edx
+    negq %rdi
+    sbbq %rsi, %rdx
+    jo .l914_0
+    movq %rdi, %rax
+    retq
+.l914_0:
+    pushq %rax
+    callq abort
+
+__absvti2:
+    testq %rsi, %rsi
+    jns .l915_0
+    xorl %eax, %eax
+    negq %rdi
+    sbbq %rsi, %rax
+    movq %rax, %rsi
+    jo .l915_1
+.l915_0:
+    movq %rdi, %rax
+    movq %rsi, %rdx
+    retq
+.l915_1:
+    pushq %rax
+    callq abort
+
+__muloti4:
+    pushq %rbp
+    pushq %r15
+    pushq %r14
+    pushq %r13
+    pushq %r12
+    pushq %rbx
+    pushq %rax
+    movq %rcx, %rbx
+    movq %rdx, %r13
+    movq %rsi, %r12
+    movq %rdi, %r14
+    movq %rdi, %rax
+    orq %rsi, %rax
+    je .l916_0
+    movq %r12, %rax
+    sarq $63, %rax
+    movq %r12, %rcx
+    xorq %rax, %rcx
+    movq %r14, %rdx
+    xorq %rax, %rdx
+    subq %rax, %rdx
+    sbbq %rax, %rcx
+    movq %rbx, %rdi
+    xorq %r12, %rdi
+    shrq $63, %rdi
+    addq $-1, %rdi
+    movabsq $9223372036854775807, %rsi
+    adcq $0, %rsi
+    movq %rbx, %rax
+    sarq $63, %rax
+    movq %rbx, %rbp
+    xorq %rax, %rbp
+    movq %r13, %r15
+    xorq %rax, %r15
+    subq %rax, %r15
+    sbbq %rax, %rbp
+    movq %r8, (%rsp)
+    callq __udivti3@PLT
+    movq (%rsp), %r8
+    cmpq %r15, %rax
+    sbbq %rbp, %rdx
+    setb %al
+    movzbl %al, %eax
+    jmp .l916_1
+.l916_0:
+    xorl %eax, %eax
+.l916_1:
+    movl %eax, (%r8)
+    movq %r13, %rax
+    mulq %r14
+    imulq %r12, %r13
+    addq %r13, %rdx
+    imulq %r14, %rbx
+    addq %rbx, %rdx
+    addq $8, %rsp
+    popq %rbx
+    popq %r12
+    popq %r13
+    popq %r14
+    popq %r15
+    popq %rbp
+    retq
+
+__ashlti3:
+    movl %edx, %r8d
+    movq %rdi, %rax
+    movl %edx, %ecx
+    andl $63, %ecx
+    testb $64, %r8b
+    jne .l917_0
+    movq %rsi, %rdx
+    testl %ecx, %ecx
+    je .l917_1
+    movl %r8d, %ecx
+    shldq %cl, %rax, %rdx
+    shlq %cl, %rax
+.l917_1:
+    retq
+.l917_0:
+    movq %rax, %rdx
+    shlq %cl, %rdx
+    xorl %eax, %eax
+    retq
+
+__lshrti3:
+    movl %edx, %r8d
+    movq %rsi, %rdx
+    movl %r8d, %ecx
+    andl $63, %ecx
+    testb $64, %r8b
+    jne .l918_0
+    movq %rdi, %rax
+    testl %ecx, %ecx
+    je .l918_1
+    movq %rdx, %rsi
+    movl %r8d, %ecx
+    shrq %cl, %rsi
+    shrdq %cl, %rdx, %rax
+    movq %rsi, %rdx
+.l918_1:
+    retq
+.l918_0:
+    shrq %cl, %rdx
+    movq %rdx, %rax
+    xorl %edx, %edx
+    retq
+
+__ashrti3:
+    movl %edx, %r8d
+    movq %rsi, %rdx
+    movl %r8d, %ecx
+    andl $63, %ecx
+    testb $64, %r8b
+    jne .l919_0
+    movq %rdi, %rax
+    testl %ecx, %ecx
+    je .l919_1
+    movq %rdx, %rsi
+    movl %r8d, %ecx
+    sarq %cl, %rsi
+    shrdq %cl, %rdx, %rax
+    movq %rsi, %rdx
+.l919_1:
+    retq
+.l919_0:
+    sarq %cl, %rdx
+    movq %rdx, %rax
+    sarq $63, %rdx
+    retq
+
+__negti2:
+    movq %rdi, %rax
+    xorl %edx, %edx
+    negq %rax
+    sbbq %rsi, %rdx
+    retq
+
+__cmpti2:
+    cmpq %rdi, %rdx
+    movq %rcx, %rax
+    sbbq %rsi, %rax
+    setl %al
+    movzbl %al, %r8d
+    incl %r8d
+    xorl %eax, %eax
+    cmpq %rdx, %rdi
+    sbbq %rcx, %rsi
+    cmovgel %r8d, %eax
+    retq
+
+__ucmpti2:
+    xorl %r8d, %r8d
+    cmpq %rdi, %rdx
+    movq %rcx, %rax
+    sbbq %rsi, %rax
+    movl $0, %eax
+    adcl $1, %eax
+    cmpq %rdx, %rdi
+    sbbq %rcx, %rsi
+    cmovbl %r8d, %eax
+    retq
+
+__clzti2:
+    bsrq %rsi, %rcx
+    xorl $63, %ecx
+    bsrq %rdi, %rax
+    xorl $63, %eax
+    orl $64, %eax
+    testq %rsi, %rsi
+    cmovnel %ecx, %eax
+    retq
+
+__ctzti2:
+    bsfq %rdi, %rax
+    bsfq %rsi, %rcx
+    orl $64, %ecx
+    testq %rdi, %rdi
+    cmovel %ecx, %eax
+    retq
+
+__ffsti2:
+    movq %rdi, %rax
+    orq %rsi, %rax
+    je .l925_0
+    bsfq %rdi, %rax
+    bsfq %rsi, %rcx
+    orl $64, %ecx
+    testq %rdi, %rdi
+    cmovel %ecx, %eax
+    incl %eax
+    retq
+.l925_0:
+    xorl %eax, %eax
+    retq
+
+__popcountti2:
+    movq %rdi, %rax
+    shrq %rax
+    movabsq $6148914691236517205, %r8
+    andq %r8, %rax
+    subq %rax, %rdi
+    movabsq $3689348814741910323, %rdx
+    movq %rdi, %rax
+    andq %rdx, %rax
+    shrq $2, %rdi
+    andq %rdx, %rdi
+    addq %rax, %rdi
+    movq %rdi, %rcx
+    shrq $4, %rcx
+    addq %rdi, %rcx
+    movabsq $1085102592571150095, %rdi
+    andq %rdi, %rcx
+    movabsq $72340172838076673, %r9
+    imulq %r9, %rcx
+    shrq $56, %rcx
+    movq %rsi, %rax
+    shrq %rax
+    andq %r8, %rax
+    subq %rax, %rsi
+    movq %rsi, %rax
+    andq %rdx, %rax
+    shrq $2, %rsi
+    andq %rsi, %rdx
+    addq %rax, %rdx
+    movq %rdx, %rax
+    shrq $4, %rax
+    addq %rdx, %rax
+    andq %rdi, %rax
+    imulq %r9, %rax
+    shrq $56, %rax
+    addl %ecx, %eax
+    retq
+
+__parityti2:
+    xorq %rsi, %rdi
+    movq %rdi, %rax
+    shrq $32, %rax
+    xorl %edi, %eax
+    movl %eax, %ecx
+    shrl $16, %ecx
+    xorl %eax, %ecx
+    xorl %eax, %eax
+    xorb %ch, %cl
+    setnp %al
+    retq
+
+__clrsbti2:
+    movq %rsi, %rax
+    sarq $63, %rax
+    xorq %rax, %rsi
+    je .l928_0
+    bsrq %rsi, %rax
+    xorl $63, %eax
+    jmp .l928_1
+.l928_0:
+    xorq %rax, %rdi
+    bsrq %rdi, %rcx
+    xorl $63, %ecx
+    orl $64, %ecx
+    testq %rdi, %rdi
+    movl $128, %eax
+    cmovnel %ecx, %eax
+.l928_1:
+    decl %eax
+    retq

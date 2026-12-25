@@ -46465,3 +46465,194 @@ __cxa_guard_abort:
 __dso_handle:
     .long 0
     .balign 4
+
+__addvsi3:
+    adds r0, r0, r1
+    bxvc lr
+.l984_0:
+    push {r11, lr}
+    bl abort
+
+__subvsi3:
+    subs r0, r0, r1
+    bxvc lr
+.l985_0:
+    push {r11, lr}
+    bl abort
+
+__mulvsi3:
+    smull r0, r1, r0, r1
+    cmp r1, r0, asr #31
+    bxeq lr
+.l986_0:
+    push {r11, lr}
+    bl abort
+
+__negvsi2:
+    mov r1, #0
+    cmp r1, r0
+    rsbvc r0, r0, #0
+    bxvc lr
+.l987_0:
+    push {r11, lr}
+    bl abort
+
+__absvsi2:
+    cmn r0, #1
+    bxgt lr
+.l988_0:
+    mov r1, #0
+    cmp r1, r0
+    bvs .l988_1
+    rsb r0, r0, #0
+    bx lr
+.l988_1:
+    push {r11, lr}
+    bl abort
+
+__addvdi3:
+    push {r11, lr}
+    adds r0, r0, r2
+    mov r12, r1
+    eor lr, r1, r3
+    adc r1, r1, r3
+    eor r2, r12, r1
+    bic r2, r2, lr
+    cmn r2, #1
+    popgt {r11, pc}
+.l989_0:
+    bl abort
+
+__subvdi3:
+    push {r11, lr}
+    subs r0, r0, r2
+    mov r12, r1
+    eor lr, r1, r3
+    sbc r1, r1, r3
+    eor r2, r12, r1
+    and r2, lr, r2
+    cmn r2, #1
+    popgt {r11, pc}
+.l990_0:
+    bl abort
+
+__mulvdi3:
+    push {r4, r5, r6, r7, r8, lr}
+    mov lr, r0
+    mov r12, r1
+    umull r0, r1, r0, r2
+    mov r5, #0
+    mov r4, #0
+    umlal r1, r5, r12, r2
+    umull r6, r7, lr, r3
+    adds r1, r6, r1
+    asr r6, r3, #31
+    adcs r5, r5, r7
+    umull lr, r7, r6, lr
+    adc r4, r4, #0
+    mla r6, r6, r12, r7
+    asr r7, r12, #31
+    umlal r5, r4, r12, r3
+    add r8, r6, lr
+    umull r2, r6, r2, r7
+    add r6, r6, r2
+    adds r2, lr, r2
+    mla r3, r3, r7, r6
+    adc r3, r8, r3
+    adds r2, r5, r2
+    adc r3, r4, r3
+    eor r2, r2, r1, asr #31
+    eor r3, r3, r1, asr #31
+    orrs r2, r2, r3
+    popeq {r4, r5, r6, r7, r8, pc}
+.l991_0:
+    bl abort
+
+__negvdi2:
+    rsbs r0, r0, #0
+    mov r2, r1
+    rsc r1, r1, #0
+    and r2, r2, r1
+    cmn r2, #1
+    bxgt lr
+.l992_0:
+    push {r11, lr}
+    bl abort
+
+__absvdi2:
+    mov r2, r1
+    cmn r1, #1
+    ble .l993_0
+    mov r1, r2
+    bx lr
+.l993_0:
+    rsbs r0, r0, #0
+    rsc r1, r2, #0
+    and r2, r2, r1
+    cmn r2, #1
+    bxgt lr
+.l993_1:
+    push {r11, lr}
+    bl abort
+
+__mulosi4:
+    mul r3, r0, r1
+    smmul r0, r0, r1
+    subs r0, r0, r3, asr #31
+    movwne r0, #1
+    str r0, [r2]
+    mov r0, r3
+    bx lr
+
+__mulodi4:
+    push {r4, r5, r6, r7, r11, lr}
+    mov r12, r0
+    umull r0, lr, r0, r2
+    mov r5, #0
+    mov r4, #0
+    umlal lr, r5, r1, r2
+    umull r6, r7, r12, r3
+    adds lr, r6, lr
+    asr r6, r3, #31
+    adcs r5, r5, r7
+    umull r12, r7, r6, r12
+    adc r4, r4, #0
+    mla r6, r6, r1, r7
+    umlal r5, r4, r1, r3
+    asr r1, r1, #31
+    umull r2, r7, r2, r1
+    add r6, r6, r12
+    add r7, r7, r2
+    adds r2, r12, r2
+    mla r1, r3, r1, r7
+    ldr r3, [sp, #24]
+    adc r1, r6, r1
+    adds r2, r5, r2
+    adc r1, r4, r1
+    eor r2, r2, lr, asr #31
+    eor r1, r1, lr, asr #31
+    orrs r1, r2, r1
+    movwne r1, #1
+    str r1, [r3]
+    mov r1, lr
+    pop {r4, r5, r6, r7, r11, pc}
+
+__negdi2:
+    rsbs r0, r0, #0
+    rsc r1, r1, #0
+    bx lr
+
+__clrsbsi2:
+    eor r0, r0, r0, asr #31
+    clz r0, r0
+    sub r0, r0, #1
+    bx lr
+
+__clrsbdi2:
+    eor r0, r0, r1, asr #31
+    eors r1, r1, r1, asr #31
+    clz r0, r0
+    add r0, r0, #32
+    clzne r0, r1
+    sub r0, r0, #1
+    bx lr

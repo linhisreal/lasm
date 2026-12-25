@@ -153,3 +153,64 @@ __stack_chk_guard:
 
 __tls_get_addr:
     ret
+
+__arm_sme_state:
+    mov x0, #3 << 62
+    mrs x1, svcr
+    bfi x0, x1, #0, #2
+    mrs x1, tpidr2_el0
+    ret
+
+__arm_get_current_vg:
+    cntd x0
+    ret
+
+__arm_tpidr2_save:
+    mrs x14, tpidr2_el0
+    cbz x14, 2f
+    ldrh w15, [x14, #10]
+    ldr w16, [x14, #12]
+    orr w15, w15, w16
+    cbnz w15, abort
+    ldr x16, [x14]
+    cbz x16, 2f
+    ldrh w17, [x14, #8]
+    cbz w17, 2f
+    mov w15, wzr
+1:
+    str za[w15, 0], [x16]
+    addsvl x16, x16, #1
+    add w15, w15, #1
+    cmp w15, w17
+    b.lo 1b
+2:
+    ret
+
+__arm_tpidr2_restore:
+    mrs x14, tpidr2_el0
+    cbnz x14, abort
+    ldrh w15, [x0, #10]
+    ldr w16, [x0, #12]
+    orr w15, w15, w16
+    cbnz w15, abort
+    ldr x16, [x0]
+    cbz x16, 2f
+    ldrh w17, [x0, #8]
+    cbz w17, 2f
+    mov w15, wzr
+1:
+    ldr za[w15, 0], [x16]
+    addsvl x16, x16, #1
+    add w15, w15, #1
+    cmp w15, w17
+    b.lo 1b
+2:
+    ret
+
+__arm_za_disable:
+    str x30, [sp, #-16]!
+    bl __arm_tpidr2_save
+    msr tpidr2_el0, xzr
+    smstop za
+    ldr x30, [sp], #16
+    ret

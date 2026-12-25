@@ -75161,3 +75161,366 @@ __cxa_guard_abort:
 __dso_handle:
     .word 0
     .balign 4
+
+__addvsi3:
+    mv a2, a0
+    add a0, a0, a1
+    slt a2, a0, a2
+    slti a1, a1, 0
+    bne a1, a2, .l1052_0
+    ret
+.l1052_0:
+    addi sp, sp, -16
+    sw ra, 12(sp)
+    call abort
+
+__subvsi3:
+    mv a2, a0
+    sgtz a3, a1
+    sub a0, a0, a1
+    slt a1, a0, a2
+    bne a3, a1, .l1053_0
+    ret
+.l1053_0:
+    addi sp, sp, -16
+    sw ra, 12(sp)
+    call abort
+
+__mulvsi3:
+    mulh a2, a0, a1
+    mul a0, a0, a1
+    srai a1, a0, 31
+    bne a2, a1, .l1054_0
+    ret
+.l1054_0:
+    addi sp, sp, -16
+    sw ra, 12(sp)
+    call abort
+
+__negvsi2:
+    sgtz a1, a0
+    neg a0, a0
+    slti a2, a0, 0
+    bne a1, a2, .l1055_0
+    ret
+.l1055_0:
+    addi sp, sp, -16
+    sw ra, 12(sp)
+    call abort
+
+__absvsi2:
+    bgez a0, .l1056_0
+    sgtz a1, a0
+    neg a0, a0
+    slti a2, a0, 0
+    bne a1, a2, .l1056_1
+.l1056_0:
+    ret
+.l1056_1:
+    addi sp, sp, -16
+    sw ra, 12(sp)
+    call abort
+
+__addvdi3:
+    mv a4, a1
+    mv a1, a0
+    add a5, a4, a3
+    add a0, a0, a2
+    sltu a1, a0, a1
+    add a1, a5, a1
+    xor a2, a4, a1
+    xor a3, a4, a3
+    not a3, a3
+    and a2, a3, a2
+    bltz a2, .l1057_0
+    ret
+.l1057_0:
+    addi sp, sp, -16
+    sw ra, 12(sp)
+    call abort
+
+__subvdi3:
+    mv a4, a1
+    sltu a1, a0, a2
+    sub a5, a4, a3
+    sub a1, a5, a1
+    xor a5, a4, a1
+    xor a3, a4, a3
+    and a3, a3, a5
+    bltz a3, .l1058_0
+    sub a0, a0, a2
+    ret
+.l1058_0:
+    addi sp, sp, -16
+    sw ra, 12(sp)
+    call abort
+
+__mulvdi3:
+    addi sp, sp, -16
+    sw ra, 12(sp)
+    sw s0, 8(sp)
+    mv a4, a1
+    mulhu a1, a0, a2
+    mul a5, a4, a2
+    add a1, a5, a1
+    sltu a5, a1, a5
+    mulhu a6, a4, a2
+    add a5, a6, a5
+    mul a6, a0, a3
+    add a1, a6, a1
+    sltu a6, a1, a6
+    mulhu a7, a0, a3
+    add a6, a7, a6
+    add a6, a5, a6
+    mul a7, a4, a3
+    add t0, a7, a6
+    srai t1, a4, 31
+    mul t2, a2, t1
+    srai t3, a3, 31
+    mul t4, t3, a0
+    add t5, t4, t2
+    add t6, t0, t5
+    sltu s0, t6, t0
+    sltu a7, t0, a7
+    sltu a5, a6, a5
+    mulhu a6, a4, a3
+    add a5, a6, a5
+    add a5, a5, a7
+    mulhu a6, a2, t1
+    add a6, a6, t2
+    mul a3, a3, t1
+    add a3, a6, a3
+    mul a4, t3, a4
+    mulhu a6, t3, a0
+    add a4, a6, a4
+    add a4, a4, t4
+    add a3, a4, a3
+    sltu a4, t5, t4
+    add a3, a3, a4
+    add a3, a5, a3
+    add a3, a3, s0
+    srai a4, a1, 31
+    xor a3, a3, a4
+    xor a4, t6, a4
+    or a3, a4, a3
+    bnez a3, .l1059_0
+    mul a0, a0, a2
+    lw ra, 12(sp)
+    lw s0, 8(sp)
+    addi sp, sp, 16
+    ret
+.l1059_0:
+    call abort
+
+__negvdi2:
+    mv a2, a1
+    snez a1, a0
+    neg a3, a2
+    sub a1, a3, a1
+    and a2, a2, a1
+    bltz a2, .l1060_0
+    neg a0, a0
+    ret
+.l1060_0:
+    addi sp, sp, -16
+    sw ra, 12(sp)
+    call abort
+
+__absvdi2:
+    mv a2, a1
+    bltz a1, .l1061_0
+    mv a1, a2
+    ret
+.l1061_0:
+    snez a1, a0
+    neg a3, a2
+    sub a1, a3, a1
+    and a2, a2, a1
+    bltz a2, .l1061_1
+    neg a0, a0
+    ret
+.l1061_1:
+    addi sp, sp, -16
+    sw ra, 12(sp)
+    call abort
+
+__mulosi4:
+    mulh a3, a0, a1
+    mul a0, a0, a1
+    srai a1, a0, 31
+    xor a1, a3, a1
+    snez a1, a1
+    sw a1, 0(a2)
+    ret
+
+__mulodi4:
+    addi sp, sp, -16
+    sw s0, 12(sp)
+    sw s1, 8(sp)
+    mulhu a5, a0, a2
+    mul a6, a1, a2
+    add a5, a6, a5
+    sltu a6, a5, a6
+    mulhu a7, a1, a2
+    add a6, a7, a6
+    mul a7, a0, a3
+    add a5, a7, a5
+    sltu a7, a5, a7
+    mulhu t0, a0, a3
+    add a7, t0, a7
+    add a7, a6, a7
+    mul t0, a1, a3
+    add t1, t0, a7
+    srai t2, a1, 31
+    mul t3, a2, t2
+    srai t4, a3, 31
+    mul t5, t4, a0
+    add t6, t5, t3
+    add s0, t1, t6
+    sltu s1, s0, t1
+    sltu t0, t1, t0
+    sltu a6, a7, a6
+    mulhu a7, a1, a3
+    add a6, a7, a6
+    add a6, a6, t0
+    mulhu a7, a2, t2
+    add a7, a7, t3
+    mul a3, a3, t2
+    add a3, a7, a3
+    mul a1, t4, a1
+    mulhu a7, t4, a0
+    add a1, a7, a1
+    add a1, a1, t5
+    add a1, a1, a3
+    sltu a3, t6, t5
+    add a1, a1, a3
+    add a1, a6, a1
+    add a1, a1, s1
+    srai a3, a5, 31
+    xor a1, a1, a3
+    xor a3, s0, a3
+    or a1, a3, a1
+    snez a1, a1
+    mul a0, a0, a2
+    sw a1, 0(a4)
+    mv a1, a5
+    lw s0, 12(sp)
+    lw s1, 8(sp)
+    addi sp, sp, 16
+    ret
+
+__negdi2:
+    neg a2, a0
+    snez a0, a0
+    neg a1, a1
+    sub a1, a1, a0
+    mv a0, a2
+    ret
+
+__clrsbsi2:
+    srai a1, a0, 31
+    beq a1, a0, .l1065_0
+    xor a0, a1, a0
+    srli a1, a0, 1
+    or a0, a0, a1
+    srli a1, a0, 2
+    or a0, a0, a1
+    srli a1, a0, 4
+    or a0, a0, a1
+    srli a1, a0, 8
+    or a0, a0, a1
+    srli a1, a0, 16
+    or a0, a0, a1
+    not a0, a0
+    srli a1, a0, 1
+    lui a2, 349525
+    addi a2, a2, 1365
+    and a1, a1, a2
+    sub a0, a0, a1
+    lui a1, 209715
+    addi a1, a1, 819
+    and a2, a0, a1
+    srli a0, a0, 2
+    and a0, a0, a1
+    add a0, a2, a0
+    srli a1, a0, 4
+    add a0, a0, a1
+    lui a1, 61681
+    addi a1, a1, -241
+    and a0, a0, a1
+    lui a1, 4112
+    addi a1, a1, 257
+    mul a0, a0, a1
+    srli a0, a0, 24
+    j .l1065_1
+.l1065_0:
+    li a0, 32
+.l1065_1:
+    addi a0, a0, -1
+    ret
+
+__clrsbdi2:
+    srai a6, a1, 31
+    lui a2, 349525
+    addi a5, a2, 1365
+    lui a2, 209715
+    addi a4, a2, 819
+    lui a2, 61681
+    addi a2, a2, -241
+    lui a3, 4112
+    addi a3, a3, 257
+    bne a6, a1, .l1066_0
+    xor a0, a6, a0
+    srli a1, a0, 1
+    or a0, a0, a1
+    srli a1, a0, 2
+    or a0, a0, a1
+    srli a1, a0, 4
+    or a0, a0, a1
+    srli a1, a0, 8
+    or a0, a0, a1
+    srli a1, a0, 16
+    or a0, a0, a1
+    not a0, a0
+    srli a1, a0, 1
+    and a1, a1, a5
+    sub a0, a0, a1
+    and a1, a0, a4
+    srli a0, a0, 2
+    and a0, a0, a4
+    add a0, a1, a0
+    srli a1, a0, 4
+    add a0, a0, a1
+    and a0, a0, a2
+    mul a0, a0, a3
+    srli a0, a0, 24
+    addi a0, a0, 32
+    j .l1066_1
+.l1066_0:
+    xor a0, a6, a1
+    srli a1, a0, 1
+    or a0, a0, a1
+    srli a1, a0, 2
+    or a0, a0, a1
+    srli a1, a0, 4
+    or a0, a0, a1
+    srli a1, a0, 8
+    or a0, a0, a1
+    srli a1, a0, 16
+    or a0, a0, a1
+    not a0, a0
+    srli a1, a0, 1
+    and a1, a1, a5
+    sub a0, a0, a1
+    and a1, a0, a4
+    srli a0, a0, 2
+    and a0, a0, a4
+    add a0, a1, a0
+    srli a1, a0, 4
+    add a0, a0, a1
+    and a0, a0, a2
+    mul a0, a0, a3
+    srli a0, a0, 24
+.l1066_1:
+    addi a0, a0, -1
+    ret

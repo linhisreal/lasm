@@ -293,6 +293,26 @@ fn reports_errors_as_json() {
 }
 
 #[test]
+fn a_string_can_hold_bytes_that_are_not_utf8() {
+    let dir = std::env::temp_dir().join("lasm-e2e-bytes");
+    fs::create_dir_all(&dir).unwrap();
+    let (input, output) = (dir.join("bytes.s"), dir.join("bytes.luau"));
+    let text =
+        b".data\ns: .ascii \"\\\\\xE9\"\n.text\n# \xE9\"\nmain:\n la t0, s\n lbu a0, 1(t0)\n ret\n";
+    fs::write(&input, text).unwrap();
+    let built = build(&input, &output);
+    let stderr = String::from_utf8_lossy(&built.stderr);
+    assert!(built.status.success(), "{stderr}");
+    let ran = Command::new("lune")
+        .args(["run", "runtime/tests/run-program"])
+        .arg(&output)
+        .current_dir(root())
+        .output()
+        .unwrap();
+    assert_eq!(ran.status.code(), Some(0xE9));
+}
+
+#[test]
 fn included_files() {
     let dir = std::env::temp_dir().join("lasm-e2e-include");
     fs::create_dir_all(dir.join("lib")).unwrap();

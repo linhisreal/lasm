@@ -99,6 +99,8 @@ impl Emitter {
             .and_then(|n| n.strip_suffix("_0"))
         {
             Some(name) => name.to_string(),
+            // On ARM some of these are registers.
+            None if self.slots.contains(&format!("d{}_0", word.0)) => format!("fd{}", word.0),
             None => format!("d{}", word.0),
         }
     }

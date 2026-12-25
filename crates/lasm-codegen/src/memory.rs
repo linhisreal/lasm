@@ -125,13 +125,14 @@ impl Emitter {
             _ => return String::new(),
         };
         if (store && self.rodata)
+            || o.writes().contains(&base)
             || self.fused.as_ref().is_some_and(|(r, _)| *r == base)
             || self.proven(base, offset, size, store && self.rodata)
         {
             return String::new();
         }
         let mut accesses = vec![(base, i64::from(offset), size)];
-        let mut written: Vec<Reg> = Vec::new();
+        let mut written = o.writes().to_vec();
         let mut shift = 0;
         for op in rest {
             match *op {

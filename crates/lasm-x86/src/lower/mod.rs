@@ -29,14 +29,14 @@ use prelude::link_prelude;
 pub(crate) use string::Repeat;
 pub(crate) use string::string_op;
 
-const RAX: u16 = 0;
+pub(crate) const RAX: u16 = 0;
 const RCX: u16 = 2;
 const RBX: u16 = 6;
-const RSI: u16 = 12;
+pub(crate) const RSI: u16 = 12;
 pub(crate) const RDI: u16 = 14;
 const RDX: u16 = 4;
 pub(crate) const RSP: u16 = 8;
-const RBP: u16 = 10;
+pub(crate) const RBP: u16 = 10;
 pub(crate) const MXCSR: u16 = 102;
 pub(crate) const CONTROL: u16 = 103;
 const YMM_UPPER: u16 = 104;

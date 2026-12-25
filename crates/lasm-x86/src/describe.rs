@@ -83,7 +83,7 @@ fn mem(m: &Mem) -> String {
     let prefix = match m.segment {
         Some(Segment::Fs) => "fs:",
         Some(Segment::Gs) => "gs:",
-        None => "",
+        _ => "",
     };
     format!("{prefix}[{out}]")
 }

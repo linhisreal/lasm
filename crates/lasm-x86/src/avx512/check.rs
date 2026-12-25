@@ -174,7 +174,7 @@ impl<'a> Form<'a> {
         });
         let widest = (sizes.max()).unwrap_or(named.unwrap_or(16));
         let last = ops.len() - 1;
-        let last = last - matches!(ops[last], Operand::Imm(_)) as usize;
+        let last = last - matches!(&ops[last], Operand::Imm(e) if e.sym.is_none()) as usize;
         Self {
             name,
             ops,

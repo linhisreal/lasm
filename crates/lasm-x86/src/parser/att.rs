@@ -53,15 +53,7 @@ impl Parser<'_> {
             if jump && segment.is_none() {
                 return Ok(Operand::Target(disp));
             }
-            return Ok(Operand::Mem(Mem {
-                segment,
-                base: None,
-                index: None,
-                scale: 1,
-                disp,
-                rip: false,
-                size: None,
-            }));
+            return Ok(Operand::Mem(Mem::new(segment, None, None, 1, disp)));
         }
         let base = if self.at.peek().tok == Tok::Percent {
             Some(self.att_register()?)

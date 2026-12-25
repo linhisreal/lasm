@@ -117,7 +117,9 @@ impl Lowerer<'_> {
                     return self.write(dst, 8, half);
                 }
                 let (dst, a, b, _) = self.binary(instr, vex, false)?;
-                if !matches!(b, Operand::Mem(_)) {
+                // A symbol's entry in the address table reads as its address.
+                let in_table = matches!(b, Operand::Imm(e) if e.sym.is_some());
+                if !matches!(b, Operand::Mem(_)) && !in_table {
                     return Err(self.error(format!("`{mnemonic}` needs a memory operand")));
                 }
                 let d = self.read(a, 16)?;

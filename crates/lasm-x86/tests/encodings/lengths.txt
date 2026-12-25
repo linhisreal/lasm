@@ -1,4 +1,12 @@
 .att_syntax prefix
+3	movl %ss:(%rax), %ecx
+4	movl %ds:(%rsp), %ecx
+3	movl %cs:(%rax), %ecx
+8	movl %es:0, %ecx
+2	movl %ds:(%rax), %ecx
+2	lodsb %es:(%rsi), %al
+2	movsl %cs:(%rsi), %es:(%rdi)
+1	stosb %al, %es:(%rdi)
 5	adc $1000, %eax
 6	adc -4(%rsi,%r8,2), %ax
 9	adc 256(%r9d), %r12w

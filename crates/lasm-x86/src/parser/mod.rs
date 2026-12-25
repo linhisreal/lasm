@@ -2,10 +2,12 @@ mod att;
 mod intel;
 mod mnemonics;
 pub(crate) mod registers;
+mod string;
 
 use lasm_asm::source::{Dialect, expand};
 use lasm_ir::Diagnostic;
 
+use crate::lower::{RBP, RDI, RSP};
 use lasm_asm::cursor::Cursor;
 use lasm_asm::lex::{Tok, Token, lex};
 use mnemonics::{att_mnemonic, is_jump, skips_args};
@@ -50,6 +52,11 @@ pub struct RegRef {
 pub enum Segment {
     Fs,
     Gs,
+    // These start at address 0.
+    Cs,
+    Ds,
+    Es,
+    Ss,
 }
 
 impl Segment {
@@ -57,7 +64,20 @@ impl Segment {
         match name.to_ascii_lowercase().as_str() {
             "fs" => Some(Segment::Fs),
             "gs" => Some(Segment::Gs),
+            "cs" => Some(Segment::Cs),
+            "ds" => Some(Segment::Ds),
+            "es" => Some(Segment::Es),
+            "ss" => Some(Segment::Ss),
             _ => None,
+        }
+    }
+
+    fn is_usual(self, base: Option<RegRef>) -> bool {
+        match base.map(|r| r.slot) {
+            Some(RSP | RBP) => self == Segment::Ss,
+            // Strings go to `es:rdi`.
+            Some(RDI) => matches!(self, Segment::Ds | Segment::Es),
+            _ => self == Segment::Ds,
         }
     }
 }
@@ -169,7 +189,7 @@ impl Mem {
     ) -> Self {
         let rip = base.is_some_and(|b| b.slot == RIP);
         Mem {
-            segment,
+            segment: segment.filter(|s| !s.is_usual(base)),
             base: base.filter(|b| b.slot != RIP),
             index,
             scale,
@@ -266,6 +286,14 @@ impl Parser<'_> {
                 _ if self.thread == Thread::Call => "nop".to_string(),
                 _ => mnemonic,
             };
+            let mut prefixes = self.prefixes;
+            let mut mnemonic = mnemonic;
+            if let Some((name, segment)) = string::plain(&mnemonic, size, &operands) {
+                mnemonic = name;
+                prefixes += segment.is_some() as u8;
+                operands.clear();
+                operand_cols.clear();
+            }
             // `call *x@tlsdesc(%rax)` and reads of the address table are a byte longer than what replaces them.
             let longer = self.thread == Thread::Call
                 || self.table
@@ -283,7 +311,7 @@ impl Parser<'_> {
                     size,
                     src_size,
                     operands,
-                    prefixes: self.prefixes + longer as u8,
+                    prefixes: prefixes + longer as u8,
                     evex,
                 }),
                 operand_cols,

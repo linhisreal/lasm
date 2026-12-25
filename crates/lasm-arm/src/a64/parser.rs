@@ -8,7 +8,6 @@ use lasm_asm::lex::{Tok, Token};
 use lasm_asm::source::{Dialect, expand};
 use lasm_ir::Diagnostic;
 
-use super::lower::data::DIALECT;
 use crate::common::Isa;
 use crate::common::cond::Cond;
 use names::{lane_bytes, vector_register};
@@ -383,7 +382,10 @@ impl Parser<'_> {
             && (SKIPPED.contains(&directive) || directive.starts_with("cfi_"))
         {
             // Only the names matter: a branch to a global symbol is always long, for one.
-            let named = matches!(directive, "globl" | "global" | "weak" | "arch" | "cpu");
+            let named = matches!(
+                directive,
+                "globl" | "global" | "weak" | "type" | "arch" | "cpu"
+            );
             let mut args = Vec::new();
             loop {
                 match &self.at.take().tok {
@@ -401,17 +403,7 @@ impl Parser<'_> {
             return Ok(());
         }
         let kind = if name.starts_with('.') {
-            let (mut args, cols) = self.list(Self::arg)?;
-            if DIALECT.widths.iter().any(|(w, _)| *w == name) {
-                for arg in &mut args {
-                    if let Arg::Word(sym) = arg {
-                        *arg = Arg::Expr(Expr {
-                            sym: Some(std::mem::take(sym)),
-                            ..Expr::default()
-                        });
-                    }
-                }
-            }
+            let (args, cols) = self.list(Self::arg)?;
             items.push(Item {
                 line: token.line,
                 col: token.col,
@@ -423,7 +415,7 @@ impl Parser<'_> {
             self.named = takes_symbol(&name);
             self.descriptor = false;
             let (mut operands, cols) = self.list(Self::operand)?;
-            let mnemonic = self.mnemonic(&name);
+            let mut mnemonic = self.mnemonic(&name);
             // The braces around a single register may be left out.
             if let Some(Operand::Scalable(v)) = operands.first()
                 && ["ld1", "ldff1", "ldnf1", "ldnt1", "st1", "stnt1"]
@@ -431,6 +423,30 @@ impl Parser<'_> {
                     .any(|start| mnemonic.starts_with(start))
             {
                 operands[0] = Operand::Scalables(vec![*v]);
+            }
+            // One register needs no braces.
+            if self.isa == Isa::A32
+                && matches!(
+                    mnemonic.as_bytes(),
+                    [b'v', b'l' | b's', b'd' | b't', b'1'..=b'4', b'.', ..]
+                )
+            {
+                match operands.first() {
+                    Some(Operand::Vector(v)) if v.bytes() == 8 => {
+                        operands[0] = Operand::List(vec![*v]);
+                    }
+                    Some(Operand::Lane(v, lane)) => {
+                        operands[0] = Operand::LaneList(vec![*v], Some(*lane));
+                    }
+                    _ => {}
+                }
+            }
+            // The upper half is cleared by any write to the lower.
+            if let ("uxtw", Isa::A64, [Operand::Reg(to), Operand::Reg(_)]) =
+                (mnemonic.as_str(), self.isa, &mut operands[..])
+            {
+                to.wide = false;
+                mnemonic = "mov".into();
             }
             // A descriptor's function turns the variable's address into its offset, the same here.
             let resolves = self.descriptor && mnemonic == "ldr"
@@ -499,15 +515,7 @@ impl Parser<'_> {
             Tok::Comma | Tok::End => return Ok(Arg::Empty),
             _ => {}
         }
-        let expr = self.symbolic()?;
-        if let Some(name) = &expr.sym
-            && expr.minus.is_none()
-            && expr.offset == 0
-            && (register(name).is_some() || vector_register(name).is_some())
-        {
-            return Ok(Arg::Word(name.clone()));
-        }
-        Ok(Arg::Expr(expr))
+        self.symbolic().map(Arg::Expr)
     }
 
     fn symbolic(&mut self) -> Result<Expr, Diagnostic> {
@@ -638,6 +646,22 @@ impl Parser<'_> {
                         expr.offset = expr.offset.wrapping_sub(*ahead);
                         let pc = pc.clone();
                         self.at.pos += 10;
+                        (slot, Some(pc))
+                    }
+                    // The same once worked out.
+                    [
+                        Tok::Plus,
+                        Tok::Ident(here),
+                        Tok::Minus,
+                        Tok::Ident(pc),
+                        Tok::Minus,
+                        Tok::Int(ahead),
+                        Tok::End,
+                        ..,
+                    ] if self.last_label() == Some(here) => {
+                        expr.offset = expr.offset.wrapping_sub(*ahead);
+                        let pc = pc.clone();
+                        self.at.pos += 6;
                         (slot, Some(pc))
                     }
                     // GCC's `+ (. - .LPIC0 - 8)`.

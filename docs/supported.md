@@ -83,6 +83,7 @@ Good to know:
 - NEON floats treat denormals as zero and return the default NaN, as on hardware.
 - FPSCR's trap enables and vector length read as 0.
 - A program that names FPSCR, other than in `vmrs apsr_nzcv, fpscr`, runs its floats slower, because each one then records its exceptions.
+- The timer read with `mrrc p15, 1, r0, r1, c14` counts microseconds since the program started.
 - Function addresses don't have the Thumb bit.
 
 ## ARM code as data

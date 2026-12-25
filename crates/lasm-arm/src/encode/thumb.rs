@@ -467,7 +467,8 @@ fn wide(d: &Decoded, i: &Instruction, at: &At) -> Option<u32> {
         }
         b if b.ends_with('t') && plain(b) != b => unprivileged(b, ops)?,
         "mcr" if is_barrier(ops) => super::a32::barrier_code(ops)?,
-        "mrc" => super::a32::thread_code(ops)?,
+        "mrc" => super::a32::system_code(ops)?,
+        "mrrc" => super::a32::counter_code(ops)?,
         b if access(b).is_some() => wide_transfer(d, ops, at)?,
         b if b.starts_with("ldm") || b.starts_with("stm") || b == "push" || b == "pop" => {
             wide_multiple(d, ops)?

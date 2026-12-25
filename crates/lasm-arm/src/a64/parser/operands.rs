@@ -405,6 +405,16 @@ impl Parser<'_> {
             .ok_or_else(|| self.at.error("expected a base register"))?;
         self.at.pos += 1;
         let mut align = None;
+        // Both `[r0 :64]` and `[r0, :64]` are used.
+        if self.isa == Isa::A32
+            && self.at.peek().tok == Tok::Comma
+            && matches!(
+                (self.at.peek_at(1), self.at.peek_at(2)),
+                (Some(Tok::Colon), Some(Tok::Int(_)))
+            )
+        {
+            self.at.pos += 1;
+        }
         if self.isa == Isa::A32 && self.at.peek().tok == Tok::Colon {
             self.at.pos += 1;
             align = u16::try_from(self.number()?).ok();

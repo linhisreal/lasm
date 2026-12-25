@@ -165,6 +165,21 @@ fn distances_become_numbers_where_an_instruction_or_a_size_needs_one() {
 }
 
 #[test]
+fn a_distance_added_to_a_relocation_stays_a_sum() {
+    let src = "f:\n one\n two\ng:\n .word x(GOT_PREL)-((f+8)-g)";
+    assert_eq!(
+        text(src, &FOLDS),
+        "f:; one; two; g:; .word x(GOT_PREL)+g-f-8"
+    );
+}
+
+#[test]
+fn a_dollar_can_be_inside_a_name() {
+    let src = ".macro m a\n use \\a\n.endm\n m _ZN3$_0clEv\n m f$1";
+    assert_eq!(text(src, &PLAIN), "use _ZN3$_0clEv; use f$1");
+}
+
+#[test]
 fn numeric_labels_in_distances() {
     let src = "1:\n one\n1:\n .space (1f - 1b) * 2\n two\n1:";
     // `.space` is part of what it measures, so no size fits.

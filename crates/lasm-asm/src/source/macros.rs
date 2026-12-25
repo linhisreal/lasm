@@ -140,7 +140,7 @@ pub(super) fn expand(src: &str, dialect: &Dialect) -> Result<(Vec<Line>, bool), 
         changed: comments,
     };
     for line in &input {
-        let parts = parts(&line.text, dialect);
+        let parts = parts(&line.text);
         if let Some((name, _)) = definition(&parts)
             && !name.contains('\\')
         {
@@ -186,19 +186,13 @@ fn unquoted(text: &str) -> &str {
     inner.unwrap_or(text)
 }
 
-fn block_end(
-    lines: &[Line],
-    from: usize,
-    starts: &[&str],
-    end: &str,
-    d: &Dialect,
-) -> Option<usize> {
+fn block_end(lines: &[Line], from: usize, starts: &[&str], end: &str) -> Option<usize> {
     let mut depth = 0;
     for (at, line) in lines.iter().enumerate().skip(from) {
         if !line.text.contains('.') {
             continue;
         }
-        let word = parts(&line.text, d).word.to_ascii_lowercase();
+        let word = parts(&line.text).word.to_ascii_lowercase();
         if starts.contains(&word.as_str()) {
             depth += 1;
         } else if word == end {
@@ -292,9 +286,8 @@ impl Expander<'_> {
         let mut at = 0;
         while let Some(line) = input.get(at) {
             at += 1;
-            let dialect = self.dialect;
             let line = &*self.unquote(line);
-            let parts = parts(&line.text, dialect);
+            let parts = parts(&line.text);
             let word = parts.word.to_ascii_lowercase();
             let directive = word.starts_with('.');
             if directive && self.condition(line, &word, &parts)? {
@@ -312,7 +305,7 @@ impl Expander<'_> {
                 }
             }
             let block = |starts: &[&str], end: &str| {
-                block_end(input, at, starts, end, dialect)
+                block_end(input, at, starts, end)
                     .ok_or_else(|| error(line, format!("no `{end}` for this `{word}`")))
             };
             match word.as_str() {
@@ -430,8 +423,7 @@ impl Expander<'_> {
     }
 
     fn plain(&mut self, name: &str) -> String {
-        let fits =
-            name.starts_with(is_word_start) && name.chars().all(|c| is_word(c, self.dialect));
+        let fits = name.starts_with(is_word_start) && name.chars().all(is_word);
         if fits && !(self.dialect.is_register)(name) {
             return name.to_string();
         }
@@ -590,7 +582,7 @@ impl Expander<'_> {
         };
         self.changed = true;
         let new = instead(&new);
-        self.statement(&new, &super::scan::parts(&new.text, self.dialect))?;
+        self.statement(&new, &super::scan::parts(&new.text))?;
         Ok(true)
     }
 
@@ -928,7 +920,7 @@ impl Expander<'_> {
         let mut out = Vec::with_capacity(body.len());
         for line in body {
             if self.alternate {
-                let parts = parts(&line.text, self.dialect);
+                let parts = parts(&line.text);
                 if parts.word.eq_ignore_ascii_case("local") {
                     for name in parts.rest.split(',') {
                         let label = format!(".LL{:04x}", self.locals);

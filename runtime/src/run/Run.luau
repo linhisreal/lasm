@@ -33,15 +33,23 @@ local TWO_32 = 4294967296
 local DEFAULT_MEMORY = 0x100000
 local DEFAULT_YIELD_EVERY = 10000
 
-type Setup = { slots: number, sp: number, ra: number?, exit: number }
+type Setup = {
+	slots: number,
+	sp: number,
+	ra: number?,
+	exit: number,
+	-- Where `main` finds argc, argv and envp, and the size of a pointer.
+	args: { number },
+	pointer: number,
+}
 
 -- x86-64 has no link register: main's return address 0 is the qword at the top of the stack.
 local SETUPS: { [string]: Setup } = {
-	riscv32 = { slots = 258, sp = 2, ra = 1, exit = 10 },
-	x86_64 = { slots = 260, sp = 8, exit = 0 },
-	aarch64 = { slots = 292, sp = 62, ra = 60, exit = 0 },
+	riscv32 = { slots = 258, sp = 2, ra = 1, exit = 10, args = { 10, 11, 12 }, pointer = 4 },
+	x86_64 = { slots = 260, sp = 8, exit = 0, args = { 14, 12, 4 }, pointer = 8 },
+	aarch64 = { slots = 292, sp = 62, ra = 60, exit = 0, args = { 0, 2, 4 }, pointer = 8 },
 	-- A32 keeps rN in the slot A64 gives xN, and sp in A64's.
-	arm = { slots = 204, sp = 62, ra = 28, exit = 0 },
+	arm = { slots = 204, sp = 62, ra = 28, exit = 0, args = { 0, 2, 4 }, pointer = 4 },
 }
 
 local function registers(program: Program, setup: Setup, memorySize: number): Registers
@@ -55,6 +63,18 @@ local function registers(program: Program, setup: Setup, memorySize: number): Re
 	end
 	regs[setup.sp] = if setup.ra then memorySize else memorySize - 8
 	return regs
+end
+
+local function arguments(program: Program, given: { string }?): { string }?
+	-- A bad debug table must not stop a program.
+	local debug: any = if type(program.debug) == "table" then program.debug else {}
+	local labels = if type(debug.labels) == "table" then debug.labels else {}
+	-- Linux starts `_start` with empty registers.
+	if labels[program.entry] == "_start" then
+		return nil
+	end
+	local file = if type(debug.file) == "string" then debug.file else "program"
+	return { string.match(file, "([^/]+)%.%w+$") or file, unpack(given or {}) }
 end
 
 local function random(): (number, number)
@@ -195,6 +215,13 @@ function Run.run(program: Program, options: Types.RunOptions?): Types.RunResult
 
 	local mem = Memory.new(memorySize, program.dataBase, program.data, program.bssSize)
 	local regs = registers(program, setup, memorySize)
+	local free = program.dataBase + #program.data + program.bssSize
+	local given = arguments(program, opts.args)
+	if given then
+		local argc, argv, envp = unpack(setup.args)
+		regs[argc] = #given
+		regs[argv], regs[envp], free = Memory.arguments(mem, free, given, setup.pointer)
+	end
 	local rodata = program.rodata
 	local guards = if program.arch == "riscv32" and rodata
 		then Guards.new(mem, rodata.base, rodata.size)
@@ -251,7 +278,7 @@ function Run.run(program: Program, options: Types.RunOptions?): Types.RunResult
 		guards = guards,
 		lengths = lengths,
 		resizes = program.resizes,
-		free = program.dataBase + #program.data + program.bssSize,
+		free = free,
 		stack = function(): number
 			return regs[setup.sp]
 		end,

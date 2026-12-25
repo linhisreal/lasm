@@ -3,6 +3,7 @@ main:
     sspush ra
     li a0, 75
     li a1, 1
+    li a2, 0
     li a7, 167
     ecall
     call smash

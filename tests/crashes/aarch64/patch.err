@@ -21,4 +21,5 @@ backtrace
 registers (nonzero)
   x0  0x1018       patch   return value / 1st argument
   x1  0x91000842           2nd argument
+  x2  0x1030       4144    3rd argument
   sp  0x100000             stack

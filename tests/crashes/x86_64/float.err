@@ -19,7 +19,10 @@ backtrace
   main      crashed at line 10
 
 registers (nonzero)
-  rsp  0xffff8      stack
+  rdx  0x1060    4192   3rd argument
+  rsp  0xffff8          stack
+  rsi  0x1050    4176   2nd argument
+  rdi  0x1       1      1st argument
   flags  cf zf sf of pf
 
 float registers

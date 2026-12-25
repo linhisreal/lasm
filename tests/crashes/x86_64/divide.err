@@ -19,10 +19,12 @@ backtrace
   main      crashed at line 6
 
 registers (nonzero)
-  rax  0x7       7   return value
-  rcx  0x1       1   4th argument
-  rdx  0x1       1   3rd argument
-  rsp  0xffff8       stack
+  rax  0x7       7      return value
+  rcx  0x1       1      4th argument
+  rdx  0x1       1      3rd argument
+  rsp  0xffff8          stack
+  rsi  0x1040    4160   2nd argument
+  rdi  0x1       1      1st argument
   flags  cf zf sf of pf
 
 stack

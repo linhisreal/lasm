@@ -41,7 +41,7 @@ local function copied(change: (m: buffer) -> ()): Runtime.RunResult
 			[ENTRY] = function(): number?
 				buffer.copy(m, 0x1010, m, 0x1000, 8)
 				change(m)
-				r[60] = ENTRY + 4
+				r[0], r[60] = 0, ENTRY + 4
 				return 0x1010
 			end,
 			[ENTRY + 4] = function(): number?
@@ -63,7 +63,7 @@ local function mapped(length: number, flags: number, memorySize: number?): (numb
 	Runtime.run(
 		aarch64(function(r, _, sys)
 			local function map(): number
-				r[2], r[3], r[6], r[16], r[17] = length, 0, flags, 222, 0
+				r[0], r[2], r[3], r[6], r[16], r[17] = 0, length, 0, flags, 222, 0
 				sys()
 				return r[0]
 			end
@@ -98,6 +98,47 @@ return {
 		local first, second = mapped(5000, 0x22)
 		expect.eq(first % 4096, 0)
 		expect.eq(second, first + 0x2000)
+	end,
+
+	main_gets_its_arguments = function()
+		local function given(
+			arch: string,
+			slots: { number },
+			pointer: number,
+			label: string?
+		): string
+			local seen = ""
+			local p = program(function(r, m)
+				return {
+					[ENTRY] = function(): number?
+						seen = `{r[slots[1]]}`
+						for i = 0, r[slots[1]] - 1 do
+							local at = buffer.readu32(m, r[slots[2]] + i * pointer)
+							seen ..= " " .. string.match(buffer.readstring(m, at, 8), "^%Z*")
+						end
+						if r[slots[1]] > 0 then
+							expect.eq(buffer.readu32(m, r[slots[3]] - pointer), 0)
+							expect.eq(buffer.readu32(m, r[slots[3]]), 0)
+						end
+						return 0
+					end,
+				}
+			end, "data")
+			p.arch = arch :: any
+			p.debug = {
+				file = "a/tool.s",
+				lines = {},
+				labels = { [ENTRY] = label or "main" },
+				calls = {},
+			} :: any
+			Runtime.run(p, { args = { "-x", "" } })
+			return seen
+		end
+		expect.eq(given("riscv32", { 10, 11, 12 }, 4), "3 tool -x ")
+		expect.eq(given("x86_64", { 14, 12, 4 }, 8), "3 tool -x ")
+		expect.eq(given("aarch64", { 0, 2, 4 }, 8), "3 tool -x ")
+		expect.eq(given("arm", { 0, 2, 4 }, 4), "3 tool -x ")
+		expect.eq(given("arm", { 0, 2, 4 }, 4, "_start"), "0")
 	end,
 
 	mmap_reports_what_it_cannot_do = function()

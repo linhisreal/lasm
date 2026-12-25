@@ -28,6 +28,7 @@ backtrace
 registers (nonzero)
   rax  0x37      55          return value
   rcx  0x22      34          4th argument
+  rdx  0x1070    4208        3rd argument
   rsp  0xffff0               stack
   rsi  0x1017    digits+23   2nd argument
   rdi  0x37      55          1st argument

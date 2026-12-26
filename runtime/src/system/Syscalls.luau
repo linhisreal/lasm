@@ -3,9 +3,11 @@ const Errno = require("./Errno")
 const CallContext = require("./calls/CallContext")
 const ControlCalls = require("./calls/ControlCalls")
 const FileCalls = require("./calls/FileCalls")
+const LinuxCalls = require("./calls/LinuxCalls")
 const MemoryCalls = require("./calls/MemoryCalls")
 const OrderCalls = require("./calls/OrderCalls")
 const ProcessCalls = require("./calls/ProcessCalls")
+const SocketCalls = require("./calls/SocketCalls")
 const SyscallAbis = require("./calls/SyscallAbis")
 const ThreadCalls = require("./calls/ThreadCalls")
 const Int32 = require("@lasm/math/Int32")
@@ -22,34 +24,14 @@ const DATES, LAST_CLOCK = { [0] = true, [5] = true, [11] = true }, 11
 const OWN_THREAD = 3
 -- What a program that SIGPIPE ends leaves with.
 const BROKEN = 0x4C53000D
-
-const function rest(
-	context: CallContext.Context,
-	fd: number,
-	mem: buffer,
-	addr: number,
-	size: number,
-	done: number
-): number
-	-- A pipe takes the rest when it has room.
-	const files, processes = context.options.files, context.options.processes
-	return context.wait(function()
-		const some = files.write(fd, mem, addr + done, size - done)
-		if some and some < 0 then
-			return if done > 0 then done else some
-		elseif some then
-			processes.moved()
-			done += some
-		end
-		return if done == size then size else nil
-	end, function(did)
-		return if did > Arrivals.KEPT and done > 0 then done else CallContext.interrupted(did)
-	end)
-end
+-- MSG_NOSIGNAL, and the argument it comes in.
+const NO_SIGNAL, QUIET = 0x4000, { send = 4, sendto = 4, sendmsg = 3 }
+-- What `int 0x80` puts above the number of the call.
+const OLDER = 0x80
 
 const function writes(context: CallContext.Context): CallContext.Call
 	const abi, regs, options = context.abi, context.regs, context.options
-	const tags, rights, files = options.tags, options.rights, options.files
+	const tags, rights = options.tags, options.rights
 	return function(args, mem)
 		const fd, addr, size = args[1], args[2], args[3]
 		if rights and rights.stops(addr, size, false) then
@@ -60,11 +42,7 @@ const function writes(context: CallContext.Context): CallContext.Call
 		if not reaches then
 			return Errno.EFAULT
 		end
-		local done = files.write(fd, mem, addr, size)
-		if not done or done > 0 and done < size then
-			done = rest(context, fd, mem, addr, size, done or 0)
-		end
-		return done :: number
+		return FileCalls.write(context, fd, mem, addr, size)
 	end
 end
 
@@ -171,6 +149,8 @@ const function linux(context: CallContext.Context): { [number]: Handler }
 			FileCalls.new(context),
 			MemoryCalls.new(context),
 			OrderCalls.new(context),
+			LinuxCalls.new(context),
+			SocketCalls.new(context),
 		}
 	do
 		for number, call in calls do
@@ -185,14 +165,23 @@ const function linux(context: CallContext.Context): { [number]: Handler }
 	for number, handler in ProcessCalls.ending(context, handlers) do
 		handlers[number] = handler
 	end
-	const write = handlers[abi.write]
-	handlers[abi.write] = function(args, mem, store)
-		const goes, result = write(args, mem, store)
-		if result == Errno.EPIPE and options.broken() then
-			options.onExit(BROKEN)
-			return false, nil :: number?
+	for number, handler in LinuxCalls.ending(context) do
+		handlers[number] = handler
+	end
+	for number, handler in handlers do
+		const name = abi.others[number]
+		const quiet = QUIET[name or ""]
+		if number == abi.write or name == "writev" or name == "pwrite64" or quiet then
+			handlers[number] = function(args, mem, store)
+				const goes, result = handler(args, mem, store)
+				const told = quiet and bit32.btest(args[quiet], NO_SIGNAL)
+				if result == Errno.EPIPE and not told and options.broken() then
+					options.onExit(BROKEN)
+					return false, nil :: number?
+				end
+				return goes, result :: number?
+			end
 		end
-		return goes, result :: number?
 	end
 	for _, number in abi.exits do
 		handlers[number] = function(args)
@@ -220,18 +209,25 @@ export function dispatcher(
 	const bridge = options.bridge or {}
 	const args = table.create(6, 0)
 	const log = options.log
+	local older: { [number]: Handler }? = nil
 	return function()
 		const number = regs[abi.number]
-		if abi.resultHigh and regs[abi.number + 1] ~= 0 then
-			error(`lasm: unknown syscall {number + regs[abi.number + 1] * TWO_32}`, 0)
+		const high = if abi.resultHigh then regs[abi.number + 1] else 0
+		local handler: Handler? = handlers[number] or bridge[number]
+		local slots = abi.args
+		if high == OLDER and arch == "x86_64" then
+			const its = SyscallAbis.i386
+			const all = older or linux(CallContext.new(its, regs, options))
+			older, handler, slots = all, all[number], its.args
+		elseif high ~= 0 then
+			error(`lasm: unknown syscall {number + high * TWO_32}`, 0)
 		end
-		const handler: Handler? = handlers[number] or bridge[number]
-		for i, slot in abi.args do
+		for i, slot in slots do
 			args[i] = regs[slot]
 		end
 		if not handler then
 			if log then
-				log(number, args, nil, false)
+				log(number + high * TWO_32, args, nil, false)
 			end
 			error(`lasm: unknown syscall {number}`, 0)
 		end
@@ -243,7 +239,7 @@ export function dispatcher(
 			result %= TWO_32
 		end
 		if log then
-			log(number, args, result, true)
+			log(number + high * TWO_32, args, result, true)
 		end
 		if result then
 			regs[abi.result] = result

@@ -299,6 +299,12 @@ fn transfer(name: &str, ops: &[Operand], at: &At) -> Option<u32> {
     let load = name.starts_with("ld");
     let (size, opc, v) = access(name, rt, load)?;
     let code = (size & 3) << 30 | v << 26 | opc << 22 | number(rt)?;
+    // The `adr` a linker relaxes it to.
+    if let o @ Operand::Reloc(Reloc::Got, ..) = ops.get(1)? {
+        let away = at.address(o)? - at.pc as i64;
+        let high = signed(away >> 2, 19)?;
+        return Some(0x1000_0000 | (away as u32 & 3) << 29 | high << 5 | number(rt)?);
+    }
     let target = match ops.get(1)? {
         o @ Operand::Sym(..) => Some(at.address(o)?),
         Operand::Literal(_) => Some(at.pool? as i64),

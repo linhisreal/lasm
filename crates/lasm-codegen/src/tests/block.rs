@@ -70,6 +70,7 @@ fn long_wide_lines_wrap_as_instar_does() {
         resizes: false,
         za: None,
         threads: false,
+        asks: false,
         library: None,
         blocks: vec![Block {
             addr: 0x8000_0000,
@@ -114,6 +115,7 @@ fn trap_raises_error() {
         resizes: false,
         za: None,
         threads: false,
+        asks: false,
         library: None,
         blocks: vec![Block {
             addr: 0x8000_0000,
@@ -151,6 +153,7 @@ fn trap_message_is_escaped() {
         resizes: false,
         za: None,
         threads: false,
+        asks: false,
         library: None,
         blocks: vec![Block {
             addr: 0x8000_0000,

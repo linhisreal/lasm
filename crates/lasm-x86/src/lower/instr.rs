@@ -9,6 +9,9 @@ use crate::parser::{Mem, Operand, is_mask};
 use crate::sse;
 use crate::{tiles, x87};
 
+// rdi, rsi, rdx, r10, r8 and r9.
+pub(crate) const ARGUMENTS: [u16; 6] = [14, 12, 4, 20, 16, 18];
+
 fn jump(target: Result<Addr, Reg>) -> Terminator {
     match target {
         Ok(addr) => Terminator::Jump(addr),
@@ -21,11 +24,10 @@ fn jump(target: Result<Addr, Reg>) -> Terminator {
 }
 
 impl Lowerer<'_> {
-    pub(crate) fn system_call(&mut self) {
+    pub(crate) fn system_call(&mut self, args: [u16; 6]) {
+        let args = args.into_iter().flat_map(|slot| [slot, slot + 1]);
         self.push(Op::Syscall {
-            reads: [0, 1, 14, 15, 12, 13, 4, 5, 20, 21, 16, 17, 18, 19]
-                .map(Reg)
-                .to_vec(),
+            reads: [RAX, RAX + 1].into_iter().chain(args).map(Reg).collect(),
             writes: vec![Reg(0), Reg(1)],
         });
     }
@@ -64,7 +66,7 @@ impl Lowerer<'_> {
             }
             END_OF_TEXT => return Ok(Some(Terminator::EndOfText)),
             "syscall" if self.program.prctl => self.thread_call(),
-            "syscall" => self.system_call(),
+            "syscall" => self.system_call(ARGUMENTS),
             // Linux keeps the counters to itself unless a program asks for them.
             "rdpmc" => self.push(Op::Trap(
                 "`rdpmc` is not allowed in user programs".to_string(),

@@ -8,7 +8,7 @@ use lasm_ir::{Addr, DATA_BASE, Diagnostic, TEXT_BASE};
 
 use super::END_OF_TEXT;
 use super::data::DIALECT;
-use super::labels::is_system_call;
+use super::labels::{asks, is_system_call};
 use crate::parser::{Expr, Instruction, Item, ItemKind, Operand};
 
 pub(crate) struct Layout {
@@ -109,6 +109,7 @@ fn arrange(items: &[Item], start: Addr) -> (Layout, Vec<Diagnostic>) {
         image.data.resize((end - DATA_BASE) as usize, 0);
         block_starts.retain(|at| code.contains(at));
     }
+    image.align_bss();
     let mut symbols = symbols.finish(image.end());
     problems.extend(resolve_aliases(aliases, &mut symbols, value));
     let mut pcrel = HashMap::new();
@@ -120,7 +121,7 @@ fn arrange(items: &[Item], start: Addr) -> (Layout, Vec<Diagnostic>) {
             None => problems.push(item.error_at(1, format!("undefined symbol `{name}`"))),
         }
     }
-    block_starts.extend(threads::calls(items, &pcs, is_system_call));
+    block_starts.extend(threads::calls(items, &pcs, asks(items), is_system_call));
     let layout = Layout {
         symbols,
         block_starts,

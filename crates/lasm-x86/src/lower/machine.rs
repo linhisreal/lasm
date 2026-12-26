@@ -1,5 +1,6 @@
 use lasm_ir::{Addr, BinOp, Cond, Diagnostic, Op, Reg, Terminator, Value, WideOp};
 
+use super::instr::ARGUMENTS;
 use super::{
     DIRECTION, FS_BASE, GS_BASE, Instr, Lowerer, RAX, RBP, RBX, RCX, RDI, RDX, RSI, RSP, gpr, reg,
     split,
@@ -620,7 +621,7 @@ impl Lowerer<'_> {
         result = self.select(other, result, Value::Imm(0));
         let number = self.select(off, number, Value::Imm(DONE));
         self.mov(RAX, number);
-        self.system_call();
+        self.system_call(ARGUMENTS);
         let high = self.select(result, Value::Imm(u32::MAX), Value::Imm(0));
         for (slot, word) in [(RAX, result), (RAX + 1, high)] {
             let word = self.select(off, reg(slot), word);
@@ -629,59 +630,14 @@ impl Lowerer<'_> {
     }
 
     fn interrupt(&mut self, ops: &[Operand]) -> Result<(), Diagnostic> {
-        // `int 0x80` takes i386 numbers and 32-bit arguments; numbers lasm doesn't have fail as unknown.
         self.expect_operands(ops, &[1])?;
         if self.imm(ops.first(), 0)? != 0x80 {
             return Err(self.error_at(0, "only `int 0x80` is supported"));
         }
-        const R8: u16 = 16;
-        const R9: u16 = 18;
-        const R10: u16 = 20;
-        const UNKNOWN: u32 = 0xFFF;
-        const I386: [(u32, u32); 8] = [
-            (1, 60),
-            (4, 1),
-            (45, 12),
-            (91, 11),
-            (125, 10),
-            (163, 25),
-            (192, 9),
-            (252, 231),
-        ];
-        let args = [
-            (RDI, RBX),
-            (RSI, RCX),
-            (RDX, RDX),
-            (R10, RSI),
-            (R8, RDI),
-            (R9, RBP),
-        ];
-        let before: Vec<(u16, Value)> = (args.iter())
-            .flat_map(|&(to, _)| [to, to + 1])
-            .map(|slot| (slot, self.stash(vec![reg(slot)])[0]))
-            .collect();
-        let values = args.map(|(_, from)| self.stash(vec![reg(from)])[0]);
-        let own = self.set(Test {
-            cond: Cond::Ltu,
-            a: reg(RAX),
-            b: Value::Imm(0x1000),
-        });
-        let mut number = self.select(own, Value::Imm(UNKNOWN), reg(RAX));
-        for (i386, x86_64) in I386 {
-            let other = self.bin(BinOp::Xor, reg(RAX), Value::Imm(i386));
-            number = self.select(other, number, Value::Imm(x86_64));
-        }
-        self.write_reg(gpr(RAX, 4), 4, &[number]);
-        for ((to, _), value) in args.into_iter().zip(values) {
-            self.write_reg(gpr(to, 4), 4, &[value]);
-        }
-        self.system_call();
-        for (slot, word) in before {
-            self.push(Op::Mov {
-                dst: Reg(slot),
-                src: word,
-            });
-        }
+        // The runtime tells it by this from `syscall`, which has other numbers and arguments.
+        const OLDER: u32 = 0x80;
+        self.mov(RAX + 1, Value::Imm(OLDER));
+        self.system_call([RBX, RCX, RDX, RSI, RDI, RBP]);
         Ok(())
     }
 

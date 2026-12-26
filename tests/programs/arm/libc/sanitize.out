@@ -1,0 +1,17 @@
+signed integer overflow: 2147483647 + 1 cannot be represented in type 
+signed integer overflow: -5 * 2147483647 cannot be represented in type 
+signed integer overflow: -2147483648 - 1 cannot be represented in type 
+negation of -2147483648 cannot be represented in type 
+shift exponent 40 is too large for 32-bit type 
+shift exponent -5 is negative
+left shift of negative value -5
+left shift of 2147483647 by 1 places cannot be represented in type 
+shift exponent 80 is too large for 64-bit type 
+signed integer overflow: -9223372036854775808 - 1 cannot be represented in type 
+index 5 out of bounds for type 
+variable length array bound evaluates to non-positive value 0
+load of value 2, which is not a valid value for type 
+1e+30 is outside the range of representable values of type 
+-2.5e+19 is outside the range of representable values of type 
+null pointer passed as argument 1, which is declared to never be null
+null pointer returned from function declared to never return null

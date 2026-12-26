@@ -18,7 +18,7 @@ use super::data::DIALECT;
 use super::extension::plain;
 use super::flags::Fusion;
 use super::labels::{named, taken};
-use super::layout::{Layout, is_system_call, native_directive, synchronizes, value};
+use super::layout::{Layout, asks, is_system_call, native_directive, synchronizes, value};
 use super::ops::Lowerer;
 use super::pointers::Signs;
 use super::program::Traits;
@@ -409,7 +409,12 @@ impl<'a> Emitter<'a> {
         };
         let copies = self.copies(&taken);
         let calls = |i: &Instruction| is_system_call(i, isa);
-        taken.extend(threads::calls(items, &layout.addresses, calls));
+        taken.extend(threads::calls(
+            items,
+            &layout.addresses,
+            asks(items, isa),
+            calls,
+        ));
         self.landings(&mut taken);
         for block in &mut self.builder.blocks {
             narrow_syscalls(block, isa);
@@ -424,6 +429,7 @@ impl<'a> Emitter<'a> {
         data_labels
             .retain(|(at, name)| !layout.block_starts.contains(at) && !name.contains("#pool"));
         let read_only = DATA_BASE + self.read_only as Addr;
+        self.image.align_bss();
         if let Some(za) = self.traits.za {
             self.image.bss = za + sve::hidden(vector) - self.image.end();
         }
@@ -472,6 +478,7 @@ impl<'a> Emitter<'a> {
             vector: self.traits.wide().then_some(vector),
             resizes: self.traits.interprets,
             threads: threads::starts(items),
+            asks: asks(items, isa),
             library: threads::library(items, &layout.addresses, |i| i.mnemonic == END_OF_TEXT),
         })
     }

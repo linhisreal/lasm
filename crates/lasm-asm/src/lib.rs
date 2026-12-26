@@ -80,9 +80,15 @@ impl Expr {
 }
 
 pub fn named(args: &[Arg]) -> impl Iterator<Item = (&String, i64)> {
-    args.iter().filter_map(|arg| match arg {
-        Arg::Expr(e) => Some((e.sym.as_ref()?, e.offset)),
-        _ => None,
+    args.iter().flat_map(|arg| {
+        let Arg::Expr(e) = arg else {
+            return [None, None].into_iter().flatten();
+        };
+        // The offset in `f-(.LPIC0+4)` belongs to the place it is added to.
+        let itself = e.minus.as_ref().and(e.sym.as_ref()).map(|name| (name, 0));
+        [e.sym.as_ref().map(|name| (name, e.offset)), itself]
+            .into_iter()
+            .flatten()
     })
 }
 

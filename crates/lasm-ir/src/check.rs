@@ -82,6 +82,7 @@ mod tests {
             resizes: false,
             za: None,
             threads: false,
+            asks: false,
             library: None,
         }
     }

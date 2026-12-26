@@ -56,6 +56,8 @@ type Birth = {
 	entry: number,
 	with: number,
 	stack: number,
+	-- For one that goes on at the system call that made it.
+	here: Interrupted.Kept?,
 	-- The thread that goes on in it, and where the first one's stack ends if that isn't it.
 	hart: Hart.Hart,
 	thread: number,
@@ -71,6 +73,9 @@ type Birth = {
 	handler: number,
 	record: number,
 	watch: number,
+	ignored: { [number]: boolean },
+	mask: { number },
+	actions: { [number]: Arrivals.Action },
 }
 
 const TWO_32 = 4294967296
@@ -99,6 +104,10 @@ const BACK = {}
 const HANDLER_STACK = 0x10000
 -- What the C library is told about a signal next to its number.
 const AGAIN, DIRECT, ENDED_CHILD = 0x100, 0x200, 0x400
+-- SA_RESETHAND, SA_NODEFER and SA_RESTART.
+const ONCE, OPEN, RESTARTS = 0x80000000, 0x40000000, 0x10000000
+-- The bytes a handler finds its second and third argument in, and those of the second.
+const ABOUT, INFO = 1152, 128
 -- x86-64's direction flag.
 const DIRECTION = 169
 
@@ -283,6 +292,14 @@ const function opening(
 	}
 end
 
+const function keep(mem: buffer, at: number, bell: Threads.Bell)
+	for i, seconds in { bell.at, bell.every } do
+		const us = math.round(seconds * 1e6)
+		buffer.writeu32(mem, at + 8 * i - 8, us % TWO_32)
+		buffer.writeu32(mem, at + 8 * i - 4, us // TWO_32)
+	end
+end
+
 const function inherit(program: Program, mem: buffer, pointer: number, origin: Origin, envp: number)
 	-- Where the C library of a new program keeps what outlives the old one.
 	const places, call = program.inherits, origin.call
@@ -301,6 +318,10 @@ const function inherit(program: Program, mem: buffer, pointer: number, origin: O
 	put(if places.mask then places.mask + 4 else nil, call.mask[2])
 	for signal in call.ignored do
 		put(if places.actions then places.actions + signal * ACTIONS[pointer] else nil, IGNORED)
+	end
+	const bell, timer = call.bell, places.timer
+	if bell and timer then
+		keep(mem, timer, bell)
 	end
 end
 
@@ -337,7 +358,9 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 			registers(program, setup, memorySize)
 	local free = program.dataBase + #program.data + program.bssSize
 	const given = if call then call.args else arguments(program, opts.args)
-	if birth then
+	if birth and birth.here then
+		free = birth.free
+	elseif birth then
 		regs[setup.sp] = birth.stack
 		regs[setup.args[1]], regs[setup.args[2]] = birth.with, (origin :: Origin).id
 		if setup.pointer == 8 then
@@ -430,9 +453,26 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 	arrivals = Arrivals.new(
 		threads,
 		if birth then birth.watch else 0,
-		if call then call.ignored else {},
-		if call then call.mask else {}
+		if call then call.ignored elseif birth then table.clone(birth.ignored) else {},
+		if call then call.mask elseif birth then table.clone(birth.mask) else {}
 	)
+	if birth then
+		for signal, action in birth.actions do
+			arrivals.actions[signal] = action
+		end
+	end
+	const function ring(at: number, every: number)
+		threads.ring(at, every, function()
+			-- After `exec` there may be no handler.
+			if not arrivals.take(SIGALRM, 0) then
+				exitCode = SIGNALLED * 0x10000 + SIGALRM
+				error(ENDED, 0)
+			end
+		end)
+	end
+	if call and call.bell then
+		ring(call.bell.at, call.bell.every)
+	end
 	const function outside(act: () -> ...any): ...any
 		return threads.outside(function()
 			return processes.outside(act)
@@ -491,7 +531,7 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 	end
 	local deliver: (Hart.Hart, Arrivals.Signal, CallContext.After?, number) -> number
 	local start: (Hart.Hart, number, number, number, number, number) -> number
-	local fork: (Hart.Hart, number, number, number) -> number
+	local fork: (Hart.Hart, number, number, number, boolean?) -> number
 	const pages: { made: Pages.Pages? } = {}
 	const function top(): number
 		if birth and birth.top then
@@ -571,13 +611,13 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 			fork = function()
 				return Errno.EAGAIN
 			end,
-			watch = arrivals.watch,
-			direct = arrivals.direct,
-			ring = function(at, every)
-				threads.ring(at, every, function()
-					arrivals.take(SIGALRM, 0)
-				end)
+			copy = function()
+				return Errno.EAGAIN
 			end,
+			watch = arrivals.watch,
+			arrivals = arrivals,
+			direct = arrivals.direct,
+			ring = ring,
 			arrive = function()
 				return Arrivals.NOTHING
 			end,
@@ -606,7 +646,7 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 				if size > memorySize // 4 then
 					return Errno.E2BIG
 				end
-				const ignored = {}
+				const ignored = table.clone(arrivals.ignored)
 				const actions = if program.inherits then program.inherits.actions else nil
 				for signal = 1, SIGNALS do
 					const at = if actions then actions + signal * ACTIONS[setup.pointer] else nil
@@ -621,13 +661,19 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 					processes = processes,
 					started = started,
 					began = began,
-					call = { args = image.args, variables = list, mask = mask, ignored = ignored },
+					call = {
+						args = image.args,
+						variables = list,
+						mask = mask,
+						ignored = ignored,
+						bell = threads.bell(),
+					},
 				})
 				return nil
 			end,
 		},
-		fork = function(hart, entry, with, stack)
-			return fork(hart, entry, with, stack)
+		fork = function(hart, entry, with, stack, here)
+			return fork(hart, entry, with, stack, here)
 		end,
 		start = function(hart, entry, id, stack, own, monitor)
 			return start(hart, entry, id, stack, own, monitor)
@@ -848,6 +894,45 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 		return now, stack
 	end
 
+	const function answer(
+		now: Hart.Hart,
+		stack: number,
+		signal: Arrivals.Signal,
+		action: Arrivals.Action,
+		level: number
+	): number
+		const number, flags, id = signal.number, action.flags, threads.id()
+		if bit32.btest(flags, ONCE) then
+			arrivals.actions[number] = nil
+		end
+		const mask = arrivals.mask
+		const before = { mask[1] or 0, mask[2] or 0 }
+		for i = 1, 2 do
+			mask[i] = bit32.bor(before[i], action.mask[i])
+		end
+		if not bit32.btest(flags, OPEN) then
+			const word = (number - 1) // 32 + 1
+			mask[word] = bit32.bor(mask[word], bit32.lshift(1, (number - 1) % 32))
+		end
+		-- A siginfo_t, and a ucontext_t that says nothing.
+		const about = stack - ABOUT
+		buffer.fill(mem, about, 0, ABOUT)
+		buffer.writeu32(mem, about, number)
+		buffer.writeu32(mem, about + (if setup.pointer == 8 then 16 else 12), signal.who)
+		-- What it returns to is where it stops, not the program's end.
+		now.main = false
+		enter(now, about, action.entry, { number, about, about + INFO })
+		lose()
+		live(now, level)
+		lose()
+		if exitCode or stopped or replaced then
+			error(ENDED, 0)
+		end
+		mask[1], mask[2] = before[1], before[2]
+		levels[id] = level - 1
+		return if bit32.btest(flags, RESTARTS) then Arrivals.STARTS_AGAIN else Arrivals.ENDS
+	end
+
 	deliver = function(
 		hart: Hart.Hart,
 		signal: Arrivals.Signal,
@@ -880,6 +965,10 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 		end
 		sync(now, "load")
 		adopt(now, hart)
+		const action = if arrivals.watching() == 0 then arrivals.actions[signal.number] else nil
+		if action then
+			return answer(now, stack, signal, action, level)
+		end
 		const flags = (if next(signal.seen) then AGAIN else 0)
 			+ (if signal.thread then DIRECT else 0)
 			+ (if signal.how then ENDED_CHILD else 0)
@@ -937,8 +1026,15 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 		return 0
 	end
 
-	fork = function(hart: Hart.Hart, entry, with, stack)
+	fork = function(hart: Hart.Hart, entry, with, stack, here)
 		sync(hart, "save")
+		const kept = if here then Interrupted.keep(hart) else nil
+		if kept and stack ~= 0 then
+			kept.regs[setup.sp] = stack
+			if setup.pointer == 8 then
+				kept.regs[setup.sp + 1] = 0
+			end
+		end
 		const id = threads.id()
 		const under: { Under }, places: { Inner } = {}, {}
 		for level = 1, levels[id] or 0 do
@@ -954,6 +1050,9 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 		end
 		const copy = buffer.create(memorySize)
 		buffer.copy(copy, 0, mem)
+		if program.inherits and program.inherits.timer then
+			keep(copy, program.inherits.timer, { at = 0, every = 0 })
+		end
 		return processes.start(process, function(child)
 			-- What the two have in common is copied now, before the child's first turn.
 			const its: Birth = {
@@ -962,6 +1061,7 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 				entry = entry,
 				with = with,
 				stack = stack,
+				here = kept,
 				hart = hart,
 				thread = id,
 				top = if id == 0 then nil else top(),
@@ -975,6 +1075,9 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 				handler = handler,
 				record = record,
 				watch = arrivals.watching(),
+				ignored = arrivals.ignored,
+				mask = arrivals.mask,
+				actions = arrivals.actions,
 			}
 			const go = prepare(program, opts, {
 				id = child,
@@ -1021,6 +1124,10 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 		end
 		if first.rt.Extended then
 			first.rt.Extended.setcontrol(from.rt.Extended.control())
+		end
+		if birth.here then
+			Interrupted.take(first, birth.here)
+			first.answer = 0
 		end
 	end
 	return function()

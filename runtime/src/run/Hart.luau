@@ -41,7 +41,7 @@ export type Machine = {
 	syscalls: Syscalls.SyscallOptions?,
 	sys: (() -> boolean)?,
 	-- Starts a process from the thread that asks.
-	fork: ((hart: Hart, entry: number, with: number, stack: number) -> number)?,
+	fork: ((hart: Hart, entry: number, with: number, stack: number, here: boolean?) -> number)?,
 	start: (
 		(
 			hart: Hart,
@@ -178,6 +178,9 @@ export function new(
 		if fork then
 			calls.fork = function(at, with, stack)
 				return fork(hart, at, with, stack)
+			end
+			calls.copy = function(stack)
+				return fork(hart, 0, 0, stack, true)
 			end
 		end
 		const start = machine.start

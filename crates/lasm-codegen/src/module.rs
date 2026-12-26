@@ -49,7 +49,11 @@ pub fn emit(program: &Program, source_name: &str, options: &Options) -> String {
     }
     out.push_str(&debug_table(program, source_name, options, &regions));
     let faults = !program.faults.is_empty();
-    let swaps = program.rewrites.is_some() || program.library.is_some() || faults || forks(program);
+    let swaps = program.rewrites.is_some()
+        || program.library.is_some()
+        || program.asks
+        || faults
+        || forks(program);
     let syncs = swaps && !emitter.order.is_empty();
     signature(
         &mut out,
@@ -175,13 +179,14 @@ fn stats(out: &mut String, program: &Program, options: &Options, emitter: &Emitt
 }
 
 // Where the C library keeps what `exec` hands on to a program.
-const INHERITED: [(&str, &str); 6] = [
+const INHERITED: [(&str, &str); 7] = [
     ("actions", "__lasm_actions"),
     ("broken", "__lasm_on_broken"),
     ("environ", "environ"),
     ("mask", "__lasm_mask"),
     ("parent", "__lasm_parent"),
     ("process", "__lasm_process"),
+    ("timer", "__lasm_timer"),
 ];
 
 fn fields(out: &mut String, program: &Program, uses: &Uses) {

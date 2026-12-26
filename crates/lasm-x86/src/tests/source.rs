@@ -88,6 +88,22 @@ fn att_and_intel_lower_identically() {
 }
 
 #[test]
+fn intel_code_without_its_directive_gets_a_hint() {
+    let help = |src: &str| compile(src).unwrap_err().help;
+    for src in [
+        "main:\n mov rbp, rsp\n mov DWORD PTR [rbp-4], 5\n ret",
+        "main:\n mov eax, 5\n ret",
+    ] {
+        assert!(
+            help(src).unwrap().contains(".intel_syntax noprefix"),
+            "{src}"
+        );
+    }
+    assert_eq!(help("main:\n movl %eax\n ret"), None);
+    assert_eq!(help(".intel_syntax noprefix\nmain:\n mov eax\n ret"), None);
+}
+
+#[test]
 fn intel_prefix_errors() {
     for src in [".intel_syntax prefix\n", ".intel_syntax\n"] {
         assert!(

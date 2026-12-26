@@ -8,7 +8,7 @@ use lasm_asm::threads::{self, BLOCK};
 use lasm_ir::{Addr, DATA_BASE, Diagnostic, TEXT_BASE};
 
 use super::data::DIALECT;
-use super::labels::is_system_call;
+use super::labels::{asks, is_system_call};
 use super::string::{Repeat, string_op};
 use super::{END_OF_TEXT, resolve};
 use crate::parser::{Expr, GOT, Instruction, Item, ItemKind, Operand, Segment, THREAD};
@@ -195,7 +195,7 @@ fn arrange(items: &[Item], start: Addr) -> (Layout, Vec<Diagnostic>) {
     let tls_base = own.unwrap_or((base + tls_offset) as Addr);
     symbols.insert(THREAD.to_string(), tls_base);
     problems.extend(resolve_aliases(aliases, &mut symbols, resolve));
-    block_starts.extend(threads::calls(items, &pcs, is_system_call));
+    block_starts.extend(threads::calls(items, &pcs, asks(items), is_system_call));
     let layout = Layout {
         symbols,
         block_starts,

@@ -3,10 +3,14 @@ const DumpProgram = require("./DumpProgram")
 const DumpText = require("./DumpText")
 const Int32 = require("@lasm/math/Int32")
 const Errno = require("@lasm/system/Errno")
+const LinuxNumbers = require("@lasm/system/calls/LinuxNumbers")
+const SyscallAbis = require("@lasm/system/calls/SyscallAbis")
 
 type Program = DumpProgram.Program
 
 const TWO_32 = 4294967296
+-- What `int 0x80` has above the number of its call.
+const OLDER = 0x80
 
 const CALLS: { [string]: { [number]: string } } = {
 	x86_64 = {
@@ -150,25 +154,32 @@ CALLS.arm = {
 
 const MISSING: { [string]: { [number]: string } } = {
 	x86_64 = {
-		[41] = "socket",
-		[56] = "clone",
-		[57] = "fork",
-		[435] = "clone3",
+		[40] = "sendfile",
+		[213] = "epoll_create",
+		[283] = "timerfd_create",
+		[284] = "eventfd",
+		[290] = "eventfd2",
+		[291] = "epoll_create1",
+		[319] = "memfd_create",
 	},
 	riscv32 = {
-		[198] = "socket",
-		[220] = "clone",
-		[435] = "clone3",
+		[19] = "eventfd2",
+		[20] = "epoll_create1",
+		[71] = "sendfile",
+		[85] = "timerfd_create",
+		[279] = "memfd_create",
+	},
+	arm = {
+		[187] = "sendfile",
+		[250] = "epoll_create",
+		[350] = "timerfd_create",
+		[351] = "eventfd",
+		[356] = "eventfd2",
+		[357] = "epoll_create1",
+		[385] = "memfd_create",
 	},
 }
-
 MISSING.aarch64 = MISSING.riscv32
-MISSING.arm = {
-	[2] = "fork",
-	[120] = "clone",
-	[281] = "socket",
-	[435] = "clone3",
-}
 
 const BRIDGE: { [number]: string } = {
 	[0xFFB] = "sigaction",
@@ -211,6 +222,8 @@ const PATHS_AT = {
 	statx = true,
 }
 
+const FIELDS = { getnum = true, setnum = true, setvec3 = true }
+
 const STREAMS = {
 	lseek = true,
 	_llseek = true,
@@ -220,6 +233,21 @@ const STREAMS = {
 	fchmod = true,
 	ftruncate = true,
 	getdents64 = true,
+	fstat = true,
+	fsync = true,
+	fdatasync = true,
+	bind = true,
+	connect = true,
+	listen = true,
+	accept = true,
+	accept4 = true,
+	getsockname = true,
+	getpeername = true,
+	shutdown = true,
+	setsockopt = true,
+	getsockopt = true,
+	sendmsg = true,
+	recvmsg = true,
 }
 
 const function quoted(mem: buffer, ptr: number, len: number?): string?
@@ -258,9 +286,9 @@ end
 
 const function describe(name: string, args: { number }, mem: buffer): string
 	const a1, a2, a3, a4 = args[1] or 0, args[2] or 0, args[3] or 0, args[4] or 0
-	if name == "write" then
+	if name == "write" or name == "send" or name == "sendto" or name == "pwrite64" then
 		return `{quoted(mem, a2, a3) or DumpText.hex(a2)} to {stream(a1)}`
-	elseif name == "read" then
+	elseif name == "read" or name == "recv" or name == "recvfrom" or name == "pread64" then
 		return `from {stream(a1)} into {DumpText.hex(a2)}, up to {DumpText.thousands(a3)} bytes`
 	elseif PATHS[name] then
 		return quoted(mem, a1) or DumpText.hex(a1)
@@ -300,6 +328,8 @@ const function describe(name: string, args: { number }, mem: buffer): string
 		return `{DumpText.thousands(a1)} ms`
 	elseif name == "find" then
 		return quoted(mem, a1, a2) or DumpText.hex(a1)
+	elseif not FIELDS[name] then
+		return `{a1}, {a2}, {a3}`
 	end
 	const field = quoted(mem, a2, a3) or DumpText.hex(a2)
 	if name == "getnum" then
@@ -319,7 +349,9 @@ const function outcome(name: string, result: number): string
 				"0 bytes, end of file"
 			else
 				DumpText.bytes(result)
-	elseif name == "open" or name == "openat" or name == "dup" then
+	elseif name == "accept" or name == "accept4" then
+		return `file {result}`
+	elseif name == "open" or name == "openat" or name == "dup" or name == "socket" then
 		return `file {result}`
 	elseif name == "find" then
 		return if result == 0 then "not found" else `handle {result}`
@@ -329,8 +361,17 @@ const function outcome(name: string, result: number): string
 	return tostring(Int32.signed(result))
 end
 
+const function named(arch: string, number: number): string?
+	if number >= TWO_32 then
+		number -= OLDER * TWO_32
+		return SyscallAbis.i386.others[number] or CALLS.arm[number]
+	end
+	const name = LinuxNumbers[arch][number]
+	return CALLS[arch][number] or BRIDGE[number] or if name == "none" then nil else name
+end
+
 export function missing(arch: string, number: number): string?
-	return (MISSING[arch] or {})[number]
+	return MISSING[arch][number]
 end
 
 export function line(
@@ -357,11 +398,11 @@ export function line(
 			else
 				`lines {range[1]}–{range[2]}`
 	end
-	local name = (CALLS[program.arch] or {})[number] or BRIDGE[number]
+	const known = named(program.arch, number)
+	const name = if handled and known then known else "syscall"
 	local text, arrow
-	if not handled or not name then
-		name = "syscall"
-		text = `{number}({args[1] or 0}, {args[2] or 0}, {args[3] or 0})`
+	if not handled or not known then
+		text = `{number % TWO_32}({args[1] or 0}, {args[2] or 0}, {args[3] or 0})`
 		arrow = if handled and result then tostring(Int32.signed(result)) else "not supported"
 	else
 		text = describe(name, args, mem)

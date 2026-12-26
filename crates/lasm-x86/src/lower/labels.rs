@@ -3,10 +3,26 @@ use lasm_ir::Addr;
 
 use super::layout::Layout;
 use super::prelude::referenced_symbols;
+use super::{END_OF_TEXT, RAX};
 use crate::parser::{Arg, Expr, GOT_SLOT, Instruction, Item, ItemKind, Operand};
 
 pub(crate) fn is_system_call(i: &Instruction) -> bool {
     matches!(i.mnemonic.as_str(), "syscall" | "int")
+}
+
+pub(crate) fn asks(items: &[Item]) -> bool {
+    // rt_sigaction, clone, fork and vfork, and those of `int 0x80`.
+    const NAMES: [i64; 8] = [13, 56, 57, 58, 2, 120, 174, 190];
+    let names = |i: &Instruction| {
+        let number = |op: &Operand| match op {
+            Operand::Imm(e) => e.sym.is_none() && NAMES.contains(&e.offset),
+            _ => false,
+        };
+        let holds = |op: &Operand| matches!(op, Operand::Reg(r) if r.slot == RAX);
+        i.operands.iter().any(number)
+            && (i.mnemonic.starts_with("push") || i.operands.iter().any(holds))
+    };
+    threads::asks(items, |i| i.mnemonic == END_OF_TEXT, is_system_call, names)
 }
 
 pub(crate) fn taken(items: &[Item], layout: &Layout) -> Vec<Addr> {
@@ -16,7 +32,12 @@ pub(crate) fn taken(items: &[Item], layout: &Layout) -> Vec<Addr> {
         .flat_map(|item| referenced_symbols(item, false))
         .filter_map(|name| layout.symbols.get(name).copied())
         .filter(|&at| layout.is_code(at))
-        .chain(threads::calls(items, &layout.pcs, is_system_call))
+        .chain(threads::calls(
+            items,
+            &layout.pcs,
+            asks(items),
+            is_system_call,
+        ))
         .collect();
     taken.sort_unstable();
     taken.dedup();

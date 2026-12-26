@@ -37,6 +37,8 @@ export type Node = {
 	-- What was written to a pipe and not read yet.
 	pipe: string?,
 	device: Device?,
+	-- A `Sockets.Socket`, whose module needs this one.
+	socket: any,
 }
 
 export type FileTree = {

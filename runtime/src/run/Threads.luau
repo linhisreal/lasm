@@ -21,6 +21,9 @@ type Thread = {
 	kept: buffer?,
 }
 
+-- When a timer goes off, and how often after that.
+export type Bell = { at: number, every: number }
+
 export type Threads = {
 	start: (id: number, monitor: number, body: () -> ()) -> (),
 	-- Both return what the system call does. A wait that nobody is left to end is EDEADLK.
@@ -32,6 +35,7 @@ export type Threads = {
 	sleep: (past: number) -> number,
 	-- Calls something at a time, and every so often after it unless that is 0.
 	ring: (at: number, every: number, act: () -> ()) -> (),
+	bell: () -> Bell?,
 	-- Calls it if it is time. False if there is nothing to come and nothing came.
 	rings: () -> boolean,
 	-- Gives the others a turn, and then the engine.
@@ -74,7 +78,8 @@ export function new(
 	local current = main
 	local cell: number? = nil
 	local short = 0
-	local bell: { at: number, every: number, act: () -> () }? = nil
+	local bell: Bell? = nil
+	local act: () -> ()
 
 	const function clear()
 		-- An exclusive store fails if another thread ran since the load.
@@ -123,7 +128,7 @@ export function new(
 		else
 			bell = nil
 		end
-		due.act()
+		act()
 		return true
 	end
 
@@ -274,8 +279,11 @@ export function new(
 				stir(thread)
 			end
 		end,
-		ring = function(at, every, act)
-			bell = if at > 0 then { at = at, every = every, act = act } else nil
+		ring = function(at, every, does)
+			bell, act = if at > 0 then { at = at, every = every } else nil, does
+		end,
+		bell = function()
+			return bell
 		end,
 		rings = rings,
 		sleep = function(past)

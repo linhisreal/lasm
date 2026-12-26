@@ -54,11 +54,14 @@ export type SyscallOptions = {
 	id: number,
 	processes: Processes.Processes,
 	fork: (entry: number, with: number, stack: number) -> number,
+	-- The same for one that goes on here, on another stack unless that is 0.
+	copy: (stack: number) -> number,
 	parent: number,
 	-- Runs another program in this one's place, or gives why it can't.
 	execute: (path: string, args: { string }, variables: { string }, mask: { number }) -> number?,
 	-- What the C library takes signals from outside with.
 	watch: (entry: number) -> (),
+	arrivals: Arrivals.Arrivals,
 	-- A signal for one of its threads.
 	direct: (thread: number, signal: number) -> (),
 	-- SIGALRM at a time and every so often after it. 0 for no more.

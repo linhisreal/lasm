@@ -2,7 +2,9 @@ use std::collections::HashMap;
 
 use lasm_ir::{Addr, DATA_BASE, Diagnostic};
 
-use crate::data::{Dialect, bss_directive, common, data_directive, is_common, text_directive};
+use crate::data::{
+    Dialect, alignment, bss_directive, common, data_directive, is_common, text_directive,
+};
 use crate::labels::is_alias;
 use crate::sections::{Section, Sections};
 use crate::{Arg, Expr, Item, ItemKind};
@@ -11,11 +13,19 @@ use crate::{Arg, Expr, Item, ItemKind};
 pub struct Image {
     pub data: Vec<u8>,
     pub bss: u32,
+    width: u64,
 }
 
 impl Image {
     pub fn end(&self) -> Addr {
         DATA_BASE + self.data.len() as Addr
+    }
+
+    pub fn align_bss(&mut self) {
+        if self.bss > 0 {
+            let width = self.width.max(16) as usize;
+            self.data.resize(self.data.len().next_multiple_of(width), 0);
+        }
     }
 
     // Constants come first in memory, so that a store has only one address to compare with.
@@ -58,6 +68,7 @@ impl Image {
     ) -> Result<Option<(&'a str, u32)>, Diagnostic> {
         Ok(common(item, name, args, self.bss.into())?.map(|c| {
             self.bss = c.end as u32;
+            self.width = self.width.max(c.align);
             (c.name, c.start as u32)
         }))
     }
@@ -75,6 +86,8 @@ impl Image {
                 data_directive(dialect, item, name, args, &mut self.data, resolve)?;
             }
             Section::Bss => {
+                let to = alignment(dialect, item, name, args)?;
+                self.width = self.width.max(to.unwrap_or(1));
                 self.bss = bss_directive(dialect, item, name, args, self.bss.into())? as u32;
             }
             Section::Rodata | Section::Drop => {}

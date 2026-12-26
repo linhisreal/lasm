@@ -15,7 +15,7 @@ use lasm_ir::{
 };
 
 use super::data::DIALECT;
-use super::labels::taken;
+use super::labels::{asks, taken};
 use super::layout::Layout;
 use super::prelude::PRELUDE;
 use super::{
@@ -366,6 +366,7 @@ impl<'a> Emitter<'a> {
             resizes: false,
             za: None,
             threads: threads::starts(items),
+            asks: asks(items),
             library: threads::library(items, &layout.pcs, |i| i.mnemonic == END_OF_TEXT),
         })
     }

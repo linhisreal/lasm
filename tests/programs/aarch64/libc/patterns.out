@@ -1,0 +1,103 @@
+* 0: [x] a b c.c d.c dang la q s
+* 0: [x] a/ b/ c.c d.c dang la/ q s
+.* 0: . .. .dot .hid
+*/f? 0: a/f1 b/f1 la/f1
+*/*/ 0: a/x/ la/x/
+[a-c]*.c 0: c.c
+{d,c}.c 0: d.c c.c
+{a,b}/{f1,x/*} 0: a/f1 a/x/f1 a/x/y b/f1
+none* 3:
+none* 0: none*
+none 0: none
+\[x\] 0: [x]
+./a/../b/* 0: ./a/../b/f1
+~/nothing 0: ~/nothing
+append 3 1 c.c b/f1
+a 'b c' "$X" $X 0: [a] [b c] [one two] [one] [two]
+*.c "*.c" 0: [c.c] [d.c] [*.c]
+~/bin ${NO:-other} ${X%% *} ${#X} $((2 * (3 + 4))) 0: [/tmp/home/bin] [other] [one] [7] [14]
+$(echo from; echo shell) `echo old` 0: [from] [shell] [old]
+$(echo no) 4:
+$NO 3:
+a | b 2:
+'open 5:
+ 0:
+nftw 0
+  a kind 1 base 0 level 0 folder 1 in 
+  a/f1 kind 0 base 2 level 1 folder 0 in 
+  a/f2.c kind 0 base 2 level 1 folder 0 in 
+  a/x kind 1 base 2 level 1 folder 1 in 
+  a/x/f1 kind 0 base 4 level 2 folder 0 in 
+  a/x/up kind 4 base 4 level 2 folder 0 in 
+  a/x/y kind 1 base 4 level 2 folder 1 in 
+  a/x/y/z kind 0 base 6 level 3 folder 0 in 
+depth 0
+  ./a kind 5 base 2 level 0 folder 1 in /a
+  ./a/f1 kind 0 base 4 level 1 folder 0 in /a
+  ./a/f2.c kind 0 base 4 level 1 folder 0 in /a
+  ./a/x kind 5 base 4 level 1 folder 1 in /a/x
+  ./a/x/f1 kind 0 base 6 level 2 folder 0 in /a/x
+  ./a/x/up kind 4 base 6 level 2 folder 0 in /a/x
+  ./a/x/y kind 5 base 6 level 2 folder 1 in /a/x/y
+  ./a/x/y/z kind 0 base 8 level 3 folder 0 in /a/x/y
+moves 0
+  a kind 1 base 0 level 0 folder 1 in 
+  a/f1 kind 0 base 2 level 1 folder 0 in /a
+  a/f2.c kind 0 base 2 level 1 folder 0 in /a
+  a/x kind 1 base 2 level 1 folder 1 in /a
+  a/x/f1 kind 0 base 4 level 2 folder 0 in /a/x
+  a/x/up kind 4 base 4 level 2 folder 0 in /a/x
+  a/x/y kind 1 base 4 level 2 folder 1 in /a/x
+  a/x/y/z kind 0 base 6 level 3 folder 0 in /a/x/y
+follows 0
+  dang kind 6 base 0 level 0 folder 0 in 
+skips 0
+  a
+  a/f1
+  a/f2.c
+  a/x
+ftw 0
+  a/x/y 1 0
+  a/x/y/z 0 0
+through links 0
+  la 1 0
+  la/f1 0 0
+  la/f2.c 0 0
+  la/x 1 0
+  la/x/f1 0 0
+  la/x/up 1 0
+  la/x/up/.dot 0 0
+  la/x/up/.hid 1 0
+  la/x/up/[x] 0 0
+  la/x/up/b 1 0
+  la/x/up/b/f1 0 0
+  la/x/up/c.c 0 10
+  la/x/up/d.c 0 0
+  la/x/up/dang 3 0
+  la/x/up/q s 0 0
+  la/x/y 1 0
+  la/x/y/z 0 0
+stops 42
+missing -1
+0
+removed -1
+ISO-8859-1>UTF-8 0 - left 0: 63 61 66 c3 a9
+UTF-8>latin1 0 - left 0: 63 61 66 e9
+UTF-8>UTF-16 0 - left 0: ff fe 61 00 3d d8 00 de
+UTF-16>UTF-8 0 - left 0: 61 f0 9f 98 80
+UTF-8>UTF-32LE 0 - left 0: ac 20 00 00
+UTF-8>CP1251 0 - left 0: cf f0 e8
+KOI8-R>UTF-8 0 - left 0: d0 9f d1 80 d0 b8
+UTF-8>ASCII -1 Invalid or incomplete multibyte or wide character left 3: 63 61 66
+UTF-8>ASCII//TRANSLIT 4 - left 0: 22 78 22 20 45 55 52 20 3f
+UTF-8>ASCII//IGNORE -1 Invalid or incomplete multibyte or wide character left 0: 61 7a
+UTF-8>UTF-16LE -1 Invalid argument left 2: 61 00
+UTF-8>UTF-16LE -1 Invalid or incomplete multibyte or wide character left 1: 61 00
+UTF-8>UTF-16LE -1 Argument list too long left 4: 61 00 62 00
+WINDOWS-1252>WCHAR_T 0 - left 0: ac 20 00 00
+UTF-8>nothing Invalid argument
+UTF-8>ASCII//TRANSLIT 1 - left 0: 63 61 66 65
+lasm: hello 5
+mask 255
+lasm: why: No such file or directory
+lasm: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx!

@@ -110,10 +110,12 @@ lasm has its own, and links only the functions a program calls. It is the same o
 
 | | |
 |---|---|
-| Strings and memory | `<string.h>`, `<strings.h>`, `<ctype.h>`, `<fnmatch.h>`, `<libgen.h>` |
+| Strings and memory | `<string.h>`, `<strings.h>`, `<ctype.h>`, `<fnmatch.h>`, `<glob.h>`, `<wordexp.h>`, `<libgen.h>` |
 | Output and input | the `printf` and `scanf` families with `%1$s`, `%m` and `%ms`, `getline`, `fgets`, `puts` and the like, the `_unlocked` functions, `freopen`, `fmemopen`, `open_memstream`, `fopencookie` |
-| Files and folders | `fopen` to `fclose`, `open` to `close`, `fcntl`, `pread`, `pwrite`, `stat`, `readdir`, `mkstemp`, `realpath`, links, `utimensat`, `statvfs` |
+| Files and folders | `fopen` to `fclose`, `open` to `close`, `fcntl`, `pread`, `pwrite`, `stat`, `readdir`, `mkstemp`, `realpath`, `ftw`, `nftw`, links, `utimensat`, `statvfs` |
 | Wide characters | `<wchar.h>` and `<wctype.h>`, in UTF-8 |
+| Charsets | `iconv` between UTF-8, UTF-16, UTF-32, UCS-2, UCS-4, ASCII, ISO 8859, KOI8, the Mac's and the DOS and Windows code pages, with `//TRANSLIT` and `//IGNORE` |
+| Sockets | TCP, UDP and Unix sockets between the program's own processes and threads, `getaddrinfo`, `inet_pton` and the like |
 | Time | `<time.h>` with `strptime`, and every zone of the tz database |
 | Locales | the C locale and glibc's 326 UTF-8 ones |
 | Translations | `gettext` and the like, from `.mo` files in UTF-8 that the program is given or writes |
@@ -125,17 +127,20 @@ lasm has its own, and links only the functions a program calls. It is the same o
 | Jumps and signals | `<setjmp.h>`, and `<signal.h>` for signals from the program itself, from other processes and from its faults, with `sigwait`, `sigtimedwait`, `sigsuspend` and `pause` |
 | Searching | `<search.h>`: `tsearch`, `hsearch`, `lsearch` |
 | Waiting | `poll`, `ppoll`, `select`, `pselect`, `alarm`, `ualarm`, `setitimer` |
-| Messages | `<err.h>`, `error`, `perror`, `psignal`, `strsignal`, `strerror_r` |
+| Messages | `<err.h>`, `syslog`, `error`, `perror`, `psignal`, `strsignal`, `strerror_r` |
 | The system | `uname`, `gethostname`, `getuid`, `getpwuid`, `getgrgid`, `getrlimit`, `getrusage`, `fsync`, `flock` and the like, with fixed answers: user 1000, "user", on "roblox" |
 | Memory and time | `mmap`, `munmap`, `mremap`, `mprotect`, `nanosleep`, `sleep`, `sysconf` |
 | Processes | `fork`, `vfork`, `exec` in all its forms, `posix_spawn`, `system`, `popen`, `pthread_atfork`, `wait`, `waitpid`, `wait3`, `wait4`, `pipe`, `pipe2`, `kill`, `getpid`, `getppid` |
 | Threads | `<pthread.h>`, `<threads.h>`, `<semaphore.h>`, and C++'s `<thread>`, `<mutex>`, `<condition_variable>`, `<future>`, `<atomic>`, `<latch>`, `<barrier>`, `<semaphore>` and `<stop_token>` |
-| Compiler helpers | libgcc, the counts of `--coverage` from GCC and clang, the `_chk` functions, the stack protector, `__builtin_cpu_supports`, `target_clones`, `__aeabi_*`, outlined atomics |
+| Compiler helpers | libgcc, the counts of `--coverage` from GCC and clang, the `_chk` functions, the stack protector, `-fsanitize=undefined`, `-finstrument-functions`, `-pg` (which counts nothing), `__builtin_cpu_supports`, `target_clones`, `__aeabi_*`, outlined atomics |
 | C++ | global objects and `static` ones in functions, `new` and `delete`, `typeid` and `dynamic_cast`, exceptions, and libstdc++: streams, strings, containers, locales, `<regex>`, `<format>`, `<random>`, `<charconv>`, `<memory_resource>`, `<filesystem>`, `<chrono>` with its time zones, `<strstream>` and the rest |
 
 - Nothing is buffered. `getchar` makes a system call for each character.
-- `alarm` and `ITIMER_REAL` send SIGALRM. The other two timers aren't there. A timer ends when the program calls `exec`.
-- `glob`, `wordexp`, `ftw`, `iconv`, sockets and `syslog` aren't there.
+- `alarm` and `ITIMER_REAL` send SIGALRM. The other two timers aren't there. A timer goes on after `exec`, but not in a child of `fork`.
+- Sockets reach only this machine: 127.0.0.1, `::1`, paths and abstract names. Any other address returns ENETUNREACH, and the only host names are `localhost` and the machine's own. Descriptors can be sent over Unix sockets. `epoll` and `eventfd` aren't there; `poll` and `select` work.
+- `syslog` sends to `/dev/log`, so messages are lost unless the program listens there. `LOG_PERROR` also writes them to the standard error.
+- `iconv` has no charset with more than one byte for a character besides Unicode's, so no Shift JIS or GBK, and no CP1255, CP1258 or UTF-7. `//TRANSLIT` follows glibc's C and C.UTF-8 locales whatever the locale is.
+- `wordexp` doesn't know the program's arguments: `$1` is empty.
 - `rand` and `random` give glibc's numbers.
 - Environment variables start empty, so local time is UTC until `TZ` is set.
 - `fork` copies the thread that calls it, as on Linux.

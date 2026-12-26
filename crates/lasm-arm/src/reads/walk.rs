@@ -294,10 +294,13 @@ impl<'a> Points<'_, 'a> {
                 let cell = self.cell(Root::Label(name), past.map(|past| by + past));
                 self.edge(cell, to, Then::Add(want));
             }
-            Some(Operand::Mem {
-                offset: Offset::Reloc(Reloc::GotLo12, name, by),
-                ..
-            }) => self.reach(to, Root::Label(name), sum(want, Some(*by))),
+            Some(
+                Operand::Reloc(Reloc::Got, name, by)
+                | Operand::Mem {
+                    offset: Offset::Reloc(Reloc::GotLo12, name, by),
+                    ..
+                },
+            ) => self.reach(to, Root::Label(name), sum(want, Some(*by))),
             Some(Operand::Mem {
                 offset: Offset::Reloc(_, name, by),
                 ..

@@ -10,7 +10,7 @@ use lasm_ir::{Addr, Diagnostic, TEXT_BASE};
 use super::END_OF_TEXT;
 use super::data::DIALECT;
 use super::extension::plain;
-use crate::a64::parser::{Arg, Expr, Instruction, Item, ItemKind};
+use crate::a64::parser::{Arg, Expr, Instruction, Item, ItemKind, Operand};
 use crate::common::Isa;
 
 pub(crate) struct Layout {
@@ -101,7 +101,8 @@ pub(crate) fn layout(items: &[Item], isa: Isa, sizes: Option<&[u32]>) -> (Layout
     addresses.resize(items.len() + 1, pc);
     block_starts.extend(waiting);
     let calls = |i: &Instruction| is_system_call(i, isa);
-    block_starts.extend(threads::calls(items, &addresses, calls));
+    block_starts.extend(threads::calls(items, &addresses, asks(items, isa), calls));
+    image.align_bss();
     let mut symbols = symbols.finish(image.end());
     problems.extend(resolve_aliases(aliases, &mut symbols, |symbols, e| {
         value(symbols, e, isa)
@@ -134,6 +135,21 @@ pub(crate) fn native_directive(
         return Ok(());
     }
     data_directive(&DIALECT, item, name, args, data, resolve)
+}
+
+pub(crate) fn asks(items: &[Item], isa: Isa) -> bool {
+    // rt_sigaction and clone, and on A32 fork and vfork too.
+    let (register, numbers): (u8, &[i64]) = match isa {
+        Isa::A64 => (8, &[134, 220]),
+        Isa::A32 => (7, &[2, 120, 174, 190]),
+    };
+    let names = |i: &Instruction| {
+        let holds = |op: &Operand| matches!(op, Operand::Reg(r) if r.n == register);
+        let number = |op: &Operand| matches!(op, Operand::Imm(n) if numbers.contains(n));
+        i.operands.iter().any(holds) && i.operands.iter().any(number)
+    };
+    let ends = |i: &Instruction| i.mnemonic == END_OF_TEXT;
+    threads::asks(items, ends, |i| is_system_call(i, isa), names)
 }
 
 pub(crate) fn is_system_call(instr: &Instruction, isa: Isa) -> bool {

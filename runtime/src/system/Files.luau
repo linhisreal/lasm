@@ -1,6 +1,7 @@
 --!strict
 const Errno = require("./Errno")
 const FileTree = require("./FileTree")
+const Sockets = require("./Sockets")
 
 const WRITES, BOTH = 1, 2
 const CREATE, EXCLUSIVE, TRUNCATE, APPEND, QUICK = 0x40, 0x80, 0x200, 0x400, 0x800
@@ -13,6 +14,7 @@ const GET_LOCK, SET_LOCK, WAIT_LOCK, COPY_SHUT = 5, 6, 7, 1030
 const HERE = 0xFFFFFF9C
 const READ, WRITE, SEARCH = 4, 2, 1
 const FOLDER, REGULAR, TERMINAL, LINK, QUEUE = 0x4000, 0x8000, 0x2000, 0xA000, 0x1000
+const SOCKET = 0xC000
 -- 256 times the major number, and the minor one.
 const NUMBERS = { null = 0x103, zero = 0x105, full = 0x107, random = 0x108, urandom = 0x109 }
 const TTY = 0x8800
@@ -32,7 +34,7 @@ type Open = {
 	reads: boolean,
 	writes: boolean,
 	appends: boolean,
-	-- O_NONBLOCK, for a pipe.
+	-- O_NONBLOCK, for a pipe or a socket.
 	quick: boolean?,
 }
 type Table = { [number]: Open | "in" | "out" | "err" }
@@ -47,6 +49,7 @@ type Family = {
 	shut: Shut,
 	current: Node,
 	mask: number,
+	sockets: Sockets.Shared,
 }
 
 export type Options = {
@@ -119,6 +122,7 @@ export type Files = {
 	contents: () -> { [string]: string },
 	-- What an executable file holds.
 	program: (path: string) -> (number, string),
+	sockets: Sockets.Sockets,
 	-- `replaced` is for a program that `exec` runs in this one's place.
 	fork: (options: Options, replaced: boolean?) -> Files,
 	-- Closes what a process that ends had open.
@@ -133,6 +137,8 @@ const function statusOf(node: Node): Status
 	local links, kind = node.links, REGULAR
 	if node.pipe then
 		kind = QUEUE
+	elseif node.socket then
+		kind = SOCKET
 	elseif node.device then
 		kind = TERMINAL
 	elseif node.target then
@@ -220,6 +226,23 @@ export function new(options: Options, family: Family?): Files
 		return if fd >= MOST_OPEN then Errno.EMFILE else fd
 	end
 
+	const common = if family then family.sockets else Sockets.shared()
+	const sockets = Sockets.new({
+		opened = opened,
+		tables = tables,
+		shut = shut,
+		free = free,
+		make = make,
+		touch = touch,
+		mask = function()
+			return mask
+		end,
+		find = function(path, last)
+			return find(path, nil, if last then nil else "never")
+		end,
+	}, common)
+	self.sockets = sockets
+
 	function self.open(path, flags, mode, from, folder, still)
 		const same = SAME[path] or tonumber(string.match(path, "^/dev/fd/(%d+)$") or "")
 		if same then
@@ -234,6 +257,8 @@ export function new(options: Options, family: Family?): Files
 			return Errno.EINVAL
 		elseif node and fresh then
 			return Errno.EEXIST
+		elseif node and node.socket then
+			return Errno.ENXIO
 		elseif node and node.target then
 			return if folder then Errno.ENOTDIR else Errno.ELOOP
 		elseif not node and not bit32.btest(flags, CREATE) then
@@ -402,6 +427,8 @@ export function new(options: Options, family: Family?): Files
 			return INVALID
 		elseif type(open) == "string" then
 			return bit32.band(wanted, if open == "in" then CAN_READ else CAN_WRITE)
+		elseif open.node.socket then
+			return sockets.ready(open.node.socket, wanted)
 		end
 		const text = open.node.pipe
 		if not text then
@@ -434,6 +461,10 @@ export function new(options: Options, family: Family?): Files
 			return Errno.EISDIR
 		elseif open.node.pipe then
 			return drain(open, mem, at, size)
+		elseif open.node.socket then
+			const done, text = sockets.receive(open.node.socket, size, 0, open.quick == true)
+			buffer.writestring(mem, at, text)
+			return done
 		elseif open.node.device then
 			if open.node.device == "null" then
 				return 0
@@ -466,6 +497,9 @@ export function new(options: Options, family: Family?): Files
 		const node = open.node
 		if node.pipe then
 			return fill(open, mem, at, size)
+		elseif node.socket then
+			const text = buffer.readstring(mem, at, size)
+			return sockets.send(node.socket, text, nil, open.quick == true)
 		elseif node.device then
 			return if node.device == "full" and size > 0 then Errno.ENOSPC else size
 		end
@@ -486,7 +520,7 @@ export function new(options: Options, family: Family?): Files
 		const open = opened[fd]
 		if not open then
 			return Errno.EBADF
-		elseif type(open) == "string" or open.node.pipe then
+		elseif type(open) == "string" or open.node.pipe or open.node.socket then
 			return Errno.ESPIPE
 		end
 		const from = if whence == 0 then
@@ -838,7 +872,7 @@ export function new(options: Options, family: Family?): Files
 			for name, entry in node.entries or {} do
 				if entry.entries then
 					walk(entry, `{path}{name}/`)
-				elseif not entry.target and not entry.system then
+				elseif not entry.target and not entry.system and not entry.socket then
 					all[path .. name] = buffer.readstring(entry.data, 0, entry.size)
 				end
 			end
@@ -873,6 +907,7 @@ export function new(options: Options, family: Family?): Files
 			shut = if replaced then {} else shut,
 			current = current,
 			mask = mask,
+			sockets = common,
 		})
 	end
 

@@ -247,7 +247,15 @@ char *ttyname(int fd) { return isatty(fd) ? "/dev/tty" : 0; }
 int ttyname_r(int fd, char *to, size_t size) { return !isatty(fd) ? ENOTTY : size < 9 ? 34 : (strcpy(to, "/dev/tty"), 0); }
 char *ctermid(char *to) { return to ? strcpy(to, "/dev/tty") : "/dev/tty"; }
 
-int madvise(void *at, size_t size, int what) { return (uptr)at % 4096 ? failed(EINVAL) : 0; }
+int madvise(void *at, size_t size, int what)
+{
+    if ((uptr)at % 4096)
+        return failed(EINVAL);
+    // MADV_DONTNEED
+    if (what == 4)
+        memset(at, 0, size);
+    return 0;
+}
 int posix_madvise(void *at, size_t size, int what) { return 0; }
 int posix_fadvise(int fd, long from, long size, int what) { return 0; }
 int posix_fadvise64(int fd, i64 from, i64 size, int what) { return 0; }

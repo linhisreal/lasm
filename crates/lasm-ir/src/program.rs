@@ -92,6 +92,8 @@ pub struct Program {
     pub za: Option<Addr>,
     /// Whether the program starts threads.
     pub threads: bool,
+    /// Whether it makes processes or takes signals with system calls of its own.
+    pub asks: bool,
     /// Where the C library starts, inside which threads don't switch and no signal arrives.
     pub library: Option<Addr>,
 }

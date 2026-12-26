@@ -20,22 +20,24 @@ int clock_gettime(int which, moment *t);
 enum { EINVAL = 22, SYS_PROCESS = 0xFF8, RING = 8, MILLION = 1000000 };
 
 // SIGALRM's timer in microseconds: when it goes off, or 0, and how long after that again.
-i64 __lasm_rings, __lasm_rings_every;
+struct {
+    i64 at, every;
+} __lasm_timer;
 
 NOINLINE i64 __lasm_set_timer(i64 left, i64 every)
 {
     // Gives what the one before had left.
     moment t;
     clock_gettime(1, &t);
-    i64 now = (i64)t.sec * MILLION + t.part / 1000, before = __lasm_rings;
+    i64 now = (i64)t.sec * MILLION + t.part / 1000, before = __lasm_timer.at;
     if (before && before <= now)
-        before = __lasm_rings_every ? before + ((now - before) / __lasm_rings_every + 1) * __lasm_rings_every : 0;
+        before = __lasm_timer.every ? before + ((now - before) / __lasm_timer.every + 1) * __lasm_timer.every : 0;
     if (left >= 0) {
-        __lasm_rings = left ? now + left : 0;
-        __lasm_rings_every = every;
+        __lasm_timer.at = left ? now + left : 0;
+        __lasm_timer.every = every;
         if (left)
             __lasm_watch();
-        call6(SYS_PROCESS, RING, __lasm_rings / MILLION, __lasm_rings % MILLION, every / MILLION, every % MILLION, 0);
+        call6(SYS_PROCESS, RING, __lasm_timer.at / MILLION, __lasm_timer.at % MILLION, every / MILLION, every % MILLION, 0);
     }
     return before ? before - now : 0;
 }
@@ -51,7 +53,7 @@ int setitimer(int which, const timer *new, timer *old)
         __lasm_errno = EINVAL;
         return -1;
     }
-    i64 every = __lasm_rings_every;
+    i64 every = __lasm_timer.every;
     i64 left = !new ? -1 : (i64)new->left.sec * MILLION + new->left.part;
     left = __lasm_set_timer(left, new ? (i64)new->every.sec * MILLION + new->every.part : 0);
     if (old)

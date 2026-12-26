@@ -1,0 +1,97 @@
+bind: 0
+listen: 0
+named 1 127.0.0.1 16
+from 127.0.0.1 1
+server: 11 GET /hello
+child: one
+child: two
+shutdown 0 left 7
+end: 0
+refused: Connection refused
+nobody: Resource temporarily unavailable
+taken: Address already in use
+under way: Operation now in progress
+poll 2 1 4
+error 0
+nothing yet: Resource temporarily unavailable
+cloexec 1
+too late: Resource temporarily unavailable
+peek: 3
+whole: 6
+abcdef
+poll 1 2001
+broken: Broken pipe
+kind 1 listens 1
+no delay 1
+sendto: 5
+empty: 0
+cut: 5
+pin from 127.0.0.1
+empty: 0
+none: Resource temporarily unavailable
+reply: 4
+got: 4
+unconnected: Destination address required
+connect: 0
+send: 3
+got: 3
+gone: Connection refused
+pair: 0
+sendmsg: 1
+recvmsg: 1
+rights 1 F
+pipe: 7
+closed: 0
+peer 1
+socket 1
+seek: Illegal seek
+end: 0
+bind: 0
+file 1
+too early: Connection refused
+connect: 0
+select: 1
+read: 11
+in use: Address already in use
+unlinked: No such file or directory
+packets: 0
+one: 5
+two: 6
+much 500000 wrong 0
+1.2.3.4 1 01020304 1 01020304
+1.2.3 0 00000000 1 01020003
+01.2.3.4 0 00000000 1 01020304
+256.1.1.1 0 00000000 0 00000000
+1.2.3.4x 0 00000000 0 00000000
+0.0.0.0 1 00000000 1 00000000
+:: 1 ::
+::1 1 ::1
+1:: 1 1::
+2001:db8::ff00:42:8329 1 2001:db8::ff00:42:8329
+::ffff:1.2.3.4 1 ::ffff:1.2.3.4
+1:2:3:4:5:6:7:8 1 1:2:3:4:5:6:7:8
+1:0:0:2:0:0:0:3 1 1:0:0:2::3
+1:2:3:4:5:6:7 0 -
+1::2::3 0 -
+:1 0 -
+1: 0 -
+12345:: 0 -
+::1.2.3.4 1 ::1.2.3.4
+1:2:3:4:5:6:7:: 1 1:2:3:4:5:6:7:0
+fe80::1%lo 0 -
+room: No space left on device
+info 0
+2 1 6 127.0.0.1 80 0
+Name or service not known
+0
+2 1 6 16
+2 2 17 16
+2 3 0 16
+2 8080
+10 8080
+Name or service not known
+127.0.0.1 2 4
+no socket: Socket operation on non-socket
+family: Address family not supported by protocol
+protocol: Protocol not supported
+bad number: Bad file descriptor

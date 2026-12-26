@@ -29,6 +29,7 @@ export type Program = {
 		mask: number?,
 		actions: number?,
 		broken: number?,
+		timer: number?,
 	}?,
 	-- Set if a handler may look at the registers after a fault.
 	faults: boolean?,

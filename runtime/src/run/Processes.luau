@@ -53,6 +53,8 @@ export function new(yield: () -> ()): Processes
 	local current = FIRST
 	local last = FIRST
 	local progress = false
+	-- Whether one that waits has a timer, which will end that.
+	local dated = false
 	local rounds = false
 	const takes: { [number]: Take? } = {}
 	local doomed: number? = nil
@@ -90,7 +92,7 @@ export function new(yield: () -> ()): Processes
 	end
 
 	const function round(): boolean
-		progress = false
+		progress, dated = false, false
 		rounds = true
 		for _, process in table.clone(others) do
 			if not process.status then
@@ -102,6 +104,10 @@ export function new(yield: () -> ()): Processes
 		if signal and finish then
 			doomed = nil
 			finish(signal)
+		end
+		if dated and not progress then
+			yield()
+			progress = true
 		end
 		return progress
 	end
@@ -241,12 +247,17 @@ export function new(yield: () -> ()): Processes
 				if result then
 					progress = true
 					return result
+				end
+				const due = threads.rings()
+				if due and current ~= FIRST then
+					dated = true
 				elseif idle == 2 and threads.alone() then
-					if not threads.rings() then
+					if not due then
 						return Errno.EDEADLK
 					end
 					threads.hold()
-				elseif not threads.alone() then
+				end
+				if not threads.alone() then
 					threads.switch()
 				end
 				idle = if threads.outside(rest) then 0 else math.min(idle + 1, 2)

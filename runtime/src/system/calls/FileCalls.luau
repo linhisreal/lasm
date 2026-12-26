@@ -19,7 +19,7 @@ const QUICK = 0x800
 const SHUT = 0x80000
 -- UTIME_NOW and UTIME_OMIT.
 const NOW, OMIT = 0x3FFFFFFF, 0x3FFFFFFE
-const MOST_POLLED = 1024
+const MOST_POLLED, MOST_PARTS = 1024, 1024
 -- How long a `poll` with a time limit waits before it looks again.
 const GLANCE = 0.01
 -- What `statfs` tells: a tmpfs of 1 GiB.
@@ -64,6 +64,102 @@ const function writeSpace(mem: buffer, at: number, space: Files.Space, word: num
 	const rest = at + 2 * word + 48
 	buffer.writeu32(mem, rest, 255)
 	buffer.writeu32(mem, rest + word, BLOCK)
+end
+
+const function rest(
+	context: CallContext.Context,
+	fd: number,
+	mem: buffer,
+	addr: number,
+	size: number,
+	done: number
+): number
+	-- A pipe takes the rest when it has room.
+	const files, processes = context.options.files, context.options.processes
+	return context.wait(function()
+		const some = files.write(fd, mem, addr + done, size - done)
+		if some and some < 0 then
+			return if done > 0 then done else some
+		elseif some then
+			processes.moved()
+			done += some
+		end
+		return if done == size then size else nil
+	end, function(did)
+		return if did > Arrivals.KEPT and done > 0 then done else CallContext.interrupted(did)
+	end)
+end
+
+export function write(
+	context: CallContext.Context,
+	fd: number,
+	mem: buffer,
+	addr: number,
+	size: number
+): number
+	const done = context.options.files.write(fd, mem, addr, size)
+	if not done or done > 0 and done < size then
+		return rest(context, fd, mem, addr, size, done or 0)
+	end
+	return done
+end
+
+export type Part = { at: number, size: number }
+
+export function parts(
+	context: CallContext.Context,
+	mem: buffer,
+	list: number,
+	count: number
+): ({ Part }?, number)
+	-- Without parts the number is an error, otherwise how many bytes they have.
+	const word = if context.abi.resultHigh then 8 else 4
+	if count > MOST_PARTS then
+		return nil, Errno.EINVAL
+	elseif list + 2 * word * count > buffer.len(mem) then
+		return nil, Errno.EFAULT
+	end
+	const all: { Part }, rights = {}, context.options.rights
+	local whole = 0
+	for i = 0, count - 1 do
+		const place = list + 2 * word * i
+		const at, size = buffer.readu32(mem, place), buffer.readu32(mem, place + word)
+		if size > 0 then
+			if at + size > buffer.len(mem) or rights and rights.stops(at, size, false) then
+				return nil, Errno.EFAULT
+			end
+			table.insert(all, { at = at, size = size })
+			whole += size
+		end
+	end
+	return all, whole
+end
+
+export function joined(mem: buffer, all: { Part }, whole: number): buffer
+	const one = buffer.create(whole)
+	local at = 0
+	for _, part in all do
+		buffer.copy(one, at, mem, part.at, part.size)
+		at += part.size
+	end
+	return one
+end
+
+export function spread(
+	one: buffer,
+	size: number,
+	all: { Part },
+	mem: buffer,
+	store: (addr: number, size: number) -> number
+)
+	local at = 0
+	for _, part in all do
+		const some = math.min(part.size, size - at)
+		if some > 0 then
+			buffer.copy(mem, store(part.at, some), one, at, some)
+			at += some
+		end
+	end
 end
 
 const function byName(context: CallContext.Context): { [string]: Call }

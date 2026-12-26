@@ -32,14 +32,36 @@ pub fn library<I>(items: &[Item<I>], pcs: &[Addr], ends: impl Fn(&I) -> bool) ->
     (starts(items) || has(items, ARRIVED)).then_some(library)
 }
 
+pub fn asks<I>(
+    items: &[Item<I>],
+    ends: impl Fn(&I) -> bool,
+    calls: impl Fn(&I) -> bool,
+    names: impl Fn(&I) -> bool,
+) -> bool {
+    // A program that asks Linux for processes or signals itself goes on from any of its system calls.
+    let own = (items.iter())
+        .filter_map(|item| match &item.kind {
+            ItemKind::Instr(i) => Some(i),
+            _ => None,
+        })
+        .take_while(|&i| !ends(i));
+    let (mut called, mut named) = (false, false);
+    for i in own {
+        called |= calls(i);
+        named |= names(i);
+    }
+    called && named
+}
+
 // A process made in a signal's handler may have to make the interrupted system call again, so in
 // such programs each starts a block that can be entered.
 pub fn calls<'a, I>(
     items: &'a [Item<I>],
     pcs: &'a [Addr],
+    asks: bool,
     calls: impl Fn(&I) -> bool + 'a,
 ) -> impl Iterator<Item = Addr> + 'a {
-    let again = has(items, ARRIVED) && has(items, FORK);
+    let again = asks || has(items, ARRIVED) && has(items, FORK);
     (items.iter().zip(pcs))
         .filter(move |(item, _)| again && matches!(&item.kind, ItemKind::Instr(i) if calls(i)))
         .map(|(_, &pc)| pc)

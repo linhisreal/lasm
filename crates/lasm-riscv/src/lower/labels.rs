@@ -1,6 +1,7 @@
 use lasm_asm::threads;
 use lasm_ir::Addr;
 
+use super::END_OF_TEXT;
 use super::layout::{Layout, ends_block};
 use crate::parser::{Instruction, Item, ItemKind, Operand};
 
@@ -41,6 +42,15 @@ pub(crate) fn is_system_call(i: &Instruction) -> bool {
     i.mnemonic == "ecall"
 }
 
+pub(crate) fn asks(items: &[Item]) -> bool {
+    // rt_sigaction and clone, in a7.
+    let names = |i: &Instruction| {
+        i.operands.contains(&Operand::Reg(17))
+            && (i.operands.iter()).any(|op| matches!(op, Operand::Imm(134 | 220)))
+    };
+    threads::asks(items, |i| i.mnemonic == END_OF_TEXT, is_system_call, names)
+}
+
 pub(crate) fn taken(items: &[Item], layout: &Layout) -> Vec<Addr> {
     // A label named other than as a jump or branch target may be reached through a register.
     let mut taken: Vec<Addr> = Vec::new();
@@ -66,7 +76,12 @@ pub(crate) fn taken(items: &[Item], layout: &Layout) -> Vec<Addr> {
             ItemKind::Label(_) => {}
         }
     }
-    taken.extend(threads::calls(items, &layout.pcs, is_system_call));
+    taken.extend(threads::calls(
+        items,
+        &layout.pcs,
+        asks(items),
+        is_system_call,
+    ));
     taken.sort_unstable();
     taken.dedup();
     taken

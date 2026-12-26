@@ -36,7 +36,29 @@ export function new(context: CallContext.Context): CallContext.Calls
 		end
 	end
 
-	return {
+	const wait: CallContext.Call = function(args, mem, store)
+		const which, status, flags = Int32.signed(args[1]), args[2], args[3]
+		const at = if huge(2) or status ~= 0 then store(status, 4) else nil
+		const ended = context.wait(function()
+			const child, how = processes.ended(id, which)
+			if child == 0 and not bit32.btest(flags, NO_WAIT) then
+				return nil
+			elseif child > 0 and at then
+				buffer.writeu32(mem, at, how)
+			end
+			return child
+		end)
+		if ended > 0 and args[4] ~= 0 then
+			buffer.fill(mem, store(args[4], context.abi.usage), 0, context.abi.usage)
+		end
+		-- Its SIGCHLD has come before the call returns.
+		options.arrive(function()
+			return ended
+		end)
+		return ended
+	end
+
+	const calls: CallContext.Calls = {
 		[OWN] = function(args)
 			const what = args[1]
 			if what == KILL then
@@ -64,28 +86,16 @@ export function new(context: CallContext.Context): CallContext.Calls
 		[context.abi.parent] = function()
 			return processes.parent(options.parent)
 		end,
-		[context.abi.wait] = function(args, mem, store)
-			const which, status, flags = Int32.signed(args[1]), args[2], args[3]
-			const at = if huge(2) or status ~= 0 then store(status, 4) else nil
-			const ended = context.wait(function()
-				const child, how = processes.ended(id, which)
-				if child == 0 and not bit32.btest(flags, NO_WAIT) then
-					return nil
-				elseif child > 0 and at then
-					buffer.writeu32(mem, at, how)
-				end
-				return child
-			end)
-			if ended > 0 and args[4] ~= 0 then
-				buffer.fill(mem, store(args[4], context.abi.usage), 0, context.abi.usage)
-			end
-			-- Its SIGCHLD has come before the call returns.
-			options.arrive(function()
-				return ended
-			end)
-			return ended
-		end,
+		[context.abi.wait] = wait,
 	}
+	for number, name in context.abi.others do
+		if name == "waitpid" then
+			calls[number] = function(args, mem, store)
+				return wait({ args[1], args[2], args[3], 0 }, mem, store)
+			end
+		end
+	end
+	return calls
 end
 
 export function ending(context: CallContext.Context, calls: { [number]: CallContext.Handler })

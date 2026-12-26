@@ -100,7 +100,7 @@ Files live in memory. `/dev/null`, `/dev/zero`, `/dev/full`, `/dev/random` and `
 | `copies` | the bytes behind each code label, to recognize a copy of the code |
 | `faults` | the program may look at its registers after a fault, so they are stored at each instruction that can fail |
 | `odd` | with `faults`, the pieces that are Thumb code |
-| `inherits` | where the C library keeps the environment, the process, the signal mask and the handlers, for `exec` to fill in |
+| `inherits` | where the C library keeps the environment, the process, the signal mask, the handlers and the timer, for `exec` to fill in |
 | `threads` | for programs that start threads: the blocks a worker stops at |
 | `library` | where the C library starts, for programs that start threads or handle signals: neither switches threads nor runs a handler inside it |
 | `rewrites` | the bytes behind every block, for programs that may write code |
@@ -116,7 +116,7 @@ A `--debug` build skips the optimizer, keeps registers in a table instead of loc
 | AArch64 | `svc #0` | `x8` | `x0` to `x5` | `x0` |
 | AArch32 | `svc #0` | `r7` | `r0` to `r5` | `r0` |
 
-`int 0x80` on x86-64 takes i386 numbers: `exit` 1 or 252, `write` 4, `brk` 45, `munmap` 91, `mprotect` 125, `mremap` 163, `mmap2` 192. The number goes in `eax` and arguments in `ebx ecx edx esi edi ebp`.
+`int 0x80` on x86-64 takes i386's numbers and has the same calls, `waitpid` 7 and `socketcall` 102 too. The number goes in `eax` and arguments in `ebx ecx edx esi edi ebp`.
 
 | RISC-V, AArch64 | x86-64 | AArch32 | Call | Arguments |
 |---|---|---|---|---|
@@ -172,6 +172,8 @@ A `--debug` build skips the optimizer, keeps registers in a table instead of loc
 | 115 on AArch64, 407 on RISC-V | 230 | 265, 407 | `clock_nanosleep` | clock, flags (1 when the time is one to wait for instead of a length), pointer to the time |
 | 98 on AArch64, 422 on RISC-V | 202 | 240, 422 | `futex` | address, operation (wait 0 or 9, wake 1 or 10), value or count, time |
 | 124 | 24 | 158 | `sched_yield` | |
+| 198, 200 to 212, 242 | 41 to 52, 54, 55, 288 | 281 to 287, 289 to 297, 366 | sockets | `socket`, `bind`, `listen`, `accept`, `accept4`, `connect`, `getsockname`, `getpeername`, `sendto`, `recvfrom`, `sendmsg`, `recvmsg`, `shutdown`, `setsockopt`, `getsockopt` |
+| 199 | 53 | 288 | `socketpair` | family, kind, protocol, two fds |
 | | | 0xF0002 | `cacheflush` | does nothing and returns 0 |
 | | 158 | | `arch_prctl` | moves or reads the bases of `%fs` and `%gs`, and grants AMX's tiles (0x1023 with 18), unless the number is a constant that is not 158 |
 | 0xFF8 | 0xFF8 | 0xFF8 | process | 0 starts a copy at a function, given with what to pass it and its stack; 1 sends a signal to a process; 2 is `execve` with the signal mask after it; 3 to 6 give the function that signals run, end it, leave it by `siglongjmp` and wait for a signal; 7 sends one to a thread; 8 sets the timer behind `alarm` and `setitimer`: when, and how often after that, in seconds and microseconds. For the C library, as the next one |
@@ -185,6 +187,15 @@ A `--debug` build skips the optimizer, keeps registers in a table instead of loc
 | 0x1002 | 0x1002 | 0x1002 | `getnum` | handle, name pointer, name length, f64 out pointer |
 | 0x1003 | 0x1003 | 0x1003 | `setnum` | handle, name pointer, name length, f64 pointer |
 | 0x1004 | 0x1004 | 0x1004 | `setvec3` | handle, name pointer, name length, pointer to three f64s |
+
+Programs that make system calls of their own also have these, with Linux's numbers for each architecture:
+
+- Files: `readv`, `writev`, `pread64`, `pwrite64`, `stat`, `fstat`, `lstat`, `newfstatat`, `fchown` and its kin, `fsync`, `fdatasync`, `sync`, `ioctl` (`FIONBIO`, otherwise ENOTTY)
+- Time: `time`, `gettimeofday`, `clock_getres`, `times`, `alarm`, `setitimer`, `getitimer`
+- Processes: `fork`, `vfork`, `clone` without shared memory, `kill`, `tkill`, `tgkill`, `pause`, `rt_sigaction`, `rt_sigprocmask`, `rt_sigreturn`
+- The system: `uname`, `sysinfo`, `getrusage`, `getrlimit`, `prlimit64`, `getuid` and its kin, `madvise`
+
+`clone3`, `rseq` and a few others that programs only try return ENOSYS. Any other number stops the program with a message that names it.
 
 Memory for `brk` and `mmap` lies between .bss and 64 KiB below the stack pointer, and starts as zeros. Using memory after giving it back, or against its `mprotect`, stops the program; a system call given such memory returns EFAULT. Nothing stops a program from using memory it never asked for.
 

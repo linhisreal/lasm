@@ -12,7 +12,16 @@ export type Signal = {
 	seen: { [number]: boolean },
 }
 
+-- What a program that makes the system calls itself gave `rt_sigaction`.
+export type Action = { entry: number, mask: { number }, flags: number }
+
 export type Arrivals = {
+	-- Those, by signal, and what such a program and the ones it starts ignore and keep out.
+	actions: { [number]: Action },
+	ignored: { [number]: boolean },
+	mask: { number },
+	-- One that was kept out, no longer is and does what it does by default.
+	due: () -> number?,
 	-- Whether the process deals with it: if not, it does what it does by default.
 	take: (number: number, who: number, how: number?) -> boolean,
 	direct: (thread: number, number: number) -> (),
@@ -35,6 +44,12 @@ export function new(
 	mask: { number }
 ): Arrivals
 	const queue: { Signal } = {}
+	const actions: { [number]: Action } = {}
+
+	const function blocked(number: number): boolean
+		const word = mask[(number - 1) // 32 + 1] or 0
+		return entry == 0 and bit32.btest(word, bit32.lshift(1, (number - 1) % 32))
+	end
 
 	const function add(signal: Signal)
 		for i, other in queue do
@@ -53,12 +68,24 @@ export function new(
 	end
 
 	return {
+		actions = actions,
+		ignored = ignored,
+		mask = mask,
+		due = function()
+			for i, signal in queue do
+				const number = signal.number
+				if entry == 0 and not blocked(number) and not actions[number] then
+					table.remove(queue, i)
+					return number
+				end
+			end
+			return nil
+		end,
 		take = function(number, who, how)
 			if number == KILL then
 				return false
 			end
-			const word = mask[(number - 1) // 32 + 1] or 0
-			if entry == 0 and not bit32.btest(word, bit32.lshift(1, (number - 1) % 32)) then
+			if entry == 0 and not blocked(number) and not actions[number] then
 				return ignored[number] or false
 			end
 			add({ number = number, who = who, how = how, seen = {} })
@@ -77,9 +104,16 @@ export function new(
 			local most = NOTHING
 			const me = threads.id()
 			local i = 1
-			while entry ~= 0 and queue[i] do
+			while queue[i] do
 				const signal = queue[i]
-				if signal.seen[me] or signal.thread and signal.thread ~= me then
+				const number = signal.number
+				if
+					signal.seen[me]
+					or signal.thread
+					and signal.thread ~= me
+					or entry == 0
+					and (blocked(number) or not actions[number])
+				then
 					i += 1
 					continue
 				end

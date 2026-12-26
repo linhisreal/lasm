@@ -1,0 +1,38 @@
+uid is number 1
+uname 0
+Linux 0
+pipe 0
+child writes 10
+wait 1
+status 1792
+readv 10
+fro 1
+m child 2
+end 0
+killed by 15
+sigaction 0
+hits 1
+last 10
+mask 0
+old 0
+kept 1
+old 512
+then 2
+ignore 0
+bad -22
+badsig -22
+none -3
+held 1
+killed by 15
+open 1
+pwrite 8
+pread 4
+cd 0
+ioctl -25
+ioctl -9
+lock 0
+robust 0
+sysinfo 0
+usage 0
+res 0
+limit 0

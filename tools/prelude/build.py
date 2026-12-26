@@ -9,7 +9,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 CRATES = HERE.parent.parent / "crates"
-FILES = ["string", "stdlib", "callbacks", "env", "stdio", "files", "folders", "stamps", "process", "scan", "wide", "checked", "locale", "uselocale", "time", "date", "fenv", "math", "long", "helpers", "signals", "cxx", "throw", "names", "system", "threads", "texts", "options", "random", "complex", "regex", "coverage", "streams", "words", "search", "errors", "timers", "poll", "host"]
+FILES = ["string", "stdlib", "heap", "sanitize", "callbacks", "env", "stdio", "files", "folders", "stamps", "process", "scan", "wide", "checked", "locale", "uselocale", "time", "date", "fenv", "math", "long", "helpers", "signals", "cxx", "throw", "names", "system", "threads", "texts", "options", "random", "complex", "regex", "coverage", "streams", "words", "search", "errors", "timers", "sockets", "globs", "walk", "log", "iconv", "poll", "host"]
 LINE = subprocess.run(["clang", "--version"], check=True, stdout=subprocess.PIPE, text=True).stdout
 VERSION = int(re.search(r"version (\d+)", LINE)[1])
 FLAGS = (

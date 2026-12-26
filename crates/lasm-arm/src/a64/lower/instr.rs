@@ -1029,10 +1029,13 @@ impl Lowerer<'_> {
                     self.write(rt, &words);
                     return Ok(());
                 }
-                Some(Operand::Mem {
-                    offset: Offset::Reloc(Reloc::GotLo12, name, offset),
-                    ..
-                }) => {
+                Some(
+                    Operand::Reloc(Reloc::Got, name, offset)
+                    | Operand::Mem {
+                        offset: Offset::Reloc(Reloc::GotLo12, name, offset),
+                        ..
+                    },
+                ) => {
                     // A GOT load reads the symbol's address, which lasm knows already.
                     self.count(ops, &[2])?;
                     let addr = self.symbol(1, name, *offset)?;

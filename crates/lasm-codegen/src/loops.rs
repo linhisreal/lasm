@@ -37,7 +37,7 @@ pub(crate) fn regions(program: &Program) -> Vec<Vec<usize>> {
     let index: HashMap<Addr, usize> = blocks.iter().zip(0..).map(|(b, i)| (b.addr, i)).collect();
     // A thread that runs elsewhere has to stop before such a block, and a process made while one
     // waits goes on at a system call's, so no function holds more.
-    let handles = program.library.is_some() && forks(program);
+    let handles = program.asks || program.library.is_some() && forks(program);
     let alone =
         |b: &Block| program.threads && syncs(program, b) || handles && b.ops.iter().any(calls);
     let edges: Vec<Vec<usize>> = (blocks.iter())

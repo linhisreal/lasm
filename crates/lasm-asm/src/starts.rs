@@ -9,7 +9,11 @@ pub const ENTRIES: [&str; 3] = ["_start", "__lasm_start", "main"];
 const LISTS: [&str; 3] = ["preinit_array", "init_array", "fini_array"];
 
 // What only works after `__lasm_start`: functions to run at the end, and the program's name.
-const NEEDS_START: [&str; 18] = [
+const NEEDS_START: [&str; 22] = [
+    "openlog",
+    "syslog",
+    "__syslog_chk",
+    "vsyslog",
     "atexit",
     "__cxa_atexit",
     "__aeabi_atexit",

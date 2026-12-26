@@ -159,6 +159,7 @@ fn compiler_data_directives() {
     want.extend((-2i64).to_le_bytes());
     want.extend(0x1000u64.to_le_bytes());
     want.extend([3, 0, 0, 0, 4, 0]);
+    want.resize(48, 0);
     assert_eq!(p.data, want);
     assert_eq!(p.constants, 0x1010);
     assert_eq!(p.bss_size, 16);
@@ -861,7 +862,7 @@ fn symbols_can_be_named_like_registers() {
          a2: ret\nt0: ret\nf2: ret\n.data\nf1: .word s1, f1+4\n.local s1\n.comm s1, 8, 4\n",
     )
     .unwrap();
-    assert_eq!(program.data[..4], 0x1008u32.to_le_bytes());
+    assert_eq!(program.data[..4], 0x1010u32.to_le_bytes());
     assert_eq!(program.data[4..8], 0x1004u32.to_le_bytes());
     assert_eq!(program.bss_size, 8);
 }

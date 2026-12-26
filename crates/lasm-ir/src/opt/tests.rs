@@ -71,6 +71,7 @@ fn bare(blocks: Vec<Block>) -> Program {
         resizes: false,
         za: None,
         threads: false,
+        asks: false,
         library: None,
     }
 }

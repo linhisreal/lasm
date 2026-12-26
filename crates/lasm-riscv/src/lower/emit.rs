@@ -11,7 +11,7 @@ use lasm_asm::threads;
 use lasm_ir::{Access, Addr, Arch, Diagnostic, Op, Program, Reg, Source, TEXT_BASE, Terminator};
 
 use super::data::DIALECT;
-use super::labels::taken;
+use super::labels::{asks, taken};
 use super::layout::{Layout, value};
 use super::prelude::PRELUDE;
 use super::syscalls::narrow_syscalls;
@@ -226,6 +226,7 @@ impl<'a> Emitter<'a> {
             self.code.append(end, &mut self.image.data);
             rodata = start..end;
         }
+        self.image.align_bss();
         if self.guards {
             let end = self.image.end() + self.image.bss;
             let base = end.next_multiple_of(16);
@@ -267,6 +268,7 @@ impl<'a> Emitter<'a> {
             resizes: false,
             za: None,
             threads: threads::starts(items),
+            asks: asks(items),
             library: threads::library(items, &self.layout.pcs, |i| i.mnemonic == END_OF_TEXT),
         })
     }

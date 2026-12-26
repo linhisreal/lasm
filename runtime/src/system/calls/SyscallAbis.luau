@@ -1,4 +1,6 @@
 --!strict
+const LinuxNumbers = require("./LinuxNumbers")
+
 export type Abi = {
 	number: number,
 	args: { number },
@@ -23,6 +25,13 @@ export type Abi = {
 	-- O_DIRECTORY.
 	folder: number,
 	files: { [number]: string },
+	-- The rest by number, for `LinuxCalls`.
+	others: { [number]: string },
+	-- The bytes of a `struct timeval`, and where `LinuxCalls` puts what `fstat` tells.
+	span: number,
+	status: string,
+	-- What `uname` calls the processor.
+	machine: string,
 	-- Whether truncate takes its length in two registers, which on RISC-V is the only form.
 	longLengths: boolean?,
 	-- clock_gettime by its number, and the bytes of the time it writes.
@@ -45,6 +54,10 @@ export type Abi = {
 
 const ABIS: { [string]: Abi } = {
 	riscv32 = {
+		others = LinuxNumbers.riscv32,
+		span = 16,
+		status = "generic",
+		machine = "riscv32",
 		futexes = { [422] = 16 },
 		execute = 221,
 		id = 172,
@@ -56,7 +69,7 @@ const ABIS: { [string]: Abi } = {
 		args = { 10, 11, 12, 13, 14, 15 },
 		result = 10,
 		write = 64,
-		exits = { 93 },
+		exits = { 93, 94 },
 		brk = 214,
 		map = 222,
 		unmap = 215,
@@ -103,6 +116,10 @@ const ABIS: { [string]: Abi } = {
 		sleeps = { [407] = { size = 16, from = 3 } },
 	},
 	x86_64 = {
+		others = LinuxNumbers.x86_64,
+		span = 16,
+		status = "x86_64",
+		machine = "x86_64",
 		futexes = { [202] = 16 },
 		execute = 59,
 		id = 39,
@@ -175,6 +192,10 @@ const ABIS: { [string]: Abi } = {
 	},
 	-- AArch64 Linux uses the generic numbers, as RISC-V does: x8 holds it, x0 to x5 the arguments.
 	aarch64 = {
+		others = LinuxNumbers.aarch64,
+		span = 16,
+		status = "generic",
+		machine = "aarch64",
 		futexes = { [98] = 16 },
 		execute = 221,
 		id = 172,
@@ -235,6 +256,10 @@ const ABIS: { [string]: Abi } = {
 	},
 	-- A32 Linux has its own numbers, in r7, with r0 to r5 the arguments.
 	arm = {
+		others = LinuxNumbers.arm,
+		span = 8,
+		status = "arm",
+		machine = "armv7l",
 		futexes = { [240] = 8, [422] = 16 },
 		execute = 11,
 		id = 20,
@@ -313,5 +338,78 @@ const ABIS: { [string]: Abi } = {
 		nothing = 0xF0002,
 	},
 }
+
+-- `int 0x80` on x86-64: 32-bit programs have most of ARM's numbers, and the rest move.
+const MOVED = {
+	[248] = 252,
+	[217] = 220,
+	[220] = 219,
+	[256] = 258,
+	[263] = 265,
+	[264] = 266,
+	[265] = 267,
+	[266] = 268,
+	[267] = 269,
+	[268] = 270,
+	[327] = 300,
+	[336] = 309,
+	[338] = 311,
+	[348] = 320,
+	[358] = 330,
+	[359] = 331,
+	[369] = 340,
+	[382] = 353,
+	[384] = 355,
+	[389] = 375,
+	[397] = 383,
+	[398] = 386,
+}
+for number = 322, 334 do
+	MOVED[number] = number - 27
+end
+-- socket to recvmsg, of which there is no accept, send or recv.
+for
+	i, number in {
+		359,
+		361,
+		362,
+		363,
+		0xE00,
+		367,
+		368,
+		360,
+		0xE01,
+		369,
+		0xE02,
+		371,
+		373,
+		366,
+		365,
+		370,
+		372
+	}
+do
+	MOVED[280 + i] = number
+end
+MOVED[366] = 364
+
+const function moved<T>(calls: { [number]: T }): { [number]: T }
+	const its = {}
+	for number, call in calls do
+		its[MOVED[number] or number] = call
+	end
+	return its
+end
+
+const old = table.clone(ABIS.arm)
+old.number, old.result = 0, 0
+-- ebx, ecx, edx, esi, edi and ebp.
+old.args = { 6, 2, 4, 12, 14, 10 }
+old.exits, old.folder, old.status, old.machine = { 1, 252 }, 0x10000, "i386", "i686"
+old.files, old.others = moved(old.files), moved(old.others)
+old.others[7], old.others[102] = "waitpid", "socketcall"
+old.clocks, old.sleeps = moved(old.clocks), moved(old.sleeps)
+old.random, old.nothing = 355, nil
+ABIS.i386 = old
 
 return ABIS

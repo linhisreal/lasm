@@ -59,16 +59,33 @@ pub(crate) struct Layout {
     pub(crate) image_len: usize,
     pub(crate) bss_size: u32,
     pub(crate) pcs: Vec<Addr>,
+    // Whether .text is in memory, as it holds data.
+    pub(crate) in_memory: bool,
+}
+
+impl Layout {
+    pub(crate) fn is_code(&self, at: Addr) -> bool {
+        at >= TEXT_BASE || self.in_memory && self.block_starts.contains(&at)
+    }
 }
 
 pub(crate) fn layout(items: &[Item]) -> (Layout, Vec<Diagnostic>) {
+    let (layout, problems) = arrange(items, TEXT_BASE);
+    match lasm_asm::place::start_in_memory(&DIALECT, items, layout.image_len) {
+        Some(start) if problems.is_empty() => arrange(items, start),
+        _ => (layout, problems),
+    }
+}
+
+fn arrange(items: &[Item], start: Addr) -> (Layout, Vec<Diagnostic>) {
     let mut problems = Vec::new();
     let mut sections = Sections::new();
     let mut aliases = Vec::new();
-    let pcs = super::length::place(items);
+    let pcs = super::length::place(items, start);
     let (mut data, mut rodata) = (Vec::new(), Vec::new());
     let mut placed: HashMap<&str, (Section, u64)> = HashMap::new();
     let mut block_starts = HashSet::new();
+    let mut code = HashSet::new();
     let mut bss_len: u64 = 0;
     let mut bss_align: u64 = 16;
     let zero = |_: &Expr| Ok(0);
@@ -90,7 +107,7 @@ pub(crate) fn layout(items: &[Item]) -> (Layout, Vec<Diagnostic>) {
                     continue;
                 }
                 let offset = match section {
-                    Section::Text => (pc - TEXT_BASE).into(),
+                    Section::Text => (pc - start).into(),
                     Section::Data => data.len() as u64,
                     Section::Rodata => rodata.len() as u64,
                     Section::Bss => bss_len,
@@ -106,6 +123,7 @@ pub(crate) fn layout(items: &[Item]) -> (Layout, Vec<Diagnostic>) {
                     problems.push(item.error("instructions belong in .text"));
                     continue;
                 }
+                code.insert(pc);
                 if ends_block(mnemonic) {
                     block_starts.insert(next);
                     if string_op(mnemonic).is_some() {
@@ -114,6 +132,9 @@ pub(crate) fn layout(items: &[Item]) -> (Layout, Vec<Diagnostic>) {
                 }
             }
             ItemKind::Directive { name, args } => {
+                if section == Section::Text && !DIALECT.is_data(name) {
+                    code.insert(pc);
+                }
                 if let Some(common) = or_next!(problems, common(item, name, args, bss_len)) {
                     bss_align = bss_align.max(common.align);
                     bss_len = common.end;
@@ -139,15 +160,20 @@ pub(crate) fn layout(items: &[Item]) -> (Layout, Vec<Diagnostic>) {
     }
 
     let rodata_offset = align_up(data.len() as u64, 16);
-    let image_len = rodata_offset + rodata.len() as u64;
+    let mut image_len = rodata_offset + rodata.len() as u64;
     let base = u64::from(DATA_BASE);
+    let in_memory = start < TEXT_BASE;
+    if in_memory {
+        image_len = u64::from(pcs[items.len()]) - base;
+        block_starts.retain(|at| code.contains(at));
+    }
     let bss_offset = align_up(base + image_len, bss_align) - base;
     let tls_offset = align_up(bss_offset + bss_len, 16);
     let mut symbols: HashMap<String, Addr> = placed
         .into_iter()
         .filter_map(|(name, (section, offset))| {
             let start = match section {
-                Section::Text => TEXT_BASE.into(),
+                Section::Text => start.into(),
                 Section::Data => base,
                 Section::Rodata => base + rodata_offset,
                 Section::Bss => base + bss_offset,
@@ -166,6 +192,7 @@ pub(crate) fn layout(items: &[Item]) -> (Layout, Vec<Diagnostic>) {
         image_len: image_len as usize,
         bss_size: (tls_offset - image_len) as u32 + thread_size(items),
         pcs,
+        in_memory,
     };
     (layout, problems)
 }

@@ -2,6 +2,7 @@ use lasm_asm::blocks::BlockBuilder;
 use lasm_asm::image::Image;
 use lasm_asm::labels::shown;
 use lasm_asm::or_next;
+use lasm_asm::place::Code;
 use lasm_asm::prelude::{Listing, locate};
 use lasm_asm::sections::{Section, Sections};
 use lasm_ir::{Access, Addr, Arch, Diagnostic, Op, Program, Reg, Source, TEXT_BASE, Terminator};
@@ -27,6 +28,7 @@ pub(super) struct Emitter<'a> {
     pending: u32,
     pub(super) problems: Vec<Diagnostic>,
     image: Image,
+    code: Code,
     builder: BlockBuilder,
     sources: Vec<Source>,
     labels: Vec<(Addr, String)>,
@@ -47,6 +49,10 @@ impl<'a> Emitter<'a> {
             pending: 0,
             problems: Vec::new(),
             image: Image::default(),
+            code: Code {
+                start: layout.pcs[0],
+                bytes: Vec::new(),
+            },
             builder: BlockBuilder::default(),
             sources: Vec::new(),
             labels: Vec::new(),
@@ -69,6 +75,16 @@ impl<'a> Emitter<'a> {
                 }
                 _ if section == Section::Drop => {}
                 ItemKind::Directive { name, args } => {
+                    let resolve = |e: &_| value(&self.layout.symbols, e);
+                    let line = (item, name.as_str(), args.as_slice());
+                    if section == Section::Text && DIALECT.is_data(name) {
+                        if self.builder.runs_into(pc) {
+                            self.ran_into_data(index, item);
+                        }
+                        let done = self.code.directive(&DIALECT, pc, line, &resolve);
+                        or_next!(self.problems, done);
+                        continue;
+                    }
                     if section == Section::Text && self.layout.pcs[index + 1] > pc {
                         let labelled = self.labels.last().is_some_and(|&(at, _)| at == pc);
                         self.builder.pad(pc, labelled);
@@ -76,8 +92,6 @@ impl<'a> Emitter<'a> {
                     if or_next!(self.problems, self.image.common(item, name, args)).is_some() {
                         continue;
                     }
-                    let resolve = |e: &_| value(&self.layout.symbols, e);
-                    let line = (item, name.as_str(), args.as_slice());
                     let done = self.image.directive(&DIALECT, section, line, &resolve);
                     or_next!(self.problems, done);
                 }
@@ -91,6 +105,24 @@ impl<'a> Emitter<'a> {
                 }
             }
         }
+    }
+
+    fn ran_into_data(&mut self, index: usize, item: &Item) {
+        let (line, text) = self.listing.line(item.line);
+        let source = Op::Source(self.sources.len() as u32);
+        let trap = Op::Trap("ran into data in .text".to_string());
+        let pc = self.layout.pcs[index];
+        self.sources.push(Source {
+            addr: pc,
+            end: self.layout.pcs[index + 1],
+            line,
+            text,
+            note: None,
+            access: None,
+            call: false,
+        });
+        self.builder
+            .push(pc, vec![source, trap], Some(Terminator::EndOfText));
     }
 
     fn instruction(
@@ -181,6 +213,11 @@ impl<'a> Emitter<'a> {
 
         // The shadow stack is the read-only part of memory, so only its own instructions write it.
         let mut rodata = 0..0;
+        if self.layout.in_memory {
+            let (start, end) = (self.layout.pcs[0], self.layout.pcs[items.len()]);
+            self.code.append(end, &mut self.image.data);
+            rodata = start..end;
+        }
         if self.guards {
             let end = self.image.end() + self.image.bss;
             let base = end.next_multiple_of(16);
@@ -191,7 +228,10 @@ impl<'a> Emitter<'a> {
         let entry = lasm_asm::starts::ENTRIES
             .iter()
             .find_map(|name| symbols.get(*name).copied())
+            .or_else(|| self.sources.first().map(|s| s.addr))
             .unwrap_or(TEXT_BASE);
+        let mut data_labels = lasm_asm::data::data_labels(symbols);
+        data_labels.retain(|(at, _)| !self.layout.block_starts.contains(at));
         Ok(Program {
             arch: Arch::Riscv32,
             entry,
@@ -203,8 +243,8 @@ impl<'a> Emitter<'a> {
             slots: slots(),
             sources: self.sources,
             labels: self.labels,
-            taken: taken(items, symbols),
-            data_labels: lasm_asm::data::data_labels(symbols),
+            taken: taken(items, self.layout),
+            data_labels,
             exit: Reg(10),
             copies: Vec::new(),
             rewrites: None,

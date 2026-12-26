@@ -4,6 +4,7 @@ use lasm_asm::blocks::BlockBuilder;
 use lasm_asm::data::{data_directive, is_common};
 use lasm_asm::labels::shown;
 use lasm_asm::or_next;
+use lasm_asm::place::Code;
 use lasm_asm::prelude::{Listing, locate};
 use lasm_asm::sections::{Section, Sections};
 use lasm_ir::{
@@ -65,6 +66,7 @@ pub(crate) struct Emitter<'a> {
     proven: HashSet<u16>,
     data: Vec<u8>,
     rodata: Vec<u8>,
+    code: Code,
     builder: BlockBuilder,
     sources: Vec<Source>,
     labels: Vec<(Addr, String)>,
@@ -94,6 +96,10 @@ impl<'a> Emitter<'a> {
             proven: HashSet::new(),
             data: Vec::new(),
             rodata: Vec::new(),
+            code: Code {
+                start: layout.pcs[0],
+                bytes: Vec::new(),
+            },
             builder: BlockBuilder::default(),
             sources: Vec::new(),
             labels: Vec::new(),
@@ -115,6 +121,17 @@ impl<'a> Emitter<'a> {
                     }
                 }
                 ItemKind::Directive { name, args } => {
+                    let resolve = |e: &_| resolve(&self.layout.symbols, e);
+                    if section == Section::Text && DIALECT.is_data(name) {
+                        if self.builder.runs_into(pc) {
+                            self.ran_into_data(index, item);
+                        }
+                        self.proven.clear();
+                        let line = (item, name.as_str(), args.as_slice());
+                        let done = self.code.directive(&DIALECT, pc, line, &resolve);
+                        or_next!(self.problems, done);
+                        continue;
+                    }
                     if section == Section::Text && self.layout.pcs[index + 1] > pc {
                         let labelled = self.labels.last().is_some_and(|&(at, _)| at == pc);
                         self.builder.pad(pc, labelled);
@@ -126,7 +143,6 @@ impl<'a> Emitter<'a> {
                         Section::Rodata => &mut self.rodata,
                         _ => continue,
                     };
-                    let resolve = |e: &_| resolve(&self.layout.symbols, e);
                     let done = data_directive(&DIALECT, item, name, args, out, &resolve);
                     or_next!(self.problems, done);
                 }
@@ -139,6 +155,24 @@ impl<'a> Emitter<'a> {
                 }
             }
         }
+    }
+
+    fn ran_into_data(&mut self, index: usize, item: &Item) {
+        let (line, text) = self.listing.line(item.line);
+        let source = Op::Source(self.sources.len() as u32);
+        let trap = Op::Trap("ran into data in .text".to_string());
+        let pc = self.layout.pcs[index];
+        self.sources.push(Source {
+            addr: pc,
+            end: self.layout.pcs[index + 1],
+            line,
+            text,
+            note: None,
+            access: None,
+            call: false,
+        });
+        self.builder
+            .push(pc, vec![source, trap], Some(Terminator::EndOfText));
     }
 
     fn instruction(
@@ -264,6 +298,7 @@ impl<'a> Emitter<'a> {
         let symbols = &layout.symbols;
         let mut entry = (lasm_asm::starts::ENTRIES.iter())
             .find_map(|name| symbols.get(*name).copied())
+            .or_else(|| self.sources.first().map(|s| s.addr))
             .unwrap_or(TEXT_BASE);
         let ops = self.prologue();
         let mut blocks = self.builder.blocks;
@@ -279,9 +314,12 @@ impl<'a> Emitter<'a> {
         let mut data = self.data;
         data.resize(data.len().next_multiple_of(16), 0);
         data.extend(self.rodata);
+        if layout.in_memory {
+            self.code.append(end, &mut data);
+        }
         debug_assert_eq!(data.len(), layout.image_len);
         let mut data_labels = lasm_asm::data::data_labels(symbols);
-        data_labels.retain(|(_, name)| name != THREAD);
+        data_labels.retain(|(at, name)| name != THREAD && !layout.block_starts.contains(at));
         let wide = self.traits.wide;
         Ok(Program {
             arch: Arch::X86_64,
@@ -295,7 +333,7 @@ impl<'a> Emitter<'a> {
             slots: slots(wide),
             sources: self.sources,
             labels: self.labels,
-            taken: taken(items, symbols),
+            taken: taken(items, layout),
             data_labels,
             exit: Reg(0),
             copies: Vec::new(),

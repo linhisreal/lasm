@@ -1,8 +1,6 @@
-use std::collections::HashMap;
+use lasm_ir::Addr;
 
-use lasm_ir::{Addr, TEXT_BASE};
-
-use super::layout::ends_block;
+use super::layout::{Layout, ends_block};
 use crate::parser::{Instruction, Item, ItemKind, Operand};
 
 pub(crate) fn instruction_symbols(instr: &mut Instruction) -> Vec<(usize, &mut String)> {
@@ -38,12 +36,15 @@ pub(crate) fn named(operand: &Operand) -> Option<(&String, i64)> {
     }
 }
 
-pub(crate) fn taken(items: &[Item], symbols: &HashMap<String, Addr>) -> Vec<Addr> {
+pub(crate) fn taken(items: &[Item], layout: &Layout) -> Vec<Addr> {
     // A label named other than as a jump or branch target may be reached through a register.
     let mut taken: Vec<Addr> = Vec::new();
     let mut take = |(name, offset): (&String, i64)| {
-        let at = symbols.get(name).map(|at| at.wrapping_add(offset as u32));
-        taken.extend(at.filter(|&at| at >= TEXT_BASE));
+        let at = layout
+            .symbols
+            .get(name)
+            .map(|at| at.wrapping_add(offset as u32));
+        taken.extend(at.filter(|&at| layout.is_code(at)));
     };
     for item in items {
         match &item.kind {

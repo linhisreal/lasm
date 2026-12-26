@@ -30,6 +30,29 @@ impl Dialect {
             .count()
     }
 
+    pub fn is_data(&self, name: &str) -> bool {
+        self.width(name).is_some()
+            || matches!(
+                name,
+                ".ascii"
+                    | ".asciz"
+                    | ".string"
+                    | ".string8"
+                    | ".string16"
+                    | ".string32"
+                    | ".space"
+                    | ".zero"
+                    | ".skip"
+                    | ".fill"
+                    | ".uleb128"
+                    | ".sleb128"
+                    | ".float"
+                    | ".single"
+                    | ".double"
+                    | ".float16"
+            )
+    }
+
     pub(crate) fn width(&self, name: &str) -> Option<usize> {
         self.widths
             .iter()
@@ -141,7 +164,7 @@ pub fn common<'a, I>(
 }
 
 pub fn text_directive<I>(d: &Dialect, item: &Item<I>, name: &str) -> Result<(), Diagnostic> {
-    if d.ignores(name) || matches!(name, ".align" | ".balign" | ".p2align") {
+    if d.ignores(name) || d.is_data(name) || matches!(name, ".align" | ".balign" | ".p2align") {
         return Ok(());
     }
     Err(item.error(format!("`{name}` is not supported in .text")))
@@ -577,7 +600,8 @@ mod tests {
         data(&X86, ".globl", &[num(1)], &mut out).unwrap();
         text_directive(&X86, &item(), ".globl").unwrap();
         assert!(out.is_empty());
-        let err = text_directive(&X86, &item(), ".long").unwrap_err();
-        assert_eq!(err.message, "`.long` is not supported in .text");
+        text_directive(&X86, &item(), ".long").unwrap();
+        let err = text_directive(&X86, &item(), ".foo").unwrap_err();
+        assert_eq!(err.message, "`.foo` is not supported in .text");
     }
 }

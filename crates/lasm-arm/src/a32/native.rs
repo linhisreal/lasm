@@ -67,20 +67,7 @@ pub(crate) fn is_align(name: &str) -> bool {
 }
 
 pub(crate) fn is_data(name: &str) -> bool {
-    DIALECT.widths.iter().any(|(w, _)| *w == name)
-        || matches!(
-            name,
-            ".ascii"
-                | ".asciz"
-                | ".string"
-                | ".space"
-                | ".zero"
-                | ".skip"
-                | ".float"
-                | ".single"
-                | ".double"
-                | ".float16"
-        )
+    DIALECT.is_data(name)
 }
 
 fn is_pc(o: Option<&Operand>) -> bool {

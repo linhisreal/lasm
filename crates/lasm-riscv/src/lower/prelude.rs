@@ -2,6 +2,7 @@ use std::sync::LazyLock;
 
 use lasm_asm::prelude::{Prelude, ROUNDS, unhide, uses_fenv};
 
+use super::data::DIALECT;
 use super::labels::named;
 use super::{END_OF_TEXT, touches_fcsr};
 use crate::parser::{Arg, Instruction, Item, ItemKind, Operand};
@@ -13,7 +14,7 @@ pub(crate) static PRELUDE: LazyLock<Prelude> = LazyLock::new(|| {
     ))
 });
 
-pub(crate) fn link_prelude(items: Vec<Item>, abi: Option<crate::FloatAbi>) -> Vec<Item> {
+pub(crate) fn link_prelude(mut items: Vec<Item>, abi: Option<crate::FloatAbi>) -> Vec<Item> {
     let hard_float = match abi {
         Some(abi) => abi == crate::FloatAbi::Double,
         None => items.iter().any(uses_float_registers),
@@ -27,6 +28,8 @@ pub(crate) fn link_prelude(items: Vec<Item>, abi: Option<crate::FloatAbi>) -> Ve
         operands: Vec::new(),
         compressed: false,
     };
+    // Data may leave .text at an address no instruction can have.
+    lasm_asm::place::align_end(&DIALECT, &mut items);
     lasm_asm::prelude::link(
         items,
         PRELUDE.finder(suffixes, parsed),

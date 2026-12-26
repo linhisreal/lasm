@@ -481,9 +481,9 @@ fn target(e: &Expr) -> Target<'_> {
     Some((e.sym.as_deref().filter(|_| e.minus.is_none())?, e.offset))
 }
 
-pub(crate) fn place(items: &[Item]) -> Vec<Addr> {
+pub(crate) fn place(items: &[Item], start: Addr) -> Vec<Addr> {
     let lengths = Lengths::new();
-    lasm_asm::place::place(&DIALECT, items, |_, i| Length {
+    lasm_asm::place::place(&DIALECT, items, start, |_, i| Length {
         bytes: lengths.of(i),
         jump: match i.operands.as_slice() {
             [Operand::Target(e)] if i.prefixes == 0 => match i.mnemonic.as_str() {

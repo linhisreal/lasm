@@ -1,8 +1,9 @@
 use std::collections::HashMap;
 
-use lasm_ir::{Addr, TEXT_BASE};
+use lasm_ir::{Addr, DATA_BASE, Diagnostic};
 
-use crate::data::{Dialect, alignment, number};
+use crate::data::{Dialect, align_up, alignment, data_directive, number};
+use crate::prelude::directive;
 use crate::sections::{Section, Sections};
 use crate::{Arg, Expr, Item, ItemKind};
 
@@ -40,9 +41,70 @@ enum Part<'a> {
 pub fn place<'a, I>(
     d: &Dialect,
     items: &'a [Item<I>],
+    start: Addr,
     length: impl Fn(usize, &'a I) -> Length<'a>,
 ) -> Vec<Addr> {
-    settle(&mut parts(d, items, length))
+    settle(&mut parts(d, items, length), start)
+}
+
+// The largest alignment in .text if there is data in it.
+fn aligned_among_data<I>(d: &Dialect, items: &[Item<I>]) -> Option<u64> {
+    let mut sections = Sections::new();
+    let mut most = 16;
+    let mut data = false;
+    for item in items {
+        if sections.apply(item).unwrap_or(true) || sections.current != Section::Text {
+            continue;
+        }
+        if let ItemKind::Directive { name, args } = &item.kind {
+            data |= d.is_data(name);
+            most = most.max(alignment(d, item, name, args).ok().flatten().unwrap_or(1));
+        }
+    }
+    data.then_some(most)
+}
+
+// A program with data among its code has all of .text in memory, after its `image` bytes of data.
+pub fn start_in_memory<I>(d: &Dialect, items: &[Item<I>], image: usize) -> Option<Addr> {
+    let most = aligned_among_data(d, items)?;
+    Some(align_up(u64::from(DATA_BASE) + image as u64, most) as Addr)
+}
+
+pub fn align_end<I>(d: &Dialect, items: &mut Vec<Item<I>>) {
+    if aligned_among_data(d, items).is_some() {
+        let four = Expr {
+            offset: 4,
+            ..Expr::default()
+        };
+        items.push(directive(".text", Vec::new()));
+        items.push(directive(".balign", vec![Arg::Expr(four)]));
+    }
+}
+
+// The bytes of .text in memory: zeros but for its data.
+#[derive(Default)]
+pub struct Code {
+    pub start: Addr,
+    pub bytes: Vec<u8>,
+}
+
+impl Code {
+    pub fn directive<I>(
+        &mut self,
+        d: &Dialect,
+        pc: Addr,
+        (item, name, args): (&Item<I>, &str, &[Arg]),
+        resolve: &dyn Fn(&Expr) -> Result<i64, String>,
+    ) -> Result<(), Diagnostic> {
+        self.bytes.resize((pc - self.start) as usize, 0);
+        data_directive(d, item, name, args, &mut self.bytes, resolve)
+    }
+
+    pub fn append(mut self, end: Addr, image: &mut Vec<u8>) {
+        self.bytes.resize((end - self.start) as usize, 0);
+        image.resize((self.start - DATA_BASE) as usize, 0);
+        image.append(&mut self.bytes);
+    }
 }
 
 fn parts<'a, I>(
@@ -84,7 +146,7 @@ fn parts<'a, I>(
                     to,
                     most: args.get(2).and_then(number).map_or(to, |n| n as u64),
                 },
-                _ => Part::Fixed((d.width(name).unwrap_or(0) * args.len()) as u32),
+                _ => Part::Fixed(size(d, item, name, args)),
             },
             ItemKind::Instr(i) => {
                 let length = length(parts.len(), i);
@@ -103,13 +165,25 @@ fn parts<'a, I>(
     parts
 }
 
-fn settle(parts: &mut [Part]) -> Vec<Addr> {
+fn size<I>(d: &Dialect, item: &Item<I>, name: &str, args: &[Arg]) -> u32 {
+    if let Some(width) = d.width(name) {
+        return (width * args.len()) as u32;
+    }
+    let mut bytes = Vec::new();
+    if d.is_data(name) {
+        // The layout pass reports a bad directive.
+        let _ = data_directive(d, item, name, args, &mut bytes, &|_: &_| Ok(0));
+    }
+    bytes.len() as u32
+}
+
+fn settle(parts: &mut [Part], start: Addr) -> Vec<Addr> {
     // Like GNU `as`, a jump starts short and never shrinks, and a pass moves what follows by `stretch`.
     let mut labels = HashMap::new();
     let mut regions = Vec::with_capacity(parts.len());
     let mut region = 0;
     let mut places = Vec::with_capacity(parts.len() + 1);
-    let mut pc = TEXT_BASE as i64;
+    let mut pc = start as i64;
     for (index, part) in parts.iter().enumerate() {
         places.push(pc);
         regions.push(region);

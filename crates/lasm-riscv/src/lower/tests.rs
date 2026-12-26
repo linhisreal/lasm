@@ -1079,3 +1079,21 @@ fn an_offset_too_large_for_64_bits_wraps() {
     let src = "main: srli a0, main-9223372036854775808, 2\nret";
     assert!(code(src).is_err());
 }
+
+#[test]
+fn text_with_data_in_it_is_in_memory() {
+    let src = ".word 9\nf: li a0, 30\nret\n.p2align 4\nmain: la a1, f\nlw a2, -4(a1)\nret\ntable: .word 1, main\n.data\nd: .byte 5";
+    let program = compile(src).unwrap();
+    let text = program.text();
+    assert!(text.start < lasm_ir::TEXT_BASE);
+    assert!(program.rodata.end as usize == lasm_ir::DATA_BASE as usize + program.data.len());
+    let at = |offset: usize| {
+        let from = (program.rodata.start - lasm_ir::DATA_BASE) as usize + offset;
+        u32::from_le_bytes(program.data[from..from + 4].try_into().unwrap())
+    };
+    assert_eq!((at(0), at(4)), (9, 0));
+    assert_eq!(program.entry, program.rodata.start + 16);
+    assert_eq!(at(32), 1);
+    assert_eq!(at(36), program.entry);
+    assert_eq!(program.taken, [program.rodata.start + 4, program.entry]);
+}

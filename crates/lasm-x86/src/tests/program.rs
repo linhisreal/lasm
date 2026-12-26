@@ -243,3 +243,9 @@ fn text_with_data_in_it_is_in_memory() {
     let falls = run("main: nop\n.byte 1\nret").unwrap_err();
     assert!(falls.contains("ran into data in .text"), "{falls}");
 }
+
+#[test]
+fn the_large_model_reaches_data_through_the_table() {
+    let src = "main: leaq main(%rip), %rax\nmovabsq $_GLOBAL_OFFSET_TABLE_-main, %r11\naddq %r11, %rax\nmovabsq $x@GOTOFF, %rcx\nmovl (%rax,%rcx), %edx\nmovabsq $y@GOT, %rcx\nmovq (%rax,%rcx), %rcx\naddl (%rcx), %edx\nmovl %edx, %eax\nret\n.data\nx: .long 3\ny: .long 4";
+    assert_eq!(run(src).unwrap().r[RAX], 7);
+}

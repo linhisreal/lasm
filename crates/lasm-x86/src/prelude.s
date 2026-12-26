@@ -249,3 +249,60 @@ __morestack:
 
 __morestack_allocate_stack_space:
     ud2
+
+setjmp:
+    movq %rbx, (%rdi)
+    movq %rbp, 8(%rdi)
+    movq %r12, 16(%rdi)
+    movq %r13, 24(%rdi)
+    movq %r14, 32(%rdi)
+    movq %r15, 40(%rdi)
+    leaq 8(%rsp), %rdx
+    movq %rdx, 48(%rdi)
+    movq (%rsp), %rdx
+    movq %rdx, 56(%rdi)
+    xorl %eax, %eax
+    ret
+
+# glibc's macro calls this, and its buffer says whether it holds a signal mask.
+_setjmp:
+    movl $0, 64(%rdi)
+    jmp setjmp
+
+__sigsetjmp:
+    movq %rbx, (%rdi)
+    movq %rbp, 8(%rdi)
+    movq %r12, 16(%rdi)
+    movq %r13, 24(%rdi)
+    movq %r14, 32(%rdi)
+    movq %r15, 40(%rdi)
+    leaq 8(%rsp), %rdx
+    movq %rdx, 48(%rdi)
+    movq (%rsp), %rdx
+    movq %rdx, 56(%rdi)
+    addq $64, %rdi
+    jmp __lasm_keep_mask
+
+sigsetjmp:
+    jmp __sigsetjmp
+
+longjmp:
+    movl %esi, %eax
+    testl %eax, %eax
+    jne 1f
+    incl %eax
+1:
+    movq (%rdi), %rbx
+    movq 8(%rdi), %rbp
+    movq 16(%rdi), %r12
+    movq 24(%rdi), %r13
+    movq 32(%rdi), %r14
+    movq 40(%rdi), %r15
+    movq 48(%rdi), %rsp
+    jmp *56(%rdi)
+
+_longjmp:
+    jmp longjmp
+
+__longjmp_chk:
+    jmp siglongjmp

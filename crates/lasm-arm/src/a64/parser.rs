@@ -632,6 +632,7 @@ impl Parser<'_> {
             "PLT" | "TARGET1" | "TPOFF" | "TLSLDO" => return Ok(()),
             "GOT" => (slot, table),
             "GOTOFF" => (expr.sym.take(), table),
+            "TARGET2" => (slot, Some(".".into())),
             "GOT_PREL" | "GOTTPOFF" | "TLSGD" | "TLSLDM" => {
                 let slot = match kind.as_str() {
                     "TLSGD" => Some(name),

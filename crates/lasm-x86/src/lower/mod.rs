@@ -94,6 +94,7 @@ pub(crate) fn lower(
     let items = drop_ignored_sections(items).map_err(one)?;
     let items = dots(items, instruction_symbols, &data::DIALECT);
     let items = lasm_asm::starts::gather(items, |item| prelude::referenced_symbols(item, true));
+    let items = labels::got(items);
     let user = items.len();
     let items = link_prelude(items);
     let items = resolve_local_labels(items, instruction_symbols).map_err(one)?;

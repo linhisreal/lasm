@@ -2,7 +2,7 @@ use lasm_ir::Addr;
 
 use super::layout::Layout;
 use super::prelude::referenced_symbols;
-use crate::parser::{Instruction, Item, Operand};
+use crate::parser::{Arg, Expr, GOT_SLOT, Instruction, Item, ItemKind, Operand};
 
 pub(crate) fn taken(items: &[Item], layout: &Layout) -> Vec<Addr> {
     // A label named other than as a jump or call target may be reached through a register.
@@ -15,6 +15,46 @@ pub(crate) fn taken(items: &[Item], layout: &Layout) -> Vec<Addr> {
     taken.sort_unstable();
     taken.dedup();
     taken
+}
+
+pub(crate) fn got(mut items: Vec<Item>) -> Vec<Item> {
+    let mut slots: Vec<(String, u32)> = Vec::new();
+    for item in &items {
+        for name in referenced_symbols(item, true) {
+            if name.ends_with(GOT_SLOT) && slots.iter().all(|(slot, _)| slot != name) {
+                slots.push((name.clone(), item.line));
+            }
+        }
+    }
+    let mut add = |line, kind| {
+        items.push(Item {
+            line,
+            col: 0,
+            kind,
+            operand_cols: Vec::new(),
+        });
+    };
+    let directive = |name: &str, args| ItemKind::Directive {
+        name: name.into(),
+        args,
+    };
+    if !slots.is_empty() {
+        let eight = Expr {
+            offset: 8,
+            ..Expr::default()
+        };
+        add(0, directive(".data", Vec::new()));
+        add(0, directive(".balign", vec![Arg::Expr(eight)]));
+    }
+    for (slot, line) in slots {
+        let symbol = Expr {
+            sym: Some(slot.trim_end_matches(GOT_SLOT).to_string()),
+            ..Expr::default()
+        };
+        add(line, ItemKind::Label(slot));
+        add(line, directive(".quad", vec![Arg::Expr(symbol)]));
+    }
+    items
 }
 
 pub(crate) fn instruction_symbols(instr: &mut Instruction) -> Vec<(usize, &mut String)> {

@@ -1,6 +1,7 @@
 use std::sync::LazyLock;
 
 use lasm_asm::prelude::{Prelude, ROUNDS, unhide, uses_fenv};
+use lasm_asm::unwind::{THROWS, drop_tables};
 
 use super::data::DIALECT;
 use super::labels::named;
@@ -9,17 +10,29 @@ use crate::FloatAbi;
 use crate::parser::{Arg, Instruction, Item, ItemKind, Operand};
 
 pub(crate) static PRELUDE: LazyLock<Prelude> = LazyLock::new(|| {
-    Prelude::new(concat!(
-        include_str!("../prelude.s"),
-        include_str!("../libc.s")
-    ))
+    Prelude::new(
+        concat!(include_str!("../prelude.s"), include_str!("../libc.s")),
+        include_str!("../libstdc++.s"),
+    )
 });
 
-pub(crate) fn link_prelude(mut items: Vec<Item>, abi: Option<FloatAbi>) -> Vec<Item> {
+pub(crate) fn link_prelude(
+    mut items: Vec<Item>,
+    abi: Option<FloatAbi>,
+    catches: bool,
+) -> Vec<Item> {
     let abi = abi.unwrap_or_else(|| float_abi(&items));
     let rounds = (items.iter())
         .any(|item| touches_fcsr(item) || referenced_symbols(item).iter().any(|s| uses_fenv(s)));
     let mut suffixes = Vec::from_iter(rounds.then_some(ROUNDS));
+    if catches {
+        match abi {
+            FloatAbi::Soft => suffixes.push("_throws.ilp32"),
+            FloatAbi::Single => suffixes.extend(["_throws.ilp32f", "_throws.ilp32"]),
+            FloatAbi::Double => {}
+        }
+        suffixes.push(THROWS);
+    }
     match abi {
         FloatAbi::Soft => suffixes.push(".ilp32"),
         FloatAbi::Single => suffixes.extend([".ilp32f", ".ilp32"]),
@@ -34,7 +47,10 @@ pub(crate) fn link_prelude(mut items: Vec<Item>, abi: Option<FloatAbi>) -> Vec<I
     lasm_asm::place::align_end(&DIALECT, &mut items);
     lasm_asm::prelude::link(
         items,
-        PRELUDE.finder(suffixes, parsed),
+        PRELUDE.finder(suffixes, |text| match catches {
+            true => parsed(text),
+            false => drop_tables(parsed(text)),
+        }),
         referenced_symbols,
         end,
     )

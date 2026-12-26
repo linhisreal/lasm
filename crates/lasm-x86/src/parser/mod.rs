@@ -233,7 +233,9 @@ impl Parser<'_> {
         }
 
         let kind = if name.starts_with('.') {
-            let args = if skips_args(&name) {
+            let args = if lasm_asm::unwind::reads_args(&name) {
+                vec![Arg::Word(self.at.words())]
+            } else if skips_args(&name) {
                 self.skip_to_end();
                 Vec::new()
             } else {

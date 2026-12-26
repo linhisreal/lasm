@@ -219,7 +219,7 @@ impl<'a> Emitter<'a> {
                 let message = "ran into data in .text".to_string();
                 self.block(pc, vec![Op::Trap(message)], Terminator::EndOfText);
             }
-        } else if bytes > 0 && entered && code.contains(&(pc + bytes)) {
+        } else if is_align(name) && bytes > 0 && entered && code.contains(&(pc + bytes)) {
             self.block(pc, Vec::new(), Terminator::Next(pc + bytes));
         }
         Ok(())

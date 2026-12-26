@@ -280,6 +280,9 @@ impl Parser<'_> {
         {
             let mut args = Vec::new();
             let mut on = true;
+            if lasm_asm::unwind::reads_args(&name) {
+                args.push(Arg::Word(self.at.words()));
+            }
             loop {
                 match &self.at.take().tok {
                     Tok::End => break,

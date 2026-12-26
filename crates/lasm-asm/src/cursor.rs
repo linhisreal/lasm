@@ -76,6 +76,23 @@ impl<'a> Cursor<'a> {
         }
     }
 
+    // The rest of the line as words: names and numbers, without the marks around registers.
+    pub fn words(&mut self) -> String {
+        let mut text = String::new();
+        loop {
+            match &self.peek().tok {
+                Tok::End => return text,
+                Tok::Ident(name) => text.push_str(name),
+                Tok::Int(n) => text.push_str(&n.to_string()),
+                Tok::Minus => text.push_str(" -"),
+                _ => {}
+            }
+            if self.take().tok != Tok::Minus {
+                text.push(' ');
+            }
+        }
+    }
+
     pub fn word(&mut self) -> Result<Option<(&'a Token, String)>, Diagnostic> {
         let token = self.take();
         match &token.tok {

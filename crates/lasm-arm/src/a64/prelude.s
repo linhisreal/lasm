@@ -270,3 +270,77 @@ _longjmp:
 
 __longjmp_chk:
     b siglongjmp
+
+// These keep the registers of the function that throws, for `throw.c` to look through the stack from there.
+_Unwind_RaiseException_throws:
+    adrp x9, __lasm_unwind_from
+    add x9, x9, :lo12:__lasm_unwind_from
+    b __lasm_enter
+
+_Unwind_Resume_or_Rethrow_throws:
+    adrp x9, __lasm_unwind_from
+    add x9, x9, :lo12:__lasm_unwind_from
+    b __lasm_enter
+
+_Unwind_Resume_throws:
+    adrp x9, __lasm_resume
+    add x9, x9, :lo12:__lasm_resume
+    b __lasm_enter
+
+_Unwind_Backtrace_throws:
+    adrp x9, __lasm_trace
+    add x9, x9, :lo12:__lasm_trace
+    b __lasm_enter
+
+__cxa_throw_throws:
+    adrp x9, __lasm_throw
+    add x9, x9, :lo12:__lasm_throw
+    b __lasm_enter
+
+__cxa_rethrow_throws:
+    adrp x9, __lasm_rethrow
+    add x9, x9, :lo12:__lasm_rethrow
+    b __lasm_enter
+
+_ZSt17rethrow_exceptionNSt15__exception_ptr13exception_ptrE_throws:
+    adrp x9, __lasm_rethrow_exception
+    add x9, x9, :lo12:__lasm_rethrow_exception
+    b __lasm_enter
+
+__lasm_enter:
+    sub sp, sp, #528
+    stp x19, x20, [sp, #152]
+    stp x21, x22, [sp, #168]
+    stp x23, x24, [sp, #184]
+    stp x25, x26, [sp, #200]
+    stp x27, x28, [sp, #216]
+    stp x29, x30, [sp, #232]
+    stp d8, d9, [sp, #320]
+    stp d10, d11, [sp, #336]
+    stp d12, d13, [sp, #352]
+    stp d14, d15, [sp, #368]
+    add x3, sp, #528
+    str x3, [sp, #248]
+    str x30, [sp, #512]
+    mov x3, sp
+    blr x9
+    ldr x30, [sp, #512]
+    add sp, sp, #528
+    ret
+
+__lasm_land:
+    mov x9, x0
+    ldp x19, x20, [x9, #152]
+    ldp x21, x22, [x9, #168]
+    ldp x23, x24, [x9, #184]
+    ldp x25, x26, [x9, #200]
+    ldp x27, x28, [x9, #216]
+    ldp x29, x30, [x9, #232]
+    ldp d8, d9, [x9, #320]
+    ldp d10, d11, [x9, #336]
+    ldp d12, d13, [x9, #352]
+    ldp d14, d15, [x9, #368]
+    ldp x0, x1, [x9]
+    ldr x10, [x9, #248]
+    mov sp, x10
+    br x30

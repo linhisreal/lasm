@@ -1,4 +1,4 @@
-#include "base.h"
+#include "cxx.h"
 
 void *malloc(size_t n);
 void *aligned_alloc(size_t to, size_t n);
@@ -37,7 +37,7 @@ _Noreturn void abort(void);
 #endif
 
 typedef void plain(void);
-plain *__lasm_terminate, *__lasm_no_memory;
+plain *__lasm_terminate, *__lasm_no_memory, *__lasm_describe;
 char _ZSt7nothrow;
 char __libc_single_threaded = 1;
 
@@ -45,7 +45,9 @@ _Noreturn void _ZSt9terminatev(void)
 {
     if (__lasm_terminate)
         __lasm_terminate();
-    else
+    else if (__lasm_describe)
+        __lasm_describe();
+    if (!__lasm_terminate)
         fputs("terminate called without an active exception\n", (void *)2);
     abort();
 }
@@ -138,36 +140,8 @@ _Noreturn void _ZSt24__throw_out_of_range_fmtPKcz(const char *format, ...)
     __lasm_threw("out_of_range", what);
 }
 
-_Noreturn void _Unwind_Resume(void *exception)
-{
-    // Nothing throws, so code that would clean up or catch is never reached.
-    _ZSt9terminatev();
-}
-_Noreturn void *__cxa_begin_catch(void *exception) { _ZSt9terminatev(); }
-_Noreturn void __cxa_end_catch(void) { _ZSt9terminatev(); }
-_Noreturn void __cxa_rethrow(void) { _ZSt9terminatev(); }
-_Noreturn int __gxx_personality_v0(void) { _ZSt9terminatev(); }
-#ifdef __arm__
-_Noreturn void __cxa_end_cleanup(void) { _ZSt9terminatev(); }
-#endif
-
-typedef struct {
-    void *kind;
-    const char *name;
-} type;
-typedef struct {
-    type type;
-    const type *base;
-} derived;
-typedef struct {
-    type type;
-    u32 flags, count;
-    struct {
-        const type *base;
-        long how;
-    } of[];
-} joined;
-enum { VIRTUAL = 1, PUBLIC = 2 };
+void __gxx_personality_v0(void) { _ZSt9terminatev(); }
+void __gcc_personality_v0(void) { _ZSt9terminatev(); }
 
 #define KIND(name) void *_ZTVN10__cxxabiv1##name##E[11]
 KIND(17__class_type_info);
@@ -185,11 +159,6 @@ int _ZNKSt9type_infoeqERKS_(const type *a, const type *b)
     return a->name == b->name || (*a->name != '*' && !strcmp(a->name, b->name));
 }
 
-typedef struct {
-    type type;
-    u32 flags;
-    const type *to;
-} pointer;
 #define FUNDAMENTAL(letters)                                                                       \
     const type _ZTI##letters = { _ZTVN10__cxxabiv123__fundamental_type_infoE + 2, #letters };      \
     const pointer _ZTIP##letters                                                                   \

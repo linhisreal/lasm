@@ -22,11 +22,16 @@ fi
 keep() {
     { sed -n '1s|^// exit: |# exit: |p' "$src"; cat; } > "$1"
 }
+# Nothing packages the C++ headers for rv32 or soft floats, and these have the same sizes.
+arm=/usr/arm-linux-gnueabihf/include
+mkdir -p "$native/stubs/gnu" && touch "$native/stubs/gnu/stubs-soft.h"
+headers="-nostdinc++ -isystem $native/stubs -isystem $arm/c++/13 -isystem $arm/c++/13/arm-linux-gnueabihf -isystem $arm"
+linux="-D__linux__ -D__gnu_linux__ -D__unix__ -D_GNU_SOURCE"
 for src in ${*:-*.c *.cpp}; do
     name=${src%.c*}
-    plus= link= gnu=gcc
+    plus= link= gnu=gcc soft= bare= free=-ffreestanding
     if [ "$src" != "$name.c" ]; then
-        plus=++ link=-lstdc++ gnu=g++
+        plus=++ link=-lstdc++ gnu=g++ soft=$headers bare="$headers $linux" free=
     fi
     flags=$(sed -n '1s|^// flags: ||p' "$src")
     for arch in x86_64 riscv aarch64 arm; do
@@ -58,12 +63,12 @@ for src in ${*:-*.c *.cpp}; do
     $gnu -S -w -O2 $flags -o - "$src" | keep "../x86_64/libc/$name.s"
     clang$plus --target=aarch64-linux-gnu -moutline-atomics -w -S -O2 -fno-pic -ffp-contract=off $flags -o - "$src" |
         keep "../aarch64/libc/$name.s"
-    clang$plus --target=riscv32-unknown-elf -march=rv32imac -mabi=ilp32 -w -S -O2 $flags -o - "$src" |
+    clang$plus $bare --target=riscv32-unknown-elf -march=rv32imac -mabi=ilp32 -w -S -O2 $flags -o - "$src" |
         keep "../riscv/libc/$name.s"
-    clang$plus --target=riscv32-unknown-elf -march=rv32imafdc -mabi=ilp32d -w -S -O2 -ffp-contract=off $flags -o - "$src" |
+    clang$plus $bare --target=riscv32-unknown-elf -march=rv32imafdc -mabi=ilp32d -w -S -O2 -ffp-contract=off $flags -o - "$src" |
         keep "../riscv/libc/$name-fd.s"
-    arm-linux-gnueabihf-$gnu -S -w -O2 -march=armv7-a+vfpv3-d16 -ffreestanding -fno-stack-protector $flags -o - "$src" |
+    arm-linux-gnueabihf-$gnu -S -w -O2 -march=armv7-a+vfpv3-d16 $free -fno-stack-protector $flags -o - "$src" |
         keep "../arm/libc/$name.s"
-    clang$plus --target=armv7a-linux-gnueabi -mfloat-abi=soft -w -S -O2 $flags -o - "$src" |
+    clang$plus $soft --target=armv7a-linux-gnueabi -mfloat-abi=soft -w -S -O2 $flags -o - "$src" |
         keep "../arm/libc/$name-soft.s"
 done

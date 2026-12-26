@@ -15,6 +15,7 @@ mod string;
 use std::collections::{HashMap, HashSet};
 
 use lasm_asm::labels::{dots, resolve_local_labels};
+use lasm_asm::unwind;
 use lasm_ir::{Access, Addr, BinOp, Block, Diagnostic, Op, Program, Reg, Slot, SlotKind, Value};
 
 use crate::avx512::Evex;
@@ -91,12 +92,22 @@ pub(crate) fn lower(
     debug: bool,
 ) -> Result<Program, Vec<Diagnostic>> {
     let one = |d: Diagnostic| vec![d];
+    let catches = unwind::catches(&items, |item| prelude::referenced_symbols(item, true));
+    let items = if catches {
+        unwind::keep_tables(items)
+    } else {
+        items
+    };
     let items = drop_ignored_sections(items).map_err(one)?;
     let items = dots(items, instruction_symbols, &data::DIALECT);
     let items = lasm_asm::starts::gather(items, |item| prelude::referenced_symbols(item, true));
     let items = labels::got(items);
-    let user = items.len();
-    let items = link_prelude(items);
+    let mut user = items.len();
+    let mut items = link_prelude(items, catches);
+    if catches {
+        let calls = |i: &crate::parser::Instruction| i.mnemonic == "call";
+        (items, user) = unwind::tables(items, user, MACHINE, calls).map_err(one)?;
+    }
     let items = resolve_local_labels(items, instruction_symbols).map_err(one)?;
     let (layout, mut problems) = layout(&items);
     let plan = match flags::analyze(&items) {
@@ -111,6 +122,20 @@ pub(crate) fn lower(
     emitter.run();
     emitter.finish()
 }
+
+const MACHINE: unwind::Machine = unwind::Machine {
+    vector: 2,
+    register: |name| {
+        let known = ["rax", "rdx", "rcx", "rbx", "rsi", "rdi", "rbp", "rsp"];
+        match known.iter().position(|&other| other == name) {
+            Some(n) => Some(n as u32),
+            None if name == "rip" => Some(16),
+            None => name.strip_prefix('r')?.parse().ok(),
+        }
+    },
+    stack: 7,
+    pushed: Some((16, 8)),
+};
 
 const GPRS: [&str; 16] = [
     "rax", "rcx", "rdx", "rbx", "rsp", "rbp", "rsi", "rdi", "r8", "r9", "r10", "r11", "r12", "r13",

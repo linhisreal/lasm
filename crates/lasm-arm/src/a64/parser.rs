@@ -389,6 +389,9 @@ impl Parser<'_> {
                 "globl" | "global" | "weak" | "type" | "arch" | "cpu"
             );
             let mut args = Vec::new();
+            if lasm_asm::unwind::reads_args(&name) {
+                args.push(Arg::Word(self.at.words()));
+            }
             loop {
                 match &self.at.take().tok {
                     Tok::End => break,

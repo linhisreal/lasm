@@ -286,3 +286,19 @@ void *__memset_chk(void *d, int c, size_t n, size_t size)
     room(n, size);
     return memset(d, c, n);
 }
+
+size_t strlcpy(char *to, const char *from, size_t size)
+{
+    size_t n = strlen(from);
+    if (size) {
+        size_t some = n < size ? n : size - 1;
+        memcpy(to, from, some);
+        to[some] = 0;
+    }
+    return n;
+}
+size_t strlcat(char *to, const char *from, size_t size)
+{
+    size_t have = strnlen(to, size);
+    return have + (have < size ? strlcpy(to + have, from, size - have) : strlen(from));
+}

@@ -11,6 +11,7 @@ mod syscalls;
 use std::collections::HashMap;
 
 use lasm_asm::labels::{dots, resolve_local_labels};
+use lasm_asm::unwind;
 use lasm_ir::{Addr, BinOp, Diagnostic, Op, Program, Reg, Slot, SlotKind, Terminator, Value};
 
 use crate::ext::FIRST_TEMP;
@@ -40,10 +41,22 @@ pub(crate) fn lower(
         .map(crate::ext::expand_compressed)
         .collect::<Result<_, _>>()
         .map_err(one)?;
+    let catches = unwind::catches(&items, prelude::referenced_symbols);
+    let items = if catches {
+        unwind::keep_tables(items)
+    } else {
+        items
+    };
     let items = dots(items, instruction_symbols, &DIALECT);
     let items = lasm_asm::starts::gather(items, prelude::referenced_symbols);
-    let user = items.len();
-    let items = link_prelude(items, abi);
+    let mut user = items.len();
+    let mut items = link_prelude(items, abi, catches);
+    if catches {
+        (items, user) = unwind::tables(items, user, MACHINE, |i: &Instruction| {
+            matches!(i.mnemonic.as_str(), "call" | "jal" | "jalr" | "cm.jalt")
+        })
+        .map_err(one)?;
+    }
     let items = resolve_local_labels(items, instruction_symbols).map_err(one)?;
     let (layout, problems) = layout(&items);
     let mut emitter = Emitter::new(&items, user, src, &layout);
@@ -51,6 +64,22 @@ pub(crate) fn lower(
     emitter.run();
     emitter.finish()
 }
+
+const MACHINE: unwind::Machine = unwind::Machine {
+    vector: 2,
+    register: |name| {
+        let find = |names: &[&str]| names.iter().position(|&other| other == name);
+        let numbered = |prefix| {
+            name.strip_prefix(prefix)
+                .and_then(|n| n.parse::<usize>().ok())
+        };
+        (find(&ABI).or_else(|| numbered("x")))
+            .or_else(|| Some(32 + find(&FABI).or_else(|| numbered("f"))?))
+            .map(|n| n as u32)
+    },
+    stack: 2,
+    pushed: None,
+};
 
 fn slots() -> Vec<Slot> {
     let register = |name: String| Slot {

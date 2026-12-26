@@ -306,3 +306,62 @@ _longjmp:
 
 __longjmp_chk:
     jmp siglongjmp
+
+# These keep the registers of the function that throws, for `throw.c` to look through the stack from there.
+_Unwind_RaiseException_throws:
+    leaq __lasm_unwind_from(%rip), %rax
+    jmp __lasm_enter
+
+_Unwind_Resume_or_Rethrow_throws:
+    leaq __lasm_unwind_from(%rip), %rax
+    jmp __lasm_enter
+
+_Unwind_Resume_throws:
+    leaq __lasm_resume(%rip), %rax
+    jmp __lasm_enter
+
+_Unwind_Backtrace_throws:
+    leaq __lasm_trace(%rip), %rax
+    jmp __lasm_enter
+
+__cxa_throw_throws:
+    leaq __lasm_throw(%rip), %rax
+    jmp __lasm_enter
+
+__cxa_rethrow_throws:
+    leaq __lasm_rethrow(%rip), %rax
+    jmp __lasm_enter
+
+_ZSt17rethrow_exceptionNSt15__exception_ptr13exception_ptrE_throws:
+    leaq __lasm_rethrow_exception(%rip), %rax
+    jmp __lasm_enter
+
+__lasm_enter:
+    subq $136, %rsp
+    movq %rbx, 24(%rsp)
+    movq %rbp, 48(%rsp)
+    leaq 144(%rsp), %rcx
+    movq %rcx, 56(%rsp)
+    movq %r12, 96(%rsp)
+    movq %r13, 104(%rsp)
+    movq %r14, 112(%rsp)
+    movq %r15, 120(%rsp)
+    movq 136(%rsp), %rcx
+    movq %rcx, 128(%rsp)
+    movq %rsp, %rcx
+    call *%rax
+    addq $136, %rsp
+    ret
+
+__lasm_land:
+    movq (%rdi), %rax
+    movq 8(%rdi), %rdx
+    movq 24(%rdi), %rbx
+    movq 48(%rdi), %rbp
+    movq 96(%rdi), %r12
+    movq 104(%rdi), %r13
+    movq 112(%rdi), %r14
+    movq 120(%rdi), %r15
+    movq 128(%rdi), %rcx
+    movq 56(%rdi), %rsp
+    jmp *%rcx

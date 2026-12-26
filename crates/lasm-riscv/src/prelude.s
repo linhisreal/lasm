@@ -1187,3 +1187,144 @@ _longjmp:
 
 __longjmp_chk:
     j siglongjmp
+
+# These keep the registers of the function that throws, for `throw.c` to look through the stack from there.
+_Unwind_RaiseException_throws:
+    la t0, __lasm_unwind_from
+    j __lasm_enter
+
+_Unwind_Resume_or_Rethrow_throws:
+    la t0, __lasm_unwind_from
+    j __lasm_enter
+
+_Unwind_Resume_throws:
+    la t0, __lasm_resume
+    j __lasm_enter
+
+_Unwind_Backtrace_throws:
+    la t0, __lasm_trace
+    j __lasm_enter
+
+__cxa_throw_throws:
+    la t0, __lasm_throw
+    j __lasm_enter
+
+__cxa_rethrow_throws:
+    la t0, __lasm_rethrow
+    j __lasm_enter
+
+_ZSt17rethrow_exceptionNSt15__exception_ptr13exception_ptrE_throws:
+    la t0, __lasm_rethrow_exception
+    j __lasm_enter
+
+__lasm_enter:
+    addi sp, sp, -400
+    sw ra, 384(sp)
+    sw ra, 4(sp)
+    addi a3, sp, 400
+    sw a3, 8(sp)
+    sw s0, 32(sp)
+    sw s1, 36(sp)
+    sw s2, 72(sp)
+    sw s3, 76(sp)
+    sw s4, 80(sp)
+    sw s5, 84(sp)
+    sw s6, 88(sp)
+    sw s7, 92(sp)
+    sw s8, 96(sp)
+    sw s9, 100(sp)
+    sw s10, 104(sp)
+    sw s11, 108(sp)
+    fsd fs0, 192(sp)
+    fsd fs1, 200(sp)
+    fsd fs2, 272(sp)
+    fsd fs3, 280(sp)
+    fsd fs4, 288(sp)
+    fsd fs5, 296(sp)
+    fsd fs6, 304(sp)
+    fsd fs7, 312(sp)
+    fsd fs8, 320(sp)
+    fsd fs9, 328(sp)
+    fsd fs10, 336(sp)
+    fsd fs11, 344(sp)
+    mv a3, sp
+    jalr t0
+    lw ra, 384(sp)
+    addi sp, sp, 400
+    ret
+
+__lasm_land:
+    mv t1, a0
+    lw ra, 4(t1)
+    lw s0, 32(t1)
+    lw s1, 36(t1)
+    lw s2, 72(t1)
+    lw s3, 76(t1)
+    lw s4, 80(t1)
+    lw s5, 84(t1)
+    lw s6, 88(t1)
+    lw s7, 92(t1)
+    lw s8, 96(t1)
+    lw s9, 100(t1)
+    lw s10, 104(t1)
+    lw s11, 108(t1)
+    fld fs0, 192(t1)
+    fld fs1, 200(t1)
+    fld fs2, 272(t1)
+    fld fs3, 280(t1)
+    fld fs4, 288(t1)
+    fld fs5, 296(t1)
+    fld fs6, 304(t1)
+    fld fs7, 312(t1)
+    fld fs8, 320(t1)
+    fld fs9, 328(t1)
+    fld fs10, 336(t1)
+    fld fs11, 344(t1)
+    lw a0, 40(t1)
+    lw a1, 44(t1)
+    lw sp, 8(t1)
+    jr ra
+
+__lasm_enter.ilp32:
+    addi sp, sp, -400
+    sw ra, 384(sp)
+    sw ra, 4(sp)
+    addi a3, sp, 400
+    sw a3, 8(sp)
+    sw s0, 32(sp)
+    sw s1, 36(sp)
+    sw s2, 72(sp)
+    sw s3, 76(sp)
+    sw s4, 80(sp)
+    sw s5, 84(sp)
+    sw s6, 88(sp)
+    sw s7, 92(sp)
+    sw s8, 96(sp)
+    sw s9, 100(sp)
+    sw s10, 104(sp)
+    sw s11, 108(sp)
+    mv a3, sp
+    jalr t0
+    lw ra, 384(sp)
+    addi sp, sp, 400
+    ret
+
+__lasm_land.ilp32:
+    mv t1, a0
+    lw ra, 4(t1)
+    lw s0, 32(t1)
+    lw s1, 36(t1)
+    lw s2, 72(t1)
+    lw s3, 76(t1)
+    lw s4, 80(t1)
+    lw s5, 84(t1)
+    lw s6, 88(t1)
+    lw s7, 92(t1)
+    lw s8, 96(t1)
+    lw s9, 100(t1)
+    lw s10, 104(t1)
+    lw s11, 108(t1)
+    lw a0, 40(t1)
+    lw a1, 44(t1)
+    lw sp, 8(t1)
+    jr ra

@@ -133,7 +133,7 @@ lasm has its own, and links only the functions a program calls. It is the same o
 - `strxfrm` sorts like glibc's but gives other bytes. Messages aren't translated.
 - `long double` has each architecture's own format. Its functions are slower than the `double` ones.
 - Thread-local variables work. There is one thread.
-- C++ exceptions don't work: a program with `throw` doesn't build. Code with `catch` does. Where a template of the standard library would throw, the program ends with the message an uncaught exception gives.
+- C++ exceptions work, with the messages libstdc++ prints when nothing catches them. A call in a program that catches gets a row in a table that says how to undo it, which makes the program bigger but not slower. An exception can't pass through `qsort` or another C library function that calls back.
 - What libstdc++ keeps in its library, such as `std::cout` and `std::map`, isn't there.
 - A fault such as a bad address or a division by zero stops the program. It never reaches a signal handler.
 - `sleep` and the like call `yield` from the run options until the time has passed.

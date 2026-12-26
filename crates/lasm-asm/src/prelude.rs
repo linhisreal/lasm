@@ -1,4 +1,5 @@
 use std::collections::{HashMap, HashSet};
+use std::sync::LazyLock;
 
 use lasm_ir::{Diagnostic, source_text};
 
@@ -8,12 +9,41 @@ use crate::{Arg, Expr, Item, ItemKind};
 pub const PRELUDE_LINE: u32 = 1 << 24;
 
 pub struct Prelude {
+    first: Part,
+    // The C++ library, which few programs name.
+    second: LazyLock<Part, Box<dyn FnOnce() -> Part + Send + Sync>>,
+}
+
+struct Part {
     lines: Vec<&'static str>,
     chunks: HashMap<&'static str, (u32, &'static str)>,
 }
 
 impl Prelude {
-    pub fn new(text: &'static str) -> Self {
+    pub fn new(text: &'static str, more: &'static str) -> Self {
+        Prelude {
+            first: Part::new(text),
+            second: LazyLock::new(Box::new(move || Part::new(more))),
+        }
+    }
+
+    fn chunk(&self, name: &str) -> Option<(u32, &'static str)> {
+        let first = self.first.chunks.get(name).copied();
+        first.or_else(|| {
+            let &(before, chunk) = self.second.chunks.get(name)?;
+            Some((self.first.lines.len() as u32 + before, chunk))
+        })
+    }
+
+    fn line(&self, n: u32) -> &'static str {
+        let n = n as usize - 1;
+        let more = || self.second.lines.get(n - self.first.lines.len());
+        self.first.lines.get(n).or_else(more).copied().unwrap_or("")
+    }
+}
+
+impl Part {
+    fn new(text: &'static str) -> Self {
         let mut lines = Vec::new();
         let mut chunks = HashMap::new();
         let mut open: Option<(&str, u32, usize)> = None;
@@ -34,18 +64,19 @@ impl Prelude {
         if let Some((name, before, start)) = open {
             chunks.insert(name, (before, &text[start..]));
         }
-        Prelude { lines, chunks }
+        Part { lines, chunks }
     }
+}
 
+impl Prelude {
     pub fn finder<I>(
         &self,
         suffixes: Vec<&'static str>,
         parse: impl Fn(&str) -> Vec<Item<I>>,
     ) -> impl FnMut(&str) -> Option<Vec<Item<I>>> {
         move |name| {
-            let other = (suffixes.iter())
-                .find_map(|suffix| self.chunks.get(format!("{name}{suffix}").as_str()));
-            let &(before, chunk) = other.or_else(|| self.chunks.get(name))?;
+            let other = (suffixes.iter()).find_map(|suffix| self.chunk(&format!("{name}{suffix}")));
+            let (before, chunk) = other.or_else(|| self.chunk(name))?;
             let mut items = parse(chunk);
             for item in &mut items {
                 if item.line > 0 {
@@ -147,10 +178,16 @@ pub fn link<I>(
                 };
                 data.push(directive(".data", Vec::new()));
                 data.push(directive(".balign", vec![Arg::Expr(sixteen)]));
-                data.extend(chunk);
+                // What comes before the last constant can't be written on ARM.
+                data.extend(chunk.into_iter().filter(|item| !is_rodata(item)));
             }
         }
     }
+}
+
+fn is_rodata<I>(item: &Item<I>) -> bool {
+    matches!(&item.kind, ItemKind::Directive { name, args } if name == ".section"
+        && matches!(args.first(), Some(Arg::Expr(Expr { sym: Some(s), .. })) if s == ".rodata"))
 }
 
 pub fn unhide(mnemonic: &mut String) {
@@ -180,7 +217,7 @@ impl<'a> Listing<'a> {
             0 => (0, "prelude: end of .text".to_string()),
             1..PRELUDE_LINE => (line, text(&self.program, line)),
             _ => {
-                let text = text(&self.prelude.lines, line - PRELUDE_LINE);
+                let text = source_text(self.prelude.line(line - PRELUDE_LINE));
                 (0, format!("prelude: {text}"))
             }
         }
@@ -276,7 +313,7 @@ table:
 
     #[test]
     fn a_function_is_found_by_its_global_label() {
-        let prelude = Prelude::new(PRELUDE);
+        let prelude = Prelude::new(PRELUDE, "");
         let mut find = prelude.finder(Vec::new(), parse);
         let a = find("a").unwrap();
         assert_eq!(shape(&a), ["a:", "call b", ".La:"]);
@@ -287,7 +324,7 @@ table:
 
     #[test]
     fn a_suffix_picks_the_other_version_where_there_is_one() {
-        let prelude = Prelude::new(PRELUDE);
+        let prelude = Prelude::new(PRELUDE, "");
         let mut find = prelude.finder(vec![".soft"], parse);
         assert_eq!(shape(&find("b").unwrap()), ["b:", "call c"]);
         assert_eq!(shape(&find("a").unwrap()), ["a:", "call b", ".La:"]);
@@ -298,7 +335,7 @@ table:
         let program = vec![label("main"), call(&["a", "table"])];
         let linked = link(
             program,
-            Prelude::new(PRELUDE).finder(Vec::new(), parse),
+            Prelude::new(PRELUDE, "").finder(Vec::new(), parse),
             named,
             vec!["END".into()],
         );
@@ -332,7 +369,7 @@ table:
         assert_eq!(linked, program);
         let linked = link(
             vec![call(&["x"])],
-            Prelude::new(PRELUDE).finder(Vec::new(), parse),
+            Prelude::new(PRELUDE, "").finder(Vec::new(), parse),
             named,
             vec!["END".into()],
         );

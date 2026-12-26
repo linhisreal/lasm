@@ -5,6 +5,7 @@ pub(crate) mod native;
 pub mod parser;
 
 use lasm_asm::labels::resolve_local_labels;
+use lasm_asm::unwind;
 
 use crate::common::Isa;
 
@@ -17,7 +18,8 @@ pub fn compile_report(
     vector_bits: u32,
     in_memory: bool,
 ) -> Result<lasm_ir::Program, Vec<lasm_ir::Diagnostic>> {
-    let items = lower::labels::dots(parser::parse(src).map_err(|d| vec![d])?);
+    let items = parser::parse(src).map_err(|d| vec![d])?;
+    let items = lower::labels::dots(kept(items));
     let items =
         resolve_local_labels(items, lower::labels::instruction_symbols).map_err(|d| vec![d])?;
     let items = lasm_asm::starts::gather(items, lower::prelude::referenced_symbols);
@@ -28,6 +30,13 @@ pub fn compile_report(
         items
     };
     lower::lower(items, src, Isa::A64, native, vector_bits / 8)
+}
+
+pub(crate) fn kept(items: Vec<parser::Item>) -> Vec<parser::Item> {
+    match unwind::catches(&items, lower::prelude::referenced_symbols) {
+        true => unwind::keep_tables(items),
+        false => unwind::drop_tables(items),
+    }
 }
 
 pub fn ignored_directives(src: &str) -> usize {

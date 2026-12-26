@@ -20,10 +20,19 @@ void __lasm_finish(void)
         (*--f)();
 }
 
+// Those after the program's name, for `wordexp`.
+struct {
+    int count;
+    char **all;
+} __lasm_given;
+
 _Noreturn void __lasm_start(int argc, char **argv, char **envp)
 {
-    if (argc > 0)
+    __lasm_given.all = argv;
+    if (argc > 0) {
+        __lasm_given.count = argc - 1;
         __lasm_name_program(*argv);
+    }
     // Registered first, so it runs after what the program registers.
     atexit(__lasm_finish);
     for (start **f = __preinit_array_start; f != __preinit_array_end; f++)

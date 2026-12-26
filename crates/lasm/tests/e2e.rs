@@ -534,6 +534,86 @@ fn x86_divide_by_zero_traps() {
 }
 
 #[test]
+fn sockets_reach_what_the_host_offers() {
+    let dir = std::env::temp_dir().join("lasm-e2e-network");
+    fs::create_dir_all(&dir).unwrap();
+    let programs = root().join("tests/programs/network");
+    let expected = fs::read_to_string(programs.join("outside.out")).unwrap();
+    for arch in ["riscv", "x86-64", "aarch64", "armv7"] {
+        let input = programs.join(format!("outside-{arch}.s"));
+        let output = dir.join(format!("{arch}.luau"));
+        assert!(build_for(arch, &input, &output).status.success(), "{arch}");
+        let ran = lune()
+            .args(["run", "runtime/tests/run-program"])
+            .arg(&output)
+            .arg("--network")
+            .current_dir(root())
+            .output()
+            .unwrap();
+        assert_eq!(String::from_utf8_lossy(&ran.stdout), expected, "{arch}");
+    }
+}
+
+#[test]
+fn symbols_are_an_elf_file_with_the_functions() {
+    let dir = std::env::temp_dir().join("lasm-e2e-symbols");
+    fs::create_dir_all(&dir).unwrap();
+    let input = dir.join("two.s");
+    fs::write(
+        &input,
+        "main:\n    ret\n.Lpart:\n    ret\nother:\n    ret\n",
+    )
+    .unwrap();
+    for (arch, class, size) in [("x86-64", 2, 24), ("riscv", 1, 16)] {
+        let symbols = dir.join(format!("{arch}.elf"));
+        let built = Command::new(env!("CARGO_BIN_EXE_lasm"))
+            .args(["build", "--arch", arch, "--quiet", "-o"])
+            .arg(dir.join("two.luau"))
+            .arg("--symbols")
+            .arg(&symbols)
+            .arg(&input)
+            .status()
+            .unwrap();
+        assert!(built.success());
+        let elf = fs::read(&symbols).unwrap();
+        assert_eq!((&elf[..4], elf[4]), (&b"\x7FELF"[..], class));
+        let (head, section) = if class == 2 { (64, 64) } else { (52, 40) };
+        let table = head + 4 * section;
+        assert!(elf[table + 3 * size..].ends_with(b".strtab\0main\0other\0"));
+        let value = table + 2 * size + if class == 2 { 8 } else { 4 };
+        let at = u32::from_le_bytes(elf[value..value + 4].try_into().unwrap());
+        let two = if class == 2 { 2 } else { 8 };
+        assert_eq!(at, 0x8000_0000 + two, "{arch}");
+    }
+}
+
+#[test]
+fn the_system_log_is_kept_when_nothing_reads_it() {
+    let dir = std::env::temp_dir().join("lasm-e2e-syslog");
+    fs::create_dir_all(&dir).unwrap();
+    let input = dir.join("log.s");
+    fs::write(
+        &input,
+        "name: .string \"tool\"\ntext: .string \"hello %d\\n\"\n\
+         show: .string \"sed 's/^[A-Z][a-z][a-z] [ 0-9][0-9] [0-9:]* //' /var/log/syslog\"\n\
+         .text\nmain:\n    pushq %rbx\n    leaq name(%rip), %rdi\n    xorl %esi, %esi\n    \
+         xorl %edx, %edx\n    call openlog\n    movl $3, %edi\n    leaq text(%rip), %rsi\n    \
+         movl $5, %edx\n    xorl %eax, %eax\n    call syslog\n    call closelog\n    \
+         leaq show(%rip), %rdi\n    call system\n    popq %rbx\n    ret\n",
+    )
+    .unwrap();
+    let output = dir.join("log.luau");
+    assert!(build_for("x86-64", &input, &output).status.success());
+    let ran = lune()
+        .args(["run", "runtime/tests/run-program"])
+        .arg(&output)
+        .current_dir(root())
+        .output()
+        .unwrap();
+    assert_eq!(String::from_utf8_lossy(&ran.stdout), "lasm tool: hello 5\n");
+}
+
+#[test]
 fn checked_addresses_trap_past_4_gib() {
     let dir = std::env::temp_dir().join("lasm-e2e-check-addresses");
     fs::create_dir_all(&dir).unwrap();

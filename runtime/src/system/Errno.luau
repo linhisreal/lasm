@@ -29,6 +29,7 @@ export const EDEADLK = -35
 export const ENOSYS = -38
 export const ENOTEMPTY = -39
 export const ELOOP = -40
+export const EILSEQ = -84
 export const ENOTSOCK = -88
 export const EDESTADDRREQ = -89
 export const EMSGSIZE = -90

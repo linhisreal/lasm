@@ -1,0 +1,21 @@
+asleep: 1, used 1, clock 1
+busy: right
+thread: 1
+set: 0
+left: 1
+asleep: 0
+awake: 1, left 0
+often: 1, every 10000
+set: 0
+left: 1
+asleep: 0
+awake: 1, left 0
+often: 1, every 10000
+fourth: -1 1
+before wait: 0
+child starts at 1
+after: right
+own: 1
+times: 1 1 1
+bad: -1 1
+ended by SIGPROF

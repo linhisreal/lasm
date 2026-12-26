@@ -503,14 +503,20 @@ export type Collate = {
 	compare: (index: number, a: { number }, b: { number }, wide: boolean) -> number,
 }
 
-export function new(): Collate
+export function new(outside: (act: () -> ...any) -> ...any): Collate
 	const orders: { [number]: Order } = {}
+	const function get(index: number): Order
+		return orders[index] or outside(function()
+			return load(orders, index)
+		end)
+	end
+
 	return {
 		key = function(index, chars, wide)
-			return key(load(orders, index), chars, wide)
+			return key(get(index), chars, wide)
 		end,
 		compare = function(index, a, b, wide)
-			return compare(load(orders, index), a, b, wide)
+			return compare(get(index), a, b, wide)
 		end,
 	}
 end

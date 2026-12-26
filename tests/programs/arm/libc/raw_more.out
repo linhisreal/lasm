@@ -1,0 +1,110 @@
+getresuid: 0
+ids 1 1 1
+setreuid: 0
+setresgid: 0
+setresuid: error 1
+setfsuid: 1000
+getgroups: 0
+setgroups: error 1
+capget: 0
+caps 0 0
+capget: error 22
+version 20080522
+getpriority: 20
+setpriority: 0
+getpriority: 17
+setpriority: error 13
+setpriority: error 22
+sched_getscheduler: 0
+sched_getparam: 0
+priority 0
+sched_get_priority_max: 99
+sched_get_priority_min: 1
+sched_get_priority_max: 0
+sched_get_priority_max: error 22
+sched_setscheduler: error 22
+sched_setscheduler: error 1
+sched_setscheduler: 0
+sched_getscheduler: 3
+affinity 1 1
+sched_setaffinity: 0
+sched_setaffinity: error 22
+sched_getaffinity: error 22
+getcpu: 0
+cpu 1
+prctl: 0
+prctl: 0
+name a name that is 
+prctl: 0
+prctl: 0
+parent's signal 10
+prctl: 0
+prctl: 1
+prctl: 50000
+prctl: error 22
+personality: 0
+mincore: 0
+pages 1 1
+mincore: error 22
+mlock2: 0
+munlockall: 0
+rt_sigpending: 0
+waiting 0
+waiting 200, came 0
+rt_sigsuspend: error 4
+came 10
+rt_sigtimedwait: 10
+signal 10 from us 1, came 0
+rt_sigtimedwait: error 11
+sigaltstack: 0
+flags 2
+sigaltstack: 0
+same 1 65536
+waitid: 0
+child 17 1 1 7
+waitid: error 10
+mknodat: 0
+mknodat: error 17
+mknodat: error 1
+fchownat: 0
+fchownat: error 1
+fchownat: error 2
+readahead: 0
+readahead: error 9
+fallocate: 0
+size 20
+fallocate: 0
+fallocate: 0
+fallocate: error 95
+fallocate: error 22
+preadv: 8
+49 0  5678
+preadv: error 22
+preadv2: 3
+678 at 9
+pwritev2: 3
+at 9
+getxattr: error 2
+flistxattr: 0
+openat2 1
+openat2: error 22
+close_range: 0
+fcntl: error 9
+close_range: error 22
+fchmodat2: 0
+mode 100640
+utimes: 0
+times 100 200 7000
+futimesat: 0
+now 1
+getdents 3 3
+sendmmsg: 2
+sent 3 5
+recvmmsg: 2
+got 3 one 5 three
+sethostname: error 1
+chroot: error 1
+mount: error 1
+reboot: error 1
+acct: error 1
+swapoff: error 1

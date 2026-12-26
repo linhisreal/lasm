@@ -1,15 +1,15 @@
 --!strict
 const Types = require("./Types")
-const Dump = require("@lasm/dump/Dump")
+const DumpProgram = require("@lasm/dump/DumpProgram")
 
-type Frame = { label: string, back: number, call: Dump.Call, outer: boolean }
+type Frame = { label: string, back: number, call: DumpProgram.Call, outer: boolean }
 
-export type CallRing = { calls: { Dump.Call }, cut: boolean }
+export type CallRing = { calls: { DumpProgram.Call }, cut: boolean }
 
 const ROWS = 64
 const DEEPEST = 4096
 
-const function slots(debug: Dump.Debug): (number, number)
+const function slots(debug: DumpProgram.Debug): (number, number)
 	local arg, ret = 0, 0
 	for slot, role in debug.roles or {} do
 		if string.find(role, "1st argument", 1, true) then
@@ -28,7 +28,7 @@ export function new(
 	blocks: { [number]: Types.Block },
 	position: () -> number?
 ): CallRing
-	const debug = program.debug :: Dump.Debug
+	const debug = program.debug :: DumpProgram.Debug
 	const arg, ret = slots(debug)
 	const returns, source = debug.calls or {}, debug.source or {}
 	const self: CallRing = { calls = {}, cut = false }
@@ -38,13 +38,13 @@ export function new(
 	const function name(addr: number): string
 		local found = names[addr]
 		if not found then
-			found = Dump.owner(program, addr) or string.format("0x%08x", addr)
+			found = DumpProgram.owner(program, addr) or string.format("0x%08x", addr)
 			names[addr] = found
 		end
 		return found
 	end
 
-	const function row(callee: string, pos: number): Dump.Call
+	const function row(callee: string, pos: number): DumpProgram.Call
 		const caller = name(pos)
 		const last = self.calls[#self.calls]
 		if last and last.returned and last.label == callee and last.caller == caller then
@@ -52,7 +52,7 @@ export function new(
 			last.returned = false
 			return last
 		end
-		const call: Dump.Call = {
+		const call: DumpProgram.Call = {
 			label = callee,
 			caller = caller,
 			line = source[pos] or 0,

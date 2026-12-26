@@ -447,12 +447,6 @@ HANDLER(dynamic_type_cache_miss, (dynamic * d, const char *p, uptr hash), (d, p,
     }
     __lasm_report_bytes((uptr)p, sizeof p, label);
 }
-// Nothing is recorded for `-finstrument-functions` and `-pg` unless the program has its own.
+// Nothing is recorded for `-finstrument-functions` unless the program has its own.
 void __cyg_profile_func_enter(void *function, void *from) {}
 void __cyg_profile_func_exit(void *function, void *from) {}
-void mcount(void) {}
-void _mcount(void *from) {}
-void __fentry__(void) {}
-#ifdef __arm__
-__attribute__((naked)) void __gnu_mcount_nc(void) { __asm__("pop {ip, lr}\n\tbx ip"); }
-#endif

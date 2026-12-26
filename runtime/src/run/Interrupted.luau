@@ -1,12 +1,12 @@
 --!strict
 const Hart = require("./Hart")
-const Unseen = require("@lasm/arm/Unseen")
+const UnseenTypes = require("@lasm/arm/UnseenTypes")
 
 -- What a thread was doing when a signal's handler began, for a process made in the handler.
 export type Kept = {
 	regs: { [number]: number },
 	pc: number,
-	copy: Unseen.Copy?,
+	copy: UnseenTypes.Copy?,
 	lengths: { normal: number, streaming: number }?,
 	-- What the units outside the registers hold.
 	extended: any,

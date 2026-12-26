@@ -19,25 +19,26 @@ int clock_gettime(int which, moment *t);
 
 enum { EINVAL = 22, SYS_PROCESS = 0xFF8, RING = 8, MILLION = 1000000 };
 
-// SIGALRM's timer in microseconds: when it goes off, or 0, and how long after that again.
+enum { REAL, CLOCKS = 3 };
+// Of SIGALRM, SIGVTALRM and SIGPROF, in microseconds: when it goes off, or 0, and how long after that again.
 struct {
     i64 at, every;
-} __lasm_timer;
+} __lasm_timer[CLOCKS];
 
-NOINLINE i64 __lasm_set_timer(i64 left, i64 every)
+NOINLINE i64 __lasm_set_timer(int which, i64 left, i64 every)
 {
-    // Gives what the one before had left.
+    // Gives what the one before had left. The last two go by the time the process used.
     moment t;
-    clock_gettime(1, &t);
-    i64 now = (i64)t.sec * MILLION + t.part / 1000, before = __lasm_timer.at;
+    clock_gettime(which ? 2 : 1, &t);
+    i64 now = (i64)t.sec * MILLION + t.part / 1000, before = __lasm_timer[which].at, often = __lasm_timer[which].every;
     if (before && before <= now)
-        before = __lasm_timer.every ? before + ((now - before) / __lasm_timer.every + 1) * __lasm_timer.every : 0;
+        before = often ? before + ((now - before) / often + 1) * often : 0;
     if (left >= 0) {
-        __lasm_timer.at = left ? now + left : 0;
-        __lasm_timer.every = every;
+        i64 at = __lasm_timer[which].at = left ? now + left : 0;
+        __lasm_timer[which].every = every;
         if (left)
             __lasm_watch();
-        call6(SYS_PROCESS, RING, __lasm_timer.at / MILLION, __lasm_timer.at % MILLION, every / MILLION, every % MILLION, 0);
+        call6(SYS_PROCESS, RING, at / MILLION, at % MILLION, every / MILLION, every % MILLION, which);
     }
     return before ? before - now : 0;
 }
@@ -48,14 +49,13 @@ INLINE void give(timer *to, i64 every, i64 left)
 }
 int setitimer(int which, const timer *new, timer *old)
 {
-    // Only real time is measured.
-    if (which || new && ((unsigned long)new->left.part >= MILLION || (unsigned long)new->every.part >= MILLION)) {
+    if ((unsigned)which >= CLOCKS || new && ((unsigned long)new->left.part >= MILLION || (unsigned long)new->every.part >= MILLION)) {
         __lasm_errno = EINVAL;
         return -1;
     }
-    i64 every = __lasm_timer.every;
+    i64 every = __lasm_timer[which].every;
     i64 left = !new ? -1 : (i64)new->left.sec * MILLION + new->left.part;
-    left = __lasm_set_timer(left, new ? (i64)new->every.sec * MILLION + new->every.part : 0);
+    left = __lasm_set_timer(which, left, new ? (i64)new->every.sec * MILLION + new->every.part : 0);
     if (old)
         give(old, every, left);
     return 0;
@@ -63,11 +63,11 @@ int setitimer(int which, const timer *new, timer *old)
 int getitimer(int which, timer *to) { return setitimer(which, 0, to); }
 unsigned alarm(unsigned n)
 {
-    i64 left = __lasm_set_timer((i64)n * MILLION, 0);
+    i64 left = __lasm_set_timer(REAL, (i64)n * MILLION, 0);
     // Part of a second is none only when nothing was left.
     return left ? left < MILLION ? 1 : (left + MILLION / 2) / MILLION : 0;
 }
-unsigned ualarm(unsigned n, unsigned every) { return __lasm_set_timer(n, every); }
+unsigned ualarm(unsigned n, unsigned every) { return __lasm_set_timer(REAL, n, every); }
 #ifdef __arm__
 typedef struct {
     struct {

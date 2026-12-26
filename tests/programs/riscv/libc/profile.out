@@ -1,0 +1,9 @@
+3.25 21
+999500
+gmon 1
+times: 1 1 seconds s
+ticks: 1
+mix: 1001
+inner: 30
+outer: 10
+many: 1

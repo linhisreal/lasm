@@ -9,7 +9,8 @@ pub const ENTRIES: [&str; 3] = ["_start", "__lasm_start", "main"];
 const LISTS: [&str; 3] = ["preinit_array", "init_array", "fini_array"];
 
 // What only works after `__lasm_start`: functions to run at the end, and the program's name.
-const NEEDS_START: [&str; 22] = [
+const NEEDS_START: [&str; 23] = [
+    "wordexp",
     "openlog",
     "syslog",
     "__syslog_chk",
@@ -34,6 +35,9 @@ const NEEDS_START: [&str; 22] = [
     "error_at_line",
 ];
 
+// What a compiler calls at the start of each function for `-pg`.
+const COUNTS: [&str; 4] = ["mcount", "_mcount", "__fentry__", "__gnu_mcount_nc"];
+
 type Place = Option<(usize, u32)>;
 
 fn place(section: &str) -> Place {
@@ -44,18 +48,25 @@ fn place(section: &str) -> Place {
     Some((list, priority.parse().unwrap_or(u32::MAX)))
 }
 
-pub fn gather<I>(items: Vec<Item<I>>, names: impl Fn(&Item<I>) -> Vec<&String>) -> Vec<Item<I>> {
+pub fn gather<I>(
+    items: Vec<Item<I>>,
+    pointer: &'static str,
+    names: impl Fn(&Item<I>) -> Vec<&String>,
+) -> Vec<Item<I>> {
     let mut sections = Sections::sorted_by(place);
     let mut functions: BTreeMap<(usize, u32), Vec<Item<I>>> = BTreeMap::new();
     let mut rest = Vec::with_capacity(items.len());
     let (mut has_main, mut has_start, mut needs, mut named) = (false, false, false, false);
+    let (mut counted, mut own) = (false, false);
     for item in items {
         if let ItemKind::Label(name) = &item.kind {
             has_main |= name == "main";
             has_start |= name == "_start";
+            own |= COUNTS.contains(&name.as_str());
         }
         for name in names(&item) {
             needs |= NEEDS_START.contains(&name.as_str());
+            counted |= COUNTS.contains(&name.as_str());
             named |= name.contains("_array_");
         }
         // A bad section directive stays, for the pass that reports it.
@@ -64,6 +75,16 @@ pub fn gather<I>(items: Vec<Item<I>>, names: impl Fn(&Item<I>) -> Vec<&String>) 
             (Some(place), Ok(false)) => functions.entry(place).or_default().push(item),
             _ => rest.push(item),
         }
+    }
+    counted &= has_main && !has_start && !own;
+    if counted {
+        let start = Expr {
+            sym: Some("__lasm_profile_start".into()),
+            ..Expr::default()
+        };
+        // Before anything else, which it may want to count.
+        let cell = directive(pointer, vec![Arg::Expr(start)]);
+        functions.entry((0, 0)).or_default().insert(0, cell);
     }
     let starts = has_main && !has_start && (needs || !functions.is_empty());
     if !starts && !named && functions.is_empty() {
@@ -119,7 +140,7 @@ mod tests {
             }
             _ => Vec::new(),
         };
-        let gathered = gather(items, |item| match &item.kind {
+        let gathered = gather(items, ".word", |item| match &item.kind {
             ItemKind::Directive { args, .. } => crate::named(args).map(|(n, _)| n).collect(),
             _ => Vec::new(),
         });

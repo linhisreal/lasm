@@ -1,6 +1,4 @@
 --!strict
-const LinuxNumbers = require("./LinuxNumbers")
-
 export type Abi = {
 	number: number,
 	args: { number },
@@ -25,8 +23,8 @@ export type Abi = {
 	-- O_DIRECTORY.
 	folder: number,
 	files: { [number]: string },
-	-- The rest by number, for `LinuxCalls`.
-	others: { [number]: string },
+	-- Where `RareCalls` finds the numbers of the rest.
+	arch: string,
 	-- The bytes of a `struct timeval`, and where `LinuxCalls` puts what `fstat` tells.
 	span: number,
 	status: string,
@@ -43,6 +41,8 @@ export type Abi = {
 	switch: number,
 	-- wait4, and the bytes of the times and counts it gives.
 	wait: number,
+	-- waitpid.
+	waitOlder: number?,
 	-- execve, getpid and getppid.
 	execute: number,
 	id: number,
@@ -54,7 +54,7 @@ export type Abi = {
 
 const ABIS: { [string]: Abi } = {
 	riscv32 = {
-		others = LinuxNumbers.riscv32,
+		arch = "riscv32",
 		span = 16,
 		status = "generic",
 		machine = "riscv32",
@@ -116,7 +116,7 @@ const ABIS: { [string]: Abi } = {
 		sleeps = { [407] = { size = 16, from = 3 } },
 	},
 	x86_64 = {
-		others = LinuxNumbers.x86_64,
+		arch = "x86_64",
 		span = 16,
 		status = "x86_64",
 		machine = "x86_64",
@@ -192,7 +192,7 @@ const ABIS: { [string]: Abi } = {
 	},
 	-- AArch64 Linux uses the generic numbers, as RISC-V does: x8 holds it, x0 to x5 the arguments.
 	aarch64 = {
-		others = LinuxNumbers.aarch64,
+		arch = "aarch64",
 		span = 16,
 		status = "generic",
 		machine = "aarch64",
@@ -256,7 +256,7 @@ const ABIS: { [string]: Abi } = {
 	},
 	-- A32 Linux has its own numbers, in r7, with r0 to r5 the arguments.
 	arm = {
-		others = LinuxNumbers.arm,
+		arch = "arm",
 		span = 8,
 		status = "arm",
 		machine = "armv7l",
@@ -367,31 +367,6 @@ const MOVED = {
 for number = 322, 334 do
 	MOVED[number] = number - 27
 end
--- socket to recvmsg, of which there is no accept, send or recv.
-for
-	i, number in {
-		359,
-		361,
-		362,
-		363,
-		0xE00,
-		367,
-		368,
-		360,
-		0xE01,
-		369,
-		0xE02,
-		371,
-		373,
-		366,
-		365,
-		370,
-		372
-	}
-do
-	MOVED[280 + i] = number
-end
-MOVED[366] = 364
 
 const function moved<T>(calls: { [number]: T }): { [number]: T }
 	const its = {}
@@ -406,8 +381,7 @@ old.number, old.result = 0, 0
 -- ebx, ecx, edx, esi, edi and ebp.
 old.args = { 6, 2, 4, 12, 14, 10 }
 old.exits, old.folder, old.status, old.machine = { 1, 252 }, 0x10000, "i386", "i686"
-old.files, old.others = moved(old.files), moved(old.others)
-old.others[7], old.others[102] = "waitpid", "socketcall"
+old.files, old.arch, old.waitOlder = moved(old.files), "i386", 7
 old.clocks, old.sleeps = moved(old.clocks), moved(old.sleeps)
 old.random, old.nothing = 355, nil
 ABIS.i386 = old

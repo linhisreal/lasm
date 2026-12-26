@@ -3,11 +3,8 @@ const Errno = require("./Errno")
 const CallContext = require("./calls/CallContext")
 const ControlCalls = require("./calls/ControlCalls")
 const FileCalls = require("./calls/FileCalls")
-const LinuxCalls = require("./calls/LinuxCalls")
 const MemoryCalls = require("./calls/MemoryCalls")
-const OrderCalls = require("./calls/OrderCalls")
 const ProcessCalls = require("./calls/ProcessCalls")
-const SocketCalls = require("./calls/SocketCalls")
 const SyscallAbis = require("./calls/SyscallAbis")
 const ThreadCalls = require("./calls/ThreadCalls")
 const Int32 = require("@lasm/math/Int32")
@@ -20,12 +17,10 @@ export type SyscallOptions = CallContext.SyscallOptions
 const TWO_32 = 4294967296
 -- CLOCK_REALTIME, CLOCK_REALTIME_COARSE and CLOCK_TAI, and the last clock there is.
 const DATES, LAST_CLOCK = { [0] = true, [5] = true, [11] = true }, 11
--- CLOCK_THREAD_CPUTIME_ID, which no thread can wait for.
-const OWN_THREAD = 3
--- What a program that SIGPIPE ends leaves with.
-const BROKEN = 0x4C53000D
--- MSG_NOSIGNAL, and the argument it comes in.
-const NO_SIGNAL, QUIET = 0x4000, { send = 4, sendto = 4, sendmsg = 3 }
+-- CLOCK_PROCESS_CPUTIME_ID, and CLOCK_THREAD_CPUTIME_ID, which no thread can wait for.
+const OWN_PROCESS, OWN_THREAD = 2, 3
+-- What the C library calls the time that the process' children used.
+const CHILDREN = 0x4C53
 -- What `int 0x80` puts above the number of the call.
 const OLDER = 0x80
 
@@ -48,13 +43,22 @@ end
 
 const function clocks(context: CallContext.Context, began: number): CallContext.Calls
 	const calls: CallContext.Calls = {}
+	const options = context.options
+	const function read(which: number): number
+		if which == CHILDREN then
+			return options.processes.children(options.id)
+		elseif which == OWN_PROCESS or which == OWN_THREAD then
+			return options.threads.spent(which == OWN_THREAD)
+		end
+		return options.clock()
+	end
 	for number, size in context.abi.clocks do
 		calls[number] = function(args, mem, store)
 			const which = args[1]
-			if which > LAST_CLOCK then
+			if which > LAST_CLOCK and which ~= CHILDREN then
 				return Errno.EINVAL
 			end
-			const now = context.options.clock()
+			const now = read(which)
 			const seconds = math.floor(now)
 			const at, half = store(args[2], size), size // 2
 			buffer.fill(mem, at, 0, size)
@@ -91,6 +95,8 @@ const function sleeps(context: CallContext.Context, began: number): CallContext.
 				wanted += options.clock()
 			elseif DATES[which] then
 				wanted -= began
+			elseif which == OWN_PROCESS then
+				wanted += options.clock() - options.threads.spent(false)
 			end
 			const left = args[from + 1]
 			const function interrupted(its: buffer, storing: (number, number) -> number): number
@@ -140,7 +146,7 @@ const function linux(context: CallContext.Context): { [number]: Handler }
 	const handlers: { [number]: Handler } = {}
 	for
 		_, calls in {
-			{ [abi.write] = writes(context), [abi.random] = random },
+			{ [abi.random] = random },
 			clocks(context, options.began),
 			sleeps(context, options.began),
 			ThreadCalls.new(context),
@@ -148,9 +154,6 @@ const function linux(context: CallContext.Context): { [number]: Handler }
 			ControlCalls.new(context),
 			FileCalls.new(context),
 			MemoryCalls.new(context),
-			OrderCalls.new(context),
-			LinuxCalls.new(context),
-			SocketCalls.new(context),
 		}
 	do
 		for number, call in calls do
@@ -165,24 +168,7 @@ const function linux(context: CallContext.Context): { [number]: Handler }
 	for number, handler in ProcessCalls.ending(context, handlers) do
 		handlers[number] = handler
 	end
-	for number, handler in LinuxCalls.ending(context) do
-		handlers[number] = handler
-	end
-	for number, handler in handlers do
-		const name = abi.others[number]
-		const quiet = QUIET[name or ""]
-		if number == abi.write or name == "writev" or name == "pwrite64" or quiet then
-			handlers[number] = function(args, mem, store)
-				const goes, result = handler(args, mem, store)
-				const told = quiet and bit32.btest(args[quiet], NO_SIGNAL)
-				if result == Errno.EPIPE and not told and options.broken() then
-					options.onExit(BROKEN)
-					return false, nil :: number?
-				end
-				return goes, result :: number?
-			end
-		end
-	end
+	handlers[abi.write] = FileCalls.breaking(options, writes(context), 0)
 	for _, number in abi.exits do
 		handlers[number] = function(args)
 			options.onExit(Int32.signed(args[1]))
@@ -197,6 +183,26 @@ const function linux(context: CallContext.Context): { [number]: Handler }
 	return handlers
 end
 
+const function finder(
+	context: CallContext.Context,
+	bridge: { [number]: Handler }
+): (number: number) -> Handler?
+	-- Most programs never make the calls that take long to load.
+	const usual = linux(context)
+	local rare: { [number]: Handler }? = nil
+	return function(number)
+		const handler = usual[number] or bridge[number]
+		if handler then
+			return handler
+		end
+		const all: { [number]: Handler } = rare or context.options.outside(function()
+			return require("./calls/RareCalls").new(context)
+		end)
+		rare = all
+		return all[number]
+	end
+end
+
 export function dispatcher(
 	arch: string,
 	regs: { [number]: number },
@@ -205,22 +211,24 @@ export function dispatcher(
 ): () -> boolean
 	const abi = SyscallAbis[arch]
 	assert(abi, `lasm: unsupported arch {arch}`)
-	const handlers = linux(CallContext.new(abi, regs, options))
 	const bridge = options.bridge or {}
+	const find = finder(CallContext.new(abi, regs, options), bridge)
 	const args = table.create(6, 0)
 	const log = options.log
-	local older: { [number]: Handler }? = nil
+	local older: ((number: number) -> Handler?)? = nil
 	return function()
 		const number = regs[abi.number]
 		const high = if abi.resultHigh then regs[abi.number + 1] else 0
-		local handler: Handler? = handlers[number] or bridge[number]
+		local handler: Handler? = nil
 		local slots = abi.args
 		if high == OLDER and arch == "x86_64" then
 			const its = SyscallAbis.i386
-			const all = older or linux(CallContext.new(its, regs, options))
-			older, handler, slots = all, all[number], its.args
+			const search = older or finder(CallContext.new(its, regs, options), {})
+			older, handler, slots = search, search(number), its.args
 		elseif high ~= 0 then
 			error(`lasm: unknown syscall {number + high * TWO_32}`, 0)
+		else
+			handler = find(number)
 		end
 		for i, slot in slots do
 			args[i] = regs[slot]

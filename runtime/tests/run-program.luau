@@ -1,4 +1,5 @@
 --!strict
+const Network = require("./network")
 const Workers = require("./workers")
 const Runtime = require("@lasm")
 
@@ -13,6 +14,7 @@ local path: string?, profile: { [number]: number }? = nil, nil
 local folder: string? = nil
 local stats, syscalls, count = false, false, 0
 local memory: number? = nil
+local network: Runtime.Network? = nil
 const args: { string } = {}
 for _, arg in process.args do
 	if arg == "--profile" then
@@ -27,6 +29,8 @@ for _, arg in process.args do
 		folder = string.sub(arg, 7)
 	elseif arg == "--syscalls" then
 		syscalls = true
+	elseif arg == "--network" then
+		network = Network.new()
 	elseif path then
 		table.insert(args, arg)
 	else
@@ -35,7 +39,7 @@ for _, arg in process.args do
 end
 if not path then
 	stdio.ewrite(
-		"usage: lune run runtime/tests/run-program <file.luau> [argument...] [--profile] [--stats] [--syscalls] [--workers=N] [--memory=MiB] [--bin=FOLDER]\n"
+		"usage: lune run runtime/tests/run-program <file.luau> [argument...] [--profile] [--stats] [--syscalls] [--workers=N] [--memory=MiB] [--bin=FOLDER] [--network]\n"
 	)
 	process.exit(2)
 	return
@@ -78,6 +82,7 @@ const ok, result = pcall(Runtime.run, program, {
 	stdin = stdio.readLine,
 	args = args,
 	programs = programs,
+	network = network,
 	profile = profile,
 	report = function(text: string)
 		reported = true

@@ -462,6 +462,7 @@ fn programs() {
                     | "usage"
                     | "sve_written"
                     | "sve2p1"
+                    | "wide_arguments"
                     | "sve2p1_written"
                     | "sme2"
                     | "sme2_written"

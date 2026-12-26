@@ -2,8 +2,6 @@
 const CallContext = require("./CallContext")
 const FileCalls = require("./FileCalls")
 const Int32 = require("@lasm/math/Int32")
-const Arrivals = require("@lasm/run/Arrivals")
-const Processes = require("@lasm/run/Processes")
 const Errno = require("@lasm/system/Errno")
 const Files = require("@lasm/system/Files")
 
@@ -25,13 +23,17 @@ const PAGE = 4096
 const FORGET = 4
 -- RLIMIT_STACK and RLIMIT_NOFILE, and how many there are.
 const STACK, OPEN, KINDS = 3, 7, 16
-const LAST_SIGNAL, KILL, STOP = 64, 9, 19
-const STOPS = { [19] = true, [20] = true, [21] = true, [22] = true }
-const DEFAULT, IGNORE = 0, 1
+const TIMERS = 3
+-- WNOHANG and WEXITED, and SIGCHLD.
+const NO_WAIT, EXITED, CHILD = 1, 4, 17
+-- PR_SET_NAME, PR_GET_NAME, PR_SET_PDEATHSIG and PR_GET_PDEATHSIG.
+const SET_NAME, GET_NAME, PARENT_SIGNAL, GET_PARENT_SIGNAL, LONGEST_NAME = 15, 16, 1, 2, 15
+-- What `prctl` only keeps, by what asks for it: PR_GET_DUMPABLE, PR_GET_KEEPCAPS,
+-- PR_GET_NO_NEW_PRIVS and PR_GET_TIMERSLACK.
+const ASKED, DEFAULTS = { [3] = 4, [7] = 8, [39] = 38, [30] = 29 }, { [3] = 1, [30] = 50000 }
+const SETTINGS = { [1] = true, [4] = true, [8] = true, [29] = true, [38] = true }
 -- CLONE_VM and CLONE_VFORK.
 const SHARES, UNTIL_DONE = 0x100, 0x4000
--- What a program that a signal ends leaves with, but for the signal.
-const SIGNALLED = 0x4C530000
 
 type Layout = {
 	size: number,
@@ -125,7 +127,34 @@ const function describe(mem: buffer, at: number, form: string, status: Files.Sta
 	end
 end
 
-const function byName(context: CallContext.Context): { [string]: Call }
+export function control(context: CallContext.Context): Call
+	const kept: { [number]: number } = {}
+	local name = "lasm"
+	return function(args, mem, store)
+		const option, value = args[1], args[2]
+		if option == SET_NAME then
+			const wanted = context.text(mem, value)
+			name = string.sub(wanted or name, 1, LONGEST_NAME)
+			return if wanted then 0 else Errno.EFAULT
+		elseif option == GET_NAME then
+			const at = store(value, LONGEST_NAME + 1)
+			buffer.fill(mem, at, 0, LONGEST_NAME + 1)
+			buffer.writestring(mem, at, name)
+			return 0
+		elseif option == GET_PARENT_SIGNAL then
+			buffer.writeu32(mem, store(value, 4), kept[PARENT_SIGNAL] or 0)
+			return 0
+		elseif ASKED[option] then
+			return kept[ASKED[option]] or DEFAULTS[option] or 0
+		elseif SETTINGS[option] then
+			kept[option] = value
+			return 0
+		end
+		return Errno.EINVAL
+	end
+end
+
+export function new(context: CallContext.Context): { [string]: Call }
 	const abi, options = context.abi, context.options
 	const files, threads, clock = options.files, options.threads, options.clock
 	const named = context.named
@@ -152,8 +181,20 @@ const function byName(context: CallContext.Context): { [string]: Call }
 			return value
 		end
 	end
-	calls.none = always(Errno.ENOSYS)
-	for _, name in { "sync", "mlock", "munlock", "set_robust_list", "fadvise64", "setpgid" } do
+	for
+		_, name in {
+			"sync",
+			"mlock",
+			"mlock2",
+			"mlockall",
+			"munlock",
+			"munlockall",
+			"set_robust_list",
+			"fadvise64",
+			"setpgid",
+			"ioprio_set",
+		}
+	do
 		calls[name] = always(0)
 	end
 	for _, name in { "getuid", "geteuid", "getgid", "getegid" } do
@@ -237,18 +278,13 @@ const function byName(context: CallContext.Context): { [string]: Call }
 		end
 		return FileCalls.write(context, args[1], FileCalls.joined(mem, all, size), 0, size)
 	end
-	const function read(fd: number, into: buffer, at: number, size: number): number
-		return files.read(fd, into, at, size) or context.wait(function()
-			return files.read(fd, into, at, size)
-		end)
-	end
 	function calls.readv(args, mem, store)
 		const all, size = FileCalls.parts(context, mem, args[2], args[3])
 		if not all then
 			return size
 		end
 		const joined = buffer.create(size)
-		const some = read(args[1], joined, 0, size)
+		const some = FileCalls.read(context, args[1], joined, 0, size)
 		FileCalls.spread(joined, some, all, mem, store)
 		return some
 	end
@@ -275,7 +311,13 @@ const function byName(context: CallContext.Context): { [string]: Call }
 	end
 	calls.pread64 = elsewhere(function(args, mem, store)
 		const size = args[3]
-		return read(args[1], mem, if size > 0 then store(args[2], size) else 0, size)
+		return FileCalls.read(
+			context,
+			args[1],
+			mem,
+			if size > 0 then store(args[2], size) else 0,
+			size
+		)
 	end)
 	calls.pwrite64 = elsewhere(function(args, mem)
 		if args[2] + args[3] > buffer.len(mem) then
@@ -360,31 +402,40 @@ const function byName(context: CallContext.Context): { [string]: Call }
 		end
 		return 0
 	end
-	function calls.clock_getres(args, mem, store)
-		if args[1] > 11 then
-			return Errno.EINVAL
-		elseif args[2] ~= 0 then
-			const at = store(args[2], span)
-			buffer.fill(mem, at, 0, span)
-			buffer.writeu32(mem, at + half, 1000)
+	const function precision(size: number): Call
+		return function(args, mem, store)
+			if args[1] > 11 then
+				return Errno.EINVAL
+			elseif args[2] ~= 0 then
+				const at = store(args[2], size)
+				buffer.fill(mem, at, 0, size)
+				buffer.writeu32(mem, at + size // 2, 1000)
+			end
+			return 0
 		end
-		return 0
 	end
+	calls.clock_getres, calls.clock_getres_time64 = precision(span), precision(16)
 	function calls.times(args, mem, store)
-		const spent = clock() * 100 // 1
 		if args[1] ~= 0 then
 			const at = store(args[1], 4 * word)
 			buffer.fill(mem, at, 0, 4 * word)
-			long(mem, at, spent)
+			long(mem, at, threads.spent(false) * 100 // 1)
+			long(mem, at + 2 * word, options.processes.children(options.id) * 100 // 1)
 		end
-		return spent
+		return clock() * 100 // 1
 	end
 	function calls.getrusage(args, mem, store)
 		const at = store(args[2], abi.usage)
 		buffer.fill(mem, at, 0, abi.usage)
-		if args[1] == 0 then
-			when(mem, at, clock())
-		end
+		-- Of the process, of the thread, and otherwise of the children.
+		when(
+			mem,
+			at,
+			if args[1] < 2 then
+					threads.spent(args[1] == 1)
+				else
+					options.processes.children(options.id)
+		)
 		long(mem, at + 2 * span, buffer.len(mem) // 1024)
 		return 0
 	end
@@ -417,35 +468,39 @@ const function byName(context: CallContext.Context): { [string]: Call }
 		return 0
 	end
 
-	const function ring(left: number?, every: number): (number, number)
+	const function ring(which: number, left: number?, every: number): (number, number)
 		-- Gives what the timer before had left, and how often it goes off.
-		const before, now = threads.bell(), clock()
+		const before, now =
+			threads.bells()[which],
+			if which == 0 then clock() else threads.spent(false)
+		-- `ring` changes the one there is.
+		const at, often = if before then before.at else 0, if before then before.every else 0
 		if left then
-			options.ring(if left > 0 then now + left else 0, every)
+			options.ring(which, if left > 0 then now + left else 0, every)
 		end
 		if not before then
 			return 0, 0
 		end
-		return math.max(before.at - now, 1e-6), before.every
+		return math.max(at - now, 1e-6), often
 	end
 	const function show(mem: buffer, at: number, left: number, every: number)
 		when(mem, at, every)
 		when(mem, at + span, left)
 	end
 	function calls.alarm(args)
-		const left = ring(args[1], 0)
+		const left = ring(0, args[1], 0)
 		return math.ceil(left - 0.5)
 	end
 	function calls.getitimer(args, mem, store)
-		if args[1] ~= 0 then
+		if args[1] >= TIMERS then
 			return Errno.EINVAL
 		end
-		show(mem, store(args[2], 2 * span), ring(nil, 0))
+		show(mem, store(args[2], 2 * span), ring(args[1], nil, 0))
 		return 0
 	end
 	function calls.setitimer(args, mem, store)
 		local left, every: number = nil :: number?, 0
-		if args[1] ~= 0 then
+		if args[1] >= TIMERS then
 			return Errno.EINVAL
 		elseif args[2] ~= 0 then
 			const times = {}
@@ -460,63 +515,61 @@ const function byName(context: CallContext.Context): { [string]: Call }
 			end
 			every, left = times[0], times[1]
 		end
-		const last, often = ring(left, every)
+		const last, often = ring(args[1], left, every)
 		if args[3] ~= 0 then
 			show(mem, store(args[3], 2 * span), last, often)
 		end
 		return 0
 	end
-	function calls.pause()
-		const function after(did: number): number?
-			return if did > Arrivals.KEPT then Errno.EINTR else nil
+	function calls.mincore(args, mem, store)
+		if args[1] % PAGE ~= 0 then
+			return Errno.EINVAL
+		elseif args[1] + args[2] > buffer.len(mem) then
+			return Errno.ENOMEM
 		end
-		return context.wait(function()
-			return nil
-		end, after)
+		const pages = math.ceil(args[2] / PAGE)
+		buffer.fill(mem, store(args[3], pages), 1, pages)
+		return 0
 	end
-
-	function calls.rt_sigaction(args, mem, store)
-		const signal, new, old = args[1], args[2], args[3]
-		if
-			signal == 0
-			or signal > LAST_SIGNAL
-			or new ~= 0
-			and (signal == KILL or signal == STOP)
-		then
+	function calls.personality(args)
+		return if args[1] == 0 or args[1] == NOBODY then 0 else Errno.EINVAL
+	end
+	function calls.membarrier(args)
+		-- MEMBARRIER_CMD_QUERY and MEMBARRIER_CMD_GLOBAL, for threads that take turns anyway.
+		return if args[1] == 0 then 1 elseif args[1] == 1 then 0 else Errno.EINVAL
+	end
+	function calls.ioprio_get()
+		return 0
+	end
+	function calls.unshare(args)
+		return if args[1] == 0 then 0 else Errno.EPERM
+	end
+	calls.prctl = control(context)
+	function calls.waitid(args, mem, store)
+		const which, id, info, flags = args[1], args[2], args[3], args[4]
+		if which > 1 or not bit32.btest(flags, EXITED) then
 			return Errno.EINVAL
 		end
-		-- RISC-V has no place for the function a handler returns to.
-		const masks = if abi.machine == "riscv32" then 2 * word else 3 * word
-		const actions, ignored = options.arrivals.actions, options.arrivals.ignored
-		if new + masks + 8 > buffer.len(mem) then
-			return Errno.EFAULT
-		end
-		const entry = if new ~= 0 then buffer.readu32(mem, new) else 0
-		const flags = if new ~= 0 then buffer.readu32(mem, new + word) else 0
-		const mask = { 0, 0 }
-		if new ~= 0 then
-			mask[1], mask[2] =
-				buffer.readu32(mem, new + masks),
-				buffer.readu32(mem, new + masks + 4)
-		end
-		if old ~= 0 then
-			const before = actions[signal]
-			const at = store(old, masks + 8)
-			buffer.fill(mem, at, 0, masks + 8)
-			buffer.writeu32(mem, at, if ignored[signal] then IGNORE else 0)
-			if before then
-				buffer.writeu32(mem, at, before.entry)
-				buffer.writeu32(mem, at + word, before.flags)
-				buffer.writeu32(mem, at + masks, before.mask[1])
-				buffer.writeu32(mem, at + masks + 4, before.mask[2])
+		local how = 0
+		const child = context.wait(function()
+			const ended, status = options.processes.ended(options.id, if which == 1 then id else -1)
+			how = status
+			return if ended == 0 and not bit32.btest(flags, NO_WAIT) then nil else ended
+		end)
+		if child < 0 then
+			return child
+		elseif info ~= 0 then
+			const at = store(info, 128)
+			buffer.fill(mem, at, 0, 128)
+			if child > 0 then
+				const killed = how % 128 ~= 0
+				buffer.writeu32(mem, at, CHILD)
+				buffer.writeu32(mem, at + 8, if killed then 2 else 1)
+				const more = at + 8 + word
+				buffer.writeu32(mem, more, child)
+				buffer.writeu32(mem, more + 4, USER)
+				buffer.writeu32(mem, more + 8, if killed then how % 128 else how // 256)
 			end
-		end
-		if new ~= 0 then
-			ignored[signal] = entry == IGNORE or nil
-			actions[signal] = if entry == IGNORE or entry == DEFAULT then
-					nil
-				else
-					{ entry = entry, flags = flags, mask = mask }
 		end
 		return 0
 	end
@@ -534,99 +587,4 @@ const function byName(context: CallContext.Context): { [string]: Call }
 	end
 	calls.vfork = calls.fork
 	return calls
-end
-
-export function new(context: CallContext.Context): CallContext.Calls
-	const calls = byName(context)
-	const numbered = {}
-	for number, name in context.abi.others do
-		numbered[number] = calls[name]
-	end
-	return numbered
-end
-
-export function ending(context: CallContext.Context): { [number]: CallContext.Handler }
-	const options, arrivals = context.options, context.options.arrivals
-	const calls: { [string]: CallContext.Handler } = {}
-
-	const function strike(signal: number): (boolean, number?)
-		if STOPS[signal] then
-			return true, Errno.EPERM
-		elseif arrivals.take(signal, options.id) then
-			-- Its handler runs before the call returns.
-			options.arrive(function()
-				return 0
-			end)
-			return true, 0
-		elseif Processes.IGNORED[signal] then
-			return true, 0
-		end
-		options.onExit(SIGNALLED + signal)
-		return false, nil
-	end
-
-	const function send(who: number, signal: number): (boolean, number?)
-		if signal > LAST_SIGNAL then
-			return true, Errno.EINVAL
-		elseif who == options.id or who == 0 and options.processes.alone() then
-			if signal == 0 then
-				return true, 0
-			end
-			return strike(signal)
-		end
-		return true, options.processes.kill(Int32.signed(who), signal)
-	end
-	function calls.kill(args)
-		return send(args[1], args[2])
-	end
-	function calls.tkill(args)
-		return send(args[1], args[2])
-	end
-	function calls.tgkill(args)
-		return send(args[1], args[3])
-	end
-	function calls.rt_sigreturn()
-		return false, nil
-	end
-
-	function calls.rt_sigprocmask(args, mem, store)
-		const how, new, old, mask = args[1], args[2], args[3], arrivals.mask
-		if math.max(new, old) + 8 > buffer.len(mem) then
-			return true, Errno.EFAULT
-		end
-		const before = { mask[1] or 0, mask[2] or 0 }
-		if new ~= 0 then
-			if how > 2 then
-				return true, Errno.EINVAL
-			end
-			for i, last in before do
-				const given = buffer.readu32(mem, new + 4 * i - 4)
-				mask[i] = if how == 0 then
-						bit32.bor(last, given)
-					elseif how == 1 then
-						bit32.band(last, bit32.bnot(given))
-					else
-						given
-			end
-		end
-		if old ~= 0 then
-			const at = store(old, 8)
-			buffer.writeu32(mem, at, before[1])
-			buffer.writeu32(mem, at + 4, before[2])
-		end
-		options.arrive(function()
-			return 0
-		end)
-		const signal = arrivals.due()
-		if signal and not Processes.IGNORED[signal] then
-			return strike(signal)
-		end
-		return true, 0
-	end
-
-	const numbered = {}
-	for number, name in context.abi.others do
-		numbered[number] = calls[name]
-	end
-	return numbered
 end

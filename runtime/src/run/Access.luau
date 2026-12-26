@@ -1,7 +1,7 @@
 --!strict
 const Types = require("./Types")
-const Unseen = require("@lasm/arm/Unseen")
-const Dump = require("@lasm/dump/Dump")
+const UnseenTypes = require("@lasm/arm/UnseenTypes")
+const DumpProgram = require("@lasm/dump/DumpProgram")
 const Guards = require("@lasm/riscv/Guards")
 const Rights = require("@lasm/system/Rights")
 
@@ -15,8 +15,8 @@ export type Access = {
 	stores: Test,
 	rights: Rights.Rights,
 	-- Programs that change their own code tell each thread's `unseen` what they store to.
-	watch: (unseen: Unseen.Unseen) -> (),
-	forget: (unseen: Unseen.Unseen) -> (),
+	watch: (unseen: UnseenTypes.Unseen) -> (),
+	forget: (unseen: UnseenTypes.Unseen) -> (),
 	protect: (addr: number, size: number, write: boolean) -> (),
 	copied: (first: number, past: number) -> (),
 	-- Whether every page allows everything.
@@ -29,7 +29,7 @@ export function new(
 	program: Types.Program,
 	memorySize: number,
 	guards: Guards.Guards?,
-	raise: (trap: Dump.Trap) -> ()
+	raise: (trap: DumpProgram.Trap) -> ()
 ): Access
 	-- Everything below the data base traps, so a null pointer fails instead of reading zeros.
 	const lowest = program.dataBase
@@ -38,7 +38,7 @@ export function new(
 	const first = if rodata then rodata.base else 0
 	const past = if rodata then rodata.base + rodata.size else 0
 	local copyFirst, copyPast = 0, 0
-	const watchers: { Unseen.Unseen } = {}
+	const watchers: { UnseenTypes.Unseen } = {}
 	const tracking = program.debug ~= nil and program.debug.build == "debug"
 	-- Then stores go through atStore, so at only loads.
 	const loads = if rodata or tracking or program.constants or program.protects then false else nil
@@ -54,7 +54,13 @@ export function new(
 		limit = addr or memorySize
 	end)
 
-	const function stop(kind: Dump.Kind, addr: number, size: number, store: boolean?, text: string)
+	const function stop(
+		kind: DumpProgram.Kind,
+		addr: number,
+		size: number,
+		store: boolean?,
+		text: string
+	)
 		const message = string.format(text, addr)
 		raise({ kind = kind, addr = addr, size = size, store = store, message = message })
 	end
@@ -74,7 +80,7 @@ export function new(
 
 	const function outside(addr: number, size: number, store: boolean?)
 		if addr < lowest or addr + size > memorySize then
-			const kind: Dump.Kind = if addr < lowest then "belowData" else "outOfBounds"
+			const kind: DumpProgram.Kind = if addr < lowest then "belowData" else "outOfBounds"
 			stop(kind, addr, size, store, "lasm: memory access at 0x%08x is out of bounds")
 		end
 		const right = rights.stops(addr, size, store == true)

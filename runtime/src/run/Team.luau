@@ -70,6 +70,7 @@ export function new(
 			return false
 		end
 		const done = result :: Jobs.Done
+		options.threads.used(done.seconds)
 		Jobs.apply(done.changes, mem)
 		Jobs.unpack(done.regs, hart.regs)
 		if load then

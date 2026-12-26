@@ -1,4 +1,5 @@
 --!strict
+const HttpService = game:GetService("HttpService")
 const ReplicatedStorage = game:GetService("ReplicatedStorage")
 const ServerStorage = game:GetService("ServerStorage")
 
@@ -9,6 +10,11 @@ const Programs = Lasm:WaitForChild("Programs")
 const WORKERS = 4
 -- The attribute that says how many MiB a program gets, on its module or on this script for all of them.
 const MEMORY = "Memory"
+
+-- Sockets reach web servers when the game's settings allow HTTP requests.
+const network = Runtime.http(function(request)
+	return HttpService:RequestAsync(request :: any) :: any
+end)
 
 type Pool = { workers: any, close: () -> () }
 type Reply = (result: any) -> ()
@@ -161,6 +167,7 @@ for _, module in Programs:GetChildren() do
 			report = function(text)
 				report(module.Name, text)
 			end,
+			network = network,
 			workers = if pool then pool.workers else nil,
 			programs = commands,
 		})

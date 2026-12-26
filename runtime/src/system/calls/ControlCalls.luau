@@ -1,6 +1,6 @@
 --!strict
 const CallContext = require("./CallContext")
-const ScalableState = require("@lasm/arm/scalable/ScalableState")
+const ScalableLengths = require("@lasm/arm/scalable/ScalableLengths")
 const Errno = require("@lasm/system/Errno")
 
 -- PR_SET_TAGGED_ADDR_CTRL and PR_GET_TAGGED_ADDR_CTRL.
@@ -13,10 +13,25 @@ const LONGEST = 8192
 -- The C library's, from `sigaction`.
 const FAULT = 0xFFB
 
+-- PR_GET_SHADOW_STACK_STATUS to PR_SET_INDIR_BR_LP_STATUS.
+const FIRST_GUARD, LAST_GUARD = 74, 81
+
+const function rest(context: CallContext.Context): CallContext.Call
+	-- Most programs that name `prctl` want nothing of these.
+	local plain: CallContext.Call? = nil
+	return function(args, mem, store)
+		const call: CallContext.Call = plain or context.options.outside(function()
+			return require("./LinuxCalls").control(context)
+		end)
+		plain = call
+		return call(args, mem, store)
+	end
+end
+
 const function arm(context: CallContext.Context): CallContext.Call
 	const regs, options = context.regs, context.options
 	const tags = options.tags
-	const lengths = options.lengths or ScalableState.lengths(regs, 16)
+	const lengths = options.lengths or ScalableLengths.lengths(regs, 16)
 	const inherits = { [SVE_GET] = 0, [SME_GET] = 0 }
 
 	const function size(get: number): number
@@ -43,7 +58,8 @@ const function arm(context: CallContext.Context): CallContext.Call
 		return new + inherits[get]
 	end
 
-	return function(args)
+	const others = rest(context)
+	return function(args, mem, store)
 		const option = args[1]
 		if option == SVE_GET or option == SME_GET then
 			return size(option) + inherits[option]
@@ -56,7 +72,7 @@ const function arm(context: CallContext.Context): CallContext.Call
 		elseif tags and option == GET_TAGS then
 			return tags.control()
 		end
-		return Errno.EINVAL
+		return others(args, mem, store)
 	end
 end
 
@@ -64,8 +80,12 @@ export function new(context: CallContext.Context): CallContext.Calls
 	const abi, guards = context.abi, context.options.guards
 	const calls: CallContext.Calls = {}
 	if abi.guards and guards then
-		calls[abi.guards] = function(args, _, store)
-			return guards.control(args, store)
+		const others = rest(context)
+		calls[abi.guards] = function(args, mem, store)
+			if args[1] >= FIRST_GUARD and args[1] <= LAST_GUARD then
+				return guards.control(args, store)
+			end
+			return others(args, mem, store)
 		end
 	end
 	if abi.control then

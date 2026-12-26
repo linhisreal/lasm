@@ -22,6 +22,9 @@ export type Arrivals = {
 	mask: { number },
 	-- One that was kept out, no longer is and does what it does by default.
 	due: () -> number?,
+	-- What waits to be let in, and the first of some signals, which is then gone.
+	pending: () -> { number },
+	claim: (wanted: { number }) -> Signal?,
 	-- Whether the process deals with it: if not, it does what it does by default.
 	take: (number: number, who: number, how: number?) -> boolean,
 	direct: (thread: number, number: number) -> (),
@@ -48,7 +51,7 @@ export function new(
 
 	const function blocked(number: number): boolean
 		const word = mask[(number - 1) // 32 + 1] or 0
-		return entry == 0 and bit32.btest(word, bit32.lshift(1, (number - 1) % 32))
+		return bit32.btest(word, bit32.lshift(1, (number - 1) % 32))
 	end
 
 	const function add(signal: Signal)
@@ -77,6 +80,22 @@ export function new(
 				if entry == 0 and not blocked(number) and not actions[number] then
 					table.remove(queue, i)
 					return number
+				end
+			end
+			return nil
+		end,
+		pending = function()
+			const numbers = {}
+			for _, signal in queue do
+				table.insert(numbers, signal.number)
+			end
+			return numbers
+		end,
+		claim = function(wanted)
+			for i, signal in queue do
+				const bit = bit32.lshift(1, (signal.number - 1) % 32)
+				if bit32.btest(wanted[(signal.number - 1) // 32 + 1], bit) then
+					return table.remove(queue, i)
 				end
 			end
 			return nil
@@ -111,8 +130,9 @@ export function new(
 					signal.seen[me]
 					or signal.thread
 					and signal.thread ~= me
+					or blocked(number)
 					or entry == 0
-					and (blocked(number) or not actions[number])
+					and not actions[number]
 				then
 					i += 1
 					continue

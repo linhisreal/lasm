@@ -57,7 +57,7 @@ export function options(
 			plain = true
 			continue
 		end
-		const long, equals, text = string.match(arg, "^%-%-([%w-]+)(=?)(.*)$")
+		const long, equals, text = string.match(arg, "^%-%-([%w%-]+)(=?)(.*)$")
 		if long and longs then
 			const letter = longs[long]
 			const place = if letter then string.find(known, letter, 1, true) else nil

@@ -4,26 +4,18 @@ const Arrivals = require("./Arrivals")
 const CallRing = require("./CallRing")
 const Loop = require("./Loop")
 const Types = require("./Types")
-const ArmCode = require("@lasm/arm/ArmCode")
-const ArmFloat = require("@lasm/arm/ArmFloat")
 const ArmState = require("@lasm/arm/ArmState")
 const Sign = require("@lasm/arm/Sign")
 const Tags = require("@lasm/arm/Tags")
-const Unseen = require("@lasm/arm/Unseen")
-const ScalableState = require("@lasm/arm/scalable/ScalableState")
-const Dump = require("@lasm/dump/Dump")
-const Float = require("@lasm/math/Float")
+const UnseenTypes = require("@lasm/arm/UnseenTypes")
+const ScalableLengths = require("@lasm/arm/scalable/ScalableLengths")
+const DumpProgram = require("@lasm/dump/DumpProgram")
 const Int32 = require("@lasm/math/Int32")
 const Int64 = require("@lasm/math/Int64")
 const Simd = require("@lasm/math/Simd")
 const Guards = require("@lasm/riscv/Guards")
-const RiscvFloat = require("@lasm/riscv/RiscvFloat")
-const Vector = require("@lasm/riscv/Vector")
 const Syscalls = require("@lasm/system/Syscalls")
 const CallContext = require("@lasm/system/calls/CallContext")
-const Avx512 = require("@lasm/x86/Avx512")
-const Extended = require("@lasm/x86/Extended")
-const Tiles = require("@lasm/x86/Tiles")
 
 type Program = Types.Program
 type Registers = { [number]: number }
@@ -60,7 +52,7 @@ export type Machine = {
 	-- `ArmState`'s, where the C library starting a thread puts its word.
 	monitor: { at: number? }?,
 	loop: Loop.Options,
-	raise: (trap: Dump.Trap) -> (),
+	raise: (trap: DumpProgram.Trap) -> (),
 	-- `CallContext`'s `log`, told where the thread is.
 	log: (
 		(
@@ -81,9 +73,9 @@ export type Hart = {
 	blocks: { [number]: Types.Block },
 	loop: Loop.Loop,
 	ring: CallRing.CallRing?,
-	unseen: Unseen.Unseen?,
+	unseen: UnseenTypes.Unseen?,
 	guards: Guards.Guards?,
-	lengths: ScalableState.Lengths?,
+	lengths: ScalableLengths.Lengths?,
 	position: () -> number?,
 	-- Whether it runs the program's first thread, whose end is the program's.
 	main: boolean,
@@ -101,27 +93,30 @@ end
 
 const function floats(program: Program): any
 	if program.arch == "riscv32" then
-		return RiscvFloat
+		return require("@lasm/riscv/RiscvFloat")
 	elseif program.arch == "x86_64" then
-		return Float
+		return require("@lasm/math/Float")
 	end
-	return ArmFloat
+	return require("@lasm/arm/ArmFloat")
 end
 
 const function vectors(program: Program, regs: Registers, mem: buffer, access: Access.Access): any
 	const at, atStore = access.at, access.atStore
 	if program.arch == "x86_64" then
+		const Tiles = require("@lasm/x86/Tiles")
 		const all = Tiles.new(mem, at, atStore)
 		if program.vector then
+			const Avx512 = require("@lasm/x86/Avx512")
 			for name, method in Avx512.new(mem, at, atStore) do
 				all[name] = method
 			end
 		end
 		return all
 	elseif program.arch == "riscv32" and program.vector then
+		const Vector = require("@lasm/riscv/Vector")
 		return Vector.new(program.vector, mem, at, atStore, access.span)
 	elseif program.resizes then
-		return { clear = ScalableState.clearing(regs, program.vector or 16) }
+		return { clear = ScalableLengths.clearing(regs, program.vector or 16) }
 	end
 	return nil
 end
@@ -134,13 +129,28 @@ const function leaveStreaming(
 ): () -> boolean
 	-- Only code the compiler never saw can have entered streaming mode, which a call ends.
 	return function()
-		if regs[ScalableState.SVCR] % 2 == 1 then
+		if regs[ScalableLengths.SVCR] % 2 == 1 then
 			rt.save()
-			ScalableState.clear(regs, vector)
-			regs[ScalableState.SVCR] -= 1
+			ScalableLengths.clear(regs, vector)
+			regs[ScalableLengths.SVCR] -= 1
 			rt.load()
 		end
 		return sys()
+	end
+end
+
+export function load(program: Program)
+	-- An Actor may not load modules while it runs in parallel.
+	floats(program)
+	if program.arch == "x86_64" then
+		require("@lasm/x86/Extended")
+		require("@lasm/x86/Tiles")
+		require("@lasm/x86/Avx512")
+	elseif program.arch == "riscv32" then
+		require("@lasm/riscv/Vector")
+	else
+		require("@lasm/arm/ArmCode")
+		require("@lasm/arm/Unseen")
 	end
 end
 
@@ -155,13 +165,13 @@ export function new(
 	const program, mem, access = machine.program, machine.mem, machine.access
 	const tags = machine.tags
 	const lengths = if program.arch == "aarch64" then
-			ScalableState.lengths(regs, program.vector or 16)
+			ScalableLengths.lengths(regs, program.vector or 16)
 		else
 			nil
 	local loop: Loop.Loop
 	local hart: Hart
 	local rt: any
-	local unseen: Unseen.Unseen? = nil
+	local unseen: UnseenTypes.Unseen? = nil
 	const function position(): number?
 		const now = rt.position :: (() -> number)?
 		return if now then now() else nil
@@ -222,12 +232,13 @@ export function new(
 		return Syscalls.dispatcher(program.arch, regs, mem, calls)
 	end
 	local sys = dispatcher()
+	const fp = floats(program)
 	const cpu: ArmState.Cpu = {
 		r = regs,
 		m = mem,
 		at = access.at,
 		atStore = access.atStore,
-		fp = ArmFloat :: any,
+		fp = fp,
 		simd = Simd :: any,
 		sys = sys,
 		clock = machine.clock,
@@ -239,10 +250,10 @@ export function new(
 		lengths = if program.vector then lengths else nil,
 		monitor = machine.monitor,
 	}
-	local step: ((code: number) -> ())? = nil
+	const step = if program.resizes then require("@lasm/arm/ArmCode").steps(cpu) else nil
 	rt = {
-		Extended = if program.arch == "x86_64" then Extended.new() else nil,
-		Float = floats(program),
+		Extended = if program.arch == "x86_64" then require("@lasm/x86/Extended").new() else nil,
+		Float = fp,
 		Guards = guards,
 		Int32 = Int32,
 		Int64 = Int64,
@@ -257,11 +268,7 @@ export function new(
 		random = random,
 		span = access.span,
 		stores = access.stores,
-		step = function(code: number)
-			const each = step or ArmCode.steps(cpu)
-			step = each
-			each(code)
-		end,
+		step = step,
 	}
 	if program.arch == "aarch64" and program.rewrites and not program.za then
 		sys = leaveStreaming(sys, regs, rt, program.vector or 16)
@@ -275,8 +282,9 @@ export function new(
 			nil
 	if program.rewrites then
 		const arm = program.arch == "arm"
+		const Unseen = require("@lasm/arm/Unseen")
 		unseen = Unseen.new(arm, program.data, program.dataBase, program.rewrites, blocks, cpu, rt)
-		access.watch(unseen :: Unseen.Unseen)
+		access.watch(unseen :: UnseenTypes.Unseen)
 	end
 	const elsewhere = if inner then nil else machine.elsewhere
 	const yield = machine.loop.yield

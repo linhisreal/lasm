@@ -12,8 +12,8 @@ const Team = require("./Team")
 const Threads = require("./Threads")
 const Types = require("./Types")
 const Tags = require("@lasm/arm/Tags")
-const ScalableState = require("@lasm/arm/scalable/ScalableState")
-const Dump = require("@lasm/dump/Dump")
+const ScalableLengths = require("@lasm/arm/scalable/ScalableLengths")
+const DumpProgram = require("@lasm/dump/DumpProgram")
 const Int32 = require("@lasm/math/Int32")
 const Guards = require("@lasm/riscv/Guards")
 const Errno = require("@lasm/system/Errno")
@@ -27,7 +27,13 @@ const MemoryCalls = require("@lasm/system/calls/MemoryCalls")
 type Program = Types.Program
 type Registers = { [number]: number }
 
-type Stop = { message: string, trap: Dump.Trap, block: number, pos: number?, hart: Hart.Hart }
+type Stop = {
+	message: string,
+	trap: DumpProgram.Trap,
+	block: number,
+	pos: number?,
+	hart: Hart.Hart
+}
 
 -- What a process gets from the one that made it, or a program from the one it takes the place of.
 type Origin = {
@@ -85,7 +91,9 @@ const DEFAULT_YIELD_EVERY = 10000
 const ABORTED = 6
 -- The upper half of the exit code of a child that a signal ended.
 const SIGNALLED = 0x4C53
-const SIGPIPE, SIGALRM = 13, 14
+const SIGPIPE = 13
+-- No instruction has more bytes.
+const LONGEST = 16
 -- The registers that `fault` in signals.c has room for.
 const SEEN = 204
 -- The bytes of a `struct sigaction`; its first word is 1 for a signal that is ignored.
@@ -173,7 +181,7 @@ const function arguments(program: Program, given: { string }?): { string }?
 	return { string.match(file, "([^/]+)%.%w+$") or file, unpack(given or {}) }
 end
 
-const function classify(message: string): Dump.Trap
+const function classify(message: string): DumpProgram.Trap
 	if string.find(message, "lasm: divide error", 1, true) then
 		const dividend, divisor, kind, bits = string.match(
 			message,
@@ -203,6 +211,7 @@ end
 
 const function placed(program: Program, block: number, pos: number?): string?
 	-- An error while describing one must not replace it.
+	const Dump = require("@lasm/dump/Dump")
 	const ok, where = pcall(Dump.where, program, block, pos)
 	return if ok then where else nil
 end
@@ -210,12 +219,13 @@ end
 const function report(
 	program: Program,
 	block: number,
-	trap: Dump.Trap,
-	state: Dump.State?,
+	trap: DumpProgram.Trap,
+	state: DumpProgram.State?,
 	memorySize: number,
 	opts: Types.RunOptions
 )
 	if opts.report then
+		const Dump = require("@lasm/dump/Dump")
 		const ok, dump = pcall(Dump.crash, program, block, trap, state, memorySize, opts.color)
 		if ok then
 			opts.report(dump)
@@ -284,6 +294,17 @@ const function opening(
 				end
 			else
 				nil,
+		syslog = if opts.syslog then
+				function(text, level)
+					outside(function()
+						const tell = opts.syslog :: (string, number) -> ()
+						tell(text, level)
+					end)
+				end
+			else
+				nil,
+		network = opts.network,
+		outside = outside,
 		files = opts.files,
 		programs = opts.programs,
 		now = function(): number
@@ -319,9 +340,10 @@ const function inherit(program: Program, mem: buffer, pointer: number, origin: O
 	for signal in call.ignored do
 		put(if places.actions then places.actions + signal * ACTIONS[pointer] else nil, IGNORED)
 	end
-	const bell, timer = call.bell, places.timer
-	if bell and timer then
-		keep(mem, timer, bell)
+	if places.timer then
+		for which, bell in call.bells do
+			keep(mem, places.timer + 16 * which, bell)
+		end
 	end
 end
 
@@ -342,8 +364,8 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 		error(`lasm: unsupported arch {program.arch}`, 3)
 	end
 
-	local fault: Dump.Trap? = nil
-	const function raise(trap: Dump.Trap): ()
+	local fault: DumpProgram.Trap? = nil
+	const function raise(trap: DumpProgram.Trap): ()
 		fault = trap
 		error(trap.message, 0)
 	end
@@ -449,6 +471,7 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 		expects = function()
 			return arrivals.watching() ~= 0 and processes.stirs()
 		end,
+		spent = if call then call.spent else nil,
 	})
 	arrivals = Arrivals.new(
 		threads,
@@ -461,18 +484,24 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 			arrivals.actions[signal] = action
 		end
 	end
-	const function ring(at: number, every: number)
-		threads.ring(at, every, function()
+	const function ring(which: number, at: number, every: number)
+		const signal = Threads.SIGNALS[which]
+		threads.ring(which, at, every, function()
 			-- After `exec` there may be no handler.
-			if not arrivals.take(SIGALRM, 0) then
-				exitCode = SIGNALLED * 0x10000 + SIGALRM
+			if not arrivals.take(signal, 0) then
+				exitCode = SIGNALLED * 0x10000 + signal
 				error(ENDED, 0)
 			end
 		end)
 	end
-	if call and call.bell then
-		ring(call.bell.at, call.bell.every)
+	if call then
+		for which, bell in call.bells do
+			ring(which, bell.at, bell.every)
+		end
 	end
+	processes.spends(process, function()
+		return threads.spent(false)
+	end)
 	const function outside(act: () -> ...any): ...any
 		return threads.outside(function()
 			return processes.outside(act)
@@ -481,6 +510,7 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 	const open = opening(opts, totals, outside)
 	const files = if origin then origin.files.fork(open, call ~= nil) else Files.new(open)
 	const syscalls = opts.syscalls
+	const sentence = if syscalls then require("@lasm/dump/Dump").syscall else nil
 	const function log(
 		pc: number,
 		position: number?,
@@ -491,7 +521,7 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 	)
 		-- The log must never turn into the program's own error.
 		const ok, line = pcall(
-			Dump.syscall,
+			sentence :: any,
 			program,
 			pc,
 			position,
@@ -547,6 +577,7 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 	const function store(addr: number, size: number): number
 		return access.atStore(addr, 0, size)
 	end
+	const sampler: { act: ((pc: number) -> ())? } = {}
 	const machine: Hart.Machine = {
 		program = program,
 		mem = mem,
@@ -583,6 +614,7 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 				else
 					nil,
 			store = store,
+			outside = outside,
 			fault = function(entry: number, place: number)
 				if entry == 0 then
 					refused = true
@@ -618,6 +650,16 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 			arrivals = arrivals,
 			direct = arrivals.direct,
 			ring = ring,
+			code = function()
+				local low, high = math.huge, 0
+				for at in first.blocks do
+					if at > 0 then
+						low, high = math.min(low, at), math.max(high, at)
+					end
+				end
+				return low, high + LONGEST
+			end,
+			sampler = sampler,
 			arrive = function()
 				return Arrivals.NOTHING
 			end,
@@ -666,7 +708,8 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 						variables = list,
 						mask = mask,
 						ignored = ignored,
-						bell = threads.bell(),
+						bells = threads.bells(),
+						spent = threads.spent(false),
 					},
 				})
 				return nil
@@ -681,7 +724,10 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 		arrive = function(hart, after)
 			threads.rings()
 			return arrivals.arrive(function(signal, most)
-				return deliver(hart, signal, after, most)
+				const ran = threads.running(true)
+				const did = deliver(hart, signal, after, most)
+				threads.running(ran)
+				return did
 			end)
 		end,
 		back = function(did)
@@ -699,6 +745,7 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 					nil,
 			maxTurns = opts.maxTurns,
 			profile = opts.profile,
+			sampler = sampler,
 		},
 	}
 
@@ -961,7 +1008,7 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 		if program.arch == "x86_64" then
 			now.regs[DIRECTION] = 0
 		elseif program.arch == "aarch64" then
-			now.regs[ScalableState.SVCR] = 0
+			now.regs[ScalableLengths.SVCR] = 0
 		end
 		sync(now, "load")
 		adopt(now, hart)
@@ -1095,14 +1142,18 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 		end)
 	end
 
-	first = Hart.new(
-		machine,
-		regs,
-		if birth then birth.entry else program.entry,
-		guards,
-		true,
-		false
-	)
+	const function make(): Hart.Hart
+		return Hart.new(
+			machine,
+			regs,
+			if birth then birth.entry else program.entry,
+			guards,
+			true,
+			false
+		)
+	end
+	-- A child finds its modules loaded, but what `exec` runs may be the first to need some.
+	first = if birth then make() else outside(make)
 	processes.leaving(process, files.leave)
 	processes.catches(process, arrivals.take, function(signal)
 		exitCode = SIGNALLED * 0x10000 + signal
@@ -1142,7 +1193,7 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 			const why = stopped :: Stop
 			const hart = why.hart
 			const ring = hart.ring
-			const state: Dump.State? = if hart.rt.position and not program.faults then
+			const state: DumpProgram.State? = if hart.rt.position and not program.faults then
 					{
 						pos = why.pos,
 						regs = hart.regs,
@@ -1153,7 +1204,9 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 				else
 					nil
 			local message, block = why.message, why.block
-			const place = placed(program, block, why.pos)
+			const place: string? = outside(function()
+				return placed(program, block, why.pos)
+			end)
 			if place then
 				outside(function()
 					report(program, block, why.trap, state, memorySize, opts)

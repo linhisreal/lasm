@@ -21,7 +21,9 @@ A built program is a Luau module that returns a table. `Runtime.run(program, opt
 |---|---|
 | `stdout(text)` | gets what the program prints |
 | `stderr(text)` | gets what it writes to file 2, which goes to `stdout` without this |
+| `syslog(text, level)` | gets the lines for the system's log, and how urgent each is: 0 to 7, 0 most of all |
 | `stdin()` | returns the next piece of input, nil or "" at the end |
+| `network` | what TCP sockets reach outside, as [below](#outside-connections) |
 | `files` | the first files, as text by path |
 | `args` | the arguments after the program's name |
 | `env` | environment variables, as text by name |
@@ -78,6 +80,30 @@ The new program keeps the process, its open files, the signals it ignored and it
 - The lowest number divided by -1 wraps around, where dash on x86-64 crashes.
 
 `grep`, `sed` and `tr` follow the GNU ones, their extensions and messages included. `.` and sets match UTF-8 characters when `LC_ALL`, `LC_CTYPE` or `LANG` asks for UTF-8, and `tr` works on bytes, as GNU's does. `grep -P` takes Perl's expressions as GNU grep 3.11 does, with lookaround, recursion, conditions, backtracking verbs and `\p{...}`. Where the JIT that GNU uses differs from PCRE2's own matcher, lasm does what the matcher does. GNU's `sed` misses some matches of patterns with back references inside repeats, or crashes on them, and lasm finds the longest match there. `grep -r` goes through a folder in the order `readdir` gives, which is by name.
+
+## Outside connections
+
+`network` has one function, `connect(host, port)`. It returns nil if nothing answers there, and otherwise a connection:
+
+| | |
+|---|---|
+| `send(text)` | gets what the program sends |
+| `receive()` | returns what has come, "" if nothing has yet, and nil at the end |
+| `close()` | optional, called once no process has the socket open, and must not yield |
+
+`host` is the name that the program looked up, or an address as text. Every name can be looked up, and gets an address from 198.18.0.0/15 that only means something inside the program. The other functions may yield, and the program waits meanwhile.
+
+`Runtime.http(request)` makes a `network` for programs that speak HTTP themselves. `request` takes and returns what `HttpService:RequestAsync` does, and `studio/RunPrograms.server.luau` gives it just that, so programs reach web servers when the game allows HTTP requests:
+
+```lua
+network = Runtime.http(function(request)
+    return HttpService:RequestAsync(request)
+end)
+```
+
+- A request to port 443 goes out as HTTPS, but the program must send it as plain text. TLS from the program doesn't work.
+- Roblox sets `Host`, `User-Agent` and the headers about length and encoding itself.
+- A request that fails is answered with 502 and the error as text. Anything but HTTP gets 400.
 
 ## Files
 
@@ -167,7 +193,7 @@ A `--debug` build skips the optimizer, keeps registers in a table instead of loc
 | 167 on RISC-V | | | `prctl` | 74, 75 and 76 read, set and lock the shadow stack (64 KiB), 80 and 81 read and set landing pads, with Linux's arguments. Others return EINVAL. The program has to name the number 167 |
 | 453 on RISC-V | | | `map_shadow_stack` | address, length, flags (1 stores a token at the top). The program has to name `prctl`'s number too |
 | 278 | 318 | 384 | `getrandom` | pointer, length, flags |
-| 113 on AArch64, 403 on RISC-V | 228 | 263, 403 | `clock_gettime` | clock, pointer to seconds and nanoseconds, which are 64-bit each except for 263. Clocks 0, 5 and 11 give the date, the others the time since the program started |
+| 113 on AArch64, 403 on RISC-V | 228 | 263, 403 | `clock_gettime` | clock, pointer to seconds and nanoseconds, which are 64-bit each except for 263. Clocks 0, 5 and 11 give the date, 2 and 3 how long the process or the thread has run without its waits, and the others the time since the program started |
 | 101 on AArch64 | 35 | 162 | `nanosleep` | pointer to seconds and nanoseconds, as `clock_gettime` writes them; waits by calling `yield` until the time has passed |
 | 115 on AArch64, 407 on RISC-V | 230 | 265, 407 | `clock_nanosleep` | clock, flags (1 when the time is one to wait for instead of a length), pointer to the time |
 | 98 on AArch64, 422 on RISC-V | 202 | 240, 422 | `futex` | address, operation (wait 0 or 9, wake 1 or 10), value or count, time |
@@ -176,6 +202,9 @@ A `--debug` build skips the optimizer, keeps registers in a table instead of loc
 | 199 | 53 | 288 | `socketpair` | family, kind, protocol, two fds |
 | | | 0xF0002 | `cacheflush` | does nothing and returns 0 |
 | | 158 | | `arch_prctl` | moves or reads the bases of `%fs` and `%gs`, and grants AMX's tiles (0x1023 with 18), unless the number is a constant that is not 158 |
+| 0xFF5 | 0xFF5 | 0xFF5 | `getaddrinfo` | 0, name, buffer for an IPv4 address; or 1, such an address, buffer for its name, length. For the C library, as the next three |
+| 0xFF6 | 0xFF6 | 0xFF6 | `profil` | 0, counters, their bytes, first address, scale as `profil` has it, samples in a second (no bytes stops it); or 1 and two words that get where the code starts and ends |
+| 0xFF7 | 0xFF7 | 0xFF7 | `iconv` | 0, converter (64 bytes), to, from, whether the locale is UTF-8; or 1, converter, a list of `iconv`'s four pointers and the locale's name |
 | 0xFF8 | 0xFF8 | 0xFF8 | process | 0 starts a copy at a function, given with what to pass it and its stack; 1 sends a signal to a process; 2 is `execve` with the signal mask after it; 3 to 6 give the function that signals run, end it, leave it by `siglongjmp` and wait for a signal; 7 sends one to a thread; 8 sets the timer behind `alarm` and `setitimer`: when, and how often after that, in seconds and microseconds. For the C library, as the next one |
 | 0xFF9 | 0xFF9 | 0xFF9 | thread control | 0 ends the thread, 1 interrupts the wait of another, 2 returns how many threads can run at once. For the C library, as the next one |
 | 0xFFA | 0xFFA | 0xFFA | thread start | first address, the thread's number, its stack, its thread-local variables, the word that holds the exclusive access |
@@ -190,12 +219,14 @@ A `--debug` build skips the optimizer, keeps registers in a table instead of loc
 
 Programs that make system calls of their own also have these, with Linux's numbers for each architecture:
 
-- Files: `readv`, `writev`, `pread64`, `pwrite64`, `stat`, `fstat`, `lstat`, `newfstatat`, `fchown` and its kin, `fsync`, `fdatasync`, `sync`, `ioctl` (`FIONBIO`, otherwise ENOTTY)
+- Files: all of them but `inotify` and `fanotify`, with `preadv2`, `openat2`, `fallocate`, `copy_file_range`, `sendfile`, `splice`, `memfd_create`, `mknod` and the rest. There are no extended attributes. `ioctl` knows `FIONBIO`, and gives ENOTTY otherwise
+- Waiting: `epoll`, `eventfd`, `timerfd`, `select` and `poll` in all their forms
 - Time: `time`, `gettimeofday`, `clock_getres`, `times`, `alarm`, `setitimer`, `getitimer`
-- Processes: `fork`, `vfork`, `clone` without shared memory, `kill`, `tkill`, `tgkill`, `pause`, `rt_sigaction`, `rt_sigprocmask`, `rt_sigreturn`
-- The system: `uname`, `sysinfo`, `getrusage`, `getrlimit`, `prlimit64`, `getuid` and its kin, `madvise`
+- Processes: `fork`, `vfork`, `clone` without shared memory, `kill`, `tkill`, `tgkill`, `waitid`, `pause`, `rt_sigaction`, `rt_sigprocmask`, `rt_sigpending`, `rt_sigsuspend`, `rt_sigtimedwait`, `rt_sigreturn`
+- Sockets: `sendmmsg` and `recvmmsg` too
+- The system: `uname`, `sysinfo`, `getrusage`, `getrlimit`, `prlimit64`, `getuid` and its kin, `sched_*`, `getcpu`, `madvise`, `mincore`, `mlock`, `membarrier`, `personality`
 
-`clone3`, `rseq` and a few others that programs only try return ENOSYS. Any other number stops the program with a message that names it.
+What needs an administrator returns EPERM. Every other call that Linux has returns ENOSYS: `signalfd`, `inotify_*`, `timer_create`, the System V and POSIX queues, `io_uring_*`, `clone3`, `rseq`, `execveat` and the like. A number that Linux doesn't have stops the program with a message that names it.
 
 Memory for `brk` and `mmap` lies between .bss and 64 KiB below the stack pointer, and starts as zeros. Using memory after giving it back, or against its `mprotect`, stops the program; a system call given such memory returns EFAULT. Nothing stops a program from using memory it never asked for.
 

@@ -3,7 +3,7 @@ const Access = require("./Access")
 const Hart = require("./Hart")
 const Jobs = require("./Jobs")
 const Types = require("./Types")
-const Dump = require("@lasm/dump/Dump")
+const DumpProgram = require("@lasm/dump/DumpProgram")
 
 const TWO_32 = 4294967296
 -- How many turns go by between two looks at the clock.
@@ -11,11 +11,12 @@ const TURNS = 2000
 const PAUSED = {}
 
 export function new(program: Types.Program): (job: Jobs.Job) -> Jobs.Done?
+	Hart.load(program)
 	local hart: Hart.Hart? = nil
 	local mem = buffer.create(0)
 	local offset, stop = 0, 0
 
-	const function raise(trap: Dump.Trap): ()
+	const function raise(trap: DumpProgram.Trap): ()
 		error(trap.message, 0)
 	end
 
@@ -40,6 +41,7 @@ export function new(program: Types.Program): (job: Jobs.Job) -> Jobs.Done?
 			end,
 			loop = {
 				yieldEvery = TURNS,
+				sampler = {},
 				yield = function()
 					if os.clock() >= stop then
 						error(PAUSED, 0)

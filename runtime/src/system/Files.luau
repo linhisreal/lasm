@@ -1,7 +1,7 @@
 --!strict
 const Errno = require("./Errno")
 const FileTree = require("./FileTree")
-const Sockets = require("./Sockets")
+const Network = require("./Network")
 
 const WRITES, BOTH = 1, 2
 const CREATE, EXCLUSIVE, TRUNCATE, APPEND, QUICK = 0x40, 0x80, 0x200, 0x400, 0x800
@@ -25,10 +25,15 @@ const MOST_OPEN = 1024
 const SAME = { ["/dev/stdin"] = 0, ["/dev/stdout"] = 1, ["/dev/stderr"] = 2 }
 -- What `poll` tells.
 const CAN_READ, CAN_WRITE, BROKEN, HUNG_UP, INVALID = 1, 4, 8, 16, 32
+-- POLLRDNORM and POLLWRNORM, which mean the same as the first two.
+const NORMAL_READ, NORMAL_WRITE = 0x40, 0x100
+-- F_SEAL_SHRINK, F_SEAL_GROW and F_SEAL_WRITE, and the commands for seals.
+const NO_SHRINKING, NO_GROWING, NO_WRITING, NO_SEALING = 2, 4, 8, 1
+const ADD_SEALS, GET_SEALS = 1033, 1034
 const LARGEST = 0x4000000
 
 type Node = FileTree.Node
-type Open = {
+export type Open = {
 	node: Node,
 	at: number,
 	reads: boolean,
@@ -37,7 +42,8 @@ type Open = {
 	-- O_NONBLOCK, for a pipe or a socket.
 	quick: boolean?,
 }
-type Table = { [number]: Open | "in" | "out" | "err" }
+export type Which = Open | "in" | "out" | "err"
+export type Table = { [number]: Which }
 -- The descriptors that a program run by `exec` doesn't get.
 type Shut = { [number]: boolean }
 -- What processes have in common, and what a new one gets a copy of.
@@ -49,14 +55,44 @@ type Family = {
 	shut: Shut,
 	current: Node,
 	mask: number,
-	sockets: Sockets.Shared,
+	common: Common,
+}
+-- Counts what happens to pipes and the like, and has what sockets share once there are any.
+export type Common = { moments: number, sockets: any, tidy: (() -> ())? }
+
+-- What the modules for other kinds of descriptors work with.
+export type Host = {
+	opened: Table,
+	tables: { [Table]: true },
+	shut: Shut,
+	common: Common,
+	free: (first: number) -> number,
+	-- A descriptor for something without a name, at the first number that is free or a given one.
+	put: (own: FileTree.Own?, flags: number, fd: number?) -> (number, Node),
+	make: (parent: Node?, mode: number, entries: { [string]: Node }?) -> Node,
+	touch: (node: Node) -> (),
+	mask: () -> number,
+	find: (path: string, last: boolean) -> (number, Node, string, Node?),
+	network: Network.Network?,
+	-- Runs what may suspend the program.
+	outside: (act: () -> ...any) -> ...any,
+	-- Keeps a message that a program sent to the system's log.
+	log: (text: string) -> (),
+	ready: (open: Which, wanted: number) -> number,
+	edges: (open: Which) -> (number, number, number),
+	-- The next moment.
+	tick: () -> number,
 }
 
 export type Options = {
 	stdout: (text: string) -> (),
 	stderr: ((text: string) -> ())?,
+	-- What programs send to the system's log, and how urgent it is: 0 to 7, 0 most of all.
+	syslog: ((text: string, level: number) -> ())?,
 	-- The next piece of the input, or nil or "" at its end.
 	stdin: (() -> string?)?,
+	network: Network.Network?,
+	outside: ((act: () -> ...any) -> ...any)?,
 	files: { [string]: string }?,
 	programs: { [string]: any }?,
 	now: (() -> number)?,
@@ -122,7 +158,9 @@ export type Files = {
 	contents: () -> { [string]: string },
 	-- What an executable file holds.
 	program: (path: string) -> (number, string),
-	sockets: Sockets.Sockets,
+	host: Host,
+	-- When something here gets ready by itself.
+	due: () -> number?,
 	-- `replaced` is for a program that `exec` runs in this one's place.
 	fork: (options: Options, replaced: boolean?) -> Files,
 	-- Closes what a process that ends had open.
@@ -189,11 +227,11 @@ export function new(options: Options, family: Family?): Files
 		still: (boolean | "never")?
 	): (number, Node, string, Node?)
 		if string.sub(path, 1, 1) == "/" then
-			return tree.find(path, root, still)
+			return tree.find(path, root, still, self.host.outside)
 		elseif path == "" then
 			return Errno.ENOENT, current, "", nil
 		elseif not from or from == HERE then
-			return tree.find(path, current, still)
+			return tree.find(path, current, still, self.host.outside)
 		end
 		const open = opened[from]
 		if not open then
@@ -201,7 +239,7 @@ export function new(options: Options, family: Family?): Files
 		elseif type(open) == "string" or not open.node.entries then
 			return Errno.ENOTDIR, current, "", nil
 		end
-		return tree.find(path, open.node, still)
+		return tree.find(path, open.node, still, self.host.outside)
 	end
 
 	const function get(file: string | number, from: number?, still: boolean?): (number, Node?)
@@ -226,22 +264,16 @@ export function new(options: Options, family: Family?): Files
 		return if fd >= MOST_OPEN then Errno.EMFILE else fd
 	end
 
-	const common = if family then family.sockets else Sockets.shared()
-	const sockets = Sockets.new({
-		opened = opened,
-		tables = tables,
-		shut = shut,
-		free = free,
-		make = make,
-		touch = touch,
-		mask = function()
-			return mask
-		end,
-		find = function(path, last)
-			return find(path, nil, if last then nil else "never")
-		end,
-	}, common)
-	self.sockets = sockets
+	const common: Common = if family then family.common else { moments = 0, sockets = nil }
+	const function tidy()
+		if common.tidy then
+			common.tidy()
+		end
+	end
+	const function tick(): number
+		common.moments += 1
+		return common.moments
+	end
 
 	function self.open(path, flags, mode, from, folder, still)
 		const same = SAME[path] or tonumber(string.match(path, "^/dev/fd/(%d+)$") or "")
@@ -308,6 +340,7 @@ export function new(options: Options, family: Family?): Files
 			return Errno.EBADF
 		end
 		opened[fd], shut[fd] = nil, nil
+		tidy()
 		return 0
 	end
 
@@ -318,6 +351,7 @@ export function new(options: Options, family: Family?): Files
 		const copy = to or free(0)
 		if copy >= 0 then
 			opened[copy] = opened[fd]
+			tidy()
 			if copy ~= fd then
 				shut[copy] = shuts or nil
 			end
@@ -358,6 +392,17 @@ export function new(options: Options, family: Family?): Files
 			end
 			return 0
 		elseif command == SET_LOCK or command == WAIT_LOCK then
+			return 0
+		elseif command == ADD_SEALS or command == GET_SEALS then
+			const seals = if type(open) == "string" then nil else open.node.seals
+			if not seals then
+				return Errno.EINVAL
+			elseif command == GET_SEALS then
+				return seals
+			elseif bit32.btest(seals, NO_SEALING) then
+				return Errno.EPERM
+			end
+			(open :: Open).node.seals = bit32.bor(seals, value)
 			return 0
 		end
 		return if command == GET_LOCK then Errno.ENOSYS else Errno.EINVAL
@@ -414,21 +459,23 @@ export function new(options: Options, family: Family?): Files
 		end
 		-- Few bytes go in together or not at all.
 		const some = math.min(size, PIPE - #text)
+		if some < size then
+			open.node.filled = tick()
+		end
 		if some < size and (some == 0 or size <= TOGETHER) then
 			return if open.quick then Errno.EAGAIN else nil
 		end
+		open.node.arrived = tick()
+		open.node.since = if text == "" then open.node.arrived else open.node.since
 		open.node.pipe = text .. buffer.readstring(mem, at, some)
 		return some
 	end
 
-	function self.ready(fd, wanted)
-		const open = opened[fd]
-		if not open then
-			return INVALID
-		elseif type(open) == "string" then
+	const function state(open: Which, wanted: number): number
+		if type(open) == "string" then
 			return bit32.band(wanted, if open == "in" then CAN_READ else CAN_WRITE)
-		elseif open.node.socket then
-			return sockets.ready(open.node.socket, wanted)
+		elseif open.node.own then
+			return open.node.own.ready(wanted)
 		end
 		const text = open.node.pipe
 		if not text then
@@ -440,6 +487,119 @@ export function new(options: Options, family: Family?): Files
 		return bit32.band(wanted, if text == "" then 0 else CAN_READ)
 			+ (if held(open.node, true) then 0 else HUNG_UP)
 	end
+
+	const function ready(open: Which, wanted: number): number
+		if bit32.band(wanted, NORMAL_READ + NORMAL_WRITE) == 0 then
+			return state(open, wanted)
+		end
+		const reads = bit32.btest(wanted, NORMAL_READ)
+		const writes = bit32.btest(wanted, NORMAL_WRITE)
+		const more = (if reads then CAN_READ else 0) + if writes then CAN_WRITE else 0
+		const is = state(open, bit32.bor(wanted, more))
+		const both = (if reads and bit32.btest(is, CAN_READ) then NORMAL_READ else 0)
+			+ if writes and bit32.btest(is, CAN_WRITE) then NORMAL_WRITE else 0
+		const only = bit32.band(more, bit32.bnot(wanted))
+		return bit32.bor(bit32.band(is, bit32.bnot(only)), both)
+	end
+
+	function self.ready(fd, wanted)
+		const open = opened[fd]
+		return if open then ready(open, wanted) else INVALID
+	end
+
+	function self.due()
+		local first: number? = nil
+		for _, open in opened do
+			const own = if type(open) == "string" then nil else open.node.own
+			const time = if own and own.due then own.due() else nil
+			if time and (not first or time < first) then
+				first = time
+			end
+		end
+		return first
+	end
+
+	const function folder(parent: Node, name: string): Node
+		const entries = parent.entries :: { [string]: Node }
+		if not entries[name] then
+			entries[name] = make(parent, 0x1ED, {})
+		end
+		return entries[name]
+	end
+
+	const function log(message: string)
+		local level, text = string.match(message, "^<(%d+)>([^%z]*)")
+		text = string.gsub(text or message, "[%z\n]+$", "")
+		const when, rest = string.match(text, "^(%a%a%a [%d ]%d %d%d:%d%d:%d%d )(.*)$")
+		-- Without a date the text comes from a program that has none, and the date is now.
+		const now = if options.now then options.now() else 0
+		const date = when or string.gsub(os.date("!%b %d %H:%M:%S ", now), " 0", "  ", 1)
+		const line = `{date}lasm {rest or text}`
+		const at = folder(folder(root, "var"), "log")
+		const entries = at.entries
+		if entries then
+			const node = entries.syslog or make(at, 0x1A4, nil)
+			entries.syslog = node
+			if not node.entries and node.size + #line < LARGEST then
+				FileTree.grow(node, node.size + #line + 1)
+				buffer.writestring(node.data, node.size, `{line}\n`)
+				node.size += #line + 1
+				touch(node)
+			end
+		end
+		if options.syslog then
+			options.syslog(line, (tonumber(level) or 13) % 8)
+		end
+	end
+
+	self.host = {
+		log = log,
+		network = options.network,
+		outside = options.outside or function(act: () -> ...any): ...any
+			return act()
+		end,
+		opened = opened,
+		tables = tables,
+		shut = shut,
+		common = common,
+		free = free,
+		put = function(own: FileTree.Own?, flags: number, given: number?)
+			const fd = given or free(0)
+			const node = make(nil, 0x180, nil)
+			if fd >= 0 then
+				node.own = own
+				opened[fd] = {
+					node = node,
+					at = 0,
+					reads = true,
+					writes = true,
+					appends = false,
+					quick = bit32.btest(flags, QUICK),
+				}
+				shut[fd] = bit32.btest(flags, SHUT) or nil
+			end
+			return fd, node
+		end,
+		make = make,
+		touch = touch,
+		mask = function()
+			return mask
+		end,
+		find = function(path, last)
+			return find(path, nil, if last then nil else "never")
+		end,
+		ready = ready,
+		edges = function(open: Which)
+			if type(open) == "string" then
+				return 0, 0, 0
+			elseif open.node.own then
+				return open.node.own.edges()
+			end
+			const node = open.node
+			return node.arrived or 0, node.filled or 0, node.since or 0
+		end,
+		tick = tick,
+	}
 
 	function self.read(fd, mem, at, size)
 		const open = opened[fd]
@@ -461,8 +621,8 @@ export function new(options: Options, family: Family?): Files
 			return Errno.EISDIR
 		elseif open.node.pipe then
 			return drain(open, mem, at, size)
-		elseif open.node.socket then
-			const done, text = sockets.receive(open.node.socket, size, 0, open.quick == true)
+		elseif open.node.own then
+			const done, text = open.node.own.read(size, open.quick == true)
 			buffer.writestring(mem, at, text)
 			return done
 		elseif open.node.device then
@@ -497,9 +657,8 @@ export function new(options: Options, family: Family?): Files
 		const node = open.node
 		if node.pipe then
 			return fill(open, mem, at, size)
-		elseif node.socket then
-			const text = buffer.readstring(mem, at, size)
-			return sockets.send(node.socket, text, nil, open.quick == true)
+		elseif node.own then
+			return node.own.write(buffer.readstring(mem, at, size), open.quick == true)
 		elseif node.device then
 			return if node.device == "full" and size > 0 then Errno.ENOSPC else size
 		end
@@ -507,6 +666,14 @@ export function new(options: Options, family: Family?): Files
 		if from + size > LARGEST then
 			return Errno.EFBIG
 		elseif size > 0 then
+			const seals = node.seals or 0
+			if
+				bit32.btest(seals, NO_WRITING)
+				or bit32.btest(seals, NO_GROWING)
+				and from + size > node.size
+			then
+				return Errno.EPERM
+			end
 			FileTree.grow(node, from + size)
 			buffer.copy(node.data, from, mem, at, size)
 			node.size = math.max(node.size, from + size)
@@ -520,7 +687,7 @@ export function new(options: Options, family: Family?): Files
 		const open = opened[fd]
 		if not open then
 			return Errno.EBADF
-		elseif type(open) == "string" or open.node.pipe or open.node.socket then
+		elseif type(open) == "string" or open.node.pipe or open.node.own then
 			return Errno.ESPIPE
 		end
 		const from = if whence == 0 then
@@ -556,6 +723,15 @@ export function new(options: Options, family: Family?): Files
 			return Errno.EINVAL
 		elseif size > LARGEST then
 			return Errno.EFBIG
+		end
+		const seals = node.seals or 0
+		if
+			bit32.btest(seals, NO_GROWING)
+			and size > node.size
+			or bit32.btest(seals, NO_SHRINKING)
+			and size < node.size
+		then
+			return Errno.EPERM
 		end
 		if size > node.size then
 			FileTree.grow(node, size)
@@ -907,12 +1083,13 @@ export function new(options: Options, family: Family?): Files
 			shut = if replaced then {} else shut,
 			current = current,
 			mask = mask,
-			sockets = common,
+			common = common,
 		})
 	end
 
 	function self.leave()
 		tables[opened] = nil
+		tidy()
 	end
 
 	return self

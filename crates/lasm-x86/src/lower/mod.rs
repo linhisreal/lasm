@@ -102,7 +102,9 @@ pub(crate) fn lower(
     let items = dots(items, instruction_symbols, &data::DIALECT);
     let items = symbols::resolvers(items, labels::chosen);
     let items = symbols::bounds(items, |item| prelude::referenced_symbols(item, true));
-    let items = lasm_asm::starts::gather(items, |item| prelude::referenced_symbols(item, true));
+    let items = lasm_asm::starts::gather(items, ".quad", |item| {
+        prelude::referenced_symbols(item, true)
+    });
     let items = labels::got(items);
     let mut user = items.len();
     let mut items = symbols::absent(link_prelude(items, catches));

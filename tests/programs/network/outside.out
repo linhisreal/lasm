@@ -1,0 +1,44 @@
+HELLO
+echo.test 7 198.18.0.1
+again 1
+poll 1 4
+poll 1 1
+ONE
+epoll 1
+FROM A CHILD
+BYE
+HTTP/1.1 200 OK
+content-type: text/plain
+Content-Length: 36
+Connection: keep-alive
+
+GET http://web.test/a?b [x-one=1] -
+HTTP/1.1 200 OK
+content-type: text/plain
+Content-Length: 32
+Connection: keep-alive
+
+POST http://web.test/c [] abcde
+HTTP/1.1 200 OK
+content-type: text/plain
+Content-Length: 31
+Connection: keep-alive
+
+PUT http://web.test/d [] xyz12
+HTTP/1.1 502 Bad Gateway
+Content-Length: 14
+Connection: close
+
+HTTP/1.1 200 OK
+content-type: text/plain
+Content-Length: 27
+Connection: close
+
+GET https://10.1.2.3/ [] -
+HTTP/1.1 400 Bad Request
+Content-Length: 29
+Connection: close
+
+Only HTTP goes through here.
+closed.test: Connection refused
+WEB.test 198.18.0.2

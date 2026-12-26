@@ -19,6 +19,21 @@ export type Moment = { seconds: number, nanoseconds: number }
 type Device = "null" | "zero" | "full" | "random" | "urandom"
 const DEVICES: { Device } = { "null", "zero", "full", "random", "urandom" }
 
+-- What a descriptor without a file does: a socket, an event counter, a timer or an `epoll`.
+export type Own = {
+	-- Both give nil if they have to wait.
+	read: (size: number, quick: boolean) -> (number?, string),
+	write: (text: string, quick: boolean) -> number?,
+	ready: (wanted: number) -> number,
+	-- When something last arrived, when it last had no room, and since when there is something.
+	edges: () -> (number, number, number),
+	-- The time at which it will be ready without anyone's doing.
+	due: (() -> number?)?,
+	-- What the calls made for it work on.
+	kind: string,
+	its: any,
+}
+
 export type Node = {
 	entries: { [string]: Node }?,
 	parent: Node?,
@@ -39,6 +54,13 @@ export type Node = {
 	device: Device?,
 	-- A `Sockets.Socket`, whose module needs this one.
 	socket: any,
+	own: Own?,
+	-- The same three moments for a pipe.
+	arrived: number?,
+	filled: number?,
+	since: number?,
+	-- What may no longer be done to a file of `memfd_create`.
+	seals: number?,
 }
 
 export type FileTree = {
@@ -47,7 +69,12 @@ export type FileTree = {
 	touch: (node: Node) -> (),
 	now: () -> number,
 	-- `still` follows a link at the end only before a slash, and "never" not even then.
-	find: (path: string, start: Node, still: (boolean | "never")?) -> (number, Node, string, Node?),
+	find: (
+		path: string,
+		start: Node,
+		still: (boolean | "never")?,
+		outside: (act: () -> ...any) -> ...any
+	) -> (number, Node, string, Node?),
 }
 
 export function may(node: Node, wanted: number): boolean
@@ -184,7 +211,7 @@ export function new(
 	end
 
 	local zones, locales, commands, special = false, false, false, false
-	const function mount(path: string)
+	const function mount(path: string, outside: (act: () -> ...any) -> ...any)
 		if not commands and (string.find(path, "^/+bin") or string.find(path, "^/+usr/+bin")) then
 			commands = true
 			tools({ "bin" }, TOOLS)
@@ -195,20 +222,24 @@ export function new(
 		end
 		if not zones and string.find(path, "zoneinfo", 1, true) then
 			zones = true
-			add({ "usr", "share", "zoneinfo" }, ZoneFiles.files())
+			add({ "usr", "share", "zoneinfo" }, outside(ZoneFiles.files))
 		elseif not locales and string.find(path, "locale", 1, true) then
 			locales = true
-			add({ "usr", "lib", "locale" }, Locales.files())
+			add({ "usr", "lib", "locale" }, outside(Locales.files))
 		end
 	end
 
 	const function find(
 		path: string,
 		start: Node,
-		still: (boolean | "never")?
+		still: (boolean | "never")?,
+		outside: (act: () -> ...any) -> ...any
 	): (number, Node, string, Node?)
 		if still ~= "never" then
-			mount(if start == root and string.sub(path, 1, 1) ~= "/" then "/" .. path else path)
+			mount(
+				if start == root and string.sub(path, 1, 1) ~= "/" then "/" .. path else path,
+				outside
+			)
 		end
 		local folder, last, node = start, ".", start :: Node?
 		local slash = string.sub(path, -1) == "/"
@@ -246,7 +277,7 @@ export function new(
 			return Errno.ENOTDIR, folder, last, nil
 		end
 		if node and node.fill then
-			const text = node.fill()
+			const text: string = outside(node.fill)
 			node.fill, node.data, node.size = nil, buffer.fromstring(text), #text
 		end
 		return 0, folder, last, node

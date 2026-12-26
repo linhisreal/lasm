@@ -101,9 +101,17 @@ NOINLINE int __lasm_fork(int hooks)
 }
 int fork(void) { return __lasm_fork(1); }
 int vfork(void) { return fork(); }
-#if defined(__aarch64__) || defined(__riscv)
-int prctl(int option, long a, long b, long c, long d) { return answered(call6(167, option, a, b, c, d, 0)); }
+#if defined(__x86_64__)
+enum { SYS_CONTROL = 157 };
+#elif defined(__arm__)
+enum { SYS_CONTROL = 172 };
+#else
+enum { SYS_CONTROL = 167 };
 #endif
+int prctl(int option, long a, long b, long c, long d)
+{
+    return answered(call6(SYS_CONTROL, option, a, b, c, d, 0));
+}
 int wait4(int id, int *status, int options, void *used)
 {
     return answered(call6(SYS_WAIT, id, (long)status, options, (long)used, 0, 0));

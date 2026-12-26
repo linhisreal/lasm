@@ -1,5 +1,4 @@
 --!strict
-const DumpCalls = require("./DumpCalls")
 const DumpProgram = require("./DumpProgram")
 const DumpText = require("./DumpText")
 
@@ -483,8 +482,7 @@ export function hint(program: Program, trap: Trap, state: State?, memorySize: nu
 	elseif kind == "float" and program.arch == "x86_64" then
 		return floatHint(trap)
 	elseif kind == "syscall" then
-		const name = DumpCalls.missing(program.arch, trap.number or -1)
-		return if name then `{name} isn't in lasm; docs/runtime.md lists the calls it has` else nil
+		return `Linux has no call {trap.number}; the \`bridge\` option adds calls of your own`
 	end
 	return nil
 end

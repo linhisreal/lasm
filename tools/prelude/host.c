@@ -8,7 +8,8 @@ char *strcpy(char *to, const char *from);
 int strcmp(const char *a, const char *b);
 size_t strlen(const char *s);
 void *memset(void *to, int c, size_t n);
-long clock(void);
+struct moment;
+int clock_gettime(int which, struct moment *to);
 int __lasm_processors(void);
 
 enum { ESRCH = 3, ENOENT = 2, EPERM = 1, EFAULT = 14, EINVAL = 22, ENOTTY = 25, ENOSYS = 38, ENAMETOOLONG = 36 };
@@ -168,7 +169,7 @@ typedef long seconds;
 #else
 typedef i64 seconds;
 #endif
-typedef struct {
+typedef struct moment {
     seconds sec;
     long part;
 } moment;
@@ -178,9 +179,13 @@ typedef struct {
 } usage;
 int getrusage(int who, usage *to)
 {
-    long spent = who ? 0 : clock();
+    // Of the process, of the thread, and what its children used, which has a clock only here.
+    moment spent;
+    if (who < -1 || who > 1)
+        return failed(EINVAL);
+    clock_gettime(who < 0 ? 0x4C53 : who ? 3 : 2, &spent);
     memset(to, 0, sizeof *to);
-    to->user = (moment) { spent / 1000000, spent % 1000000 };
+    to->user = (moment) { spent.sec, spent.part / 1000 };
     // The most memory it had, in KiB: all there is.
     to->rest[0] = ((uptr)__builtin_frame_address(0) | 0xFFFF) / 1024 + 1;
     return 0;
@@ -188,12 +193,16 @@ int getrusage(int who, usage *to)
 long times(long *to)
 {
     // In hundredths of a second.
-    long spent = clock() / 10000;
+    moment now;
     if (to) {
-        to[0] = spent;
-        to[1] = to[2] = to[3] = 0;
+        for (int i = 0; i < 2; i++) {
+            clock_gettime(i ? 0x4C53 : 2, &now);
+            to[2 * i] = now.sec * 100 + now.part / 10000000;
+        }
+        to[1] = to[3] = 0;
     }
-    return spent;
+    clock_gettime(1, &now);
+    return now.sec * 100 + now.part / 10000000;
 }
 int clock_getres(int which, moment *to)
 {
@@ -220,7 +229,8 @@ int __clock_getres64(int which, moment64 *to)
 int __getrusage64(int who, struct { moment64 user, system; i64 rest[14]; } *to)
 {
     usage u;
-    getrusage(who, &u);
+    if (getrusage(who, &u))
+        return -1;
     memset(to, 0, sizeof *to);
     to->user = (moment64) { u.user.sec, u.user.part };
     to->rest[0] = u.rest[0];

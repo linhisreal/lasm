@@ -1,11 +1,12 @@
 --!strict
 const Jobs = require("./Jobs")
-const Unseen = require("@lasm/arm/Unseen")
-const Dump = require("@lasm/dump/Dump")
+const UnseenTypes = require("@lasm/arm/UnseenTypes")
+const DumpProgram = require("@lasm/dump/DumpProgram")
+const Network = require("@lasm/system/Network")
 const Syscalls = require("@lasm/system/Syscalls")
 
 export type Handler = Syscalls.Handler
-export type Debug = Dump.Debug
+export type Debug = DumpProgram.Debug
 
 export type Block = () -> (number?, number?)
 
@@ -44,7 +45,7 @@ export type Program = {
 	-- For each entry into the code, the bytes a copy has to match to be run as the original.
 	copies: { Copy }?,
 	-- For a program that may run code it writes, or change its own.
-	rewrites: Unseen.Rewrites?,
+	rewrites: UnseenTypes.Rewrites?,
 	-- Where the C library's code begins, if the program starts threads or may catch signals.
 	library: number?,
 	threads: {
@@ -65,8 +66,12 @@ export type RunOptions = {
 	stdout: ((text: string) -> ())?,
 	-- What a program writes to file 2, which goes to `stdout` without this.
 	stderr: ((text: string) -> ())?,
+	-- A line for the system's log, and how urgent it is: 0 to 7, 0 most of all.
+	syslog: ((text: string, level: number) -> ())?,
 	-- The next piece of the input, or nil or "" at its end.
 	stdin: (() -> string?)?,
+	-- What answers outside, for sockets.
+	network: Network.Network?,
 	files: { [string]: string }?,
 	-- What `argv` holds after the program's name.
 	args: { string }?,

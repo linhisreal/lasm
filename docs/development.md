@@ -56,6 +56,8 @@ These are written by scripts and never edited by hand.
 | `tools/prelude/*tables.py` | the header of the same name, on stdout | Python |
 | `tools/zones/build.py` | `Zones.luau` and `ZoneSource.luau` in `runtime/src/system/data`, from this machine's time zone rules (now tzdata 2026e, public domain) | zic |
 | `tools/locales/build.py` | `Locale*.luau` and `Collations*.luau` there, from this machine's glibc (now 2.39, whose locales claim no copyright) | localedef and its sources |
+| `tools/charsets/build.py` | `Charsets*.luau` and `CharsetNames.luau` there, from this machine's glibc (now 2.39) | gcc, and a folder of compiled locales as its argument |
+| `tools/syscalls/build.py` | `LinuxNumbers.luau` there, from the kernel's headers | gcc, and arm-linux-gnueabihf's headers |
 | `tests/programs/libc/regen.sh` | the C library tests, checked against this machine's own | x86-64 with gcc, clang, arm-linux-gnueabihf-gcc, libquadmath, and clang-20 for `variadic.c` |
 | `tests/programs/<arch>/c/regen.sh` | compiler output next to each `.c`, and its `.out` | gcc for x86-64; clang, ld.lld and qemu for the others, arm-linux-gnueabihf-gcc for ARM |
 | `crates/lasm-arm/tests/encodings/regen.sh` | the machine code in each `.txt` | GNU as for both ARM targets |

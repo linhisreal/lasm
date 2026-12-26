@@ -14,6 +14,8 @@ const LONGEST_NAME = 128
 -- MSG_CTRUNC, MSG_TRUNC, MSG_WAITALL and MSG_CMSG_CLOEXEC.
 const CUT_CONTROL, CUT, WHOLE, SHUTS = 8, 0x20, 0x100, 0x40000000
 const PEEK = 2
+-- MSG_WAITFORONE and MSG_DONTWAIT.
+const ONE, QUICK = 0x10000, 0x40
 -- SOL_SOCKET, IPPROTO_IP, IPPROTO_TCP and IPPROTO_IPV6.
 const SOCKET, LEVELS = 1, { [0] = true, [6] = true, [41] = true }
 const SEND_ROOM, RECEIVE_ROOM, TYPE, ERROR, LINGER, WHO, LISTENS, PROTOCOL, FAMILY =
@@ -29,8 +31,6 @@ const SEND_ROOM, RECEIVE_ROOM, TYPE, ERROR, LINGER, WHO, LISTENS, PROTOCOL, FAMI
 -- SO_RCVTIMEO and SO_SNDTIMEO, and those with 64-bit times.
 const RECEIVE_LIMITS, SEND_LIMITS = { [20] = true, [66] = true }, { [21] = true, [67] = true }
 const USER = 1000
--- How long a call with a time limit waits before it looks again.
-const GLANCE = 0.01
 -- What `socketcall` takes first.
 const OLDER = {
 	"socket",
@@ -53,14 +53,18 @@ const OLDER = {
 	"accept4",
 }
 
+const function after(did: number): number?
+	return if did > Arrivals.KEPT then Errno.EINTR else nil
+end
+
 const function word32(value: number): string
 	return string.pack("<I4", value)
 end
 
-const function byName(context: CallContext.Context): { [string]: Call }
+export function new(context: CallContext.Context): { [string]: Call }
 	const abi, options = context.abi, context.options
 	const files, processes, clock = options.files, options.processes, options.clock
-	const sockets = files.sockets
+	const sockets = Sockets.new(files.host)
 	const word = if abi.resultHigh then 8 else 4
 	const calls: { [string]: Call } = {}
 
@@ -104,25 +108,9 @@ const function byName(context: CallContext.Context): { [string]: Call }
 	end
 
 	const function patiently(limit: number?, try: () -> number?): number
-		const now = try()
-		if now or not limit then
-			return now or context.wait(try)
-		end
-		const past = clock() + limit
-		while clock() < past do
-			const did = options.arrive(function(did)
-				return if did > Arrivals.KEPT then Errno.EINTR else nil
-			end)
-			if did > Arrivals.KEPT then
-				return Errno.EINTR
-			end
-			options.threads.sleep(math.min(past, clock() + GLANCE))
-			const later = try()
-			if later then
-				return later
-			end
-		end
-		return Errno.EAGAIN
+		const past = if limit then clock() + limit else nil
+		-- One with a limit isn't made again after a signal.
+		return FileCalls.await(context, try, past, if limit then after else nil) or Errno.EAGAIN
 	end
 
 	function calls.socket(args)
@@ -464,6 +452,68 @@ const function byName(context: CallContext.Context): { [string]: Call }
 		return 0
 	end)
 
+	-- Each entry of a list is a `struct msghdr` and how much was sent or received.
+	const ENTRY = HEADER + word
+	function calls.sendmmsg(args, mem, store)
+		for i = 0, args[3] - 1 do
+			const at = args[2] + ENTRY * i
+			const done = calls.sendmsg({ args[1], at, args[4] }, mem, store)
+			if done < 0 then
+				return if i > 0 then i else done
+			end
+			buffer.writeu32(mem, store(at + HEADER, 4), done)
+		end
+		return args[3]
+	end
+	const function gathers(size: number): Call
+		return function(args, mem, store)
+			local past: number? = nil
+			if args[5] ~= 0 then
+				const seconds, part = context.moment(mem, 5, 0, size)
+				if not seconds then
+					return Errno.EFAULT
+				end
+				past = clock() + seconds + part / 1e9
+			end
+			const quick = bit32.btest(args[4], ONE)
+			for i = 0, args[3] - 1 do
+				const at = args[2] + ENTRY * i
+				const flags = bit32.band(args[4], bit32.bnot(ONE))
+					+ if quick and i > 0 then QUICK else 0
+				const done = calls.recvmsg({ args[1], at, flags }, mem, store)
+				if done < 0 then
+					return if i > 0 then i else done
+				end
+				buffer.writeu32(mem, store(at + HEADER, 4), done)
+				-- Linux looks at the time only between messages too.
+				if past and clock() >= past then
+					return i + 1
+				end
+			end
+			return args[3]
+		end
+	end
+	calls.recvmmsg, calls.recvmmsg_time64 = gathers(abi.span), gathers(16)
+
+	-- The C library's own: 0 finds the address of a name, and 1 the name of an address.
+	function calls.lasm_resolve(args, mem, store)
+		if args[1] == 0 then
+			const name = context.text(mem, args[2])
+			const at = if name then sockets.resolve(name) else nil
+			if not at then
+				return Errno.ENOENT
+			end
+			buffer.writestring(mem, store(args[3], 4), at)
+			return 0
+		end
+		const name = sockets.named(bytes(mem, args[2], 4) or "")
+		if not name or #name >= args[4] then
+			return Errno.ENOENT
+		end
+		buffer.writestring(mem, store(args[3], #name + 1), name .. "\0")
+		return 0
+	end
+
 	function calls.socketcall(args, mem, store)
 		const act = calls[OLDER[args[1]] or ""]
 		if not act then
@@ -478,13 +528,4 @@ const function byName(context: CallContext.Context): { [string]: Call }
 		return act(its, mem, store)
 	end
 	return calls
-end
-
-export function new(context: CallContext.Context): CallContext.Calls
-	const calls = byName(context)
-	const numbered = {}
-	for number, name in context.abi.others do
-		numbered[number] = calls[name]
-	end
-	return numbered
 end

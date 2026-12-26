@@ -38,6 +38,10 @@ export type Processes = {
 	parent: (id: number) -> number,
 	-- Lets the children that are left run to their end.
 	finish: () -> (),
+	-- `spent` tells how long the process ran.
+	spends: (id: number, spent: () -> number) -> (),
+	-- The same for the children it has waited for, and theirs.
+	children: (id: number) -> number,
 	totals: { turns: number, yields: number, written: number },
 }
 
@@ -57,6 +61,8 @@ export function new(yield: () -> ()): Processes
 	local dated = false
 	local rounds = false
 	const takes: { [number]: Take? } = {}
+	const spenders: { [number]: () -> number } = {}
+	const children: { [number]: number } = {}
 	local doomed: number? = nil
 	local finish: ((signal: number) -> ())? = nil
 
@@ -187,6 +193,9 @@ export function new(yield: () -> ()): Processes
 					any = true
 					if process.status then
 						table.remove(others, i)
+						const spent = spenders[process.id]
+						const all = (if spent then spent() else 0) + (children[process.id] or 0)
+						children[parent] = (children[parent] or 0) + all
 						return process.id, process.status
 					end
 				end
@@ -246,8 +255,10 @@ export function new(yield: () -> ()): Processes
 				const result = try()
 				if result then
 					progress = true
+					threads.running(true)
 					return result
 				end
+				threads.running(false)
 				const due = threads.rings()
 				if due and current ~= FIRST then
 					dated = true
@@ -283,6 +294,12 @@ export function new(yield: () -> ()): Processes
 			while more do
 				more = round()
 			end
+		end,
+		spends = function(id, spent)
+			spenders[id] = spent
+		end,
+		children = function(id)
+			return children[id] or 0
 		end,
 		totals = { turns = 0, yields = 0, written = 0 },
 	}

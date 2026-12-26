@@ -13,6 +13,7 @@ mod dump;
 mod include;
 mod json;
 mod report;
+mod symbols;
 
 #[derive(Parser)]
 #[command(version, about = "Compile assembly into Luau modules for Roblox")]
@@ -65,6 +66,9 @@ enum Command {
         /// doesn't see.
         #[arg(long)]
         code_in_memory: bool,
+        /// Write the functions' addresses as an ELF file too, for `gprof`, `nm` and `addr2line`.
+        #[arg(long, value_name = "FILE", conflicts_with = "out_dir")]
+        symbols: Option<PathBuf>,
         /// Print build errors as JSON on stdout.
         #[arg(long)]
         json: bool,
@@ -235,6 +239,7 @@ fn run(cli: Cli) -> Result<()> {
             float_abi,
             vector_bits,
             code_in_memory,
+            symbols,
             json,
         } => {
             let switches = Switches {
@@ -242,6 +247,7 @@ fn run(cli: Cli) -> Result<()> {
                 json,
                 optimize: !no_opt,
                 comments: !no_comments,
+                symbols,
                 machine: Machine {
                     vector_bits,
                     float_abi: float_abi.map(|abi| match abi {
@@ -305,6 +311,7 @@ struct Switches {
     json: bool,
     optimize: bool,
     comments: bool,
+    symbols: Option<PathBuf>,
     machine: Machine,
 }
 
@@ -334,6 +341,10 @@ fn build(input: &Path, output: &Path, arch: Arch, switches: &Switches) -> Result
     }
     let text = lasm_codegen::emit(&optimized, &name, &options);
     fs::write(output, &text).with_context(|| format!("error: writing {}", output.display()))?;
+    if let Some(path) = &switches.symbols {
+        fs::write(path, symbols::elf(&program, arch))
+            .with_context(|| format!("error: writing {}", path.display()))?;
+    }
     if !switches.quiet {
         let before = before
             .map(|b| format!(" ({} before cleanup)", kilobytes(b)))

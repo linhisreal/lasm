@@ -21,7 +21,10 @@ const SHUT = 0x80000
 const NOW, OMIT = 0x3FFFFFFF, 0x3FFFFFFE
 const MOST_POLLED, MOST_PARTS = 1024, 1024
 -- How long a `poll` with a time limit waits before it looks again.
-const GLANCE = 0.01
+const GLANCE, SOON = 0.01, 0.0005
+const AGAIN = -math.huge
+-- What a program that SIGPIPE ends leaves with, and MSG_NOSIGNAL.
+const BROKEN, NO_SIGNAL = 0x4C53000D, 0x4000
 -- What `statfs` tells: a tmpfs of 1 GiB.
 const TMPFS, BLOCK, BLOCKS = 0x1021994, 4096, 262144
 
@@ -102,6 +105,75 @@ export function write(
 		return rest(context, fd, mem, addr, size, done or 0)
 	end
 	return done
+end
+
+export function breaking(
+	options: CallContext.SyscallOptions,
+	call: Call,
+	flags: number
+): CallContext.Handler
+	-- `flags` is the argument that may say that there is no SIGPIPE, if there is one.
+	return function(args, mem, store)
+		const result = call(args, mem, store)
+		const told = flags > 0 and bit32.btest(args[flags], NO_SIGNAL)
+		if result == Errno.EPIPE and not told and options.broken() then
+			options.onExit(BROKEN)
+			return false, nil
+		end
+		return true, result
+	end
+end
+
+export function await(
+	context: CallContext.Context,
+	try: () -> number?,
+	past: number?,
+	after: ((did: number) -> number?)?
+): number?
+	-- Without a time limit there is always a result. Nothing tells when a timer is ready.
+	const options = context.options
+	const files, clock = options.files, options.clock
+	const ending = after or CallContext.interrupted
+	const function ended(did: number): number?
+		return ending(did)
+	end
+	while true do
+		const result = try()
+		if result then
+			return result
+		end
+		const due, now = files.due(), clock()
+		if not past and not due then
+			const later = context.wait(function()
+				-- Another thread may have set a timer meanwhile.
+				return try() or if files.due() then AGAIN else nil
+			end, ended)
+			if later ~= AGAIN then
+				return later
+			end
+		elseif past and now >= past then
+			return nil
+		end
+		const stopped = ended(options.arrive(ended))
+		if stopped then
+			return stopped
+		end
+		const next = now + math.min(GLANCE, math.max((due or math.huge) - now, SOON))
+		options.threads.sleep(math.min(past or next, next))
+	end
+end
+
+export function read(
+	context: CallContext.Context,
+	fd: number,
+	mem: buffer,
+	at: number,
+	size: number
+): number
+	const files = context.options.files
+	return files.read(fd, mem, at, size) or await(context, function()
+		return files.read(fd, mem, at, size)
+	end) :: number
 end
 
 export type Part = { at: number, size: number }
@@ -309,9 +381,7 @@ const function byName(context: CallContext.Context): { [string]: Call }
 	function calls.read(args, mem, store)
 		const size = args[3]
 		const at = if size > 0 then store(args[2], size) else 0
-		return files.read(args[1], mem, at, size) or context.wait(function()
-			return files.read(args[1], mem, at, size)
-		end)
+		return read(context, args[1], mem, at, size)
 	end
 
 	-- No handler lets `poll` go on.
@@ -335,21 +405,10 @@ const function byName(context: CallContext.Context): { [string]: Call }
 			end
 			return found
 		end
-		if not past then
-			return context.wait(function()
-				const found = look()
-				return if found > 0 then found else nil
-			end, ended)
-		end
-		while true do
+		return await(context, function()
 			const found = look()
-			if found > 0 or clock() >= past then
-				return found
-			elseif context.options.arrive(ended) > Arrivals.KEPT then
-				return Errno.EINTR
-			end
-			context.options.threads.sleep(math.min(past, clock() + GLANCE))
-		end
+			return if found > 0 then found else nil
+		end, past, ended) or 0
 	end
 
 	const function polls(size: number): Call

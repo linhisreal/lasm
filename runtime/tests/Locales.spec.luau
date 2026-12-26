@@ -16,7 +16,9 @@ type Case = { string | number }
 
 return {
 	sortsAsGlibcDoes = function()
-		const orders = Collate.new()
+		const orders = Collate.new(function(act)
+			return act()
+		end)
 		const cases: { Case } = {
 			{ "de_DE.utf8", "旟悶梼礲", "齅緝定瑸鮟腁", -1, -1, -1 },
 			{ "de_DE.utf8", "イトゼ𤡞𧆔", "トイゼ𧆔𤡞", -1, -1, -1 },

@@ -428,6 +428,11 @@ NOINLINE int __lasm_is_here(const char *name)
     return !strcasecmp(name, "localhost") || !strcasecmp(name, "ip6-localhost") || !strcasecmp(name, own);
 }
 
+// The runtime makes up an address for each name that the host may know.
+enum { SYS_RESOLVE = 0xFF5, ADDRESS_OF = 0, NAME_OF = 1 };
+INLINE int resolves(const char *name, void *at) { return *name && !call6(SYS_RESOLVE, ADDRESS_OF, (long)name, (long)at, 0, 0, 0); }
+INLINE int named(const void *at, char *name, size_t room) { return !call6(SYS_RESOLVE, NAME_OF, (long)at, (long)name, room, 0, 0); }
+
 __thread int __lasm_host_error;
 int *__h_errno_location(void) { return &__lasm_host_error; }
 const char *hstrerror(int code)
@@ -473,6 +478,8 @@ host *gethostbyname2(const char *name, int family)
         return __lasm_host_is(name, family, at);
     if (__lasm_is_here(name))
         return __lasm_host_is(name, family, family == INET ? "\177\0\0\1" : (const void *)in6addr_loopback);
+    if (family == INET && resolves(name, at))
+        return __lasm_host_is(name, family, at);
     __lasm_host_error = 1;
     return 0;
 }
@@ -490,6 +497,9 @@ host *gethostbyaddr(const void *at, length n, int family)
 {
     if (__lasm_loops(family, at))
         return __lasm_host_is("localhost", family, at);
+    char name[256];
+    if (family == INET && named(at, name, sizeof name))
+        return __lasm_host_is(name, family, at);
     __lasm_host_error = 1;
     return 0;
 }
@@ -596,8 +606,15 @@ int getaddrinfo(const char *name, const char *wanted, const info *hints, info **
         if (family == INET)
             return -9;
         families[count++] = INET6;
-    } else if (flags & NUMERIC_HOST || !__lasm_is_here(name)) {
+    } else if (flags & NUMERIC_HOST) {
         return NO_NAME;
+    } else if (!__lasm_is_here(name)) {
+        int maps = family == INET6 && flags & MAPPED;
+        if (family == INET6 && !maps || !resolves(name, at[0] + 12 * maps))
+            return NO_NAME;
+        if (maps)
+            memcpy(at[0], "\0\0\0\0\0\0\0\0\0\0\377\377", 12);
+        families[count++] = maps ? INET6 : INET;
     } else {
         for (int i = 0; i < 2; i++) {
             int its = i ? INET : INET6;
@@ -645,9 +662,11 @@ int getnameinfo(const void *from, length size, char *name, length room, char *wa
         return FAMILY;
     if (name && room) {
         const u8 *its = at->family == INET ? (const u8 *)&((const name4 *)at)->host : at->host;
-        char text[46];
+        char text[256];
         if (!(flags & AS_NUMBER) && __lasm_loops(at->family, its))
             strcpy(text, "localhost");
+        else if (!(flags & AS_NUMBER) && at->family == INET && named(its, text, sizeof text))
+            ;
         else if (flags & NEEDS_NAME)
             return NO_NAME;
         else

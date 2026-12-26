@@ -104,5 +104,6 @@ pub(crate) fn gather(items: Vec<Item>, isa: Isa) -> Vec<Item> {
         crate::a64::parser::parse_as(&text, isa).expect("a resolver's code parses")
     });
     let items = symbols::bounds(items, referenced_symbols);
-    starts::gather(items, referenced_symbols)
+    let pointer = if isa == Isa::A64 { ".xword" } else { ".word" };
+    starts::gather(items, pointer, referenced_symbols)
 }

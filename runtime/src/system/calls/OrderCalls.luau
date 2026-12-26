@@ -52,10 +52,22 @@ end
 
 export function new(context: CallContext.Context): CallContext.Calls
 	const text = context.text
+	const outside = context.options.outside
 	local orders: Collate.Collate? = nil
+	const known: { [string]: number } = {}
+
+	const function named(name: string): number?
+		const order: number? = known[name] or outside(function()
+			return Locales.order(name)
+		end)
+		if order then
+			known[name] = order
+		end
+		return order
+	end
 
 	const function sorted(): Collate.Collate
-		const made = orders or Collate.new()
+		const made = orders or Collate.new(outside)
 		orders = made
 		return made
 	end
@@ -70,7 +82,7 @@ export function new(context: CallContext.Context): CallContext.Calls
 
 	return {
 		[COMPARE] = function(args, mem)
-			const order = Locales.order(text(mem, args[1]) or "")
+			const order = named(text(mem, args[1]) or "")
 			const a = characters(mem, args[2], args[4])
 			const b = characters(mem, args[3], args[4])
 			if not order or not a or not b then
@@ -79,7 +91,7 @@ export function new(context: CallContext.Context): CallContext.Calls
 			return sorted().compare(order, a, b, args[4] ~= 1)
 		end,
 		[TRANSFORM] = function(args, mem, store)
-			const order = Locales.order(text(mem, args[1]) or "")
+			const order = named(text(mem, args[1]) or "")
 			const chars = characters(mem, args[2], args[5])
 			if not order or not chars then
 				return Errno.EFAULT

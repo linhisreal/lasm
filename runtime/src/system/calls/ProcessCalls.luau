@@ -75,7 +75,7 @@ export function new(context: CallContext.Context): CallContext.Calls
 				options.direct(args[2], args[3])
 				return 0
 			elseif what == RING then
-				options.ring(args[2] + args[3] / 1e6, args[4] + args[5] / 1e6)
+				options.ring(args[6], args[2] + args[3] / 1e6, args[4] + args[5] / 1e6)
 				return 0
 			end
 			return options.fork(args[2], args[3], args[4])
@@ -88,11 +88,9 @@ export function new(context: CallContext.Context): CallContext.Calls
 		end,
 		[context.abi.wait] = wait,
 	}
-	for number, name in context.abi.others do
-		if name == "waitpid" then
-			calls[number] = function(args, mem, store)
-				return wait({ args[1], args[2], args[3], 0 }, mem, store)
-			end
+	if context.abi.waitOlder then
+		calls[context.abi.waitOlder] = function(args, mem, store)
+			return wait({ args[1], args[2], args[3], 0 }, mem, store)
 		end
 	end
 	return calls

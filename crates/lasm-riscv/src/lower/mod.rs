@@ -50,7 +50,7 @@ pub(crate) fn lower(
     let items = dots(items, instruction_symbols, &DIALECT);
     let items = symbols::resolvers(items, labels::chosen);
     let items = symbols::bounds(items, prelude::referenced_symbols);
-    let items = lasm_asm::starts::gather(items, prelude::referenced_symbols);
+    let items = lasm_asm::starts::gather(items, ".word", prelude::referenced_symbols);
     let mut user = items.len();
     let mut items = symbols::absent(link_prelude(items, abi, catches));
     if catches {

@@ -7,6 +7,7 @@ void *realloc(void *p, size_t n);
 void free(void *p);
 void *memcpy(void *to, const void *from, size_t n);
 void *memmove(void *to, const void *from, size_t n);
+int atoi(const char *s);
 size_t strlen(const char *s);
 char *strchr(const char *s, int c);
 int strcmp(const char *a, const char *b);
@@ -411,6 +412,30 @@ NOINLINE void __lasm_word_end(reader *r)
     if (r->text)
         *r->text = 0;
 }
+extern struct {
+    int count;
+    char **all;
+} __lasm_given;
+NOINLINE const char *__lasm_word_arguments(void)
+{
+    // They stay the same while the program runs.
+    static char *joined;
+    size_t size = 1, n = 0;
+    if (joined || !__lasm_given.count)
+        return joined ? joined : "";
+    for (int i = 1; i <= __lasm_given.count; i++)
+        size += strlen(__lasm_given.all[i]) + 1;
+    if (!(joined = malloc(size)))
+        return "";
+    for (int i = 1; i <= __lasm_given.count; i++) {
+        size_t more = strlen(__lasm_given.all[i]);
+        memcpy(joined + n, __lasm_given.all[i], more);
+        joined[n += more] = ' ';
+        n++;
+    }
+    joined[n - 1] = 0;
+    return joined;
+}
 NOINLINE void __lasm_word_value(reader *r, const char *s, int quoted)
 {
     // What an expansion gave: split into words unless it is between quotes.
@@ -599,7 +624,7 @@ NOINLINE const char *__lasm_word_dollar(reader *r, const char *s, int quoted)
         __lasm_word_run(r, start, s - start, quoted);
         return s + 1;
     }
-    int brace = *s == '{', length = brace && s[1] == '#' && s[2] != '}';
+    int brace = *s == '{', length = brace && s[1] == '#';
     const char *from = s;
     s += brace + length;
     if ((*s | 32) - 'a' < 26u || *s == '_')
@@ -619,12 +644,20 @@ NOINLINE const char *__lasm_word_dollar(reader *r, const char *s, int quoted)
         return from;
     }
     const char *value = 0;
-    int special = strchr("*@$#", *name) != 0;
+    int special = strchr("*@$#", *name) != 0, digits = *name - '0' < 10u, many = *name == '*' || *name == '@';
+    // Each argument stays a word of its own.
+    int apart = quoted == 1 && *name == '@' && !length;
+    if (length && special && !many)
+        return r->error = SYNTAX, s;
     if (*name == '$')
         value = number, snprintf(number, sizeof number, "%d", getpid());
     else if (*name == '#')
-        value = "0";
-    else if (!special)
+        value = number, snprintf(number, sizeof number, "%d", __lasm_given.count);
+    else if (many)
+        value = __lasm_word_arguments();
+    else if (digits)
+        value = atoi(name) <= __lasm_given.count ? __lasm_given.all[atoi(name)] : 0;
+    else
         value = getenv(name);
     if (!brace)
         goto show;
@@ -637,9 +670,22 @@ NOINLINE const char *__lasm_word_dollar(reader *r, const char *s, int quoted)
         s++;
         goto show;
     }
-    if (length || !act || !strchr("-=?+%#", act))
+    if (!act || !strchr("-=?+%#", act))
         return r->error = SYNTAX, s;
     s++;
+    if (length || apart) {
+        // Glibc takes what follows for the length, but not for the arguments.
+        int set = value && (*value || !colon);
+        s = __lasm_word_inner(r, s + (*s == act), &made, 1);
+        if (length && !many && act != '?' && act != '%' && act != '#' && set == (act == '+')) {
+            snprintf(number, sizeof number, "%d", made ? (int)strlen(made) : 0);
+            __lasm_word_value(r, number, quoted);
+            free(made);
+            return s;
+        }
+        free(made);
+        goto show;
+    }
     int set = value && (*value || !colon);
     if (act == '%' || act == '#') {
         int most = *s == act;
@@ -672,9 +718,7 @@ NOINLINE const char *__lasm_word_dollar(reader *r, const char *s, int quoted)
         return __lasm_word_expand(r, s, '}', quoted);
     s = __lasm_word_inner(r, s, &made, 0);
     if (act == '=' && !set && !r->error) {
-        if (special || *name - '0' < 10u)
-            r->error = SYNTAX;
-        else
+        if (!special)
             setenv(name, made ? made : "", 1);
         __lasm_word_value(r, made ? made : "", quoted);
     } else if (act == '?' && !set && !r->error) {
@@ -689,8 +733,15 @@ show:
     if (!value && r->flags & NEEDS_VALUE && !special)
         return r->error = NO_VALUE, s;
     if (length) {
-        snprintf(number, sizeof number, "%d", (int)(value && !special ? strlen(value) : 0));
+        snprintf(number, sizeof number, "%d", many ? __lasm_given.count : value ? (int)strlen(value) : 0);
         value = number;
+    }
+    for (int i = 1; apart && i <= __lasm_given.count; i++) {
+        if (i > 1)
+            __lasm_word_end(r);
+        r->has = 1;
+        __lasm_word_value(r, __lasm_given.all[i], 1);
+        value = 0;
     }
     if (value)
         __lasm_word_value(r, value, quoted);

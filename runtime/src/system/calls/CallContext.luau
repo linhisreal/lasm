@@ -1,7 +1,7 @@
 --!strict
 const SyscallAbis = require("./SyscallAbis")
 const Tags = require("@lasm/arm/Tags")
-const ScalableState = require("@lasm/arm/scalable/ScalableState")
+const ScalableLengths = require("@lasm/arm/scalable/ScalableLengths")
 const Guards = require("@lasm/riscv/Guards")
 const Arrivals = require("@lasm/run/Arrivals")
 const Processes = require("@lasm/run/Processes")
@@ -37,10 +37,12 @@ export type SyscallOptions = {
 	protect: ((addr: number, size: number, write: boolean) -> ())?,
 	-- Where a fault goes on, or 0 if nothing took the last one.
 	fault: ((entry: number, record: number) -> ())?,
+	-- Runs what may yield, as loading a module does, outside the coroutines of threads.
+	outside: (act: () -> ...any) -> ...any,
 	rights: Rights.Rights?,
 	tags: Tags.Tags?,
 	guards: Guards.Guards?,
-	lengths: ScalableState.Lengths?,
+	lengths: ScalableLengths.Lengths?,
 	resizes: boolean?,
 	free: number?,
 	stack: (() -> number)?,
@@ -65,7 +67,11 @@ export type SyscallOptions = {
 	-- A signal for one of its threads.
 	direct: (thread: number, signal: number) -> (),
 	-- SIGALRM at a time and every so often after it. 0 for no more.
-	ring: (at: number, every: number) -> (),
+	ring: (which: number, at: number, every: number) -> (),
+	-- Where the code starts and ends.
+	code: () -> (number, number),
+	-- What is told now and then where the program is.
+	sampler: { act: ((pc: number) -> ())? },
 	-- What a handler did.
 	returned: (did: number) -> (),
 	-- A jump out of the handlers past the first `level`.

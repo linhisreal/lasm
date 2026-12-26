@@ -19,10 +19,18 @@ type Thread = {
 	answer: { [any]: any }?,
 	-- What it had in `own` when another one got its turn.
 	kept: buffer?,
+	-- How long it has run, and whether it only waited when another one got its turn.
+	spent: number,
+	idle: boolean?,
 }
 
 -- When a timer goes off, and how often after that.
 export type Bell = { at: number, every: number }
+export type Bells = { [number]: Bell }
+-- The first goes by the time that passes, the others by what the program uses of the processor.
+export const REAL, VIRTUAL, PROFILE = 0, 1, 2
+-- SIGALRM, SIGVTALRM and SIGPROF.
+export const SIGNALS = { [REAL] = 14, [VIRTUAL] = 26, [PROFILE] = 27 }
 
 export type Threads = {
 	start: (id: number, monitor: number, body: () -> ()) -> (),
@@ -34,10 +42,16 @@ export type Threads = {
 	signal: () -> (),
 	sleep: (past: number) -> number,
 	-- Calls something at a time, and every so often after it unless that is 0.
-	ring: (at: number, every: number, act: () -> ()) -> (),
-	bell: () -> Bell?,
-	-- Calls it if it is time. False if there is nothing to come and nothing came.
+	ring: (which: number, at: number, every: number, act: () -> ()) -> (),
+	bells: () -> Bells,
+	-- Calls them if it is time. False if waiting brings none and none came.
 	rings: () -> boolean,
+	-- Says whether the program runs or waits, and gives what was so before.
+	running: (on: boolean) -> boolean,
+	-- How long this thread, or all of them, ran.
+	spent: (own: boolean) -> number,
+	-- Adds what this thread did elsewhere.
+	used: (seconds: number) -> (),
 	-- Gives the others a turn, and then the engine.
 	pause: () -> (),
 	switch: () -> (),
@@ -70,16 +84,43 @@ export function new(
 		expects: () -> boolean,
 		-- Memory that every thread has for itself: SME's `za`.
 		own: { base: number, size: number }?,
+		-- What the program that this one replaced used.
+		spent: number?,
 	}
 ): Threads
 	const mem, clock, yield = options.mem, options.clock, options.yield
-	const main: Thread = { id = options.id, result = 0, waits = false, long = false }
+	const main: Thread = { id = options.id, result = 0, waits = false, long = false, spent = 0 }
 	const others: { Thread } = {}
 	local current = main
 	local cell: number? = nil
 	local short = 0
-	local bell: Bell? = nil
-	local act: () -> ()
+	const bells: Bells = {}
+	const acts: { [number]: () -> () } = {}
+	local spent = options.spent or 0
+	-- Since when the program runs, or nil while it waits.
+	local since: number? = clock()
+
+	const function used(seconds: number)
+		current.spent += seconds
+		spent += seconds
+	end
+
+	const function running(on: boolean): boolean
+		const before = since
+		if (before ~= nil) ~= on then
+			const now = clock()
+			if before then
+				used(now - before)
+			end
+			since = if on then now else nil
+		end
+		return before ~= nil
+	end
+
+	const function total(own: boolean): number
+		const more = if since then clock() - since else 0
+		return (if own then current.spent else spent) + more
+	end
 
 	const function clear()
 		-- An exclusive store fails if another thread ran since the load.
@@ -114,39 +155,47 @@ export function new(
 	end
 
 	const function rings(): boolean
-		const due = bell
-		if not due then
+		if next(bells) == nil then
 			return false
 		end
-		const now = clock()
-		if now < due.at then
-			return true
+		local comes = bells[REAL] ~= nil
+		for which, due in table.clone(bells) do
+			const now = if which == REAL then clock() else total(false)
+			if now >= due.at then
+				if due.every > 0 then
+					-- Those that were missed count as one.
+					due.at += due.every * (math.floor((now - due.at) / due.every) + 1)
+				else
+					bells[which] = nil
+				end
+				acts[which]()
+				comes = true
+			end
 		end
-		if due.every > 0 then
-			-- Those that were missed count as one.
-			due.at += due.every * (math.floor((now - due.at) / due.every) + 1)
-		else
-			bell = nil
-		end
-		act()
-		return true
+		return comes
 	end
 
 	const function resume(thread: Thread)
 		const co = thread.co :: thread
 		clear()
 		exchange(main, thread)
+		const was = running(false)
 		current = thread
+		running(not thread.idle)
 		local ok, err = coroutine.resume(co)
 		while ok and thread.asked do
 			const act = thread.asked :: () -> ...any
 			thread.asked = nil
+			const ran = running(false)
 			current = main
 			thread.answer = table.pack(act())
 			current = thread
+			running(ran)
 			ok, err = coroutine.resume(co)
 		end
+		thread.idle = not running(false)
 		current = main
+		running(was)
 		exchange(thread, main)
 		clear()
 		if coroutine.status(co) == "dead" then
@@ -164,7 +213,9 @@ export function new(
 
 	const function breathe()
 		short = 0
+		const ran = running(false)
 		yield()
+		running(ran)
 	end
 
 	const function round(): boolean
@@ -185,6 +236,7 @@ export function new(
 
 	const function rest()
 		-- Only the first thread gets here: the others run until it can go on.
+		const ran = running(false)
 		while main.waits do
 			if round() then
 				short += 1
@@ -200,11 +252,12 @@ export function new(
 					breathe()
 				elseif not options.expects() then
 					wakeUp(main, Errno.EDEADLK)
-					return
+					break
 				end
 			end
 			late(main)
 		end
+		running(ran)
 	end
 
 	const function rejoin(thread: Thread)
@@ -225,7 +278,10 @@ export function new(
 	const function outside(act: () -> ...any): ...any
 		const thread = current
 		if thread == main then
-			return act()
+			const ran = running(false)
+			const answer = table.pack(act())
+			running(ran)
+			return table.unpack(answer, 1, answer.n)
 		end
 		thread.asked = act
 		coroutine.yield()
@@ -236,7 +292,14 @@ export function new(
 		start = function(id, monitor, body)
 			cell = monitor
 			const co = coroutine.create(body)
-			table.insert(others, { id = id, co = co, result = 0, waits = false, long = false })
+			table.insert(others, {
+				id = id,
+				co = co,
+				result = 0,
+				waits = false,
+				long = false,
+				spent = 0
+			})
 		end,
 		wait = function(at, value, past)
 			if buffer.readu32(mem, at) ~= value then
@@ -279,12 +342,16 @@ export function new(
 				stir(thread)
 			end
 		end,
-		ring = function(at, every, does)
-			bell, act = if at > 0 then { at = at, every = every } else nil, does
+		ring = function(which, at, every, does)
+			bells[which] = if at > 0 then { at = at, every = every } else nil
+			acts[which] = does
 		end,
-		bell = function()
-			return bell
+		bells = function()
+			return bells
 		end,
+		running = running,
+		spent = total,
+		used = used,
 		rings = rings,
 		sleep = function(past)
 			if past <= clock() then

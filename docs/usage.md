@@ -5,7 +5,7 @@
 ```
 lasm build <INPUT>... --arch <riscv|x86-64|aarch64|armv7> (-o <FILE> | --out-dir <DIR>)
     [--quiet] [--no-opt] [--no-comments] [--check-addresses] [--debug] [--float-abi <ilp32|ilp32f|ilp32d>]
-    [--vector-bits <128|256|512|1024|2048>] [--code-in-memory] [--json]
+    [--vector-bits <128|256|512|1024|2048>] [--code-in-memory] [--symbols <FILE>] [--json]
 ```
 
 - `--out-dir` writes `<name>.luau` for each input, and refuses two inputs with the same name.
@@ -16,11 +16,13 @@ lasm build <INPUT>... --arch <riscv|x86-64|aarch64|armv7> (-o <FILE> | --out-dir
 - `--float-abi` (RISC-V) sets how prelude float functions take arguments. Without it lasm guesses from the source.
 - `--vector-bits` (AArch64 and RISC-V) sets the size of an SVE or RISC-V vector, 128 bits unless given. Past 256 bits on AArch64 the runtime does each vector instruction, so C loops take up to three times as long as at 128.
 - `--code-in-memory` (AArch64 and AArch32) keeps the machine code in memory. lasm does that by itself when it sees a program read its own code. Use it when a crash hint names it.
+- `--symbols` also writes an ELF file with the address of each function, for `gprof` and `nm`.
 - `--json` prints build errors as JSON on stdout instead of text on stderr.
 - `run-program <file.luau> one two` passes `one` and `two` to the program in `argv`.
 - `run-program --profile` prints the ten hottest blocks.
 - `run-program --workers=3` runs threads as Actors would.
 - `run-program --bin=FOLDER` lets the program run each `<name>.luau` in the folder as `/bin/<name>`.
+- `run-program --network` lets sockets reach the test server in `runtime/tests/network.luau`.
 - `run-program --syscalls` logs each system call as a line, and `--stats` prints a summary when the program finishes. Both write to stderr.
 
 ```
@@ -49,6 +51,17 @@ error: undefined symbol `prnt` (not in lasm's C library either)
 ```
 
 Bad directives and sections are listed with the rest. A dim last line counts the no-op directives lasm skips (`.cfi_*`, `.file`, `.globl` and the like). The format is described in [dumps.md](dumps.md).
+
+## Profiles
+
+A program built with `-pg` leaves `gmon.out` in its files when it exits, as on Linux. `gprof` needs that and the symbols:
+
+```
+gcc -O2 -pg -S sort.c
+lasm build sort.s --arch x86-64 -o sort.luau --symbols sort.elf
+```
+
+Run it, write `result.files["gmon.out"]` to a file, and then `gprof sort.elf gmon.out`. An `x86-64` `gprof` reads the profiles of every architecture.
 
 ## Studio
 

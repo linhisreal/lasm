@@ -29,11 +29,19 @@ headers="-nostdinc++ -isystem $native/stubs -isystem $arm/c++/13 -isystem $arm/c
 linux="-D__linux__ -D__gnu_linux__ -D__unix__ -D_GNU_SOURCE -D_TIME_BITS=64 -D_FILE_OFFSET_BITS=64"
 # glibc's own names NEON types, which clang refuses without float registers.
 mkdir -p "$native/general/bits" && echo '#include <bits/libm-simd-decl-stubs.h>' > "$native/general/bits/math-vector.h"
-mkdir -p "$native/riscv/sys" && echo '#define SYS_futex 422' > "$native/riscv/sys/syscall.h"
+mkdir -p "$native/riscv/sys"
+cat > "$native/riscv/sys/syscall.h" << 'END'
+#define __BITS_PER_LONG 32
+#define __ASM_GENERIC_BITS_PER_LONG
+#define _ASM_X86_BITSPERLONG_H
+#include "/usr/include/asm-generic/unistd.h"
+#define SYS_futex 422
+END
 # RISC-V has no older functions with 32-bit times, so these have their plain names.
 plain() {
-    sed -E 's/\b__(pthread_[a-z_]+|sem_[a-z_]+|nanosleep|sigtimedwait|clock_gettime|time|gettimeofday|gmtime|localtime|mktime|select|[gs]etsockopt|sendmsg|recvmsg)64\b/\1/g;
-        s/\b__(clock_nanosleep|fcntl|[lf]?stat64|nftw64|ftw64|glob64|globfree64)_time64\b/\1/g'
+    sed -E 's/\b__(pthread_[a-z_]+|sem_[a-z_]+|nanosleep|sigtimedwait|[gs]etitimer|getrusage|clock_gettime|time|gettimeofday|gmtime|localtime|mktime|select|timerfd_[gs]ettime|[gs]etsockopt|sendmsg|recvmsg)64\b/\1/g;
+        s/\b__(clock_nanosleep|epoll_pwait2|fcntl|[lf]?stat64|nftw64|ftw64|glob64|globfree64)_time64\b/\1/g;
+        s/\b__(gm|local)time64_r\b/\1time_r/g'
 }
 # The counts are compared through the file that `gcov` reads, whose name comes from the compiler.
 coverage() {
@@ -54,7 +62,7 @@ for src in ${*:-*.c *.cpp}; do
             cp ../x86_64/libc/coverage.out "../${arch%%-*}/libc/"
         done
         # clang counts other edges and has no runtime here, so `llvm-cov gcov` was used to check this one's .out.
-        clang --target=riscv32-unknown-elf -march=rv32imac -mabi=ilp32 -S -w -O1 --coverage -o "$native/run.s" "$src"
+        clang --target=$riscv -march=rv32imac -mabi=ilp32 -S -w -O1 --coverage -o "$native/run.s" "$src"
         coverage ../riscv/libc/coverage.s < "$native/run.s"
         continue
     fi
@@ -63,6 +71,9 @@ for src in ${*:-*.c *.cpp}; do
         plus=++ link=-lstdc++ gnu=g++ soft=$headers bare="-isystem $native/riscv $headers $linux" free=
     fi
     flags=$(sed -n '1s|^// flags: ||p' "$src")
+    # Clang counts calls for Linux only.
+    riscv=riscv32-unknown-elf
+    [ "$name" != profile ] || riscv=riscv32-linux-gnu
     for arch in x86_64 riscv aarch64 arm; do
         mkdir -p "../$arch/libc"
         define=
@@ -70,11 +81,12 @@ for src in ${*:-*.c *.cpp}; do
         helpers-aarch64) define="-DREFERENCE=64" ;;
         helpers-riscv) define="-DREFERENCE=32" ;;
         helpers-arm) define="-DREFERENCE=33" ;;
+        raw_more-riscv | raw_more-aarch64) define="-DNEWER" ;;
         overflow-riscv | overflow-arm) define="-DNARROW" ;;
         esac
         run="env TZ=UTC0 TZDIR=$native/zones LANG=C.UTF-8 $user ./run"
         case $name in
-        locales | translations)
+        late | locales | translations | charsets)
             [ -e "$native/locales" ] || locales
             run="env TZ=UTC0 LOCPATH=$native/locales $user ./run"
             ;;
@@ -103,9 +115,9 @@ for src in ${*:-*.c *.cpp}; do
             keep "../aarch64/libc/$name-general.s"
         ;;
     esac
-    clang$plus $bare --target=riscv32-unknown-elf -march=rv32imac -mabi=ilp32 -w -S -O2 $flags -o - "$src" |
+    clang$plus $bare --target=$riscv -march=rv32imac -mabi=ilp32 -w -S -O2 $flags -o - "$src" |
         plain | keep "../riscv/libc/$name.s"
-    clang$plus $bare --target=riscv32-unknown-elf -march=rv32imafdc -mabi=ilp32d -w -S -O2 -ffp-contract=off $flags -o - "$src" |
+    clang$plus $bare --target=$riscv -march=rv32imafdc -mabi=ilp32d -w -S -O2 -ffp-contract=off $flags -o - "$src" |
         plain | keep "../riscv/libc/$name-fd.s"
     arm-linux-gnueabihf-$gnu -S -w -O2 -march=armv7-a+vfpv3-d16 $free -fno-stack-protector $flags -o - "$src" |
         keep "../arm/libc/$name.s"

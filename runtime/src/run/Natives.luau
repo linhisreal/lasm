@@ -11,7 +11,9 @@ export type Call = {
 	variables: { string },
 	mask: { number },
 	ignored: { [number]: boolean },
-	bell: Threads.Bell?,
+	bells: Threads.Bells,
+	-- How long it ran before.
+	spent: number?,
 }
 export type Origin = {
 	id: number,
@@ -28,7 +30,7 @@ export type Host = {
 	enter: (origin: any, path: string, args: { string }) -> (Runner?, number),
 }
 
-const SIGKILL, SIGPIPE, SIGALRM, SIGSTOP = 9, 13, 14, 19
+const SIGKILL, SIGPIPE, SIGSTOP = 9, 13, 19
 const PIECE = 4096
 
 local run: (
@@ -63,11 +65,11 @@ const function place(
 		error({ status = signal }, 0)
 	end)
 
-	const bell = call.bell
-	if bell then
-		threads.ring(bell.at, bell.every, function()
-			if not take(SIGALRM) then
-				error({ status = SIGALRM }, 0)
+	for which, bell in call.bells do
+		const signal = Threads.SIGNALS[which]
+		threads.ring(which, bell.at, bell.every, function()
+			if not take(signal) then
+				error({ status = signal }, 0)
 			end
 		end)
 	end
@@ -118,7 +120,7 @@ const function place(
 			child.id, child.parent = id, origin.id
 			child.call = table.clone(call)
 			child.call.ignored = table.clone(call.ignored)
-			child.call.bell = nil
+			child.call.bells, child.call.spent = {}, nil
 			return run(child, host, files, false, body)
 		end)
 	end
@@ -154,7 +156,8 @@ const function place(
 			variables = variables,
 			mask = call.mask,
 			ignored = self.ignored,
-			bell = threads.bell(),
+			bells = threads.bells(),
+			spent = threads.spent(false),
 		}
 		const go, bad = host.enter(next, path, args)
 		if go then
@@ -193,7 +196,11 @@ run = function(
 		expects = function()
 			return false
 		end,
+		spent = origin.call.spent,
 	})
+	processes.spends(origin.id, function()
+		return threads.spent(false)
+	end)
 	const files = from.fork(host.opening(processes.outside), replaced)
 	processes.leaving(origin.id, files.leave)
 	const at = place(origin, files, threads, host)

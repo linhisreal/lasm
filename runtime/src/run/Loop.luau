@@ -1,7 +1,7 @@
 --!strict
 const Types = require("./Types")
-const Unseen = require("@lasm/arm/Unseen")
-const Dump = require("@lasm/dump/Dump")
+const UnseenTypes = require("@lasm/arm/UnseenTypes")
+const DumpProgram = require("@lasm/dump/DumpProgram")
 
 type Copy = Types.Copy
 type Program = Types.Program
@@ -29,11 +29,12 @@ export type Options = {
 	past: number?,
 	maxTurns: number?,
 	profile: { [number]: number }?,
+	sampler: { act: ((pc: number) -> ())? },
 }
 
 const FAULT_TURNS = 1000
 
-const function stopped(turns: number): Dump.Trap
+const function stopped(turns: number): DumpProgram.Trap
 	return { kind = "turns", number = turns, message = `lasm: stopped after {turns} blocks` }
 end
 
@@ -66,13 +67,13 @@ export function new(
 	mem: buffer,
 	start: number,
 	options: Options,
-	raise: (trap: Dump.Trap) -> (),
-	unseen: Unseen.Unseen?,
+	raise: (trap: DumpProgram.Trap) -> (),
+	unseen: UnseenTypes.Unseen?,
 	copied: (first: number, past: number) -> ()
 ): Loop
 	const yieldEvery, yield, hold = options.yieldEvery, options.yield, options.hold
 	const library, past = options.library or math.huge, options.past or math.huge
-	const maxTurns = options.maxTurns
+	const maxTurns, sampler = options.maxTurns, options.sampler
 	local pc = start
 	local from = pc
 	local jumpedFrom: number? = nil
@@ -129,6 +130,10 @@ export function new(
 				used += slice - left
 				total = used
 				sinceYield += slice - left
+				const sample = if slice == period then sampler.act else nil
+				if sample then
+					sample(pc)
+				end
 				if maxTurns and used >= maxTurns then
 					pc = from
 					raise(stopped(maxTurns))

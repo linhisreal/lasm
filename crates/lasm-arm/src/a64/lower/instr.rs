@@ -252,8 +252,9 @@ impl Lowerer<'_> {
 
     fn system_call(&mut self) {
         self.leave_streaming();
-        let mut reads: Vec<Reg> = (0..6).map(xlo).collect();
-        reads.extend([Reg(xlo(1).0 + 1), Reg(X8), Reg(X8 + 1)]);
+        // Both words of the six arguments.
+        let mut reads: Vec<Reg> = (0..12).map(Reg).collect();
+        reads.extend([Reg(X8), Reg(X8 + 1)]);
         let mut writes = vec![xlo(0), Reg(xlo(0).0 + 1)];
         if self.program.interprets {
             // A new length turns `za` off.

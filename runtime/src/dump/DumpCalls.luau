@@ -4,7 +4,6 @@ const DumpText = require("./DumpText")
 const Int32 = require("@lasm/math/Int32")
 const Errno = require("@lasm/system/Errno")
 const LinuxNumbers = require("@lasm/system/calls/LinuxNumbers")
-const SyscallAbis = require("@lasm/system/calls/SyscallAbis")
 
 type Program = DumpProgram.Program
 
@@ -12,176 +11,19 @@ const TWO_32 = 4294967296
 -- What `int 0x80` has above the number of its call.
 const OLDER = 0x80
 
-const CALLS: { [string]: { [number]: string } } = {
-	x86_64 = {
-		[0] = "read",
-		[1] = "write",
-		[2] = "open",
-		[3] = "close",
-		[8] = "lseek",
-		[9] = "mmap",
-		[10] = "mprotect",
-		[11] = "munmap",
-		[12] = "brk",
-		[21] = "access",
-		[25] = "mremap",
-		[32] = "dup",
-		[33] = "dup2",
-		[60] = "exit",
-		[76] = "truncate",
-		[77] = "ftruncate",
-		[79] = "getcwd",
-		[80] = "chdir",
-		[81] = "fchdir",
-		[82] = "rename",
-		[83] = "mkdir",
-		[84] = "rmdir",
-		[86] = "link",
-		[87] = "unlink",
-		[88] = "symlink",
-		[89] = "readlink",
-		[90] = "chmod",
-		[91] = "fchmod",
-		[95] = "umask",
-		[217] = "getdents64",
-		[228] = "clock_gettime",
-		[231] = "exit_group",
-		[257] = "openat",
-		[258] = "mkdirat",
-		[263] = "unlinkat",
-		[264] = "renameat",
-		[265] = "linkat",
-		[266] = "symlinkat",
-		[267] = "readlinkat",
-		[268] = "fchmodat",
-		[269] = "faccessat",
-		[292] = "dup3",
-		[316] = "renameat2",
-		[332] = "statx",
-		[439] = "faccessat2",
-		[0xFFE] = "arch_prctl",
-	},
-	riscv32 = {
-		[17] = "getcwd",
-		[23] = "dup",
-		[24] = "dup3",
-		[34] = "mkdirat",
-		[35] = "unlinkat",
-		[36] = "symlinkat",
-		[37] = "linkat",
-		[38] = "renameat",
-		[45] = "truncate",
-		[46] = "ftruncate",
-		[48] = "faccessat",
-		[49] = "chdir",
-		[50] = "fchdir",
-		[52] = "fchmod",
-		[53] = "fchmodat",
-		[56] = "openat",
-		[57] = "close",
-		[61] = "getdents64",
-		[62] = "lseek",
-		[63] = "read",
-		[64] = "write",
-		[78] = "readlinkat",
-		[93] = "exit",
-		[94] = "exit_group",
-		[113] = "clock_gettime",
-		[166] = "umask",
-		[167] = "prctl",
-		[214] = "brk",
-		[215] = "munmap",
-		[216] = "mremap",
-		[222] = "mmap",
-		[226] = "mprotect",
-		[276] = "renameat2",
-		[291] = "statx",
-		[403] = "clock_gettime",
-		[439] = "faccessat2",
-		[453] = "map_shadow_stack",
-	},
+-- What the later forms of a call are described as.
+const SAME = {
+	mmap2 = "mmap",
+	llseek = "lseek",
+	_llseek = "lseek",
+	truncate64 = "truncate",
+	ftruncate64 = "ftruncate",
+	fcntl64 = "fcntl",
+	clock_gettime64 = "clock_gettime",
 }
-
-CALLS.aarch64 = CALLS.riscv32
-CALLS.arm = {
-	[1] = "exit",
-	[3] = "read",
-	[4] = "write",
-	[5] = "open",
-	[6] = "close",
-	[9] = "link",
-	[10] = "unlink",
-	[12] = "chdir",
-	[15] = "chmod",
-	[19] = "lseek",
-	[33] = "access",
-	[38] = "rename",
-	[39] = "mkdir",
-	[40] = "rmdir",
-	[41] = "dup",
-	[45] = "brk",
-	[60] = "umask",
-	[63] = "dup2",
-	[83] = "symlink",
-	[85] = "readlink",
-	[91] = "munmap",
-	[92] = "truncate",
-	[93] = "ftruncate",
-	[94] = "fchmod",
-	[125] = "mprotect",
-	[133] = "fchdir",
-	[140] = "_llseek",
-	[163] = "mremap",
-	[183] = "getcwd",
-	[192] = "mmap",
-	[217] = "getdents64",
-	[248] = "exit_group",
-	[263] = "clock_gettime",
-	[322] = "openat",
-	[323] = "mkdirat",
-	[328] = "unlinkat",
-	[329] = "renameat",
-	[330] = "linkat",
-	[331] = "symlinkat",
-	[332] = "readlinkat",
-	[333] = "fchmodat",
-	[334] = "faccessat",
-	[358] = "dup3",
-	[382] = "renameat2",
-	[397] = "statx",
-	[439] = "faccessat2",
-}
-
-const MISSING: { [string]: { [number]: string } } = {
-	x86_64 = {
-		[40] = "sendfile",
-		[213] = "epoll_create",
-		[283] = "timerfd_create",
-		[284] = "eventfd",
-		[290] = "eventfd2",
-		[291] = "epoll_create1",
-		[319] = "memfd_create",
-	},
-	riscv32 = {
-		[19] = "eventfd2",
-		[20] = "epoll_create1",
-		[71] = "sendfile",
-		[85] = "timerfd_create",
-		[279] = "memfd_create",
-	},
-	arm = {
-		[187] = "sendfile",
-		[250] = "epoll_create",
-		[350] = "timerfd_create",
-		[351] = "eventfd",
-		[356] = "eventfd2",
-		[357] = "epoll_create1",
-		[385] = "memfd_create",
-	},
-}
-MISSING.aarch64 = MISSING.riscv32
 
 const BRIDGE: { [number]: string } = {
+	[0xFFE] = "arch_prctl",
 	[0xFFB] = "sigaction",
 	[0xFFC] = "strxfrm",
 	[0xFFD] = "strcoll",
@@ -363,15 +205,11 @@ end
 
 const function named(arch: string, number: number): string?
 	if number >= TWO_32 then
+		arch = "i386"
 		number -= OLDER * TWO_32
-		return SyscallAbis.i386.others[number] or CALLS.arm[number]
 	end
-	const name = LinuxNumbers[arch][number]
-	return CALLS[arch][number] or BRIDGE[number] or if name == "none" then nil else name
-end
-
-export function missing(arch: string, number: number): string?
-	return MISSING[arch][number]
+	const name = BRIDGE[number] or LinuxNumbers.names(arch)[number]
+	return if name then SAME[name] or name else nil
 end
 
 export function line(

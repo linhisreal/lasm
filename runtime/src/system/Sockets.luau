@@ -1,6 +1,8 @@
 --!strict
 const Errno = require("./Errno")
 const FileTree = require("./FileTree")
+const Files = require("./Files")
+const Network = require("./Network")
 
 export const UNIX, INET, INET6 = 1, 2, 10
 export const STREAM, DATAGRAM, PACKETS = 1, 2, 5
@@ -16,9 +18,7 @@ const ANY6, LOOP6 = string.rep("\0", 16), string.rep("\0", 15) .. "\1"
 const MAPPED = string.rep("\0", 10) .. "\255\255"
 
 type Node = FileTree.Node
--- What `Files` has for a descriptor; `any` is that whole type.
-type Open = any
-type Table = { [number]: any }
+type Table = Files.Table
 export type Address = { host: string, port: number }
 type Chunk = { text: string, at: number, from: string, carried: { number }? }
 
@@ -31,6 +31,10 @@ export type Socket = {
 	peerName: string,
 	at: Address?,
 	path: Node?,
+	-- What stands behind it outside, and whether that has said all it will.
+	link: Network.Connection?,
+	-- Whether what it is sent goes to the system's log.
+	logs: boolean?,
 	abstract: string?,
 	peer: Socket?,
 	-- For one that listens: the connections nobody has accepted.
@@ -51,6 +55,10 @@ export type Socket = {
 	peerOwner: number,
 	options: { [number]: string },
 	limits: { receive: number?, send: number? },
+	-- `FileTree.Own`'s moments.
+	arrived: number,
+	filled: number,
+	since: number,
 }
 
 -- What processes have in common.
@@ -60,17 +68,13 @@ export type Shared = {
 	carried: Table,
 	count: number,
 	port: number,
-}
-
-export type Host = {
-	opened: Table,
-	tables: { [Table]: true },
-	shut: { [number]: boolean },
-	free: (first: number) -> number,
-	make: (parent: Node?, mode: number, entries: { [string]: Node }?) -> Node,
-	touch: (node: Node) -> (),
-	mask: () -> number,
-	find: (path: string, last: boolean) -> (number, Node, string, Node?),
+	log: Socket?,
+	-- The ends that connections to the outside have here.
+	links: { Socket },
+	-- The addresses made up for names out there, and the names.
+	names: { [string]: string },
+	addresses: { [string]: string },
+	named: number,
 }
 
 export type Received = { count: number, whole: number, from: string, carried: { number }? }
@@ -109,6 +113,9 @@ export type Sockets = {
 	shutdown: (socket: Socket, how: number) -> number,
 	ready: (socket: Socket, wanted: number) -> number,
 	error: (socket: Socket) -> number,
+	-- The address of a name outside, and the name of such an address, if the host has a network.
+	resolve: (name: string) -> string?,
+	named: (at: string) -> string?,
 }
 
 const function encode(family: number, at: Address): string
@@ -147,6 +154,18 @@ const function decode(family: number, name: string): (number, Address?)
 	return 0, { host = host, port = port }
 end
 
+const function spelled(host: string): string
+	if #host == 4 then
+		return string.format("%d.%d.%d.%d", string.byte(host, 1, 4))
+	end
+	const parts = {}
+	for i = 1, 16, 2 do
+		const upper, lower = string.byte(host, i, i + 1)
+		table.insert(parts, string.format("%x", 256 * upper + lower))
+	end
+	return table.concat(parts, ":")
+end
+
 const function isAny(host: string): boolean
 	return host == ANY or host == ANY6
 end
@@ -166,15 +185,25 @@ const function covers(socket: Socket, host: string): boolean
 	return own == ANY and #host == 4
 end
 
-export function shared(): Shared
-	return { bound = {}, carried = {}, count = 0, port = FIRST_PORT }
-end
-
-export function new(host: Host, common: Shared): Sockets
+export function new(host: Files.Host): Sockets
+	const common: Shared = host.common.sockets or {
+		bound = {},
+		carried = {},
+		count = 0,
+		port = FIRST_PORT,
+		links = {},
+		names = {},
+		addresses = {},
+		named = 0,
+	}
+	host.common.sockets = common
 	const opened, tables = host.opened, host.tables
 	tables[common.carried] = true
 
 	const function used(socket: Socket): boolean
+		if socket.logs or socket.link then
+			return true
+		end
 		if socket.waiting then
 			return used(socket.waiting)
 		end
@@ -230,21 +259,85 @@ export function new(host: Host, common: Shared): Sockets
 			peerOwner = 0,
 			options = {},
 			limits = {},
+			arrived = 0,
+			filled = 0,
+			since = 0,
 		}
 	end
 
+	host.common.tidy = function()
+		for i = #common.links, 1, -1 do
+			const socket = common.links[i]
+			const link = (socket.peer :: Socket).link :: Network.Connection
+			if not used(socket) then
+				table.remove(common.links, i)
+				if link.close then
+					link.close()
+				end
+			end
+		end
+	end
+
+	const self = {} :: Sockets
+
+	const function stir(socket: Socket, first: boolean)
+		socket.arrived = host.tick()
+		socket.since = if first then socket.arrived else socket.since
+	end
+
+	const function put(socket: Socket, chunk: Chunk)
+		const link = socket.link
+		if socket.logs then
+			host.log(chunk.text)
+			return
+		elseif link then
+			host.outside(function()
+				link.send(chunk.text)
+			end)
+			return
+		end
+		stir(socket, #socket.inbox == 0)
+		table.insert(socket.inbox, chunk)
+		socket.size += #chunk.text
+	end
+
+	const function pull(socket: Socket)
+		const peer = socket.peer
+		const link = if peer then peer.link else nil
+		if peer and link and not peer.mute and socket.size < MOST then
+			const text = host.outside(link.receive)
+			if not text then
+				peer.mute = true
+			elseif text ~= "" then
+				put(socket, { text = text, at = 0, from = "" })
+			end
+		end
+	end
+
 	const function place(socket: Socket, fd: number, flags: number)
-		const node = host.make(nil, 0x1FF, nil)
-		node.socket = socket
-		opened[fd] = {
-			node = node,
-			at = 0,
-			reads = true,
-			writes = true,
-			appends = false,
-			quick = bit32.btest(flags, 0x800),
-		}
-		host.shut[fd] = bit32.btest(flags, 0x80000) or nil
+		const _, node = host.put({
+			kind = "socket",
+			its = socket,
+			read = function(size, quick)
+				const done, text = self.receive(socket, size, 0, quick)
+				return done, text
+			end,
+			write = function(text, quick)
+				return self.send(socket, text, nil, quick)
+			end,
+			ready = function(wanted)
+				return self.ready(socket, wanted)
+			end,
+			due = function()
+				const peer = socket.peer
+				return if peer and peer.link and not peer.mute then 0 else nil
+			end,
+			edges = function()
+				pull(socket)
+				return socket.arrived, socket.filled, socket.since
+			end,
+		}, flags, fd)
+		node.socket, node.mode = socket, 0x1FF
 	end
 
 	const function known(family: number, kind: number, protocol: number): number
@@ -317,6 +410,14 @@ export function new(host: Host, common: Shared): Sockets
 		return claim(socket, { host = if socket.family == INET then ANY else ANY6, port = 0 })
 	end
 
+	const function logger(): Socket
+		-- What reads the system's log unless a program does.
+		const log = common.log or fresh(UNIX, DATAGRAM, 0, 0)
+		log.logs, log.name = true, "\1\0/dev/log\0"
+		common.log = log
+		return log
+	end
+
 	const function look(socket: Socket, name: string): (number, Socket?)
 		if socket.family == UNIX then
 			if #name < 2 or kin(name) ~= UNIX then
@@ -329,8 +430,11 @@ export function new(host: Host, common: Shared): Sockets
 				end
 				return Errno.ECONNREFUSED, nil
 			end
-			const bad, _, _, node = host.find(string.match(name, "^[^%z]*", 3) or "", true)
-			if bad ~= 0 or not node then
+			const path = string.match(name, "^[^%z]*", 3) or ""
+			const bad, _, _, node = host.find(path, true)
+			if path == "/dev/log" and bad == 0 and not node then
+				return 0, logger()
+			elseif bad ~= 0 or not node then
 				return if bad ~= 0 then bad else Errno.ENOENT, nil
 			end
 			const its = node.socket
@@ -358,11 +462,6 @@ export function new(host: Host, common: Shared): Sockets
 		return Errno.ECONNREFUSED, nil
 	end
 
-	const function put(socket: Socket, chunk: Chunk)
-		table.insert(socket.inbox, chunk)
-		socket.size += #chunk.text
-	end
-
 	const function connectsTo(name: string): string
 		-- A name for any address means this machine.
 		const family = kin(name)
@@ -374,8 +473,6 @@ export function new(host: Host, common: Shared): Sockets
 		return if at then encode(family, at) else name
 	end
 
-	const self = {} :: Sockets
-
 	function self.get(fd)
 		const open = opened[fd]
 		if not open then
@@ -386,7 +483,7 @@ export function new(host: Host, common: Shared): Sockets
 	end
 
 	function self.quick(fd, flags)
-		return bit32.btest(flags, DONT_WAIT) or opened[fd].quick == true
+		return bit32.btest(flags, DONT_WAIT) or (opened[fd] :: any).quick == true
 	end
 
 	function self.open(family, kind, protocol, flags, owner)
@@ -493,6 +590,52 @@ export function new(host: Host, common: Shared): Sockets
 		return fd, nil
 	end
 
+	const function reach(socket: Socket, at: Address): number
+		const network = host.network
+		const where = spelled(at.host)
+		if not network or socket.kind ~= STREAM then
+			return Errno.ENETUNREACH
+		end
+		const link = host.outside(function()
+			return network.connect(common.names[where] or where, at.port)
+		end)
+		if not link then
+			return Errno.ECONNREFUSED
+		end
+		if not socket.at then
+			claim(socket, { host = if #at.host == 4 then LOOP else LOOP6, port = 0 })
+		end
+		const far = fresh(socket.family, STREAM, socket.protocol, 0)
+		join(socket, far)
+		far.link, far.at = link, at
+		socket.peerName = encode(socket.family, at)
+		table.insert(common.links, socket)
+		return 0
+	end
+
+	function self.resolve(name)
+		if not host.network then
+			return nil
+		end
+		const lower = string.lower(name)
+		if not common.addresses[lower] then
+			common.named += 1
+			-- 198.18.0.0/15 is set aside for tests, so nothing real is there.
+			const at = string.char(
+				198,
+				18 + common.named // 65536,
+				common.named // 256 % 256,
+				common.named % 256
+			)
+			common.addresses[lower], common.names[spelled(at)] = at, name
+		end
+		return common.addresses[lower]
+	end
+
+	function self.named(at)
+		return common.names[spelled(at)]
+	end
+
 	function self.connect(socket, name, quick)
 		if socket.kind == DATAGRAM then
 			if #name >= 2 and kin(name) == 0 then
@@ -526,7 +669,10 @@ export function new(host: Host, common: Shared): Sockets
 			return Errno.EISCONN
 		end
 		const bad, listener = look(socket, name)
-		if bad ~= 0 then
+		if bad == Errno.ENETUNREACH then
+			const _, at = decode(socket.family, name)
+			return reach(socket, at :: Address)
+		elseif bad ~= 0 then
 			return bad
 		elseif not listener or listener.kind ~= socket.kind then
 			return if socket.family == UNIX then Errno.EPROTOTYPE else Errno.ECONNREFUSED
@@ -557,6 +703,7 @@ export function new(host: Host, common: Shared): Sockets
 			server.options[option] = value
 		end
 		server.waiting = listener
+		stir(listener, #queue == 0)
 		table.insert(queue, server)
 		if quick and socket.family ~= UNIX then
 			socket.pending = true
@@ -605,6 +752,7 @@ export function new(host: Host, common: Shared): Sockets
 			if socket.family ~= UNIX then
 				return #text, nil
 			end
+			socket.filled = host.tick()
 			return if quick then Errno.EAGAIN else nil, nil
 		end
 		return #text, to
@@ -679,6 +827,9 @@ export function new(host: Host, common: Shared): Sockets
 			end
 			some = if some < #text or #peer.inbox >= 512 then 0 else some
 		end
+		if some < #text then
+			socket.filled = host.tick()
+		end
 		if some == 0 and #text > 0 then
 			return if quick then Errno.EAGAIN else nil
 		elseif #text > 0 or socket.kind == PACKETS then
@@ -698,6 +849,7 @@ export function new(host: Host, common: Shared): Sockets
 	end
 
 	function self.receive(socket, most, flags, quick)
+		pull(socket)
 		const peeks, inbox = bit32.btest(flags, PEEK), socket.inbox
 		const stream = socket.kind == STREAM
 		if stream or socket.kind == PACKETS then
@@ -791,6 +943,7 @@ export function new(host: Host, common: Shared): Sockets
 	end
 
 	function self.ready(socket, wanted)
+		pull(socket)
 		local is = 0
 		const queue, full = socket.queue, #socket.inbox > 0
 		if queue then

@@ -67,8 +67,9 @@ jobs:
           build tests/programs/aarch64/libc aarch64
           build examples/aarch64 aarch64
           build tests/programs/aarch64/long aarch64 --vector-bits 256
-          # All of them in one process take more memory than the runner has.
-          find build -name '*.luau' | sort | xargs -n 25 "$RUNNER_TEMP/luau/luau-analyze" dist
+          "$RUNNER_TEMP/luau/luau-analyze" dist
+          # The largest programs take 3 GB each, and the runner has 16.
+          find build -name '*.luau' -print0 | xargs -0 -n 1 -P 4 "$RUNNER_TEMP/luau/luau-analyze"
 
       - name: Luau lint
         run: instar lint runtime studio tools

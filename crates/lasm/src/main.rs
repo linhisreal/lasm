@@ -100,6 +100,8 @@ enum Command {
 enum FloatAbi {
     #[value(name = "ilp32")]
     Soft,
+    #[value(name = "ilp32f")]
+    Single,
     #[value(name = "ilp32d")]
     Double,
 }
@@ -244,6 +246,7 @@ fn run(cli: Cli) -> Result<()> {
                     vector_bits,
                     float_abi: float_abi.map(|abi| match abi {
                         FloatAbi::Soft => lasm_riscv::FloatAbi::Soft,
+                        FloatAbi::Single => lasm_riscv::FloatAbi::Single,
                         FloatAbi::Double => lasm_riscv::FloatAbi::Double,
                     }),
                     code_in_memory,

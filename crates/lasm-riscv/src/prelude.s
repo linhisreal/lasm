@@ -659,6 +659,63 @@ fmaf.ilp32:
     fmv.x.w a0, ft0
     ret
 
+__extendsfdf2.ilp32f:
+    fcvt.d.s ft0, fa0
+    fmv.x.w a0, ft0
+    fmvh.x.d a1, ft0
+    ret
+
+__truncdfsf2.ilp32f:
+    fmvp.d.x ft0, a0, a1
+    fcvt.s.d fa0, ft0
+    ret
+
+__fixsfdi.ilp32f:
+    __lasm_fcvt.l.s a0, fa0, rtz
+    ret
+
+__fixunssfdi.ilp32f:
+    fcvt.d.s ft0, fa0
+    fmv.x.w a0, ft0
+    fmvh.x.d a1, ft0
+    j __fixunsdfdi
+
+__floatdisf.ilp32f:
+    __lasm_fcvt.s.l fa0, a0
+    ret
+
+__floatundisf.ilp32f:
+    bgez a1, __floatdisf
+    andi t0, a0, 1
+    srli a0, a0, 1
+    slli t1, a1, 31
+    or a0, a0, t1
+    or a0, a0, t0
+    srli a1, a1, 1
+    __lasm_fcvt.s.l fa0, a0
+    fadd.s fa0, fa0, fa0
+    ret
+
+sqrtf.ilp32f:
+    fsqrt.s fa0, fa0
+    ret
+
+fabsf.ilp32f:
+    fabs.s fa0, fa0
+    ret
+
+fminf.ilp32f:
+    fmin.s fa0, fa0, fa1
+    ret
+
+fmaxf.ilp32f:
+    fmax.s fa0, fa0, fa1
+    ret
+
+fmaf.ilp32f:
+    fmadd.s fa0, fa0, fa1, fa2
+    ret
+
 __tls_get_addr:
     ret
 

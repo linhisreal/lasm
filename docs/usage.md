@@ -4,7 +4,7 @@
 
 ```
 lasm build <INPUT>... --arch <riscv|x86-64|aarch64|armv7> (-o <FILE> | --out-dir <DIR>)
-    [--quiet] [--no-opt] [--no-comments] [--check-addresses] [--debug] [--float-abi <ilp32|ilp32d>]
+    [--quiet] [--no-opt] [--no-comments] [--check-addresses] [--debug] [--float-abi <ilp32|ilp32f|ilp32d>]
     [--vector-bits <128|256|512|1024|2048>] [--code-in-memory] [--json]
 ```
 

@@ -5,7 +5,7 @@ qemu=
 if command -v qemu-riscv32 >/dev/null && command -v ld.lld >/dev/null; then
     qemu=$(mktemp -d)
     trap 'rm -rf "$qemu"' EXIT
-    for abi in ilp32 ilp32d; do
+    for abi in ilp32 ilp32f ilp32d; do
         clang --target=riscv32-unknown-elf -march=rv32imafd_zicsr_zfa -mabi=$abi -O2 \
             -ffreestanding -fno-builtin -fno-math-errno -ffp-contract=off \
             -c qemu/ref.c -o "$qemu/ref-$abi.o"
@@ -15,11 +15,13 @@ for src in *.c; do
     name=${src%.c}
     exit_line=$(head -n 1 "$src" | sed -n 's|^// exit: |# exit: |p')
     flags=$(sed -n 's|^// flags: ||p' "$src")
+    single=$(sed -n 's|^// single: yes$|f|p' "$src")
     vector=$(sed -n 's|^// vector: yes$|v|p' "$src")
     for opt in O0 O1 O2 O3 Os; do
-        for abi in soft fd $vector; do
+        for abi in soft $single fd $vector; do
             case $abi in
             soft) march=rv32imac mabi=ilp32 suffix="" ;;
+            f) march=rv32imafc mabi=ilp32f suffix="-f" ;;
             fd) march=rv32imafdc mabi=ilp32d suffix="-fd" ;;
             v) march=rv32gcv mabi=ilp32d suffix="-v" ;;
             esac

@@ -504,7 +504,9 @@ impl Lowerer<'_> {
         }
         let from_mask = name.starts_with("pmovm2") || name.starts_with("pbroadcastm");
         for i in to_mask as usize..=last {
-            if !(from_mask && i == 1) {
+            if name == "movddup" && widest == 16 && matches!(ops[i], Operand::Mem(_)) {
+                self.sized(ops, i, 8)?;
+            } else if !(from_mask && i == 1) {
                 self.check_source(form, i, widest)?;
             }
         }

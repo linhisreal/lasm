@@ -162,6 +162,12 @@ pub(super) fn reloc_named(name: &str) -> Option<Reloc> {
         "tlsgd" | "tlsldm" | "tlsdesc" => Reloc::Page,
         "lower16" => Reloc::Lower16,
         "upper16" => Reloc::Upper16,
+        "abs_g0" | "abs_g0_nc" | "abs_g0_s" | "tprel_g0" | "tprel_g0_nc" | "dtprel_g0"
+        | "dtprel_g0_nc" => Reloc::Part(0),
+        "abs_g1" | "abs_g1_nc" | "abs_g1_s" | "tprel_g1" | "tprel_g1_nc" | "dtprel_g1"
+        | "dtprel_g1_nc" => Reloc::Part(1),
+        "abs_g2" | "abs_g2_nc" | "abs_g2_s" | "tprel_g2" | "dtprel_g2" => Reloc::Part(2),
+        "abs_g3" => Reloc::Part(3),
         _ => return None,
     })
 }

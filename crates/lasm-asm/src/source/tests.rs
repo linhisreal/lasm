@@ -272,6 +272,8 @@ fn struct_names_offsets() {
         text(src, &FOLDS),
         ".set a, 4; .set b, 12; .set c, 20; .text; use 4, 12, 20"
     );
+    let far = " .struct 9223372036854775807\n .long 0\nd:";
+    assert_eq!(text(far, &FOLDS), ".set d, -9223372036854775805");
 }
 
 #[test]
@@ -324,4 +326,23 @@ fn floats_of_other_sizes() {
         ".short 16320, 65408, 15821"
     );
     assert_eq!(one(".hfloat 1.5"), ".float16 1.5");
+}
+
+#[test]
+fn a_quote_that_never_closes_is_left_for_the_parser() {
+    assert_eq!(text(" \"\n", &PLAIN), "\"");
+    assert_eq!(text(" call \"abc\n", &PLAIN), "call \"abc");
+}
+
+#[test]
+fn a_section_name_may_hold_any_mark() {
+    let name = " .section .note.GNU-split-stack,\"\",@progbits";
+    assert_eq!(
+        text(name, &PLAIN),
+        ".section \".note.GNU-split-stack\",\"\",@progbits"
+    );
+    assert_eq!(
+        text(" .section .text.a_1,\"ax\"", &PLAIN),
+        ".section .text.a_1,\"ax\""
+    );
 }

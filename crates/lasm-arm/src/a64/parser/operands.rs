@@ -379,8 +379,10 @@ impl Parser<'_> {
                 // Calls through the PLT reach the function itself: there is no dynamic linker.
                 if self.isa == Isa::A32
                     && self.at.peek().tok == Tok::LParen
-                    && matches!(self.at.peek_at(1), Some(Tok::Ident(s)) if s.eq_ignore_ascii_case("plt"))
+                    && let Some(Tok::Ident(kind)) = self.at.peek_at(1)
+                    && matches!(kind.to_ascii_lowercase().as_str(), "plt" | "tlscall")
                 {
+                    self.descriptor |= kind.eq_ignore_ascii_case("tlscall");
                     self.at.pos += 2;
                     self.at.expect(Tok::RParen, "`)`")?;
                 }

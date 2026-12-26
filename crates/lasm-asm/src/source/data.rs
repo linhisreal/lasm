@@ -151,6 +151,7 @@ pub(super) fn rewrite(word: &str, text: &str, dialect: &Dialect) -> Option<Strin
     let first = |name: &str| format!(" {name} {}", text.trim());
     match word {
         ".eqv" => return Some(first(".equ")),
+        ".thumb_set" => return Some(first(".set")),
         ".octa" => {
             let values = arguments(text, dialect).into_iter().map(halves);
             return Some(format!(" .quad {}", values.collect::<Vec<_>>().join(", ")));

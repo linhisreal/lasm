@@ -496,7 +496,7 @@ impl Parser<'_> {
         };
         self.at.pos += 1;
         match self.at.take().tok {
-            Tok::Int(value) => Ok(sign * value),
+            Tok::Int(value) => Ok(value.wrapping_mul(sign)),
             _ => {
                 self.at.pos -= 1;
                 Err(self

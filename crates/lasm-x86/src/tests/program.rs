@@ -214,3 +214,19 @@ fn thread_locals_are_offsets_from_the_thread_pointer() {
         assert_eq!(ok_with(data, body).r[0], 7, "{body}");
     }
 }
+
+#[test]
+fn code_goes_in_any_section_marked_executable() {
+    let m = run("main: call f\nret\n.section .ltext,\"axl\",@progbits\nf: movl $7, %eax\nret\n.section mine,\"ax\"\nmovl $1, %eax\n.text\n.section mine\nret").unwrap();
+    assert_eq!(m.r[RAX], 7);
+    let large = "main: movabsq $x, %rax\nmovl (%rax), %eax\naddl y, %eax\naddl z, %eax\nret\n.section .ldata,\"awl\"\nx: .long 3\n.section .lrodata,\"al\"\ny: .long 4\n.section .lbss,\"awl\",@nobits\nz: .zero 4";
+    assert_eq!(run(large).unwrap().r[RAX], 7);
+}
+
+#[test]
+fn split_stacks_never_run_out() {
+    let src = "main: cmpq %fs:112, %rsp\njae 1f\ncall __morestack\nret\n1: movl $5, %eax\nret\n.section .note.GNU-split-stack,\"\",@progbits";
+    let program = compile(src).unwrap();
+    assert_eq!(program.bss_size, 128);
+    assert_eq!(run(src).unwrap().r[RAX], 5);
+}

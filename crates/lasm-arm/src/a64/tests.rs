@@ -1259,3 +1259,14 @@ fn a_symbol_may_share_a_registers_other_name() {
     let src = "    adrp x8, fp\n    ldr w0, [x8, :lo12:fp]\n    ldr x9, 1f\n    ldr w9, [x9]\n    add w0, w0, w9\n    ret\n    .balign 8\n1:  .xword lr\n    .data\nfp: .word 40\nlr: .word 2\n    .text\nmain_end:";
     assert_eq!(returns(src), 42);
 }
+
+#[test]
+fn an_address_in_four_parts() {
+    let src = "    movz x8, #:abs_g3:v\n    movk x8, #:abs_g2_nc:v\n    movk x8, #:abs_g1_nc:v\n    movk x8, #:abs_g0_nc:v+4\n    ldr w0, [x8]\n    ret\n    .data\nv:  .word 1, 42\n    .text\nmain_end:";
+    assert_eq!(returns(src), 42);
+    let mixed = src.replace(
+        "ldr w0, [x8]",
+        "ldr w0, [x8]\n    ldr w1, k\n    add w0, w0, w1\n    ret\nk:  .word 1",
+    );
+    assert_eq!(returns(&mixed), 43);
+}

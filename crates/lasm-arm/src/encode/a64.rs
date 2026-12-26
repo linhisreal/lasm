@@ -579,7 +579,7 @@ pub(super) fn encode(i: &Instruction, at: &At) -> Option<u32> {
             [Reg(d), source] => mov(d, source),
             _ => None,
         },
-        "movz" | "movn" | "movk" => move_half(name, ops),
+        "movz" | "movn" | "movk" => move_half(at, name, ops),
         "lsl" | "lsr" | "asr" | "ror" | "lslv" | "lsrv" | "asrv" | "rorv" => {
             shift_register(name, ops)
         }
@@ -672,10 +672,14 @@ pub(super) fn encode(i: &Instruction, at: &At) -> Option<u32> {
     }
 }
 
-fn move_half(name: &str, ops: &[Operand]) -> Option<u32> {
+fn move_half(at: &At, name: &str, ops: &[Operand]) -> Option<u32> {
     let (d, v, hw) = match ops {
         [Reg(d), Imm(v)] => (d, *v, 0),
         [Reg(d), Imm(v), Operand::Modifier(Modifier::Shift(_, by))] => (d, *v, u32::from(*by) / 16),
+        [Reg(d), Operand::Reloc(Reloc::Part(n), sym, offset)] => {
+            let addr = (at.symbol)(sym)? as i64 + offset;
+            (d, addr >> (16 * n) & 0xFFFF, u32::from(*n))
+        }
         _ => return None,
     };
     let base = match name {

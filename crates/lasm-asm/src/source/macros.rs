@@ -91,6 +91,14 @@ const TAKE_NAMES: &[&str] = &[
     "reloc",
 ];
 
+fn quoted_section(word: &str, text: &str) -> Option<String> {
+    let name = text.split(',').next()?.trim();
+    let odd = |c| !is_word(c) && c != '"';
+    let takes = matches!(word, ".section" | ".pushsection");
+    (takes && name.contains(odd) && !name.contains('"'))
+        .then(|| format!("\"{name}\"{}", &text.trim_start()[name.len()..]))
+}
+
 struct Expander<'a> {
     dialect: &'a Dialect,
     macros: HashMap<String, Macro>,
@@ -406,9 +414,14 @@ impl Expander<'_> {
         let mut out = String::new();
         let mut copied = 0;
         for (at, piece) in all.iter().enumerate() {
-            if piece.tok == Tok::Str && (at < first || named) {
+            let quoted = &text[piece.from..piece.to];
+            let name = quoted.strip_prefix('"').and_then(|t| t.strip_suffix('"'));
+            if piece.tok == Tok::Str
+                && (at < first || named)
+                && let Some(name) = name
+            {
                 out.push_str(&text[copied..piece.from]);
-                out.push_str(&self.plain(&text[piece.from + 1..piece.to - 1]));
+                out.push_str(&self.plain(name));
                 copied = piece.to;
             }
         }
@@ -512,9 +525,12 @@ impl Expander<'_> {
         ];
         if going.contains(&word) {
             self.offset = None;
-            if let Some(text) = self.places.go(word, text, self.out.len()) {
+            let quoted = quoted_section(word, text);
+            let text = quoted.as_deref().unwrap_or(text);
+            let sorted = self.places.go(word, text, self.out.len());
+            if let Some(new) = sorted.or_else(|| Some(format!(" {word} {}", quoted.as_ref()?))) {
                 self.changed = true;
-                self.out.push(instead(&text));
+                self.out.push(instead(&new));
                 return Ok(true);
             }
             return Ok(false);
@@ -552,7 +568,7 @@ impl Expander<'_> {
             let first = text.split(',').next().unwrap_or("");
             self.offset = Some(match word {
                 "" => offset,
-                ".space" | ".skip" | ".zero" => offset + self.number(line, first)?,
+                ".space" | ".skip" | ".zero" => offset.wrapping_add(self.number(line, first)?),
                 ".balign" | ".p2align" => {
                     let n = self.number(line, first)?;
                     let to = if word == ".balign" {
@@ -560,10 +576,10 @@ impl Expander<'_> {
                     } else {
                         1 << n.clamp(0, 32)
                     };
-                    offset + (-offset).rem_euclid(to.max(1))
+                    offset.wrapping_add(offset.wrapping_neg().rem_euclid(to.max(1)))
                 }
                 _ => match data::size(word, text, self.dialect) {
-                    Some(size) => offset + size,
+                    Some(size) => offset.wrapping_add(size),
                     None => return Err(error(line, "only sizes belong after `.struct`")),
                 },
             });

@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use lasm_ir::Diagnostic;
 
 use crate::{Arg, Expr, Item, ItemKind};
@@ -14,9 +16,9 @@ pub enum Section {
 pub fn section_named(name: &str) -> Section {
     let base = name.split('.').nth(1).unwrap_or("");
     match base {
-        "text" => Section::Text,
-        "rodata" | "srodata" => Section::Rodata,
-        "bss" | "sbss" | "tbss" => Section::Bss,
+        "text" | "ltext" => Section::Text,
+        "rodata" | "srodata" | "lrodata" => Section::Rodata,
+        "bss" | "sbss" | "tbss" | "lbss" => Section::Bss,
         "note" | "comment" | "eh_frame" | "riscv" => Section::Drop,
         _ if base.starts_with("debug") || base.starts_with("llvm") => Section::Drop,
         _ => Section::Data,
@@ -28,6 +30,8 @@ pub struct Sections<S = Section> {
     previous: S,
     stack: Vec<(S, S)>,
     kind: fn(&str) -> S,
+    // Sections with other names that a directive marked executable.
+    code: HashSet<String>,
 }
 
 impl Default for Sections {
@@ -49,6 +53,7 @@ impl<S: Copy> Sections<S> {
             previous: kind(".text"),
             stack: Vec::new(),
             kind,
+            code: HashSet::new(),
         }
     }
 
@@ -81,7 +86,12 @@ impl<S: Copy> Sections<S> {
                 if name == ".pushsection" {
                     self.stack.push((self.current, self.previous));
                 }
-                (self.kind)(&section)
+                let runs = matches!(args.get(1), Some(Arg::Str(flags)) if flags.contains(&b'x'));
+                if runs && !section.starts_with(".init") && !section.starts_with(".fini") {
+                    self.code.insert(section.clone());
+                }
+                let known = self.code.contains(&section);
+                (self.kind)(if known { ".text" } else { &section })
             }
             _ => return Ok(false),
         };

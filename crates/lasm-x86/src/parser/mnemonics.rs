@@ -4,11 +4,11 @@ const CONDITIONS: [&str; 30] = [
 ];
 
 const MNEMONICS: &[&str] = &[
-    "mov", "movabs", "lea", "add", "sub", "adc", "sbb", "and", "or", "xor", "not", "neg", "inc",
-    "dec", "cmp", "test", "push", "pop", "call", "jmp", "ret", "leave", "nop", "syscall", "xchg",
-    "ud2", "hlt", "rdpmc", "imul", "mul", "div", "idiv", "shl", "sal", "shr", "sar", "rol", "ror",
-    "cbw", "cwde", "cdqe", "cwd", "cdq", "cqo", "movzx", "movsx", "movsxd", "endbr64", "movdqu",
-    "movdqa", "movups", "movaps", "movd", "pxor", "xorps", "popcnt", "crc32",
+    "ud0", "ud1", "mov", "movabs", "lea", "add", "sub", "adc", "sbb", "and", "or", "xor", "not",
+    "neg", "inc", "dec", "cmp", "test", "push", "pop", "call", "jmp", "ret", "leave", "nop",
+    "syscall", "xchg", "ud2", "hlt", "rdpmc", "imul", "mul", "div", "idiv", "shl", "sal", "shr",
+    "sar", "rol", "ror", "cbw", "cwde", "cdqe", "cwd", "cdq", "cqo", "movzx", "movsx", "movsxd",
+    "endbr64", "movdqu", "movdqa", "movups", "movaps", "movd", "pxor", "xorps", "popcnt", "crc32",
 ];
 
 fn is_mnemonic(name: &str) -> bool {
@@ -37,6 +37,8 @@ fn suffix_size(c: char) -> Option<u8> {
 pub(crate) fn att_mnemonic(name: &str) -> (String, Option<u8>, Option<u8>) {
     let name = name.to_ascii_lowercase();
     let renamed = match name.as_str() {
+        "ud2a" => Some("ud2"),
+        "ud2b" => Some("ud1"),
         "cbtw" => Some("cbw"),
         "cwtl" => Some("cwde"),
         "cltq" => Some("cdqe"),

@@ -586,3 +586,17 @@ fn machine_instruction_errors() {
         );
     }
 }
+
+#[test]
+fn ud1_and_ud0_trap() {
+    for src in [
+        "ud1l 2(%eax), %eax",
+        "ud1 %ecx, %eax",
+        "ud2b (%rax), %rcx",
+        "ud0l (%rax), %ecx",
+        ".intel_syntax noprefix\nud1 eax, dword ptr [eax + 2]",
+    ] {
+        let failed = run(&format!("main: {src}\nret")).unwrap_err();
+        assert!(failed.contains("illegal instruction `ud"), "{failed}");
+    }
+}

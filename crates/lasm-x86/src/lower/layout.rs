@@ -9,9 +9,26 @@ use lasm_ir::{Addr, DATA_BASE, Diagnostic, TEXT_BASE};
 use super::data::DIALECT;
 use super::string::{Repeat, string_op};
 use super::{END_OF_TEXT, resolve};
-use crate::parser::{Expr, Instruction, Item, ItemKind, THREAD};
+use crate::parser::{Expr, Instruction, Item, ItemKind, Operand, Segment, THREAD};
 
 const TLS_SIZE: u32 = 64;
+const LARGEST_TLS: i64 = 4096;
+
+// `-fsplit-stack` reads its stack's limit at `%fs:112`, which is 0 here.
+fn thread_size(items: &[Item]) -> u32 {
+    let ends = items.iter().flat_map(|item| match &item.kind {
+        ItemKind::Instr(i) => i.operands.as_slice(),
+        _ => &[],
+    });
+    let ends = ends.filter_map(|o| match o {
+        Operand::Mem(m) if m.segment == Some(Segment::Fs) && m.disp.sym.is_none() => {
+            Some(m.disp.offset + 8).filter(|end| (0..=LARGEST_TLS).contains(end))
+        }
+        _ => None,
+    });
+    let end = ends.max().unwrap_or(0) as u32;
+    end.next_multiple_of(16).max(TLS_SIZE)
+}
 
 pub(crate) fn drop_ignored_sections(items: Vec<Item>) -> Result<Vec<Item>, Diagnostic> {
     let mut sections = Sections::new();
@@ -147,7 +164,7 @@ pub(crate) fn layout(items: &[Item]) -> (Layout, Vec<Diagnostic>) {
         rodata_base: (base + rodata_offset) as Addr,
         tls_base: (base + tls_offset) as Addr,
         image_len: image_len as usize,
-        bss_size: (tls_offset - image_len) as u32 + TLS_SIZE,
+        bss_size: (tls_offset - image_len) as u32 + thread_size(items),
         pcs,
     };
     (layout, problems)

@@ -1073,3 +1073,9 @@ fn branches_grow_when_their_target_is_far() {
     assert_eq!(far("rv32i2p1", "beqz a0", 1022), 4);
     assert_eq!(far("rv32i2p1", "beqz a0", 1023), 8);
 }
+
+#[test]
+fn an_offset_too_large_for_64_bits_wraps() {
+    let src = "main: srli a0, main-9223372036854775808, 2\nret";
+    assert!(code(src).is_err());
+}

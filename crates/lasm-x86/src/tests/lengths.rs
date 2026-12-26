@@ -54,6 +54,22 @@ fn alignment_in_code_takes_room() {
 }
 
 #[test]
+fn a_function_section_starts_as_aligned_as_its_widest_part() {
+    let section = |name| format!(".section .text.{name},\"ax\",@progbits\n");
+    let src = format!(
+        "ret\n{}ret\n{}nop\n.p2align 4\nend:\n",
+        section("one"),
+        section("two")
+    );
+    assert_eq!(end(&src), 32);
+}
+
+#[test]
+fn a_pause_may_be_written_as_rep_nop() {
+    assert_eq!(end("rep nop\nrep; nop\nend:\n"), 4);
+}
+
+#[test]
 fn reads_of_the_address_table_keep_their_length() {
     for (text, bytes) in [
         ("call *f@GOTPCREL(%rip)", 6),

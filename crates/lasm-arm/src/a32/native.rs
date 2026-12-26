@@ -1,7 +1,7 @@
 mod pool;
 mod sizes;
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use lasm_asm::data::alignment;
 use lasm_asm::sections::{Section, Sections};
@@ -421,7 +421,29 @@ fn aligned(bytes: i64) -> ItemKind<Instruction> {
     directive(".balign", vec![e(bytes), e(0)])
 }
 
+fn section_widths(items: &[Item]) -> HashMap<String, i64> {
+    let mut sections = Sections::new();
+    let mut current = ".text".to_string();
+    let mut widths = HashMap::new();
+    for item in items {
+        let moves = sections.apply(item).unwrap_or(true);
+        if sections.current != Section::Text {
+            continue;
+        }
+        if moves {
+            current = text_name(item).unwrap_or(current);
+        } else if let ItemKind::Directive { name, args } = &item.kind
+            && let Ok(Some(to)) = alignment(&DIALECT, item, name, args)
+        {
+            let width = widths.entry(current.clone()).or_insert(4);
+            *width = (*width).max(to as i64);
+        }
+    }
+    widths
+}
+
 pub(crate) fn arrange(items: Vec<Item>, isa: Isa) -> Vec<Item> {
+    let widths = section_widths(&items);
     let thumb1 = thumb1_only(&items);
     let bss = items.iter().any(|item| {
         matches!(&item.kind, ItemKind::Directive { name, args }
@@ -446,7 +468,7 @@ pub(crate) fn arrange(items: Vec<Item>, isa: Isa) -> Vec<Item> {
                     // Going back to the same section carries on where it stopped.
                     if name != current {
                         pool.flush(&mut out, &item);
-                        out.push(made(&item, aligned(4)));
+                        out.push(made(&item, aligned(*widths.get(&name).unwrap_or(&4))));
                         current = name;
                     }
                     continue;

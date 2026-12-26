@@ -513,6 +513,24 @@ fn alignment_in_code_is_filled_with_nops() {
 }
 
 #[test]
+fn a_function_section_starts_as_aligned_as_its_widest_part() {
+    let src = ".thumb
+.section .text.one,\"ax\"
+one:
+    b.w one
+.section .text.two,\"ax\"
+two:
+    movs r0, #0
+    .align 3
+wide:
+    nop
+";
+    let at = crate::a64::constants::label_addresses(src, crate::common::Isa::A32).unwrap();
+    assert_eq!(at["two"] - at["one"], 8);
+    assert_eq!(at["wide"] - at["two"], 8);
+}
+
+#[test]
 fn reading_code_gets_the_native_layout() {
     let entry = |body: &str| {
         let src = format!("main:\n{body}\n bx lr\nother:\n bx lr\n");
@@ -600,14 +618,18 @@ fn a_program_that_changes_its_code_keeps_the_thumb_bit() {
 
 #[test]
 fn every_library_function_links() {
-    let calls = [include_str!("prelude.s"), include_str!("libc.s")]
-        .into_iter()
-        .flat_map(str::lines)
-        .filter_map(|line| line.strip_suffix(':'))
-        .filter(|name| name.starts_with(|c: char| c == '_' || c.is_alphabetic()))
-        .filter(|name| !name.contains('.'))
-        .map(|name| format!("    b {name}\n"))
-        .collect::<String>();
+    let calls = [
+        include_str!("prelude.s"),
+        include_str!("libc.s"),
+        include_str!("libstdc++.s"),
+    ]
+    .into_iter()
+    .flat_map(str::lines)
+    .filter_map(|line| line.strip_suffix(':'))
+    .filter(|name| name.starts_with(|c: char| c == '_' || c.is_alphabetic()))
+    .filter(|name| !name.contains('.') && !name.ends_with("_throws"))
+    .map(|name| format!("    b {name}\n"))
+    .collect::<String>();
     super::compile(&format!("main:\n{calls}")).unwrap();
     super::compile(&format!("main:\n vmov.f32 s0, s1\n{calls}")).unwrap();
 }

@@ -27,8 +27,28 @@ arm=/usr/arm-linux-gnueabihf/include
 mkdir -p "$native/stubs/gnu" && touch "$native/stubs/gnu/stubs-soft.h"
 headers="-nostdinc++ -isystem $native/stubs -isystem $arm/c++/13 -isystem $arm/c++/13/arm-linux-gnueabihf -isystem $arm"
 linux="-D__linux__ -D__gnu_linux__ -D__unix__ -D_GNU_SOURCE"
+# The counts are compared through the file that `gcov` reads, whose name comes from the compiler.
+coverage() {
+    sed "s|\"[^\"]*[.]gcda|\"/tmp/lasm/coverage.gcda|" | keep "$1"
+}
 for src in ${*:-*.c *.cpp}; do
     name=${src%.c*}
+    if [ "$name" = coverage ]; then
+        gcc -S -w -O1 --coverage -o "$native/run.s" "$src"
+        coverage ../x86_64/libc/coverage.s < "$native/run.s"
+        gcc --coverage -o "$native/run" ../x86_64/libc/coverage.s
+        "$native/run" > ../x86_64/libc/coverage.out
+        rm -rf /tmp/lasm
+        for arch in aarch64-linux-gnu arm-linux-gnueabihf; do
+            $arch-gcc -S -w -O1 --coverage -o "$native/run.s" "$src"
+            coverage "../${arch%%-*}/libc/coverage.s" < "$native/run.s"
+            cp ../x86_64/libc/coverage.out "../${arch%%-*}/libc/"
+        done
+        # clang counts other edges and has no runtime here, so `llvm-cov gcov` was used to check this one's .out.
+        clang --target=riscv32-unknown-elf -march=rv32imac -mabi=ilp32 -S -w -O1 --coverage -o "$native/run.s" "$src"
+        coverage ../riscv/libc/coverage.s < "$native/run.s"
+        continue
+    fi
     plus= link= gnu=gcc soft= bare= free=-ffreestanding
     if [ "$src" != "$name.c" ]; then
         plus=++ link=-lstdc++ gnu=g++ soft=$headers bare="$headers $linux" free=
@@ -54,7 +74,7 @@ for src in ${*:-*.c *.cpp}; do
             mkdir -p "$native/root" && chown 1000 "$native/root"
             run="env -i /usr/sbin/chroot --userspec=1000 root /run"
         fi
-        $gnu -O1 -w -fno-builtin -DNATIVE $define -o "$native/run" "$src" $link -lquadmath -lm
+        $gnu -O1 -w -fno-builtin -DNATIVE $define $flags -o "$native/run" "$src" $link -lquadmath -lm
         [ "$name" != process ] || cp "$native/run" "$native/root/run"
         input=/dev/null
         [ ! -e "$name.in" ] || input=$PWD/$name.in

@@ -410,8 +410,11 @@ large:
         return a->minus ? -INFINITY : INFINITY;
     return a->minus ? -__LDBL_MAX__ : __LDBL_MAX__;
 }
-// What is a hair from one is that one: the hair is only what the arithmetic lost.
-long double __lasm_real_take(const real *a) { return __lasm_real_round(a, 1); }
+long double __lasm_real_take(const real *a)
+{
+    // What is a hair from one is that one: the hair is only what the arithmetic lost.
+    return __lasm_real_round(a, 1);
+}
 long double __lasm_real_exact(const real *a) { return __lasm_real_round(a, 0); }
 #define take __lasm_real_take
 

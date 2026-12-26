@@ -1,0 +1,43 @@
+tls
+010
+once0
+5
+42
+kept
+std::future_error: Broken promise future:4
+5
+0
+132
+1608637542 5 0.543743 0.59685
+2469588189546311528
+499500
+0 0
+2506
+0
+0
+600 12
+099
+01
+std::bad_alloc
+3 5 7 10 12 14 276
+generic:22 No such file or directory generic1
+ctx: Permission denied
+ran
+4
+4
+bad_weak_ptr
+bad any_cast
+std::get: wrong index for variant
+bad optional access
+bad_function_call
+0000100101 3
+122500-99999999999255stoi
+stoi
+
+1.500000-72
+stopped
+vector::_M_range_check: __n (which is 3) >= this->size() (which is 0)
+vector::reserve
+basic_string::substr: __pos (which is 5) > this->size() (which is 2)
+~tls
+~static

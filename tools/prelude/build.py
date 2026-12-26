@@ -1,24 +1,26 @@
 #!/usr/bin/env python3
 import re
 import subprocess
+import sys
 import tempfile
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from functools import cache
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 CRATES = HERE.parent.parent / "crates"
-FILES = ["string", "stdlib", "env", "stdio", "files", "folders", "process", "scan", "wide", "locale", "time", "date", "fenv", "math", "long", "helpers", "signals", "cxx", "throw", "names", "system", "options", "random", "complex", "regex"]
+FILES = ["string", "stdlib", "callbacks", "env", "stdio", "files", "folders", "process", "scan", "wide", "checked", "locale", "uselocale", "time", "date", "fenv", "math", "long", "helpers", "signals", "cxx", "throw", "names", "system", "threads", "texts", "options", "random", "complex", "regex", "coverage"]
 FLAGS = (
     "-S -Os -ffreestanding -fno-builtin -fno-math-errno -ffp-contract=off -fno-pic -fno-vectorize"
     " -fno-slp-vectorize -fno-unroll-loops -fomit-frame-pointer -fno-stack-protector"
     " -fno-asynchronous-unwind-tables -fno-jump-tables -w"
 ).split()
-PLUS = ["errors"]
+PLUS = [f"plus/{name}" for name in ("errors", "containers", "strings", "ids", "locale", "facets", "streams", "system", "files", "codecs", "numbers", "resources", "constants", "older", "oldest")]
 PLUS_FLAGS = (
-    "-S -Os -std=gnu++20 -fexceptions -fno-builtin -ffp-contract=off -fno-pic -fno-vectorize -fno-slp-vectorize"
+    "-S -Os -fexceptions -fno-builtin -ffp-contract=off -fno-pic -fno-vectorize -fno-slp-vectorize"
     " -fno-unroll-loops -fomit-frame-pointer -fno-stack-protector -fno-asynchronous-unwind-tables"
-    " -fno-jump-tables -fno-threadsafe-statics -fno-access-control -fno-strict-aliasing -w"
+    " -fno-jump-tables -fno-threadsafe-statics -fno-access-control -fno-strict-aliasing"
+    " -Xclang -fno-c++-static-destructors -w"
 ).split()
 # Nothing packages these headers for rv32, and Arm's have the same sizes.
 STUBS = tempfile.TemporaryDirectory()
@@ -31,7 +33,7 @@ RISCV_HEADERS = [
         STUBS.name, f"{ARM_HEADERS}/c++/13", f"{ARM_HEADERS}/c++/13/arm-linux-gnueabihf", ARM_HEADERS
     )),
 ]
-EXTRA = {"streaming": ["-mgeneral-regs-only"]}
+EXTRA = {"streaming": ["-mgeneral-regs-only"], "callbacks": ["-fexceptions"]}
 DROP = re.compile(
     r"\.(globl|global|hidden|type|size|cfi_\w+|addrsig\w*|ident|file|text|fnstart|fnend|save|vsave"
     r"|setfp|pad|cantunwind|attribute|eabi_attribute|option|syntax|cpu|arch|fpu|code|arm|thumb"
@@ -45,16 +47,17 @@ LOCAL = re.compile(r"\.L[\w.$]+")
 def compiled(name, options):
     source = HERE / f"{name}.c"
     if name in PLUS:
-        source = HERE / f"plus/{name}.cpp"
+        source = HERE / f"{name}.cpp"
         headers = RISCV_HEADERS if "riscv" in options else [f"-isystem{STUBS.name}"]
+        standard = "-std=" + {"plus/older": "gnu++11", "plus/oldest": "gnu++98"}.get(name, "gnu++20")
         return subprocess.run(
-            ["clang++", *options.split(), *headers, *PLUS_FLAGS, "-o", "-", str(source)],
-            check=True, capture_output=True, text=True,
+            ["clang++", *options.split(), *headers, *PLUS_FLAGS, standard, "-o", "-", str(source)],
+            check=True, stdout=subprocess.PIPE, text=True,
         ).stdout
     return subprocess.run(
         ["clang", *options.split(), *FLAGS, *EXTRA.get(name, []), "-o", "-", str(source)],
         check=True,
-        capture_output=True,
+        stdout=subprocess.PIPE,
         text=True,
     ).stdout
 
@@ -62,11 +65,12 @@ def compiled(name, options):
 tables = set()
 
 
-def units(text, comment, plus, options):
-    assert ".init_array" not in text
+def units(text, comment, plus, unwound, options):
+    # Nothing runs before `main` for the library, and only the ids that `ids.cpp` has would need it.
+    assert all("2idE,comdat" in line for line in re.findall(r"\.section\s+\.init_array.*", text))
     shown = set(re.findall(r"^\s*\.(?:globl|weak)\s+([\w.$]+)", text, re.M))
     functions, data, private = {}, {}, {}
-    in_text, align, current, handlers = True, 1, None, False
+    in_text, align, current, handlers, skipped = True, 1, None, False, False
     jump = "j" if "riscv" in options else {"//": "b", "@": "b"}.get(comment, "jmp")
     for line in text.splitlines():
         if '"' not in line:
@@ -83,17 +87,20 @@ def units(text, comment, plus, options):
         if word.startswith((".section", ".data", ".bss", ".text")):
             in_text = word.startswith((".text", ".section .text"))
             handlers = word.startswith(".section .gcc_except_table")
+            skipped = word.startswith(".section .init_array")
             align, current = 1, None if not in_text else current
+            continue
+        alias = re.fullmatch(r"\.set ([\w.$]+), ([\w.$]+)", word)
+        if alias:
+            functions[alias[1]] = [f"    {jump} {alias[2]}"]
+            continue
+        if skipped:
             continue
         if word.startswith((".p2align", ".balign")):
             n = int(re.split(r"[ ,]+", word)[1], 0)
             align = 1 << n if word.startswith(".p2") else n
             continue
-        if DROP.match(word) and not (plus and UNWINDING.match(word)):
-            continue
-        alias = re.fullmatch(r"\.set ([\w.$]+), ([\w.$]+)", word)
-        if alias:
-            functions[alias[1]] = [f"    {jump} {alias[2]}"]
+        if DROP.match(word) and not (unwound and UNWINDING.match(word)):
             continue
         label = re.fullmatch(r"([\w.$]+):", word)
         if label:
@@ -182,10 +189,13 @@ def library(files, options, comment, others=()):
         list(pool.map(lambda job: compiled(*job), [(f, o) for f in files for o in (options, *(m for _, m in others))]))
     for file in files:
         plus = file in PLUS
+        unwound = plus or "-fexceptions" in EXTRA.get(file, [])
         letter = "p" if plus else "l"
-        functions, data, private = units(compiled(file, options), comment, plus, options)
-        variants = [(suffix, units(compiled(file, more), comment, plus, more)) for suffix, more in others]
+        functions, data, private = units(compiled(file, options), comment, plus, unwound, options)
+        variants = [(suffix, units(compiled(file, more), comment, plus, unwound, more)) for suffix, more in others]
         for name, body in functions.items():
+            if name.startswith(("__cxx_global_var_init", "_GLOBAL__sub_I")):
+                continue
             assert plus or not any(name == other for other, _ in out), f"{name} is in two files"
             text = chunk(name, body, private, serial, letter)
             out.append((name, text))
@@ -225,6 +235,7 @@ def write(path, comment, chunks):
     text = f"{comment} Written by tools/prelude/build.py from the C files beside it.\n"
     for name, body in chunks:
         label = body.partition(":")[0]
+        assert path.name == "libc.s" or name not in have or not name.startswith("__lasm_"), f"{name} is taken"
         if name not in have and label not in written:
             written.add(label)
             assert not re.search(rf":\n    \S+ {re.escape(name)}$", body), f"{name} is only itself"
@@ -238,15 +249,22 @@ def both(crate, comment, options, more=(), others=(), written=()):
     write(CRATES / crate / "libstdc++.s", comment, library(PLUS, options, comment, others))
 
 
-both("lasm-x86/src", "#", "--target=x86_64-linux-gnu -msse4.1", ["quad", "start", "integers"])
-both(
-    "lasm-arm/src/a64", "//", "--target=aarch64-linux-gnu", ["quad", "start", "integers", "streaming"],
-    written=outline_atomics(),
-)
 ARM = "--target=armv8a-linux-gnueabihf -marm -mfpu=fp-armv8 -mexecute-only"
-both("lasm-arm/src/a32", "@", ARM, ["start", "integers"], [(".soft", ARM + " -mfloat-abi=softfp")])
 RISCV = "--target=riscv32-unknown-elf -march=rv32imafd_zfa -menable-experimental-extensions"
-both(
-    "lasm-riscv/src", "#", RISCV + " -mabi=ilp32d", ["quad", "start", "integers"],
-    [(".ilp32", RISCV + " -mabi=ilp32"), (".ilp32f", RISCV + " -mabi=ilp32f")],
-)
+JOBS = [
+    ("lasm-x86/src", "#", "--target=x86_64-linux-gnu -msse4.1", ["quad", "start", "integers"]),
+    (
+        "lasm-arm/src/a64", "//", "--target=aarch64-linux-gnu", ["quad", "start", "integers", "streaming"],
+        [], outline_atomics(),
+    ),
+    ("lasm-arm/src/a32", "@", ARM, ["start", "integers"], [(".soft", ARM + " -mfloat-abi=softfp")]),
+    (
+        "lasm-riscv/src", "#", RISCV + " -mabi=ilp32d", ["quad", "start", "integers"],
+        [(".ilp32", RISCV + " -mabi=ilp32"), (".ilp32f", RISCV + " -mabi=ilp32f")],
+    ),
+]
+with ProcessPoolExecutor(2) as pool:
+    # An argument such as `x86` leaves the others as they are.
+    jobs = [pool.submit(both, *job) for job in JOBS if any(name in job[0] for name in sys.argv[1:] or [""])]
+    for job in jobs:
+        job.result()

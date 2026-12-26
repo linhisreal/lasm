@@ -20,6 +20,8 @@ export type SyscallOptions = {
 	bridge: { [number]: Handler }?,
 	store: (addr: number, size: number) -> number,
 	protect: ((addr: number, size: number, write: boolean) -> ())?,
+	-- Where a fault goes on, or 0 if nothing took the last one.
+	fault: ((entry: number, record: number) -> ())?,
 	rights: Rights.Rights?,
 	tags: Tags.Tags?,
 	guards: Guards.Guards?,

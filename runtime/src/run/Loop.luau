@@ -8,13 +8,21 @@ type Program = Types.Program
 
 export type Loop = {
 	go: () -> boolean,
+	-- Where `go` carries on after an error.
+	enter: (addr: number) -> (),
 	pc: () -> number,
 	-- The block to blame for an error, if not the one at `pc`: a bad jump is reported where it was made.
 	blamed: () -> number?,
 	totals: () -> (number, number, number),
 }
 
+local FAULT_TURNS = 1000
+
 local Loop = {}
+
+local function stopped(turns: number): Dump.Trap
+	return { kind = "turns", number = turns, message = `lasm: stopped after {turns} blocks` }
+end
 
 local function original(program: Program, mem: buffer, addr: number): Copy?
 	-- Thumb code is entered at an odd address.
@@ -59,6 +67,7 @@ function Loop.new(
 	local from = pc
 	local jumpedFrom: number? = nil
 	local total, yields = 0, 0
+	local used, sinceYield = 0, 0
 
 	local function find(): Types.Block
 		local copy = original(program, mem, pc)
@@ -90,7 +99,7 @@ function Loop.new(
 		-- maxTurns is checked where the yield countdown runs out, so the loop does no extra work for it.
 		local period = if maxTurns then math.min(yieldEvery, maxTurns) else yieldEvery
 		local profile = options.profile
-		local left, used, sinceYield = period, 0, 0
+		local left = period
 		while pc ~= 0 do
 			local block = blocks[pc] or find()
 			local nextPc, turns = block()
@@ -110,11 +119,7 @@ function Loop.new(
 				sinceYield += period - left
 				if maxTurns and used >= maxTurns then
 					pc = from
-					raise({
-						kind = "turns",
-						number = maxTurns,
-						message = `lasm: stopped after {maxTurns} blocks`,
-					})
+					raise(stopped(maxTurns))
 				end
 				if sinceYield >= yieldEvery then
 					yield()
@@ -130,6 +135,19 @@ function Loop.new(
 
 	return {
 		go = go,
+		enter = function(addr: number)
+			pc, jumpedFrom = addr, nil
+			-- How far an interrupted `go` came is lost, so a fault counts as some turns of its own.
+			used += FAULT_TURNS
+			sinceYield += FAULT_TURNS
+			if maxTurns and used >= maxTurns then
+				raise(stopped(maxTurns))
+			elseif sinceYield >= yieldEvery then
+				yield()
+				yields += 1
+				sinceYield = 0
+			end
+		end,
 		pc = function()
 			return pc
 		end,

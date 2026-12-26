@@ -171,6 +171,7 @@ MISSING.arm = {
 }
 
 local BRIDGE: { [number]: string } = {
+	[0xFFB] = "sigaction",
 	[0xFFC] = "strxfrm",
 	[0xFFD] = "strcoll",
 	[0x1000] = "wait",

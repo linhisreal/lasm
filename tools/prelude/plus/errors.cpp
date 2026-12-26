@@ -15,6 +15,7 @@ void __lasm_share(void *object);
 void __lasm_unshare(void *object);
 const std::type_info *__lasm_type_of(void *object);
 extern void (*__lasm_no_memory)();
+void __lasm_fill_in(char *to, char *end, const char *format, va_list args);
 [[noreturn]] void __cxa_throw_bad_array_new_length();
 void *__cxa_begin_catch(void *) noexcept;
 }
@@ -62,9 +63,9 @@ exception_ptr current_exception() noexcept
     return p;
 }
 
-// Copies of a message share it, after a count of them.
 __cow_string::__cow_string(const char *text, size_t n)
 {
+    // Copies of a message share it, after a count of them.
     int *count = static_cast<int *>(::operator new(sizeof(int) + n + 1));
     *count = 1;
     char *to = reinterpret_cast<char *>(count + 1);
@@ -151,7 +152,7 @@ extern "C" {
     char what[512];
     va_list args;
     va_start(args, format);
-    vsnprintf(what, sizeof what, format, args);
+    __lasm_fill_in(what, what + sizeof what - 1, format, args);
     va_end(args);
     throw std::out_of_range(what);
 }

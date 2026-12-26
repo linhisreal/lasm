@@ -499,8 +499,11 @@ NOINLINE int __lasm_descend(unwinding *u, registers *r)
     return FATAL_SECOND;
 }
 
-// Weak, so that calls stay for the one below to take.
-__attribute__((weak)) int __lasm_unwind(unwinding *u, registers *r) { return END; }
+__attribute__((weak)) int __lasm_unwind(unwinding *u, registers *r)
+{
+    // Weak, so that calls stay for the one below to take.
+    return END;
+}
 NOINLINE int __lasm_unwind_throws(unwinding *u, registers *r)
 {
     registers copy = *r;
@@ -557,7 +560,7 @@ _Noreturn void __lasm_rethrow(void *a, void *b, void *c, registers *r)
     t->handlers = -t->handlers;
     raise_thrown(t, r);
 }
-_Noreturn void __cxa_rethrow(void) { __lasm_rethrow(0, 0, 0, 0); }
+_Noreturn void __cxa_rethrow_throws(void) { __lasm_rethrow(0, 0, 0, 0); }
 
 _Noreturn void __lasm_rethrow_exception(void **pointer, void *b, void *c, registers *r)
 {
@@ -625,11 +628,24 @@ _Noreturn void __cxa_call_terminate(unwinding *u)
         __cxa_begin_catch(u);
     _ZSt9terminatev();
 }
-_Noreturn void _ZSt10unexpectedv(void) { _ZSt9terminatev(); }
+static plain *__lasm_unexpected;
+plain *_ZSt14set_unexpectedPFvvE(plain *new)
+{
+    plain *old = __lasm_unexpected;
+    __lasm_unexpected = new;
+    return old ? old : _ZSt9terminatev;
+}
+plain *_ZSt14get_unexpectedv(void) { return __lasm_unexpected ? __lasm_unexpected : _ZSt9terminatev; }
+_Noreturn void _ZSt10unexpectedv(void)
+{
+    if (__lasm_unexpected)
+        __lasm_unexpected();
+    _ZSt9terminatev();
+}
 _Noreturn void __cxa_call_unexpected(unwinding *u)
 {
     __cxa_begin_catch(u);
-    _ZSt9terminatev();
+    _ZSt10unexpectedv();
 }
 _Noreturn void _Unwind_Resume(void *exception) { _ZSt9terminatev(); }
 

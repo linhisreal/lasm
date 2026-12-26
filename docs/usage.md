@@ -52,4 +52,13 @@ Bad directives and sections are listed with the rest. A dim last line counts the
 
 In Studio, run `rojo serve`, connect and press Play. `ServerScriptService.RunPrograms` runs every program in `ReplicatedStorage.Lasm.Programs`.
 
+For a place file instead, build into `build` and open the result in Studio:
+
+```
+lasm build prog.s --arch x86-64 --out-dir build
+rojo build -o lasm.rbxl
+```
+
+Setting `Script.Source` takes up to 200,000 characters, which a program with much of the C++ library is over. Rojo's plugin and `rojo build` don't set it that way, so both take longer scripts. A plugin or command of your own has to use [`ScriptEditorService:UpdateSourceAsync`](https://create.roblox.com/docs/reference/engine/classes/ScriptEditorService), which only Studio has.
+
 When a program crashes, Output shows the dump's first line, its `error:` line and where it happened, each starting with `[lasm]`. The full dump goes to the StringValue `ServerStorage.lasm.dumps.<module name>`, which replaces any earlier dump of that program.

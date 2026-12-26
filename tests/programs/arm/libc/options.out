@@ -1,0 +1,62 @@
+-- ab:c::
+97 2 '' 0 -1 0
+98 4 'val' 0 -1 0
+98 6 'val' 0 -1 0
+99 7 '' 0 -1 0
+99 8 'x' 0 -1 0
+-1 8 '' 0 -1 0
+[-a][-bval][-b][val][-c][-cx][--][one][two][-a]
+-- +ab:
+97 2 '' 0 -1 0
+-1 2 '' 0 -1 0
+[-a][one][-a]
+-- -ab:
+1 2 'one' 0 -1 0
+97 3 '' 0 -1 0
+1 4 'two' 0 -1 0
+-1 4 '' 0 -1 0
+[one][-a][two]
+-- ab:
+prog: invalid option -- 'x'
+63 2 '' 120 -1 0
+prog: option requires an argument -- 'b'
+63 3 '' 98 -1 0
+-1 3 '' 0 -1 0
+[-x][-b]
+-- :ab:
+63 2 '' 120 -1 0
+58 3 '' 0 -1 0
+-1 3 '' 0 -1 0
+[-x][-b]
+-- af:l::
+97 3 '' 0 0 0
+102 5 'x' 0 2 0
+102 6 'y' 0 2 0
+108 7 '' 0 3 0
+108 8 '3' 0 3 0
+0 9 '' 0 4 7
+102 11 'z' 0 -1 7
+108 12 '9' 0 -1 7
+-1 11 '' 0 -1 7
+[--all][--file][x][--file=y][--level][--level=3][--loud][-f][z][-l9][rest]
+-- a
+prog: option '--al' is ambiguous; possibilities: '--all' '--also'
+63 2 '' 0 -1 0
+102 3 '1' 0 2 0
+prog: unrecognized option '--none'
+63 4 '' 0 -1 0
+prog: option '--all' doesn't allow an argument
+63 5 '' 97 -1 0
+prog: option '--file' requires an argument
+63 6 '' 102 -1 0
+-1 6 '' 0 -1 0
+[--al][--fi=1][--none][--all=1][--file]
+-- af:
+97 2 '' 0 0 0
+102 4 'x' 0 2 0
+97 5 '' 0 -1 0
+0 6 '' 0 4 7
+prog: unrecognized option '-zz'
+63 7 '' 0 -1 7
+-1 7 '' 0 -1 7
+[-all][-file][x][-a][-lo][-zz][end]

@@ -6,6 +6,7 @@ use crate::common::Isa;
 use crate::reads::base;
 
 const EXECUTE: i64 = 4;
+const ASKS: [&str; 3] = ["mmap", "mmap64", "mprotect"];
 
 pub(crate) fn rewrites(lines: &[Line], isa: Isa) -> bool {
     // `mmap` and `mprotect`, whose third argument says what the memory is for.
@@ -20,12 +21,23 @@ pub(crate) fn rewrites(lines: &[Line], isa: Isa) -> bool {
             _ => false,
         })
     };
+    let mut inside = false;
     lines.iter().enumerate().any(|(at, line)| {
-        let ItemKind::Instr(i) = line.kind else {
-            return false;
+        let i = match line.kind {
+            ItemKind::Instr(i) => i,
+            ItemKind::Label(name) => {
+                // In the C functions themselves the callers say.
+                inside = ASKS.contains(&name.as_str()) || inside && name.starts_with('.');
+                return false;
+            }
+            ItemKind::Directive { .. } => return false,
         };
-        matches!(base(i, isa).0, "svc" | "swi")
-            && value(lines, at, number, isa).map_or_else(named, |n| calls.contains(&n))
+        let asks =
+            |o: &Operand| matches!(o, Operand::Sym(name, 0) if ASKS.contains(&name.as_str()));
+        let called = matches!(base(i, isa).0, "svc" | "swi")
+            && !inside
+            && value(lines, at, number, isa).map_or_else(named, |n| calls.contains(&n));
+        (called || i.operands.iter().any(asks))
             && value(lines, at, 2, isa).is_none_or(|n| n & EXECUTE != 0)
     })
 }

@@ -1,0 +1,51 @@
+/abc/ 1 (0) 'xxabcabc' 0 0:2-5
+/a*b/ 1 (0) 'caaab' 0 0:1-5
+/(a|ab)(c|bcd)(d*)/ 1 (3) 'abcd' 0 0:0-4 1:0-1 2:1-4 3:4-4
+/(a*)*/ 1 (1) 'aab' 0 0:0-2 1:0-2
+/(a*)+/ 1 (1) 'b' 0 0:0-0 1:0-0
+/x{2,3}/ 1 (0) 'axxxxb' 0 0:1-4
+/(foo|foobar|bar)+/ 1 (1) 'a foobarfoo' 0 0:2-11 1:8-11
+/^[^@]+@[^@]+\.com$/ 1 (0) 'me@there.com' 0 0:0-12
+/([0-9]+)-([0-9]+)/ 1 (2) 'tel 555-1234' 0 0:4-12 1:4-7 2:8-12
+/[[:space:]]+$/ 1 (0) 'ends  ' 0 0:4-6
+/(a)|(b)/ 1 (2) 'b' 0 0:0-1 2:0-1
+/\bword\b/ 1 (0) 'a word.' 0 0:2-6
+/([a-c]+)\1/ 1 (1) 'xabcabc' 0 0:1-7 1:1-4
+/()/ 1 (1) 'z' 0 0:0-0 1:0-0
+/a{0}b/ 1 (0) 'ab' 0 0:1-2
+/[]a-]+/ 1 (0) 'x]-a' 0 0:1-4
+/(((a)b)?c)*/ 1 (3) 'abcc' 0 0:0-4 1:3-4 2:0-2 3:0-1
+/.*/ 1 (0) 'all
+of it' 0 0:0-9
+/(a?){3}b/ 1 (1) 'aab' 0 0:0-3 1:2-2
+/((a|b)*c)*d/ 1 (2) 'abcacd' 0 0:0-6 1:3-5 2:3-4
+/(/ 1 error 8 18 Unmatched ( or \(
+/a)/ 1 (0) 'a)' 0 0:0-2
+/[a/ 1 error 7 31 Unmatched [, [^, [:, [.
+/a{2/ 1 error 9 13 Unmatched \{
+/*a/ 1 error 13 37 Invalid preceding regul
+/[[:none:]]/ 1 error 4 29 Invalid character class
+/\/ 1 error 5 19 Trailing backslash
+/[b-a]/ 1 error 11 18 Invalid range end
+/a{3,2}/ 1 error 10 24 Invalid content of \{\}
+/(a)\2/ 1 error 6 23 Invalid back reference
+/\(a\+\)b\|c/ 0 (1) 'xaab' 0 0:1-4 1:1-3
+/*a\{1,2\}/ 0 (0) 'x*aaa' 0 0:1-4
+/a+(b)/ 0 (0) 'aa+(b)' 0 0:1-6
+/x\(^a\|b$\)/ 0 (1) 'xb' 0 0:0-2 1:1-2
+/\(x/ 0 error 8 18 Unmatched ( or \(
+/HeLLo [w-z]+/ 3 (0) 'say HEllO WYz' 0 0:4-13
+/^b.*$/ 5 (0) 'abc
+bcd
+b' 0 0:4-7
+/b.c/ 5 (0) 'b
+c bxc' 0 0:4-7
+/(b)/ 9 (1) 'abc' 0
+/^a/ 1 (0) 'abc' 1
+/c$/ 1 (0) 'abc' 1
+/b*/ 1 (0) 'abbbbb' 0 0:2-5
+/(x+x+)+y/ 1 (1) 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' 1
+/^.é/ 1 (0) 'éé' 1
+/^.é/ 1 (0) 'éé' 0 0:0-4
+/[^é]+/ 1 (0) 'éabü' 0 0:2-6
+/É\w/ 3 (0) 'aéü' 0 0:1-5

@@ -25,6 +25,8 @@ export type Abi = {
 	longLengths: boolean?,
 	-- clock_gettime by its number, and the bytes of the time it writes.
 	clocks: { [number]: number },
+	-- nanosleep and clock_nanosleep the same way, with the argument its time comes in.
+	sleeps: { [number]: { size: number, from: number } },
 	-- cacheflush, and x86-64's arch_prctl once its generated code has done the work.
 	nothing: number?,
 }
@@ -72,6 +74,7 @@ local ABIS: { [string]: Abi } = {
 			[439] = "faccessat",
 		},
 		clocks = { [403] = 16 },
+		sleeps = { [407] = { size = 16, from = 3 } },
 	},
 	x86_64 = {
 		number = 0,
@@ -125,6 +128,7 @@ local ABIS: { [string]: Abi } = {
 			[439] = "faccessat",
 		},
 		clocks = { [228] = 16 },
+		sleeps = { [35] = { size = 16, from = 1 }, [230] = { size = 16, from = 3 } },
 		nothing = 0xFFE,
 	},
 	-- AArch64 Linux uses the generic numbers, as RISC-V does: x8 holds it, x0 to x5 the arguments.
@@ -171,6 +175,7 @@ local ABIS: { [string]: Abi } = {
 			[439] = "faccessat",
 		},
 		clocks = { [113] = 16 },
+		sleeps = { [101] = { size = 16, from = 1 }, [115] = { size = 16, from = 3 } },
 	},
 	-- A32 Linux has its own numbers, in r7, with r0 to r5 the arguments.
 	arm = {
@@ -225,6 +230,11 @@ local ABIS: { [string]: Abi } = {
 			[439] = "faccessat",
 		},
 		clocks = { [263] = 8, [403] = 16 },
+		sleeps = {
+			[162] = { size = 8, from = 1 },
+			[265] = { size = 8, from = 3 },
+			[407] = { size = 16, from = 3 },
+		},
 		nothing = 0xF0002,
 	},
 }

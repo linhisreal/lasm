@@ -9,6 +9,7 @@ size_t wcrtomb(char *to, wchar c, void *state);
 size_t mbrtowc(wchar *to, const char *s, size_t n, void *state);
 size_t wcsnrtombs(char *to, const wchar **from, size_t most, size_t room, void *state);
 int vfprintf(void *file, const char *format, va_list args);
+void *malloc(size_t n);
 
 // A stream is the number of its file descriptor.
 long stdin = 0;
@@ -841,6 +842,34 @@ int __vfprintf_chk(void *file, int level, const char *format, va_list args)
 {
     return vfprintf(file, format, args);
 }
+int vdprintf(int fd, const char *format, va_list args)
+{
+    return vfprintf((void *)(uptr)fd, format, args);
+}
+int dprintf(int fd, const char *format, ...) { SHOW(vdprintf(fd, format, args)); }
+int __vdprintf_chk(int fd, int level, const char *format, va_list args)
+{
+    return vdprintf(fd, format, args);
+}
+int __dprintf_chk(int fd, int level, const char *format, ...) { SHOW(vdprintf(fd, format, args)); }
+
+int vasprintf(char **to, const char *format, va_list args)
+{
+    int n = vsnprintf(0, 0, format, args);
+    char *text = n < 0 ? 0 : malloc(n + 1);
+    if (!text)
+        return -1;
+    vsnprintf(text, n + 1, format, args);
+    *to = text;
+    return n;
+}
+int asprintf(char **to, const char *format, ...) { SHOW(vasprintf(to, format, args)); }
+int __vasprintf_chk(char **to, int level, const char *format, va_list args)
+{
+    return vasprintf(to, format, args);
+}
+int __asprintf_chk(char **to, int level, const char *format, ...) { SHOW(vasprintf(to, format, args)); }
+
 int __snprintf_chk(char *to, size_t size, int level, size_t room, const char *format, ...)
 {
     SHOW(__vsnprintf_chk(to, size, level, room, format, args));

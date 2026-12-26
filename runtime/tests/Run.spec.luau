@@ -548,6 +548,39 @@ return {
 		expect.eq(profile[ENTRY + 4], 2)
 	end,
 
+	sleeping_yields_until_the_time_has_passed = function()
+		local yields = 0
+		local sleeps = {}
+		local p = program(function(r, m, sys)
+			return {
+				[ENTRY] = function(): number?
+					local function sleep(clock: number, flags: number, at: number)
+						r[17], r[10], r[11], r[12], r[13] = 407, clock, flags, at, 0
+						sys()
+						table.insert(sleeps, r[10])
+					end
+					buffer.writeu32(m, 0x1008, 20000000)
+					sleep(1, 0, 0x1000)
+					buffer.writeu32(m, 0x1008, 1000000000)
+					sleep(1, 0, 0x1000)
+					sleep(1, 0, 0xFFFFFFF0)
+					sleep(3, 0, 0x1000)
+					return nil
+				end,
+			}
+		end)
+		p.bssSize = 16
+		local started = os.clock()
+		Runtime.run(p, {
+			yield = function()
+				yields += 1
+			end,
+		})
+		expect.eq(os.clock() - started >= 0.02, true)
+		expect.eq(yields > 0, true)
+		expect.eq(table.concat(sleeps, " "), "0 4294967274 4294967282 4294967274")
+	end,
+
 	yields_every_n = function()
 		local count, yields = 0, 0
 		Runtime.run(

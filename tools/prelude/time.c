@@ -26,6 +26,29 @@ typedef struct {
     }
 CLOCK(clock_gettime, timespec, SYS_CLOCK)
 
+int clock_nanosleep(int which, int flags, const timespec *t, timespec *left)
+{
+    return -call5(SYS_SLEEP, which, flags, (long)t, (long)left, 0);
+}
+int nanosleep(const timespec *t, timespec *left)
+{
+    int code = clock_nanosleep(1, 0, t, left);
+    if (code)
+        __lasm_errno = code;
+    return code ? -1 : 0;
+}
+unsigned sleep(unsigned n)
+{
+    timespec t = { n, 0 };
+    nanosleep(&t, 0);
+    return 0;
+}
+int usleep(unsigned n)
+{
+    timespec t = { n / 1000000, n % 1000000 * 1000 };
+    return nanosleep(&t, 0);
+}
+
 int gettimeofday(timeval *t, void *zone)
 {
     timespec now;

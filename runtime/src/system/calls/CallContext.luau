@@ -28,6 +28,7 @@ export type SyscallOptions = {
 	free: number?,
 	stack: (() -> number)?,
 	clock: () -> number,
+	yield: () -> (),
 	-- The last argument is whether lasm has the call.
 	log: ((number: number, args: { number }, result: number?, handled: boolean) -> ())?,
 }

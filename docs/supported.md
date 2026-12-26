@@ -19,7 +19,7 @@ RV32IMAFDC with these extensions:
 | Control flow | Zicfilp, Zicfiss, Zimop, Zcmop |
 | Vectors | V, Zvfh, Zvfbfmin, Zvfbfwma, Zvbb, Zvbc, Zvkn, Zvks, Zvkg |
 
-- The ABI is `ilp32` or `ilp32d`.
+- The ABI is `ilp32`, `ilp32f` or `ilp32d`.
 - Landing pads and the shadow stack do nothing until the program turns them on with `prctl`, as on Linux.
 - Vector registers are 128 bits, up to 2048 with `--vector-bits`.
 - Elements past `vl` and masked-off elements always keep their value, whatever `ta` and `ma` say.
@@ -118,8 +118,13 @@ lasm has its own, and links only the functions a program calls. It is the same o
 | Locales | the C locale and glibc's 326 UTF-8 ones |
 | Math | `<math.h>` in `float`, `double` and `long double`, and `<fenv.h>` |
 | Everything else | `malloc`, `qsort`, `strtol`, `strtod`, `rand`, `getenv`, `atexit` and the like |
+| Complex numbers | `<complex.h>` in `float`, `double` and `long double` |
+| Regular expressions | `<regex.h>`, with glibc's extensions and submatches |
+| Command lines | `getopt`, `getopt_long` and `getopt_long_only` |
+| Jumps and signals | `<setjmp.h>`, and `<signal.h>` for signals the program sends itself |
+| Memory and time | `mmap`, `munmap`, `mremap`, `mprotect`, `nanosleep`, `sleep`, `sysconf` |
 | Compiler helpers | libgcc, the `_chk` functions, the stack protector, `__aeabi_*`, outlined atomics |
-| C++ | global objects and `static` ones in functions, with their destructors; no `new`, exceptions or standard library |
+| C++ | global objects and `static` ones in functions, `new` and `delete`, `typeid` and `dynamic_cast`, and templates that live in headers, such as `std::vector` |
 
 - Nothing is buffered. `getchar` makes a system call for each character.
 - `rand` and `random` give glibc's numbers.
@@ -128,6 +133,10 @@ lasm has its own, and links only the functions a program calls. It is the same o
 - `strxfrm` sorts like glibc's but gives other bytes. Messages aren't translated.
 - `long double` has each architecture's own format. Its functions are slower than the `double` ones.
 - Thread-local variables work. There is one thread.
+- C++ exceptions don't work: a program with `throw` doesn't build. Code with `catch` does. Where a template of the standard library would throw, the program ends with the message an uncaught exception gives.
+- What libstdc++ keeps in its library, such as `std::cout` and `std::map`, isn't there.
+- A fault such as a bad address or a division by zero stops the program. It never reaches a signal handler.
+- `sleep` and the like call `yield` from the run options until the time has passed.
 
 ## Assembler syntax
 

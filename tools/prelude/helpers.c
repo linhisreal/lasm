@@ -118,11 +118,18 @@ COMPLEX(double, __muldc3, __divdc3, __builtin_copysign, exponent, scalbn)
 FLOATS(__mulsc3, __lasm_divsc3)
 _Complex float __divsc3(float a, float b, float c, float d) { return __divdc3(a, b, c, d); }
 
-double cabs(double _Complex z) { return hypot(__real__ z, __imag__ z); }
-double carg(double _Complex z) { return atan2(__imag__ z, __real__ z); }
-double creal(double _Complex z) { return __real__ z; }
-double cimag(double _Complex z) { return __imag__ z; }
-double _Complex conj(double _Complex z) { return ~z; }
+#if __LDBL_MANT_DIG__ == 113
+long double scalbnl(long double x, int n);
+long double frexpl(long double x, int *e);
+INLINE int big_exponent(long double x, int *e)
+{
+    if (x == 0 || NAN_(x) || NAN_(x - x))
+        return 0;
+    frexpl(x, e);
+    return 1;
+}
+COMPLEX(long double, __multc3, __divtc3, __builtin_copysignl, big_exponent, scalbnl)
+#endif
 
 #ifdef __x86_64__
 #define L(...) __asm__(__VA_ARGS__)

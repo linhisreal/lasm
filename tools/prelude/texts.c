@@ -93,9 +93,9 @@ INLINE char *copied(char *to, const char *from, const char *end)
         *to++ = *from++;
     return to;
 }
-// Tries fr_FR.UTF-8, fr_FR.utf8, fr_FR, fr.UTF-8, fr.utf8 and fr, and the same with and without a modifier.
 NOINLINE void __lasm_catalogues(texts *all, const char *name, const char *end)
 {
+    // Tries fr_FR.UTF-8, fr_FR.utf8, fr_FR, fr.UTF-8, fr.utf8 and fr, and the same with and without a modifier.
     // The language, the set of characters, that written plainly, the country and the modifier.
     const char *from[5] = { name }, *to[5] = { end, 0, 0, 0, 0 };
     int part = 0, mask = 0;

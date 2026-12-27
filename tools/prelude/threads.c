@@ -34,8 +34,7 @@ enum { SYS_FUTEX = sizeof(long) == 4 ? 422 : 98 };
 // The runtime's own calls, for what `clone` and `exit` do.
 enum { SYS_START = 0xFFA, SYS_THREAD = 0xFF9, END = 0, INTERRUPT = 1, PROCESSORS = 2 };
 
-// A thread switches only outside the library, so plain memory does for its locks. One that runs in
-// parallel comes back before it enters a function with a fence.
+// A switch comes only outside the library, and a worker stops before a function with a fence.
 #define SHARED __atomic_thread_fence(__ATOMIC_SEQ_CST)
 
 typedef struct thread {
@@ -410,7 +409,6 @@ void *pthread_getspecific(unsigned n)
     return k && __lasm_values && __lasm_values[n].made == k->made ? __lasm_values[n].value : 0;
 }
 
-// All but the first thread, and how many still run.
 thread *__lasm_threads, __lasm_main = { .running = 1 };
 int __lasm_others;
 __thread thread *__lasm_self;
@@ -418,8 +416,7 @@ extern void (*__lasm_on_end)(void);
 extern void (*__lasm_on_wait)(void);
 // Exclusive stores look here, and the runtime clears it when it switches threads.
 long __lasm_monitor;
-// Written by lasm for programs that start threads: the thread-local variables, what they start as
-// (`filled` is where that turns to zeros), and where x86-64's `%fs` points.
+// Written by lasm: `image` is what the variables start as, and `filled` where that turns to zeros.
 extern const struct {
     char *from, *to, *image, *filled, *block;
     size_t align;
@@ -710,9 +707,9 @@ int sched_yield(void)
 int pthread_yield(void) { return sched_yield(); }
 int __lasm_processors(void) { return call(SYS_THREAD, PROCESSORS, 0, 0); }
 
-// The count, and who waits.
 int sem_init(int *s, int shared, unsigned n)
 {
+    // The count, and who waits.
     s[0] = n;
     s[1] = 0;
     return 0;

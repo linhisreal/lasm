@@ -48,7 +48,6 @@ impl BlockBuilder {
         }
     }
 
-    // Whether what is before `addr` can go on into it.
     pub fn runs_into(&mut self, addr: Addr) -> bool {
         self.pad(addr, false);
         self.current.is_some()

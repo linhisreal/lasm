@@ -65,7 +65,6 @@ typedef struct {
     program *p;
     const char *at, *start, *end;
     int fold, extended, error, nest, done, groups;
-    // The token.
     int kind, c, anchor, size;
 } parser;
 enum {
@@ -641,7 +640,6 @@ INLINE int belongs(program *p, set *t, int c)
 
 INLINE void starts(program *p)
 {
-    // The bytes a match can start with, to pass over the others quickly.
     int *stack = malloc(p->count * 2 * sizeof(int)), depth = 0;
     char *seen = malloc(p->count);
     p->any_first = !stack || !seen;
@@ -750,8 +748,7 @@ size_t regerror(int code, const regex *r, char *to, size_t size)
     return need;
 }
 
-// A way to match so far: its step, how much of a back reference it has passed, where it began, then
-// each group's span and the spans before the last group that took something was closed.
+// After each group's span come those from before the last group that took something was closed.
 enum { AT, PASSED, BEGAN, SPANS };
 typedef struct {
     int *of, count, room;

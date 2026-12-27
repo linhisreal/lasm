@@ -23,7 +23,6 @@ const KINDS = { b = 0x6000, c = 0x2000, d = 0x4000, f = 0x8000, p = 0x1000, S = 
 const RIGHTS = { r = 4, w = 2, x = 1 }
 
 export function run(at: Place.Place, args: { string }): (boolean?, string?)
-	-- What `test` and `[` decide, or nil and what is wrong.
 	const files = at.files
 	local k = 1
 	local wrong: string? = nil

@@ -1,5 +1,4 @@
 // exit: 0
-// Processes made inside a signal's handler that return from it.
 #include <errno.h>
 #include <pthread.h>
 #include <setjmp.h>
@@ -35,9 +34,9 @@ static int ended(int id)
     return WIFEXITED(how) ? WEXITSTATUS(how) : 1000 + WTERMSIG(how);
 }
 
-// Both go on where the signal came, the child first.
 static void splits(int signal)
 {
+    // Both go on where the signal came, the child first.
     int before = errno;
     count = count + 1;
     fflush(stdout);

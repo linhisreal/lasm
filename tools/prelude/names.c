@@ -265,7 +265,6 @@ NOINLINE const char *__lasm_one_name(names *n)
 
 NOINLINE const char *__lasm_known(names *n, int *whole)
 {
-    // After an `S`.
     *whole = 1;
     static const char codes[] = "absiod";
     static const char *const full[] = { "std::allocator", "std::basic_string", "std::string",

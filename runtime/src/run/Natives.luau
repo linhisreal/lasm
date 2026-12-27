@@ -5,14 +5,12 @@ const Place = require("@lasm/shell/Place")
 const Errno = require("@lasm/system/Errno")
 const Files = require("@lasm/system/Files")
 
--- What `exec` hands to a new program besides the process itself.
 export type Call = {
 	args: { string },
 	variables: { string },
 	mask: { number },
 	ignored: { [number]: boolean },
 	bells: Threads.Bells,
-	-- How long it ran before.
 	spent: number?,
 }
 export type Origin = {

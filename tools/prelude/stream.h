@@ -1,7 +1,6 @@
 #include "base.h"
 
-// A `FILE`. glibc's headers read the first words and the two pairs of pointers of theirs, so those are at the
-// same places and stay 0, which makes such code call `__uflow` and `__overflow`.
+// Laid out so that glibc's inline readers find zeros and call `__uflow` and `__overflow`.
 enum { ENDED = 16, FAILED = 32, BACK = 8, STREAMS = 64 };
 typedef struct {
     int flags;
@@ -10,7 +9,6 @@ typedef struct {
     // What to call for one that is no file, or 0.
     const struct behind *behind;
     char *put, *put_end;
-    // The characters put back.
     u8 back[BACK];
     int count;
 } stream;

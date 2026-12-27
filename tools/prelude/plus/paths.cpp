@@ -15,8 +15,11 @@ using kind = path::_Type;
 using list = path::_List;
 using part = path::_Cmpt;
 
-// The kind of a path of one part is in the low bits of its list, which has no block then.
-list::_Impl *block(const list &of) { return reinterpret_cast<list::_Impl *>(reinterpret_cast<uintptr_t>(of._M_impl.get()) & ~uintptr_t(3)); }
+list::_Impl *block(const list &of)
+{
+    // The kind of a path of one part is in the low bits of its list, which has no block then.
+    return reinterpret_cast<list::_Impl *>(reinterpret_cast<uintptr_t>(of._M_impl.get()) & ~uintptr_t(3));
+}
 void reset(list &to, kind of) { to._M_impl.reset(reinterpret_cast<list::_Impl *>(uintptr_t(of))); }
 list::_Impl *room_for(size_t n)
 {

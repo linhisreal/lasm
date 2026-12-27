@@ -4,7 +4,6 @@ export type Rewrites = {
 	odd: { number },
 	code: { [number]: { number } },
 }
--- What a new process needs to know of its parent's code, whose bytes it has a copy of.
 export type Copy = { base: number, past: number, by: number, aside: boolean }
 export type State = {
 	writable: { [number]: boolean },
@@ -17,7 +16,6 @@ export type Unseen = {
 	at: () -> number?,
 	-- The instruction itself, where `at` has the entry before it.
 	exact: () -> number?,
-	-- An error came out of it.
 	halt: () -> (),
 	protect: (addr: number, size: number, write: boolean) -> (),
 	copied: (by: number, base: number, size: number) -> (),

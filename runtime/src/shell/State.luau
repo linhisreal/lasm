@@ -11,7 +11,6 @@ export type State = {
 	name: string,
 	line: number,
 	status: number,
-	-- The status of the last command substitution.
 	captured: number,
 	background: number?,
 	parameters: { string },
@@ -20,20 +19,16 @@ export type State = {
 	aliases: { [string]: string },
 	options: { [string]: boolean },
 	traps: { [string]: string },
-	-- Children in the background, and how those that `wait` met early ended.
 	children: { [number]: boolean },
 	jobs: { [number]: number },
-	-- What a function has to put back.
 	locals: { [string]: Variable | false }?,
 	depth: number,
 	loops: number,
-	-- What the commands around have to do: leave `count` loops or a function.
 	jump: ("break" | "continue" | "return")?,
 	count: number,
 	-- How many conditions are being tested, where `set -e` does nothing.
 	tested: number,
 	forgiven: boolean,
-	-- Where `getopts` is inside a word.
 	optionIndex: number,
 	optionLetter: number,
 	words: Words.Words,

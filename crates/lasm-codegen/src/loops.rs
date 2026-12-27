@@ -35,8 +35,7 @@ fn calls(op: &Op) -> bool {
 pub(crate) fn regions(program: &Program) -> Vec<Vec<usize>> {
     let blocks = &program.blocks;
     let index: HashMap<Addr, usize> = blocks.iter().zip(0..).map(|(b, i)| (b.addr, i)).collect();
-    // A thread that runs elsewhere has to stop before such a block, and a process made while one
-    // waits goes on at a system call's, so no function holds more.
+    // A worker stops before such a block, and a process made while a thread waits goes on at one.
     let handles = program.asks || program.library.is_some() && forks(program);
     let alone =
         |b: &Block| program.threads && syncs(program, b) || handles && b.ops.iter().any(calls);

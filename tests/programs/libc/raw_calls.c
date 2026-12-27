@@ -1,5 +1,4 @@
 // exit: 3
-// Everything here goes through its own system calls.
 typedef unsigned long ul;
 typedef unsigned char u8;
 #if defined(__x86_64__)

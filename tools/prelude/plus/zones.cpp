@@ -33,9 +33,9 @@ int whole(string_view &s)
         n = 10 * n + (s[0] - '0'), s.remove_prefix(1);
     return n;
 }
-// Hours, minutes and seconds, and the letter after them that says whose time it is.
 int span(string_view s, char *whose = nullptr)
 {
+    // Hours, minutes and seconds, and the letter after them that says whose time it is.
     const bool minus = !s.empty() && s[0] == '-';
     s.remove_prefix(minus);
     int total = 0;
@@ -49,9 +49,9 @@ int span(string_view s, char *whose = nullptr)
         *whose = s.empty() ? 'w' : s[0];
     return minus ? -total : total;
 }
-// Each name may be cut to as many letters as tell it from the others.
 int named(string_view s, const char *all)
 {
+    // Each name may be cut to as many letters as tell it from the others.
     for (int i = 0; *all; i++) {
         const string_view each = all;
         if (each.substr(0, s.size()) == s)

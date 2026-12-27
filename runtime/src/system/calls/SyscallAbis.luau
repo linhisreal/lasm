@@ -23,12 +23,10 @@ export type Abi = {
 	-- O_DIRECTORY.
 	folder: number,
 	files: { [number]: string },
-	-- Where `RareCalls` finds the numbers of the rest.
 	arch: string,
 	-- The bytes of a `struct timeval`, and where `LinuxCalls` puts what `fstat` tells.
 	span: number,
 	status: string,
-	-- What `uname` calls the processor.
 	machine: string,
 	-- Whether truncate takes its length in two registers, which on RISC-V is the only form.
 	longLengths: boolean?,

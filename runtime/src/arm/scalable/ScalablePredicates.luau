@@ -267,7 +267,6 @@ export function new(state: ScalableState.State)
 	end
 
 	const function steps(how: string, ops: { Operand }, lanes: number): (() -> number, boolean)
-		-- One for each step the counter has left, and whether those are the last ones.
 		const a, b, wide, size = slot(ops[2]), slot(ops[3]), ops[2].bits == 64, ops[1].bits // 8
 		const signed = how == "lt" or how == "le" or how == "gt" or how == "ge"
 		const down = how == "gt" or how == "ge" or how == "hi" or how == "hs"

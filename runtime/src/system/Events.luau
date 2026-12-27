@@ -24,31 +24,25 @@ type Item = {
 	lo: number,
 	hi: number,
 	off: boolean,
-	-- What an edge is told by: what there was at the last report, and its moments.
 	seen: number,
 	arrived: number,
 	filled: number,
-	-- Since when it stands in line.
 	since: number,
 }
--- One that is ready: with what, since when, and its moments.
 type Ready = { item: Item, is: number, from: number, edges: { number } }
 export type Found = { events: number, lo: number, hi: number }
 
 type Poll = { items: { Item } }
--- When it ends next, counted by the clock of the program, and how often after that.
 type Timer = { real: boolean, at: number?, every: number, before: number }
 
 export type Events = {
 	counter: (lo: number, flags: number) -> number,
 	poll: (flags: number) -> number,
-	-- `epoll_ctl`.
 	change: (fd: number, how: number, of: number, events: number, lo: number, hi: number) -> number,
 	watched: (fd: number) -> (number, Poll?),
 	-- What is ready, of which the next call tells again only what `epoll` does.
 	collect: (poll: Poll, most: number) -> { Found },
 	timer: (real: boolean, flags: number) -> number,
-	-- Both give an error, or what is left and how often it ends.
 	set: (fd: number, at: number, every: number, absolute: boolean) -> (number, number, number),
 	left: (fd: number) -> (number, number, number),
 }
@@ -130,7 +124,6 @@ export function new(host: Files.Host, clock: () -> number, began: number): Event
 	end
 
 	const function timed(its: Timer): number
-		-- How often it has ended since it was read.
 		const at, now = its.at, clock()
 		if not at or now < at then
 			return 0
@@ -204,7 +197,6 @@ export function new(host: Files.Host, clock: () -> number, began: number): Event
 	end
 
 	const function look(item: Item): (number, number, number, number)
-		-- What there is, and the moments.
 		const is = host.ready(item.open, bit32.bor(bit32.band(item.events, EVENTS), ALWAYS))
 		const arrived, filled, since = host.edges(item.open)
 		return is, arrived, filled, since

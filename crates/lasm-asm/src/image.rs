@@ -28,14 +28,13 @@ impl Image {
         }
     }
 
-    // Constants come first in memory, so that a store has only one address to compare with.
     pub fn constants<I>(
         &mut self,
         dialect: &Dialect,
         items: &[Item<I>],
         resolve: &dyn Fn(&Expr) -> Result<i64, String>,
     ) -> (std::vec::IntoIter<Addr>, Vec<Diagnostic>) {
-        // Where each of its labels is, in order.
+        // Constants come first in memory, so that a store has only one address to compare with.
         let mut places = Vec::new();
         let mut problems = Vec::new();
         let mut sections = Sections::new();

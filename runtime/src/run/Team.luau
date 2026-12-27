@@ -14,7 +14,6 @@ export function new(
 		threads: Threads.Threads,
 		mem: buffer,
 		clock: () -> number,
-		-- Whether every page allows everything, which is all that workers know.
 		open: () -> boolean,
 	}
 ): (hart: Hart.Hart) -> boolean

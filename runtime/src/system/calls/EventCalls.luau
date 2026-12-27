@@ -22,7 +22,6 @@ const ASKS, MEANS = { 1, 4, 2 }, { 0x19, 0xC, 2 }
 const INVALID, MOST_SELECTED = 32, 1024
 -- MFD_CLOEXEC and MFD_ALLOW_SEALING.
 const MEMORY_SHUT, SEALING = 1, 2
--- What one step of a copy moves.
 const PIECE = 65536
 const LARGEST = 0x7FFFF000
 
@@ -130,7 +129,6 @@ export function new(context: CallContext.Context): { [string]: Call }
 		return wait(args, mem, store, within(args[4]), args[5])
 	end
 	const function limit(mem: buffer, i: number, at: number, size: number): (number, number?)
-		-- An error, or until when, if there is a limit at all.
 		if at == 0 then
 			return 0, nil
 		end
@@ -303,7 +301,6 @@ export function new(context: CallContext.Context): { [string]: Call }
 	calls.pselect6, calls.pselect6_time64 = selects(span), selects(16)
 
 	const function place(mem: buffer, at: number, size: number): number?
-		-- The offset that an argument points to.
 		if at + size > buffer.len(mem) then
 			return nil
 		end

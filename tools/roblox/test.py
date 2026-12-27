@@ -63,14 +63,12 @@ def model(number, tests):
     return (folder / "model.rbxm").read_bytes()
 
 
-def ask(path, body=None):
-    data = None if body is None else json.dumps(body).encode()
-    headers = {"x-api-key": KEY, "Content-Type": "application/json"}
+def send(path, request, timeout):
     # Roblox takes a few uploads a minute, so uneven waits keep one from losing its turn every time.
     for wait in (5, 15, *[40] * 15, None):
         try:
-            with urllib.request.urlopen(urllib.request.Request(API + path, data, headers), timeout=60) as reply:
-                return json.load(reply)
+            with urllib.request.urlopen(request, timeout=timeout) as reply:
+                return reply.read()
         except urllib.error.HTTPError as error:
             text = error.read().decode(errors="replace")[:500]
             if wait is None or error.code != 429 and error.code < 500:
@@ -78,11 +76,17 @@ def ask(path, body=None):
         time.sleep(wait * random.uniform(0.5, 1.5))
 
 
+def ask(path, body=None):
+    data = None if body is None else json.dumps(body).encode()
+    headers = {"x-api-key": KEY, "Content-Type": "application/json"}
+    return json.loads(send(path, urllib.request.Request(API + path, data, headers), 60))
+
+
 def run(number, tests):
     data = model(number, tests)
     upload = ask(f"{UNIVERSE}/luau-execution-session-task-binary-inputs", {"size": len(data)})
     headers = {"Content-Type": "application/octet-stream"}
-    urllib.request.urlopen(urllib.request.Request(upload["uploadUri"], data, headers, method="PUT"), timeout=300).close()
+    send("the upload", urllib.request.Request(upload["uploadUri"], data, headers, method="PUT"), 300)
     task = ask(f"{PLACE}/luau-execution-session-tasks", {"script": SCRIPT, "timeout": "300s", "binaryInput": upload["path"]})
     path = task["path"]
     while task["state"] in ("STATE_UNSPECIFIED", "QUEUED", "PROCESSING"):

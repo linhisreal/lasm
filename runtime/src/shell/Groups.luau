@@ -9,7 +9,6 @@ export type Node = {
 	least: number?,
 	most: number?,
 }
--- The length of what a node takes at a place.
 type Takes = (text: string, at: number) -> number?
 type Tree = {
 	kind: string,
@@ -31,7 +30,6 @@ export type Groups = {
 	fill: (text: string, start: number, stop: number) -> ({ [number]: number? }?, boolean),
 }
 
--- What must be around a place for a node to count there.
 const WORD_BEFORE, NO_WORD_BEFORE, WORD_AFTER, NO_WORD_AFTER = 1, 2, 4, 8
 const LINE_BEFORE, LINE_AFTER, TEXT_BEFORE, TEXT_AFTER = 16, 32, 64, 128
 const BEFORE = WORD_BEFORE + NO_WORD_BEFORE + LINE_BEFORE + TEXT_BEFORE
@@ -277,7 +275,6 @@ export function new(
 		if at.kind == "loop" or at.kind == "either" then
 			const a = if left then left.first.index else after
 			const b = if right then right.first.index else after
-			-- In order of number.
 			ways[at.index] = if a == b then { a } else { math.min(a, b), math.max(a, b) }
 		elseif at.kind == "take" then
 			nexts[at.index] = after
@@ -373,7 +370,6 @@ export function new(
 	end
 
 	const function closure(index: number): { number }
-		-- Everything that can be reached from a node without taking anything.
 		const old = reached[index]
 		if old then
 			return old
@@ -455,7 +451,6 @@ export function new(
 	end
 
 	const function reach(text: string, start: number): number?
-		-- Where the longest match from there ends.
 		const states: States = {}
 		enter(states, text, start, begin)
 		local best: number? = nil

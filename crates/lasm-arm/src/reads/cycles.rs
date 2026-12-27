@@ -3,8 +3,8 @@ struct Visit {
     next: usize,
 }
 
-// Groups of two or more that can all reach each other (Tarjan).
 pub(super) fn cycles(out: &[Vec<usize>]) -> Vec<Vec<usize>> {
+    // Tarjan's algorithm.
     const NEW: usize = usize::MAX;
     let mut order = vec![NEW; out.len()];
     let mut low = vec![0; out.len()];

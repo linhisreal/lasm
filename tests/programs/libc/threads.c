@@ -1,4 +1,3 @@
-// Thread-local variables, of which a program with one thread has one copy.
 int printf(const char *format, ...);
 
 static __thread int counter = 5;

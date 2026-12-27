@@ -5,15 +5,12 @@ const PerlSyntax = require("./PerlSyntax")
 type Node = PerlSyntax.Node
 -- What trying a way through the pattern gave: whether it matched, or the verb that ends it early.
 type Outcome = boolean | string
--- Tries what is left of the pattern from a place in the text.
 type Try = (at: number) -> Outcome
--- How often a repeat has gone round, and where the last time began.
 type Turn = { count: number, from: number, held: { number? }, idle: boolean, outer: Turn? }
 -- A call to a group, or to all of the pattern as 0, and what comes after it.
 type Call = { to: number, back: Try, outer: Call? }
 export type Options = PerlSyntax.Options
 export type Perl = {
-	-- Where the first match starts and ends, then the same for each group.
 	find: (text: string, from: number) -> { number? }?,
 	groups: number,
 }
@@ -45,7 +42,6 @@ const checks: { [string]: (text: string, at: number, from: number) -> boolean } 
 }
 
 const function lengths(node: Node): number?
-	-- How many characters it always takes, if that never changes.
 	const kind = node.kind
 	if kind == "set" then
 		return 1
@@ -82,7 +78,6 @@ const function lengths(node: Node): number?
 end
 
 const function needs(node: Node, into: { string })
-	-- The texts that every match has in it.
 	const kind = node.kind
 	if kind == "text" then
 		table.insert(into, node.text :: string)
@@ -111,7 +106,6 @@ const function unchanged(before: { number? }, after: { number? }): boolean
 end
 
 const function begins(node: Node): (string?, boolean, boolean)
-	-- What a match must begin with, whether in any case, and whether what follows still tells.
 	const kind = node.kind
 	if kind == "text" then
 		return Characters.at(node.text :: string, 1, true), false, false
@@ -163,7 +157,6 @@ const function build(pattern: string, options: Options): Perl
 	local steps = 0
 	local call: Call? = nil
 	local finished = 0
-	-- Whether `(*ACCEPT)` ended the part that was run alone.
 	local accepted = false
 
 	const function count()
@@ -174,7 +167,6 @@ const function build(pattern: string, options: Options): Perl
 	end
 
 	const function back(at: number): number
-		-- Where the character before a place starts.
 		at -= 1
 		if wide then
 			for size = 1, 3 do
@@ -250,7 +242,6 @@ const function build(pattern: string, options: Options): Perl
 	local compile: (node: Node, after: Try) -> Try
 	-- The choice that a `(*THEN)` goes on to the next part of, or 0 outside them all.
 	local scope, scopes = 0, 0
-	-- The groups around what is being compiled, and where each began.
 	local around: { { number: number, starts: { number } } } = {}
 	const called: { [number]: Try } = {}
 
@@ -274,7 +265,6 @@ const function build(pattern: string, options: Options): Perl
 	end
 
 	const function alone(node: Node): (at: number) -> (Outcome, number)
-		-- Runs a part to its own end, after which no other way through it is tried.
 		const outside = around
 		around = {}
 		const body = compile(node, finish)
@@ -824,7 +814,6 @@ export function compile(pattern: string, options: Options): (Perl?, string?)
 end
 
 export function find(perl: Perl, text: string, from: number): ({ number? }?, string?)
-	-- The match, or why it was given up.
 	return guarded(function()
 		return perl.find(text, from)
 	end)

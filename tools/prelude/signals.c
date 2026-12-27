@@ -106,9 +106,9 @@ INLINE void write_set(set *s, u64 mask)
 // SIGCHLD, SIGCONT, SIGURG and SIGWINCH do nothing, nor can a program stop with none to go on.
 enum { QUIET = 1 << 17 | 1 << 18 | 1 << 19 | 1 << 20 | 1 << 21 | 1 << 22 | 1 << 23 | 1 << 28 };
 
-// The exceptions as x86 orders them in another order.
 INLINE u32 reordered(u32 raised, int invalid, int zero, int over, int under, int inexact)
 {
+    // The exceptions as x86 orders them in another order.
     return (raised & 1) << invalid | (raised >> 2 & 1) << zero | (raised >> 3 & 1) << over
         | (raised >> 4 & 1) << under | (raised >> 5 & 1) << inexact;
 }
@@ -174,7 +174,6 @@ NOINLINE void __lasm_describe_fault(char *to, const fault *from)
 
 __attribute__((noinline)) int __lasm_deliver(int signal, const origin *of, const fault *from)
 {
-    // Returns whether a handler ran.
     action *a = &__lasm_actions[signal], now = *a;
     if (now.run == IGNORE || (now.run == DEFAULT && signal < 32 && QUIET >> signal & 1))
         return 0;

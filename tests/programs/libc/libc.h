@@ -1,4 +1,3 @@
-// What the tests use of the C library, for compilers that come without its headers.
 typedef __SIZE_TYPE__ size_t;
 typedef unsigned long long u64;
 typedef long long i64;

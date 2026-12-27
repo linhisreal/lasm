@@ -29,7 +29,6 @@ const MEMORY = {
 }
 
 export function signal(trap: Trap): (number?, number)
-	-- The signal and its `si_code` that Linux gives for what stopped the program.
 	const memory = MEMORY[trap.kind]
 	if memory then
 		return SIGSEGV, memory

@@ -11,8 +11,7 @@ const CharsetNames = require("@lasm/system/data/CharsetNames")
 
 type Charset = {
 	codec: Codec.Codec,
-	-- For the charsets of Unicode: how large a unit is, whether a mark tells the order of its bytes,
-	-- and what reads the other order.
+	-- For Unicode: a unit's size, whether a mark tells the byte order, and what reads the other one.
 	unit: number,
 	marked: boolean,
 	turned: Codec.Codec?,
@@ -20,8 +19,7 @@ type Charset = {
 	own: boolean,
 }
 
--- What a program's memory keeps of a conversion, in bytes: the two charsets, how to treat what the
--- second lacks, then what changes on the way.
+-- The two charsets, how to treat what the second lacks, then what changes on the way.
 export const SIZE = 64
 const FROM, TO, HOW, TURNED, UNREAD, UNWRITTEN, READER, WRITER = 0, 4, 8, 12, 16, 20, 24, 40
 const WORDS = 4
@@ -193,7 +191,6 @@ const function spell(
 	state: Codec.State,
 	at: number
 ): number?
-	-- The first way to write a character of which the charset has every letter.
 	const all = Spellings.of(locale)
 	const before = table.clone(state)
 	for _, choices in { all[code] or {}, all[0] or {} } do
@@ -211,11 +208,10 @@ const function spell(
 	return nil
 end
 
--- A conversion: what is read and written, both moved on by `convert`. `error` is 0 when all went well.
+-- `convert` moves both on, and `error` is 0 when all went well.
 export type Work = { at: number, left: number, to: number, room: number, error: number }
 
 export function finish(mem: buffer, at: number, work: Work, locale: string)
-	-- Writes what the charsets still keep, and starts anew.
 	const from = charset(buffer.readu32(mem, at + FROM)).codec
 	const to = charset(buffer.readu32(mem, at + TO))
 	const reading, writing = load(mem, at + READER), load(mem, at + WRITER)

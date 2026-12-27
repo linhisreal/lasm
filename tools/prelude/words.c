@@ -213,7 +213,6 @@ NOINLINE int __lasm_fits_set(const char **pattern, u32 c, int flags)
 }
 INLINE const char *closing(const char *p)
 {
-    // From after the parenthesis to after the one that closes it.
     for (int deep = 1; *p; p++) {
         if (*p == '\\' && p[1])
             p++;
@@ -228,7 +227,6 @@ int __lasm_fits(const char *p, const char *stop, const char *s, const char *star
 NOINLINE int __lasm_fits_group(int kind, const char *p, const char *after, const char *stop, const char *s,
     const char *start, const char *end, int flags)
 {
-    // Whether one of the parts fits some of the text and the rest of the pattern the rest.
     for (const char *to = s; to <= end; to++) {
         int any = 0;
         for (const char *from = p, *at = p; at < after; at++) {

@@ -26,7 +26,6 @@ const USAGE = "Usage: sed [OPTION]... {script-only-if-no-other-script} [input-fi
 const WRITES = 0x241
 
 const function visible(text: string, width: number): string
-	-- What `l` prints.
 	const names: { [string]: string } = {
 		["\a"] = "\\a",
 		["\b"] = "\\b",
@@ -159,7 +158,6 @@ export function run(at: Place.Place): number
 		end
 	end
 
-	-- The input.
 	local status = 0
 	local which = 0
 	local lines: Lines.Lines? = nil
@@ -196,7 +194,6 @@ export function run(at: Place.Place): number
 	end
 
 	const function open(): boolean
-		-- Goes to the next file that can be read.
 		while which < #sources do
 			which += 1
 			name = sources[which]
@@ -310,7 +307,6 @@ export function run(at: Place.Place): number
 	end
 
 	const function next(): string?
-		-- The next line, if there is one.
 		while true do
 			if lines then
 				const line, full = (lines :: Lines.Lines).next()
@@ -477,7 +473,6 @@ export function run(at: Place.Place): number
 	end
 
 	const function result(command: string): string
-		-- What a command prints.
 		flushed()
 		const from, to = files.pipe(false)
 		const id = at.fork(function(place)

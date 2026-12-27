@@ -59,7 +59,6 @@ extern const row __lasm_frames[], __lasm_frames_end[];
 // How many doubles a scalable vector holds.
 extern const u32 __lasm_vector;
 
-// Where one function on the stack was left.
 typedef struct {
     registers *r;
     const row *row;
@@ -218,7 +217,6 @@ NOINLINE void __lasm_look(context *c)
 
 NOINLINE void __lasm_leave(context *c)
 {
-    // Puts the registers back to what the caller of this function had.
     const int *frame = (const int *)(size_t)c->row->frame + 2;
     registers old = *c->r;
     size_t cfa = c->cfa;
@@ -290,7 +288,6 @@ INLINE const type *__lasm_type_at(const u8 *types, u8 how, long n)
     return (const type *)__lasm_encoded(&types, how);
 }
 
-// Finds what a function does with an exception that reaches its call before `pc`.
 typedef struct {
     size_t landing;
     long selector;
@@ -339,7 +336,6 @@ INLINE int up(const type *wanted, const type *t, void **object)
 }
 NOINLINE int __lasm_catches(const type *wanted, const type *t, void **object)
 {
-    // Whether `catch (wanted)` takes a thrown `t`, and where the part of the object it asks for is.
     static const long none[2];
     int pointers = is_pointer(wanted);
     int member = wanted->kind == _ZTVN10__cxxabiv129__pointer_to_member_type_infoE + 2;

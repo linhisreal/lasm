@@ -1,7 +1,6 @@
 --!strict
 const Threads = require("./Threads")
 
--- A signal from outside the process, or for one thread of it.
 export type Signal = {
 	number: number,
 	-- Who sent it, and for SIGCHLD how that process ended.
@@ -20,19 +19,15 @@ export type Arrivals = {
 	actions: { [number]: Action },
 	ignored: { [number]: boolean },
 	mask: { number },
-	-- One that was kept out, no longer is and does what it does by default.
 	due: () -> number?,
 	-- What waits to be let in, and the first of some signals, which is then gone.
 	pending: () -> { number },
 	claim: (wanted: { number }) -> Signal?,
-	-- Whether the process deals with it: if not, it does what it does by default.
 	take: (number: number, who: number, how: number?) -> boolean,
 	direct: (thread: number, number: number) -> (),
-	-- The C library's function that a signal goes to.
 	watch: (entry: number) -> (),
 	watching: () -> number,
-	-- Runs the handlers of what has arrived for the running thread, and says what that did.
-	-- `handle` is told what those before did.
+	-- `handle` is told what the handlers before it did.
 	arrive: (handle: (signal: Signal, most: number) -> number) -> number,
 }
 

@@ -102,7 +102,7 @@ export function decimal(a: Integer): string
 end
 
 export function parse(text: string, unsigned: boolean?): (Integer?, boolean)
-	-- The number in a whole text as C reads it, and whether it fits; if not, the nearest that does.
+	-- If it doesn't fit, the nearest that does.
 	const sign, body = string.match(text, "^%s*([+-]?)(%w+)%s*$")
 	if not body then
 		return nil, true

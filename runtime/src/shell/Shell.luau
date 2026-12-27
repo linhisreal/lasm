@@ -14,7 +14,6 @@ type Command = Syntax.Command
 -- F_DUPFD_CLOEXEC, and where the shell keeps the descriptors that it puts back.
 const COPY_SHUT, KEPT = 1030, 10
 const CREATE, TRUNCATE, APPEND, EXCLUSIVE = 0x40, 0x200, 0x400, 0x80
--- What a pipe holds.
 const PIPE = 0x10000
 const ENDS = {
 	[3] = "Quit",
@@ -55,7 +54,6 @@ export function new(at: Place.Place, from: State?): State
 	end
 
 	const function answer(how: number): number
-		-- An exit code of what `wait` told.
 		if how % 128 == 0 then
 			return how // 256
 		end
@@ -170,7 +168,6 @@ export function new(at: Place.Place, from: State?): State
 	end
 
 	const function open(one: Syntax.Redirection): (number?, string?)
-		-- The descriptor to put in place, or what to say.
 		if one.act == "<<" then
 			return document(words.text(one.word)), nil
 		end
@@ -245,7 +242,6 @@ export function new(at: Place.Place, from: State?): State
 	end
 
 	const function within(command: Command, act: () -> number): number
-		-- Runs something in this shell with a command's redirections.
 		if #command.redirections == 0 then
 			return act()
 		end
@@ -256,7 +252,6 @@ export function new(at: Place.Place, from: State?): State
 	end
 
 	function self.find(name: string): (string?, number)
-		-- Where a program is, or the status to give.
 		if string.find(name, "/", 1, true) then
 			return name, 0
 		end
@@ -447,7 +442,6 @@ export function new(at: Place.Place, from: State?): State
 	end
 
 	const function ends(): boolean
-		-- Whether a loop stops, once its body ran.
 		if self.jump ~= "break" and self.jump ~= "continue" then
 			return self.jump ~= nil
 		end

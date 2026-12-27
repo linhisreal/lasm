@@ -384,8 +384,8 @@ const function byName(context: CallContext.Context): { [string]: Call }
 		return read(context, args[1], mem, at, size)
 	end
 
-	-- No handler lets `poll` go on.
 	const function ended(did: number): number?
+		-- No handler lets `poll` go on.
 		return if did > Arrivals.KEPT then Errno.EINTR else nil
 	end
 

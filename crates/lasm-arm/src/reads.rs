@@ -106,7 +106,6 @@ struct Search<'a> {
     indirect: Vec<usize>,
     framed: HashMap<(usize, u8), (usize, i64)>,
     variadic: HashSet<usize>,
-    // Whether the program can get to each line.
     live: Vec<bool>,
 }
 
@@ -335,8 +334,8 @@ fn symbol(arg: &Arg) -> Option<&str> {
     }
 }
 
-// The names in data outside `.text`; a pool there counts only if live code reads it.
 fn in_data(items: &[Item]) -> Vec<&str> {
+    // The names in data outside `.text`; a pool there counts only if live code reads it.
     let mut sections = Sections::new();
     let mut found = Vec::new();
     for item in items {
@@ -372,8 +371,8 @@ fn functions(items: &[Item]) -> HashSet<&str> {
 }
 
 impl<'a> Search<'a> {
-    // Every address in data may be used, unless `goes` tells where each computed call goes.
     fn live(&self, steps: &[Option<Step<'a>>], goes: Option<&Goes<'a>>) -> Vec<bool> {
+        // Every address in data may be used, unless `goes` tells where each computed call goes.
         let entry = ENTRIES.iter().find_map(|name| self.labels.get(name));
         let Some(&entry) = entry else {
             return vec![true; steps.len()];
@@ -487,7 +486,6 @@ impl<'a> Search<'a> {
             .collect()
     }
 
-    // Whether code runs on into this label, or another label is at the same place.
     fn follows(&self, at: usize) -> bool {
         let above = (0..at)
             .rev()

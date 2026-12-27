@@ -53,7 +53,6 @@ def opened(to, start):
 
 
 def one(cd, data):
-    # The error, what came out, and what came out only at the end.
     libc.iconv(cd, None, None, None, None)
     ctypes.memmove(given, data, len(data))
     at, to = ctypes.c_void_p(ctypes.addressof(given)), ctypes.c_void_p(ctypes.addressof(taken))
@@ -224,7 +223,6 @@ def tokens(history, values):
 
 
 def grouped(found):
-    # The parts of a table: a prefix, then one byte or two.
     singles, pairs = {}, collections.defaultdict(dict)
     for data, out in found["decode"].items():
         if len(data) == 1:

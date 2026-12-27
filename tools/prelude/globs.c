@@ -208,7 +208,6 @@ void globfree(globs *to)
 
 INLINE const char *brace_end(const char *s, int comma, int escapes)
 {
-    // Where the brace that starts at `s` ends, or its first comma.
     for (int depth = 0; *s; s++) {
         if (*s == '\\' && escapes && s[1])
             s++;
@@ -322,8 +321,11 @@ int glob(const char *pattern, int flags, int (*error)(const char *, int), globs 
     return __lasm_glob(pattern, flags, error, to);
 }
 #ifdef __arm__
-// Only what it calls with GLOB_ALTDIRFUNC has another layout, whose fields read here are where these are.
-int __glob64_time64(const char *pattern, int flags, int (*error)(const char *, int), globs *to) { return glob(pattern, flags, error, to); }
+int __glob64_time64(const char *pattern, int flags, int (*error)(const char *, int), globs *to)
+{
+    // Only what it calls with GLOB_ALTDIRFUNC has another layout, whose fields read here are where these are.
+    return glob(pattern, flags, error, to);
+}
 void __globfree64_time64(globs *to) { globfree(to); }
 #endif
 int glob64(const char *pattern, int flags, int (*error)(const char *, int), globs *to) { return glob(pattern, flags, error, to); }

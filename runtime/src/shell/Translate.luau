@@ -29,13 +29,11 @@ type Set = {
 	bytes: { number },
 	fill: number?,
 	place: number,
-	-- Where `[:upper:]` and `[:lower:]` are, and whether there is any other class.
 	cases: { [number]: string },
 	classes: boolean,
 }
 
 const function read(text: string, second: boolean, warn: (text: string) -> ()): (Set?, string?)
-	-- A set of characters, or what is wrong with it.
 	const set: Set = { bytes = {}, fill = nil, place = 0, cases = {}, classes = false }
 	const bytes = set.bytes
 	local at = 1

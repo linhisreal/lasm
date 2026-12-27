@@ -46,7 +46,6 @@ export type Which = Open | "in" | "out" | "err"
 export type Table = { [number]: Which }
 -- The descriptors that a program run by `exec` doesn't get.
 type Shut = { [number]: boolean }
--- What processes have in common, and what a new one gets a copy of.
 type Family = {
 	tree: FileTree.FileTree,
 	input: { typed: string, taken: number, ended: boolean },
@@ -57,30 +56,24 @@ type Family = {
 	mask: number,
 	common: Common,
 }
--- Counts what happens to pipes and the like, and has what sockets share once there are any.
 export type Common = { moments: number, sockets: any, tidy: (() -> ())? }
 
--- What the modules for other kinds of descriptors work with.
 export type Host = {
 	opened: Table,
 	tables: { [Table]: true },
 	shut: Shut,
 	common: Common,
 	free: (first: number) -> number,
-	-- A descriptor for something without a name, at the first number that is free or a given one.
 	put: (own: FileTree.Own?, flags: number, fd: number?) -> (number, Node),
 	make: (parent: Node?, mode: number, entries: { [string]: Node }?) -> Node,
 	touch: (node: Node) -> (),
 	mask: () -> number,
 	find: (path: string, last: boolean) -> (number, Node, string, Node?),
 	network: Network.Network?,
-	-- Runs what may suspend the program.
 	outside: (act: () -> ...any) -> ...any,
-	-- Keeps a message that a program sent to the system's log.
 	log: (text: string) -> (),
 	ready: (open: Which, wanted: number) -> number,
 	edges: (open: Which) -> (number, number, number),
-	-- The next moment.
 	tick: () -> number,
 }
 
@@ -104,7 +97,6 @@ export type Status = {
 	size: number,
 	id: number,
 	links: number,
-	-- The device's number, for one.
 	special: number?,
 	changed: number,
 	read: Moment,
@@ -123,7 +115,6 @@ export type Files = {
 	) -> number,
 	close: (fd: number) -> number,
 	copy: (fd: number, to: number?, shut: boolean?) -> number,
-	-- `fcntl`.
 	control: (fd: number, command: number, value: number) -> number,
 	-- Both give nil if a pipe has nothing to read or no room yet.
 	read: (fd: number, mem: buffer, at: number, size: number) -> number?,
@@ -156,14 +147,11 @@ export type Files = {
 	) -> number,
 	space: (file: string | number) -> (number, Space?),
 	contents: () -> { [string]: string },
-	-- What an executable file holds.
 	program: (path: string) -> (number, string),
 	host: Host,
-	-- When something here gets ready by itself.
 	due: () -> number?,
 	-- `replaced` is for a program that `exec` runs in this one's place.
 	fork: (options: Options, replaced: boolean?) -> Files,
-	-- Closes what a process that ends had open.
 	leave: () -> (),
 }
 

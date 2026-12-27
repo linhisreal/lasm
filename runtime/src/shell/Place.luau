@@ -9,21 +9,17 @@ export type Place = {
 	parent: number,
 	args: { string },
 	variables: { string },
-	-- The signals it and its children ignore.
 	ignored: { [number]: boolean },
 	-- The signals that do nothing but get into `arrived`.
 	caught: { [number]: boolean },
 	arrived: { [number]: boolean },
 	turn: () -> (),
-	-- Runs what may suspend the caller, such as `require`, where the engine allows that.
 	outside: (act: () -> ...any) -> ...any,
 	-- Seconds since 1970.
 	time: () -> number,
 	sleep: (seconds: number) -> (),
-	-- The bytes there were, or an error, and the text.
 	read: (fd: number, size: number?) -> (number, string),
 	write: (fd: number, text: string) -> number,
-	-- Both give what the system calls do.
 	fork: (body: (at: Place) -> number) -> number,
 	-- `stops` makes a caught signal end the wait.
 	wait: (which: number, quick: boolean?, stops: boolean?) -> (number, number),
@@ -59,7 +55,6 @@ export function reason(code: number): string
 end
 
 export function names(files: Files.Files, folder: string): { string } | number
-	-- The names in a folder, in order, or an error.
 	const fd = files.open(folder, 0, nil, nil, true)
 	if fd < 0 then
 		return fd

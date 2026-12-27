@@ -192,9 +192,9 @@ template <class C> static const C *lasting(const std::basic_string<C> &s, size_t
     s.copy(to, size);
     return to;
 }
-// `__numpunct_cache::_M_cache` has the same name with the newer facets.
 template <class C> static void read_with(std::__numpunct_cache<C> *to, const std::numpunct<C> &how, const std::ctype<C> &letters)
 {
+    // `__numpunct_cache::_M_cache` has the same name with the newer facets.
     using std::__num_base;
     to->_M_allocated = true;
     to->_M_decimal_point = how.decimal_point();

@@ -2,9 +2,7 @@
 export type Part = {
 	kind: Kind,
 	quoted: boolean,
-	-- The text, or a variable's name.
 	text: string,
-	-- What a `${}` does with the word after it, or "length".
 	act: string?,
 	word: Word?,
 	body: { Command }?,
@@ -50,7 +48,6 @@ type Token = {
 type Waiting = { redirection: Redirection, stop: string, tabs: boolean, raw: boolean }
 
 export type Reader = {
-	-- The next line's commands, or nil at the end.
 	next: () -> { Command }?,
 }
 
@@ -152,7 +149,7 @@ export function new(
 	local ticks: (word: Word, quoted: boolean) -> ()
 
 	const function quotes(word: Word, stop: string?, document: boolean?)
-		-- Up to `stop`, as between double quotes. Inside a here-document quotes are plain.
+		-- Inside a here-document quotes are plain.
 		while true do
 			const c = char()
 			if c == "" then
@@ -207,7 +204,6 @@ export function new(
 	end
 
 	const function braced(quoted: boolean): Word
-		-- A word inside `${}`, up to the brace.
 		const word: Word = {}
 		while char() ~= "}" do
 			const c = char()
@@ -508,10 +504,8 @@ export function new(
 		take()
 	end
 
-	-- How much of the source is left once each alias being read ends.
 	const reading: { [string]: number } = {}
 	const function alias(): boolean
-		-- Puts an alias's text in place of its name, and says whether the next word can be one too.
 		local more = false
 		while true do
 			const now = token()
@@ -830,7 +824,6 @@ export function new(
 	end
 
 	parse = function(stops: { [string]: boolean }?, one: boolean?): { Command }
-		-- `one` reads no further than the end of a line.
 		const all = {}
 		while true do
 			if not one then

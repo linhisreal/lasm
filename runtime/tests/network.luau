@@ -23,7 +23,6 @@ const function echo(): Runtime.Connection
 	}
 end
 
--- What answers under `--network`: something that shouts back on port 7, and a web server.
 const function new(): Runtime.Network
 	const web = Runtime.http(function(request)
 		if string.find(request.Url, "/broken", 1, true) then

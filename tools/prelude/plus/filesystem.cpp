@@ -80,7 +80,6 @@ file_status status_with(const path &p, error_code &why, int flags)
 }
 [[noreturn]] void fail(text what, const path &p, const error_code &why) { throw filesystem_error(what, p, why); }
 [[noreturn]] void fail(text what, const path &p, const path &q, const error_code &why) { throw filesystem_error(what, p, q, why); }
-// What is there, with nothing being no error.
 file_status found(const path &p, error_code &why, int flags = 0)
 {
     file_status is = status_with(p, why, flags);
@@ -822,7 +821,6 @@ struct recursive_directory_iterator::_Dir_stack {
     directory_options how;
     bool pending = true;
     bool skips() const { return has(how, directory_options::skip_permission_denied); }
-    // Goes on in the folders above when one ends.
     bool rise(error_code &why)
     {
         while (!open.back().next(why)) {

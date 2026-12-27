@@ -76,7 +76,6 @@ impl<'a> Cursor<'a> {
         }
     }
 
-    // The rest of the line as words: names and numbers, without the marks around registers.
     pub fn words(&mut self) -> String {
         let mut text = String::new();
         loop {

@@ -466,8 +466,7 @@ impl<'a> Lowerer<'a> {
     }
 
     fn monitor(&mut self) -> Option<Reg> {
-        // With one thread an exclusive store always succeeds. With more, the address reserved is in
-        // memory, where the runtime clears it when another one gets a turn.
+        // With threads the address reserved is in memory, where the runtime clears it at a switch.
         let cell = *self.symbols.get(lasm_asm::threads::MONITOR)?;
         Some(self.value_reg(Value::Imm(cell)))
     }

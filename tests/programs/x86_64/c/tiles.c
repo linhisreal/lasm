@@ -29,9 +29,9 @@ static unsigned hash(const unsigned *p)
     return h;
 }
 
-// Brain floats: near 1, or of any size, or one of the special ones.
 static unsigned brain(int kind)
 {
+    // Brain floats: near 1, or of any size, or one of the special ones.
     static const unsigned short special[] = { 0, 0x8000, 1, 0x807F, 0x80, 0x7F7F, 0xFF7F, 0x7F80, 0xFF80,
         0x7FC1, 0xFFA2, 0x7F83 };
     unsigned n = next();

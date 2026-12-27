@@ -27,7 +27,7 @@ struct {
 
 NOINLINE i64 __lasm_set_timer(int which, i64 left, i64 every)
 {
-    // Gives what the one before had left. The last two go by the time the process used.
+    // The last two go by the time the process used.
     moment t;
     clock_gettime(which ? 2 : 1, &t);
     i64 now = (i64)t.sec * MILLION + t.part / 1000, before = __lasm_timer[which].at, often = __lasm_timer[which].every;

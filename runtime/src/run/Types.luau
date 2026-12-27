@@ -22,7 +22,6 @@ export type Program = {
 	rodata: { base: number, size: number }?,
 	-- Set if it may make memory read-only, so its stores are checked for that.
 	protects: boolean?,
-	-- Where a program keeps what `exec` hands on.
 	inherits: {
 		environ: number?,
 		process: number?,
@@ -70,10 +69,8 @@ export type RunOptions = {
 	syslog: ((text: string, level: number) -> ())?,
 	-- The next piece of the input, or nil or "" at its end.
 	stdin: (() -> string?)?,
-	-- What answers outside, for sockets.
 	network: Network.Network?,
 	files: { [string]: string }?,
-	-- What `argv` holds after the program's name.
 	args: { string }?,
 	yieldEvery: number?,
 	yield: (() -> ())?,
@@ -83,9 +80,7 @@ export type RunOptions = {
 	color: boolean?,
 	maxTurns: number?,
 	syscalls: ((text: string) -> ())?,
-	-- Other Luau VMs for threads to run in.
 	workers: Jobs.Workers?,
-	-- What the program can run, by path, and its environment.
 	programs: { [string]: Program | () -> Program }?,
 	env: { [string]: string }?,
 }

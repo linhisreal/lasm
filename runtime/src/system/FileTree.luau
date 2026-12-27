@@ -25,11 +25,8 @@ export type Own = {
 	read: (size: number, quick: boolean) -> (number?, string),
 	write: (text: string, quick: boolean) -> number?,
 	ready: (wanted: number) -> number,
-	-- When something last arrived, when it last had no room, and since when there is something.
 	edges: () -> (number, number, number),
-	-- The time at which it will be ready without anyone's doing.
 	due: (() -> number?)?,
-	-- What the calls made for it work on.
 	kind: string,
 	its: any,
 }
@@ -46,16 +43,13 @@ export type Node = {
 	id: number,
 	changed: number,
 	modified: number,
-	-- The times a program gave the file, exact to the nanosecond.
 	given: { read: Moment, written: Moment }?,
 	links: number,
-	-- What was written to a pipe and not read yet.
 	pipe: string?,
 	device: Device?,
 	-- A `Sockets.Socket`, whose module needs this one.
 	socket: any,
 	own: Own?,
-	-- The same three moments for a pipe.
 	arrived: number?,
 	filled: number?,
 	since: number?,

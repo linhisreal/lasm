@@ -8,9 +8,7 @@ type Program = Types.Program
 
 export type Loop = {
 	go: () -> boolean,
-	-- Where `go` carries on after an error.
 	enter: (addr: number) -> (),
-	-- Goes on at `addr`, after so many turns run elsewhere.
 	move: (addr: number, turns: number) -> (),
 	pc: () -> number,
 	-- The block to blame if not the one at `pc`: a bad jump is reported where it was made.

@@ -19,7 +19,6 @@ export type Access = {
 	forget: (unseen: UnseenTypes.Unseen) -> (),
 	protect: (addr: number, size: number, write: boolean) -> (),
 	copied: (first: number, past: number) -> (),
-	-- Whether every page allows everything.
 	open: () -> boolean,
 }
 

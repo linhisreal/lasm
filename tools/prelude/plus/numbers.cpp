@@ -99,9 +99,9 @@ template <int D, int L, int H> struct limits<narrow<D, L, H>> : numeric_limits<f
     static narrow<D, L, H> infinity() { return numeric_limits<float>::infinity(); }
     static narrow<D, L, H> quiet_NaN() { return numeric_limits<float>::quiet_NaN(); }
 };
-// Whether the number in `s` is above (1) or below (-1) `v`, the `double` next to it.
 int side(const char *s, double v)
 {
+    // Whether the number in `s` is above (1) or below (-1) `v`, the `double` next to it.
     const bool hex = s[1] == 'x';
     char exact[200];
     snprintf(exact, sizeof exact, "%.180e", v);

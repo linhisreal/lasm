@@ -22,17 +22,20 @@ void sincos(double, double *, double *);
 static const double values[] = { 0, -0.0, 0.3, -0.7, 1, 1.5, -2.5, 10, 1234.5678, -1e6, 1e22, 1e-9,
     710.5, -745, 1e300, 1e-310, __builtin_inf(), __builtin_nan("") };
 
-// A NaN's sign isn't the same everywhere.
 static void show(double x)
 {
+    // A NaN's sign isn't the same everywhere.
     if (x != x)
         printf(" nan");
     else
         printf(" %.14g", x);
 }
 
-// The last digit of a float function isn't the same everywhere either.
-static void show_float(float x) { x != x ? printf(" nan") : printf(" %.5g", x); }
+static void show_float(float x)
+{
+    // The last digit of a float function isn't the same everywhere either.
+    x != x ? printf(" nan") : printf(" %.5g", x);
+}
 
 #define SHOW(name)                                        \
     printf(#name);                                        \

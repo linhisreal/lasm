@@ -26,7 +26,6 @@ export function options(
 	longs: { [string]: string }?,
 	usage: string?
 ): (Given?, { string }, Order)
-	-- The options before the names, the names, and the options with a value in their order.
 	-- In `known` a letter with ":" takes a value, and one with "?" only a value right behind it.
 	const given: Given = {}
 	const names: { string }, order: Order = {}, {}

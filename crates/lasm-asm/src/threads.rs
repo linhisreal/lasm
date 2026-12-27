@@ -53,14 +53,13 @@ pub fn asks<I>(
     called && named
 }
 
-// A process made in a signal's handler may have to make the interrupted system call again, so in
-// such programs each starts a block that can be entered.
 pub fn calls<'a, I>(
     items: &'a [Item<I>],
     pcs: &'a [Addr],
     asks: bool,
     calls: impl Fn(&I) -> bool + 'a,
 ) -> impl Iterator<Item = Addr> + 'a {
+    // A process made in a signal's handler may have to make the interrupted system call again.
     let again = asks || has(items, ARRIVED) && has(items, FORK);
     (items.iter().zip(pcs))
         .filter(move |(item, _)| again && matches!(&item.kind, ItemKind::Instr(i) if calls(i)))
@@ -98,14 +97,13 @@ fn usage(section: &str) -> Use {
     }
 }
 
-// The library's functions that use its variables start with a fence, as one thread at a time runs
-// them. `user` is how many items are the program's own.
 pub fn mark<I: Clone>(
     items: Vec<Item<I>>,
     user: usize,
     names: impl Fn(&Item<I>) -> Vec<&String>,
     fence: &Item<I>,
 ) -> Vec<Item<I>> {
+    // One thread runs at a time, so the library's functions that use its variables start with a fence.
     let mut variables = HashSet::new();
     let (mut start, mut marked) = (None, HashSet::new());
     for pass in 0..2 {
@@ -141,8 +139,6 @@ pub fn mark<I: Clone>(
     out
 }
 
-// Each thread has a copy of the thread-local variables, so they go next to each other, with what
-// they start as beside them. `user` is how many items are the program's own.
 pub fn gather<I: Clone>(
     d: &Dialect,
     items: Vec<Item<I>>,
@@ -150,6 +146,7 @@ pub fn gather<I: Clone>(
     word: &str,
     block: Option<u32>,
 ) -> Result<(Vec<Item<I>>, usize), Diagnostic> {
+    // Each thread has a copy of these, so they go next to each other, then what they start as.
     let mut sections = Sections::sorted_by(kind);
     let (mut rest, mut filled, mut zeros) = (Vec::with_capacity(items.len()), vec![], vec![]);
     let (mut align, mut left) = (LEAST_ALIGN, user);

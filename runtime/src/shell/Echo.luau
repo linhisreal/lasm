@@ -16,7 +16,6 @@ const SIGNED = { d = true, i = true }
 const BASES = { o = 8, x = 16, X = 16 }
 
 export function unescape(text: string, format: boolean): (string, boolean)
-	-- The text with its escapes done, and whether `\c` ended the output.
 	local out, at = {}, 1
 	while at <= #text do
 		const stop = string.find(text, "\\", at, true)
@@ -55,7 +54,7 @@ const function whole(
 	kind: string,
 	value: Arithmetic.Integer
 ): string
-	-- An integer the way C prints it, since `string.format` has only a double's digits.
+	-- `string.format` has only a double's digits.
 	const minus = SIGNED[kind] and value.high >= 0x80000000
 	local text = Arithmetic.digits(
 		if minus then Arithmetic.negative(value) else value,
@@ -97,7 +96,6 @@ const function whole(
 end
 
 export function format(args: { string }): (string, string?)
-	-- What `printf` prints, and what went wrong.
 	const pattern = args[1]
 	local used, wrong = 1, nil :: string?
 	const out = {}

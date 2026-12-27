@@ -1,5 +1,4 @@
 --!strict
--- What a reader says instead of how many bytes a character took.
 export const BAD, SHORT = -1, -2
 
 -- Up to four numbers that a charset keeps between characters. All are 0 at the start.
@@ -21,7 +20,7 @@ export type Codec = {
 }
 
 export function bytes(to: buffer, at: number, key: number): number
-	-- The bytes of a number, the highest first.
+	-- The highest byte comes first.
 	if key >= 0x1000000 then
 		buffer.writeu8(to, at, key // 0x1000000)
 		at += 1

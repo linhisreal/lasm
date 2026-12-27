@@ -1,12 +1,12 @@
 use super::{Mem, Operand, Segment};
 use crate::lower::{RAX, RDI, RSI};
 
-// `rep movsq (%rsi), %es:(%rdi)` as `rep movsq`, and the segment of the source.
 pub(super) fn plain(
     mnemonic: &str,
     size: Option<u8>,
     ops: &[Operand],
 ) -> Option<(String, Option<Segment>)> {
+    // `rep movsq (%rsi), %es:(%rdi)` as `rep movsq`, and the segment of the source.
     let name = mnemonic.rsplit(' ').next()?;
     let (base, suffix) = name.split_at_checked(4)?;
     let places: &[u16] = match base {

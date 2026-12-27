@@ -1,6 +1,3 @@
-@ lasm's A32 prelude: what a program calls and doesn't define is linked from here.
-@ Copies and fills move 4 bytes a turn, then finish byte by byte.
-
 memcpy:
     mov r3, r0
     cmp r2, #4

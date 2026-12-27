@@ -39,8 +39,8 @@ fn named(name: &str) -> Arg {
     })
 }
 
-// A weak symbol that nothing defines, the C library included, is at address 0.
 pub fn absent<I>(mut items: Vec<Item<I>>) -> Vec<Item<I>> {
+    // A weak symbol that nothing defines, the C library included, is at address 0.
     let mut weak: Vec<String> = Vec::new();
     for item in &items {
         if let ItemKind::Directive { name, args } = &item.kind
@@ -66,8 +66,8 @@ pub fn absent<I>(mut items: Vec<Item<I>>) -> Vec<Item<I>> {
     items
 }
 
-// The linker gives `__start_x` and `__stop_x` to a section `x`, so its parts go next to each other.
 pub fn bounds<I>(items: Vec<Item<I>>, names: impl Fn(&Item<I>) -> Vec<&String>) -> Vec<Item<I>> {
+    // The linker gives `__start_x` and `__stop_x` to a section `x`, so its parts go next to each other.
     let mut asked: Vec<String> = Vec::new();
     for item in &items {
         for name in names(item) {
@@ -118,11 +118,11 @@ pub fn bounds<I>(items: Vec<Item<I>>, names: impl Fn(&Item<I>) -> Vec<&String>) 
     rest
 }
 
-// `write` gives the code of a function that jumps to what its resolver returned.
 pub fn resolvers<I>(
     mut items: Vec<Item<I>>,
     write: impl Fn(&str, &str, &str) -> Vec<Item<I>>,
 ) -> Vec<Item<I>> {
+    // `write` gives the code of a function that jumps to what its resolver returned.
     let mut chosen: HashMap<String, String> = HashMap::new();
     for item in &items {
         if let ItemKind::Directive { name, args } = &item.kind

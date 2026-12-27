@@ -2,8 +2,7 @@
 #include <immintrin.h>
 #include <stdio.h>
 
-// The AMX products few processors have. With -DMODEL -mfma -mf16c, which made the expected output,
-// it does the same with scalar fused multiply-adds.
+// The expected output is from -DMODEL -mfma -mf16c, as few processors have these products.
 static unsigned seed = 99, a[256], b[256], c[256];
 static unsigned next(void)
 {

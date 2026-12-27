@@ -15,9 +15,9 @@ struct open_buffer : std::strstreambuf {
     using std::strstreambuf::pbackfail;
 };
 
-// What <charconv> calls for std::float16_t and std::bfloat16_t, which not every compiler has.
 static void number(float v, decltype(std::__to_chars_float16_t) to, decltype(std::__from_chars_float16_t) from)
 {
+    // What <charconv> calls for std::float16_t and std::bfloat16_t, which not every compiler has.
     char text[64];
     auto end = to(text, text + sizeof text, v, std::chars_format());
     float back = 0;

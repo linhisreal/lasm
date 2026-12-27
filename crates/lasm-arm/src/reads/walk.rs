@@ -40,7 +40,6 @@ impl<'a> Points<'_, 'a> {
         }
     }
 
-    // Stores through the same register earlier in the block, and where to ask for the rest.
     pub(super) fn stored_before(&mut self, to: usize, from: usize, n: u8, by: By) -> (usize, By) {
         let search = self.search;
         let mut by = by;

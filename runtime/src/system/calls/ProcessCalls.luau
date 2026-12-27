@@ -15,7 +15,6 @@ export function new(context: CallContext.Context): CallContext.Calls
 	const processes, threads, id = options.processes, options.threads, options.id
 
 	const function await(least: number, seconds: number, nanoseconds: number): number
-		-- Until something arrives that did so much, or the clock is there.
 		const function after(did: number): number?
 			return if did > Arrivals.KEPT then Errno.EINTR elseif did >= least then did else nil
 		end

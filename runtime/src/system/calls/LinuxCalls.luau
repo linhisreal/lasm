@@ -28,8 +28,7 @@ const TIMERS = 3
 const NO_WAIT, EXITED, CHILD = 1, 4, 17
 -- PR_SET_NAME, PR_GET_NAME, PR_SET_PDEATHSIG and PR_GET_PDEATHSIG.
 const SET_NAME, GET_NAME, PARENT_SIGNAL, GET_PARENT_SIGNAL, LONGEST_NAME = 15, 16, 1, 2, 15
--- What `prctl` only keeps, by what asks for it: PR_GET_DUMPABLE, PR_GET_KEEPCAPS,
--- PR_GET_NO_NEW_PRIVS and PR_GET_TIMERSLACK.
+-- What `prctl` only keeps, by the option that asks for it.
 const ASKED, DEFAULTS = { [3] = 4, [7] = 8, [39] = 38, [30] = 29 }, { [3] = 1, [30] = 50000 }
 const SETTINGS = { [1] = true, [4] = true, [8] = true, [29] = true, [38] = true }
 -- CLONE_VM and CLONE_VFORK.
@@ -46,7 +45,6 @@ type Layout = {
 	-- Where the three times start and how far apart their halves are.
 	times: number,
 	half: number,
-	-- The file's number again.
 	id: number,
 }
 const LAYOUTS: { [string]: Layout } = {
@@ -469,7 +467,6 @@ export function new(context: CallContext.Context): { [string]: Call }
 	end
 
 	const function ring(which: number, left: number?, every: number): (number, number)
-		-- Gives what the timer before had left, and how often it goes off.
 		const before, now =
 			threads.bells()[which],
 			if which == 0 then clock() else threads.spent(false)

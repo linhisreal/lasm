@@ -206,8 +206,7 @@ def chunk(name, body, private, serial, letter):
 
 
 def library(files, options, comment, others=()):
-    # Each of `others` is a suffix and the options for programs that pass floats another way. One that
-    # is the same as the one before it, or as the plain one, is left out.
+    # One that is the same as the one before it, or as the plain one, is left out.
     out, serial = [], 0
     with ThreadPoolExecutor() as pool:
         list(pool.map(lambda job: compiled(*job), [(f, o) for f in files for o in (options, *(m for _, m in others))]))

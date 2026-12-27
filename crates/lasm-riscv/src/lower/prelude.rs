@@ -56,9 +56,8 @@ pub(crate) fn link_prelude(
     )
 }
 
-// The functions with floats differ by how they take them, `name.ilp32` in integer registers and
-// `name.ilp32f` only doubles.
 fn float_abi(items: &[Item]) -> FloatAbi {
+    // `name.ilp32` takes floats in integer registers, and `name.ilp32f` only doubles.
     let mut found = FloatAbi::Soft;
     let mut soft_doubles = false;
     for item in items {

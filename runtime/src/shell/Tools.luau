@@ -27,7 +27,6 @@ const function kind(status: Files.Status?): number
 end
 
 const function whole(at: Place, name: string, enough: ((text: string) -> boolean)?): string?
-	-- All of a file, or of the input for "-", or as much as is wanted.
 	local fd = 0
 	if name ~= "-" then
 		fd = at.files.open(name, 0)

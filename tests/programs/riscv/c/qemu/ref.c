@@ -1,5 +1,3 @@
-// What lasm's RISC-V prelude provides, written apart from it so qemu can check the fixtures.
-// Built with hardware F and D for either float ABI: see ../regen.sh.
 typedef unsigned long long u64;
 typedef long long i64;
 typedef unsigned u32;
@@ -150,9 +148,9 @@ static double round_to(double x, int mode)
 
 static const double TWO32 = 4294967296.0;
 
-// t is integral, 0 <= t < 2^64.
 static u64 split(double t)
 {
+    // t is integral, 0 <= t < 2^64.
     double hi = round_to(t / TWO32, 1);
     double lo = t - hi * TWO32;
     return ((u64)(u32)hi << 32) | (u32)lo;
@@ -193,9 +191,9 @@ static double exact(u64 m) { return (double)(u32)(m >> 32) * TWO32 + (double)(u3
 double __floatundidf(u64 m) { return exact(m); }
 double __floatdidf(i64 v) { return (double)(int)(v >> 32) * TWO32 + (double)(u32)v; }
 
-// Round to odd at bit 11 so the double holds the sticky bit, then round once to float.
 static float to_float(int neg, u64 m)
 {
+    // Round to odd at bit 11 so the double holds the sticky bit, then round once to float.
     double d = m >> 53 ? exact((m >> 11) | ((m & 2047) != 0)) * 2048.0 : exact(m);
     return (float)(neg ? -d : d);
 }

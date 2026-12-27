@@ -148,8 +148,8 @@ export function utf16(big: boolean, pairs: boolean): Codec.Codec
 end
 
 export function utf32(big: boolean, any: boolean, own: boolean?): Codec.Codec
-	-- UCS-4 has every number of 31 bits.
 	const function wrong(code: number): boolean
+		-- UCS-4 has every number of 31 bits.
 		return if any then code >= 0x80000000 else code > LAST or surrogate(code)
 	end
 	return {

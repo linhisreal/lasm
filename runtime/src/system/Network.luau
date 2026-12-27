@@ -57,7 +57,7 @@ const function parse(text: string): Head?
 end
 
 const function unchunk(text: string): (string?, number)
-	-- The body and where it ends, or nil while some of it is still to come.
+	-- Nil while some of it is still to come.
 	const parts = {}
 	local at = 1
 	while true do
@@ -102,7 +102,6 @@ const function answer(head: Head, response: Response, last: boolean): string
 end
 
 export function http(request: (Request) -> Response): Network
-	-- Gives programs that speak HTTP themselves what a function such as Roblox's RequestAsync does.
 	const function connect(host: string, port: number): Connection
 		local parts, size, need = {}, 0, 0
 		local head: Head? = nil
@@ -153,7 +152,6 @@ export function http(request: (Request) -> Response): Network
 		end
 
 		const function step(): boolean
-			-- Does one more part of what was sent, if all of it is there.
 			const text = table.concat(parts)
 			parts = { text }
 			local its = head

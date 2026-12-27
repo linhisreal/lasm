@@ -98,7 +98,6 @@ NOINLINE void __lasm_report_value(const kind *k, uptr given)
 INLINE int mapped(uptr at) { return at >= 4096 && at <= ((uptr)__builtin_frame_address(0) | 0xFFFF); }
 NOINLINE void __lasm_report_bytes(uptr at, int width, const char *what)
 {
-    // The bytes around an address, with a mark under `width` of them.
     if (!mapped(at))
         return;
     uptr from = at - 4;
@@ -447,6 +446,8 @@ HANDLER(dynamic_type_cache_miss, (dynamic * d, const char *p, uptr hash), (d, p,
     }
     __lasm_report_bytes((uptr)p, sizeof p, label);
 }
-// Nothing is recorded for `-finstrument-functions` unless the program has its own.
-void __cyg_profile_func_enter(void *function, void *from) {}
+void __cyg_profile_func_enter(void *function, void *from)
+{
+    // Nothing is recorded for `-finstrument-functions` unless the program has its own.
+}
 void __cyg_profile_func_exit(void *function, void *from) {}

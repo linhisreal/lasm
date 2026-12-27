@@ -20,19 +20,16 @@ const CallContext = require("@lasm/system/calls/CallContext")
 type Program = Types.Program
 type Registers = { [number]: number }
 
--- What every thread of a program uses alike.
 export type Machine = {
 	program: Program,
 	mem: buffer,
 	access: Access.Access,
-	-- Runs the thread elsewhere for a while, and says whether it did.
 	elsewhere: ((hart: Hart) -> boolean)?,
 	tags: Tags.Tags?,
 	clock: () -> (number, number),
 	-- One of the two: what system calls need, or what does them.
 	syscalls: Syscalls.SyscallOptions?,
 	sys: (() -> boolean)?,
-	-- Starts a process from the thread that asks.
 	fork: ((hart: Hart, entry: number, with: number, stack: number, here: boolean?) -> number)?,
 	start: (
 		(
@@ -44,7 +41,6 @@ export type Machine = {
 			monitor: number
 		) -> number
 	)?,
-	-- Runs the handlers of the signals that have arrived for the thread, and says what they did.
 	-- `after` comes with a system call that waits.
 	arrive: ((hart: Hart, after: CallContext.After?) -> number)?,
 	-- What a handler did that the thread's process was made in.
@@ -53,7 +49,6 @@ export type Machine = {
 	monitor: { at: number? }?,
 	loop: Loop.Options,
 	raise: (trap: DumpProgram.Trap) -> (),
-	-- `CallContext`'s `log`, told where the thread is.
 	log: (
 		(
 			pc: number,
@@ -66,7 +61,6 @@ export type Machine = {
 	)?,
 }
 
--- A thread: its registers, its own copy of the generated code, whose locals they are, and its loop.
 export type Hart = {
 	regs: Registers,
 	rt: any,
@@ -82,7 +76,6 @@ export type Hart = {
 	-- For one that runs a signal's handler: what that did, once it is done.
 	inner: boolean,
 	returned: number?,
-	-- What the system call it goes on with gives.
 	answer: number?,
 }
 

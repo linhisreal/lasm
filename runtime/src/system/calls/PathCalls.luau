@@ -29,7 +29,7 @@ export function new(context: CallContext.Context): { [string]: Call }
 	const calls: { [string]: Call } = {}
 
 	const function long(args: { number }, i: number): (number, number)
-		-- A 64-bit argument and which comes next: 32-bit ARM starts a pair at an even register.
+		-- 32-bit ARM starts a pair at an even register.
 		if word == 8 then
 			return Int32.signed(context.high(i) or 0) * TWO_32 + args[i], i + 1
 		end

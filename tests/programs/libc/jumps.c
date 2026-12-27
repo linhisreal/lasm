@@ -22,9 +22,9 @@ __attribute__((noinline)) int climb(int n, volatile double *sum)
     return climb(n - 1, sum) + room[0];
 }
 
-// Values a call must keep, in as many registers as there are.
 __attribute__((noinline)) double keep(double a, double b, double c, double d, long e, long f, long g, long h)
 {
+    // Values a call must keep, in as many registers as there are.
     volatile double sum = 0;
     int got = _setjmp(outer);
     if (!got)

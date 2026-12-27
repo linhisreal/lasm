@@ -18,10 +18,8 @@ const SIZES: { [string]: number } = { b = 1, h = 2, w = 4, d = 8, q = 16 }
 
 export type Place = {
 	spot: (n: number) -> number,
-	-- Stops the program if the base every lane shares isn't an address.
 	checkRow: () -> (),
 	checkLane: (n: number) -> (),
-	-- Sets the tag of lane `n`'s own address as the one its access is checked with.
 	tagLane: (n: number) -> (),
 	strays: (n: number) -> boolean,
 }

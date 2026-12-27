@@ -435,7 +435,6 @@ function usual.read(shell: State, args: { string })
 	if not args[k] then
 		shell.fail("read: arg count")
 	end
-	-- Each character, and whether a backslash made it plain.
 	const chars: { { text: string, plain: boolean } } = {}
 	local ended = true
 	while true do
@@ -645,7 +644,6 @@ function usual.getopts(shell: State, args: { string })
 end
 
 const function kind(shell: State, name: string): (string?, string?)
-	-- What a name runs, as `type` and as `command -v` say it.
 	const alias = shell.aliases[name]
 	if Syntax.RESERVED[name] then
 		return "is a shell keyword", name

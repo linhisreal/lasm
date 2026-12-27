@@ -1,24 +1,20 @@
 --!strict
 const Characters = require("./Characters")
 
--- A step over one character: where it ends, or nothing if it isn't one of those.
 export type Step = (text: string, at: number) -> number?
 export type Node = {
 	kind: string,
-	-- The bytes of a `text`, or what a `check` or `verb` is called.
 	text: string?,
 	step: Step?,
 	list: { Node }?,
 	node: Node?,
 	-- What a group, a reference or a call is to: a number, or a name until all are known.
 	to: (number | string)?,
-	-- Whether case doesn't matter to a reference.
 	fold: boolean?,
 	least: number?,
 	most: number?,
 	-- How a repeat goes: "greedy", "lazy" or "possessive".
 	way: string?,
-	-- Whether a look is behind, and whether what it looks for must not be there.
 	behind: boolean?,
 	negative: boolean?,
 	test: Node?,
@@ -29,9 +25,7 @@ export type Parsed = {
 	node: Node,
 	groups: number,
 	names: { [string]: { number } },
-	-- The body of each group, for calls.
 	bodies: { [number]: Node },
-	-- What is wrong with it once nothing else is.
 	late: string?,
 }
 
@@ -64,7 +58,6 @@ export function parse(pattern: string, options: Options): Parsed
 	const names: { [string]: { number } } = {}
 	const bodies: { [number]: Node } = {}
 	const MISSING = "reference to non-existent subpattern"
-	-- Each part that names a group, and where it is.
 	const calls: { { node: Node, at: number } } = {}
 	const backs: { { node: Node, at: number } } = {}
 	local late: { why: string, at: number }? = nil
@@ -88,7 +81,6 @@ export function parse(pattern: string, options: Options): Parsed
 	end
 
 	const function eat(form: string): string?
-		-- What the pattern has here, if it is of that form.
 		const found = string.match(pattern, "^" .. form, at)
 		if found then
 			const _, stop = string.find(pattern, "^" .. form, at)
@@ -135,7 +127,6 @@ export function parse(pattern: string, options: Options): Parsed
 	end
 
 	const function number(): number?
-		-- A character given by its number, after a backslash.
 		if peek("x") then
 			at += 1
 			const long = eat("{%s*(%x+)%s*}")
@@ -165,7 +156,6 @@ export function parse(pattern: string, options: Options): Parsed
 	end
 
 	const function class(): Characters.Test?
-		-- `\d` and the like.
 		const letter = eat("[dDwWsShHvVN]")
 		if letter then
 			return Characters.escaped(letter)
@@ -185,7 +175,6 @@ export function parse(pattern: string, options: Options): Parsed
 		local quoting = false
 
 		const function one(): number?
-			-- The next character, or nothing after a whole class.
 			if not quoting and peek("\\") then
 				at += 1
 				const test = class()
@@ -268,8 +257,8 @@ export function parse(pattern: string, options: Options): Parsed
 	end
 
 	const function reference(): Node?
-		-- `\1`, `\g{-1}`, `\k<name>`, or a call as `\g<1>`.
 		const function back(to: number | string): Node
+			-- `\1`, `\g{-1}`, `\k<name>`, or a call as `\g<1>`.
 			const node: Node = { kind = "back", to = to, fold = flags.i }
 			table.insert(backs, { node = node, at = at })
 			return node
@@ -538,7 +527,6 @@ export function parse(pattern: string, options: Options): Parsed
 	end
 
 	const function skip()
-		-- What `(?x)` lets a pattern have between its parts.
 		while flags.x and not quoted do
 			if not eat("%s+") and not eat("#[^\n]*\n?") then
 				break
@@ -693,7 +681,6 @@ export function parse(pattern: string, options: Options): Parsed
 	end
 
 	while true do
-		-- What a pattern may ask of the engine first.
 		const asked = string.match(pattern, "^%(%*([%u%d_]+)%)", at)
 		if not asked or not ASKED[asked] then
 			break

@@ -601,7 +601,6 @@ typedef struct {
 
 INLINE int position(const char **f)
 {
-    // The number in `%2$d`, or 0.
     int n = 0;
     const char *s = *f;
     while (*s - '0' < 10u && n < 4096)
@@ -639,7 +638,7 @@ INLINE int size_of(const char **from, int *wide)
 enum { NONE, WORD, LONGER, REAL, LONG_REAL, ADDRESS };
 NOINLINE int __lasm_kinds_of(const char *f, u8 *kinds)
 {
-    // Which kind each argument is. Without `kinds`, only how many there are.
+    // Without `kinds` it only counts them.
     int most = 0;
 #define IS(which, kind)            \
     {                              \

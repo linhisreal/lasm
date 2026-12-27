@@ -28,7 +28,6 @@ const function aarch64(blocks: any, data: string?): Runtime.Program
 end
 
 const function scripted(script: string): Runtime.Program
-	-- A program that runs `script` in the shell, with the variables it was given.
 	local data = "/bin/sh\0sh\0-c\0" .. script .. "\0"
 	data ..= string.rep("\0", -#data % 4)
 	const list = 0x1000 + #data

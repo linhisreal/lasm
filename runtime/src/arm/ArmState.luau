@@ -25,8 +25,7 @@ export type Cpu = {
 	stores: ((base: number, offset: number, size: number) -> boolean)?,
 	lengths: { normal: number, streaming: number, longest: number }?,
 	za: number?,
-	-- Where the address of an exclusive load is kept once a program has threads. The runtime
-	-- clears it when another one gets a turn.
+	-- Where an exclusive load's address is kept once there are threads. A switch clears it.
 	monitor: { at: number? }?,
 	-- Sets the upper word whose tag the next accesses are checked with.
 	expect: ((high: number?) -> ())?,

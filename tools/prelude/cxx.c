@@ -256,8 +256,7 @@ typedef struct {
 __attribute__((noinline)) void __lasm_bases(search *s, const type *t, const char *at,
                                             const char *inside, int open, int whole)
 {
-    // `inside` is the target around `at`, `open` whether each step from it was public, `whole` from
-    // the object itself.
+    // `open` is whether each step from `inside` to `at` was public, `whole` from the object itself.
     if (_ZNKSt9type_infoeqERKS_(t, s->target)) {
         inside = at;
         open = 1;

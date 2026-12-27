@@ -1,5 +1,4 @@
 --!strict
--- Whether a character is one of some, given its number.
 export type Test = (code: number) -> boolean
 
 const ASCII: { [string]: string } = {
@@ -204,7 +203,6 @@ const function within(runs: { number }, code: number): boolean
 end
 
 const function other(code: number): number
-	-- The same letter in the other case, or the letter itself.
 	if code < 0x80 then
 		if code >= 65 and code <= 90 then
 			return code + 32
@@ -385,7 +383,6 @@ const ESCAPED: { [string]: Test } = {
 }
 
 export function escaped(letter: string): Test
-	-- What `\d` or, in upper case, `\D` stands for.
 	const test = ESCAPED[string.lower(letter)]
 	if string.upper(letter) == letter then
 		return function(code)
@@ -404,7 +401,7 @@ export function class(name: string, fold: boolean): Test?
 end
 
 export function at(text: string, place: number, wide: boolean): string
-	-- The character there. A byte that is no part of one stands alone.
+	-- A byte that is no part of a character stands alone.
 	const first = string.byte(text, place)
 	if wide and first and first >= 0xC2 and first <= 0xF4 then
 		const size = if first >= 0xF0 then 4 elseif first >= 0xE0 then 3 else 2
@@ -447,7 +444,6 @@ export function any(tests: { Test }, fold: boolean, wide: boolean): Test
 end
 
 export function same(a: string, b: string, wide: boolean): boolean
-	-- Whether two texts differ only in the case of their letters.
 	if string.lower(a) == string.lower(b) then
 		return true
 	elseif not wide or #a ~= #b then
@@ -467,7 +463,6 @@ export function same(a: string, b: string, wide: boolean): boolean
 end
 
 export function step(test: Test, wide: boolean, fold: boolean): (string, number) -> number?
-	-- Where the character at a place ends, if it is one of those.
 	const known: { [number]: boolean } = {}
 	const function is(code: number): boolean
 		local found = known[code]

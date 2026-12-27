@@ -1,5 +1,4 @@
 // exit: 138
-// Signals from other processes.
 #include <errno.h>
 #include <fcntl.h>
 #include <pthread.h>

@@ -19,12 +19,9 @@ export type Guards = {
 	map: (size: number, flags: number, take: (size: number) -> number) -> number,
 	-- Makes pages the program gave back or mapped over ordinary memory again.
 	release: (addr: number, size: number) -> (),
-	-- Whether a write there would change a shadow stack that `map` made.
 	owns: (addr: number, size: number) -> boolean,
 	control: (args: { number }, store: (addr: number, size: number) -> number) -> number,
-	-- The same for a process that has a copy of the memory.
 	fork: (mem: buffer) -> Guards,
-	-- For a thread whose shadow stack is there.
 	thread: (base: number, size: number) -> Guards,
 }
 

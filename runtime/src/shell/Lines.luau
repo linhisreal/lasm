@@ -1,13 +1,9 @@
 --!strict
 const Place = require("./Place")
 
--- What reads a file line by line.
 export type Lines = {
-	-- The next line without its end, and whether it had one.
 	next: () -> (string?, boolean),
-	-- Whether there are no more.
 	over: () -> boolean,
-	-- The error that stopped it.
 	bad: number?,
 }
 

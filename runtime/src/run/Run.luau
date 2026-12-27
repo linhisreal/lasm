@@ -35,7 +35,6 @@ type Stop = {
 	hart: Hart.Hart
 }
 
--- What a process gets from the one that made it, or a program from the one it takes the place of.
 type Origin = {
 	id: number,
 	parent: number,
@@ -47,7 +46,6 @@ type Origin = {
 	call: Natives.Call?,
 }
 
--- The rest for a new process, which goes on with a copy of the memory.
 type Inner = { hart: Hart.Hart?, stack: number }
 -- What a handler interrupted: `hart`, or what a process made in the handler has of it.
 type Under = {
@@ -62,13 +60,10 @@ type Birth = {
 	entry: number,
 	with: number,
 	stack: number,
-	-- For one that goes on at the system call that made it.
 	here: Interrupted.Kept?,
-	-- The thread that goes on in it, and where the first one's stack ends if that isn't it.
 	hart: Hart.Hart,
 	thread: number,
 	top: number?,
-	-- The handlers it is in.
 	under: { Under },
 	inners: { Inner },
 	guards: Guards.Guards?,
@@ -127,7 +122,6 @@ type Setup = {
 	-- Where `main` finds argc, argv and envp, and the size of a pointer.
 	args: { number },
 	pointer: number,
-	-- What finds a thread's own variables.
 	own: number,
 }
 
@@ -322,7 +316,6 @@ const function keep(mem: buffer, at: number, bell: Threads.Bell)
 end
 
 const function inherit(program: Program, mem: buffer, pointer: number, origin: Origin, envp: number)
-	-- Where the C library of a new program keeps what outlives the old one.
 	const places, call = program.inherits, origin.call
 	if not places or not call then
 		return
@@ -816,7 +809,6 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 	end
 
 	const function enter(hart: Hart.Hart, stack: number, entry: number, args: { number })
-		-- Goes on in a function, with the other registers as they are.
 		sync(hart, "save")
 		const last, own = if setup.ra then stack else stack - 8, hart.regs
 		own[setup.sp] = last
@@ -847,7 +839,6 @@ const function prepare(program: Program, opts: Types.RunOptions, origin: Origin?
 	end
 
 	const function back(hart: Hart.Hart)
-		-- Goes on with what the handler interrupted in the process that made this one.
 		const id = threads.id()
 		const level = levels[id]
 		const under = unders[id][level]

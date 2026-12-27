@@ -167,7 +167,6 @@ void _mcleanup(void)
 }
 void write_profiling(void) { _mcleanup(); }
 
-// Runs before the constructors of a program that `-pg` built.
 void __lasm_profile_start(void)
 {
     uptr range[2];
@@ -198,9 +197,9 @@ COUNTS(__fentry__, "80(%rsp)")
 COUNTS(mcount)
 COUNTS(_mcount)
 #elif defined(__arm__)
-// Clang's own, for functions with a frame in r7 (Thumb, by the bit in lr) or r11.
 __attribute__((naked)) void mcount(void)
 {
+    // Clang's own, for functions with a frame in r7 (Thumb, by the bit in lr) or r11.
     __asm__("mov r1, lr\n\ttst lr, #1\n\tldrne r0, [r7, #4]\n\tldreq r0, [r11, #4]\n\tb __lasm_count_call");
 }
 __attribute__((naked)) void __gnu_mcount_nc(void)

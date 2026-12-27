@@ -87,7 +87,6 @@ const kana: Set = {
 }
 
 const function upper(mark: string, all: Tables.Table?): Set
-	-- The upper half of an ISO 8859 charset, used for one character at a time.
 	return {
 		mark = mark,
 		size = 1,

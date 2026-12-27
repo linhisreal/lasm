@@ -13,9 +13,9 @@ typedef struct {
 
 #define TEXT(a, b) { a, b, sizeof a - 1, sizeof b - 1 }
 
-// The texts have to come sorted. `other` writes the words in the other byte order.
 static void catalogue(const char *folder, const char *language, const char *kind, const char *domain, const text *all, int count, int other)
 {
+    // The texts have to come sorted. `other` writes the words in the other byte order.
     char path[200];
     mkdir(folder, 0755);
     sprintf(path, "%s/%s", folder, language);

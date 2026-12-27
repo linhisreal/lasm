@@ -25,8 +25,7 @@ const FEW_OFFSETS: usize = 8;
 // Nodes that feed each other are first merged at this many edges.
 const MERGE: usize = 2000;
 
-// How much it may work out before it says that all code may be read: to know whether any is, which
-// changes how the program is laid out, and to tell which.
+// How much it may work out before it says that all code may be read: whether any is, then which.
 const MOST_TO_KNOW: usize = 4_000_000;
 const MOST_TO_TELL: usize = 500_000;
 
@@ -47,7 +46,6 @@ pub(super) enum Key<'a> {
     Target(usize),
     Returned(usize, u8),
     Ends(&'a str, u8),
-    // Where a store goes.
     Store(usize),
     Read,
     Stray,
@@ -335,8 +333,8 @@ impl<'a> Points<'_, 'a> {
         }
     }
 
-    // A value that comes from one place alone is what is there.
     fn join_same(&mut self) {
+        // A value that comes from one place alone is what is there.
         while let Some(node) = self.same.pop() {
             let node = self.find(node);
             if self.nodes[node].open {
@@ -516,8 +514,8 @@ impl<'a> Points<'_, 'a> {
         node.fresh.push(fact);
     }
 
-    // What a function returns that nothing is known about is memory of its own.
     fn unknown_results(&mut self) {
+        // What a function returns that nothing is known about is memory of its own.
         for (from, to, at, by) in std::mem::take(&mut self.results) {
             let from = self.find(from);
             if self.nodes[from].held.is_empty() {
@@ -534,8 +532,8 @@ impl<'a> Points<'_, 'a> {
         stores.iter().filter(unknown).map(|(at, _)| *at).collect()
     }
 
-    // A call that nothing is known to reach may be of any function whose address is taken.
     fn guess(&mut self) -> bool {
+        // A call that nothing is known to reach may be of any function whose address is taken.
         let mut some = false;
         for (at, node) in self.targets.clone() {
             let node = self.find(node);
@@ -770,7 +768,6 @@ impl<'a> Points<'_, 'a> {
         self.insert(to, root, sum(by, Some(past)));
     }
 
-    // What is in memory this far past where a register points.
     pub(super) fn load(&mut self, to: usize, at: usize, n: u8, by: By) {
         if let Some(&(frame, past)) = self.search.framed.get(&(at, n))
             && by.is_some()
@@ -832,8 +829,8 @@ impl<'a> Points<'_, 'a> {
         cell
     }
 
-    // Loads from memory that only stores to unknown places have reached share those.
     fn read(&mut self, to: usize, root: Root<'a>, by: By) {
+        // Loads from memory that only stores to unknown places have reached share those.
         self.nodes[to].open = true;
         let (root, past) = self.root(root);
         let by = sum(by, Some(past));

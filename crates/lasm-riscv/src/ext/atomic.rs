@@ -130,8 +130,7 @@ fn monitor(ctx: &Ctx, e: &mut Emit) -> Option<Reg> {
 }
 
 fn reserve(ctx: &Ctx, e: &mut Emit, address: Value) {
-    // One thread's reservation holds until its next sc.w. With more of them it is in memory, where
-    // the runtime clears it when another one gets a turn.
+    // With threads the reservation is in memory, where the runtime clears it at a switch.
     match monitor(ctx, e) {
         Some(base) => e.ops.push(Op::Store {
             src: address,

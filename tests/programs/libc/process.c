@@ -1,7 +1,6 @@
 // exit: 21
 #include "libc.h"
 
-// The program runs itself, the shell and its tools in every way there is.
 typedef struct file FILE;
 extern FILE *stdout;
 extern char **environ;

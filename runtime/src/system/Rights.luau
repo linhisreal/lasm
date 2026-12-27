@@ -7,7 +7,6 @@ export type Rights = {
 	set: (addr: number, size: number, right: Right?) -> (),
 	get: (addr: number) -> Right?,
 	stops: (addr: number, size: number, store: boolean) -> (Right?, number),
-	-- For a new process: each page's right, and whether constants have none of their own.
 	state: () -> ({ [number]: Right }, boolean),
 	adopt: (pages: { [number]: Right }, freed: boolean) -> (),
 }

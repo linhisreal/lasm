@@ -32,7 +32,6 @@ export function find(
 	path: string,
 	args: { string }
 ): (Image?, number)
-	-- What the file at `path` runs, or why it can't.
 	-- Linux gives a program at least an empty name.
 	args = if #args > 0 then args else { "" }
 	for _ = 0, MOST_SCRIPTS do

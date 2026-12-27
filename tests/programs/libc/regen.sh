@@ -3,10 +3,9 @@ set -e
 cd "$(dirname "$0")"
 native=$(mktemp -d)
 trap 'rm -rf "$native"' EXIT
-# The time zones as the runtime has them.
 zic -b slim -d "$native/zones" /usr/share/zoneinfo/tzdata.zi
-# The locales that the program uses.
 locales() {
+    # The locales that the program uses.
     mkdir "$native/locales"
     grep -o '"[a-z]*_[A-Z]*\(.UTF-8\)\?"' "$src" | tr -d '"' | sort -u | while read -r name; do
         [ ! -e "/usr/share/i18n/locales/${name%.*}" ] ||
@@ -37,14 +36,14 @@ cat > "$native/riscv/sys/syscall.h" << 'END'
 #include "/usr/include/asm-generic/unistd.h"
 #define SYS_futex 422
 END
-# RISC-V has no older functions with 32-bit times, so these have their plain names.
 plain() {
+    # RISC-V has no older functions with 32-bit times, so these have their plain names.
     sed -E 's/\b__(pthread_[a-z_]+|sem_[a-z_]+|nanosleep|sigtimedwait|[gs]etitimer|getrusage|clock_gettime|time|gettimeofday|gmtime|localtime|mktime|select|timerfd_[gs]ettime|[gs]etsockopt|sendmsg|recvmsg)64\b/\1/g;
         s/\b__(clock_nanosleep|epoll_pwait2|fcntl|[lf]?stat64|nftw64|ftw64|glob64|globfree64)_time64\b/\1/g;
         s/\b__(gm|local)time64_r\b/\1time_r/g'
 }
-# The counts are compared through the file that `gcov` reads, whose name comes from the compiler.
 coverage() {
+    # The counts are compared through the file that `gcov` reads, whose name comes from the compiler.
     sed "s|\"[^\"]*[.]gcda|\"/tmp/lasm/coverage.gcda|" | keep "$1"
 }
 for src in ${*:-*.c *.cpp}; do

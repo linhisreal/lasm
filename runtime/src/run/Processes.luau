@@ -7,17 +7,14 @@ type Process = {
 	parent: number,
 	co: thread,
 	body: (() -> number)?,
-	-- What `wait` tells, once it ended.
 	status: number?,
 	leave: (() -> ())?,
 }
--- Whether the process deals with a signal itself.
 type Take = (signal: number, who: number, how: number?) -> boolean
 
 export type Processes = {
 	-- `prepare` is called at once, and what it returns runs in turns and gives the status.
 	start: (parent: number, prepare: (id: number) -> () -> number) -> number,
-	-- What to call when a process ends early.
 	leaving: (id: number, leave: () -> ()) -> (),
 	-- A child of `parent` that ended and how, 0 if none has yet, or an error.
 	ended: (parent: number, which: number) -> (number, number),
@@ -25,22 +22,16 @@ export type Processes = {
 	kill: (id: number, signal: number) -> number,
 	-- `take` is asked first about a signal, and `die` ends the first process in its own turn.
 	catches: (id: number, take: Take?, die: ((signal: number) -> ())?) -> (),
-	-- Gives the others two turns, and says whether any of them did something.
 	stirs: () -> boolean,
 	pause: () -> (),
-	-- Runs something that may suspend the caller where the engine allows that.
 	outside: (act: () -> ...any) -> ...any,
-	-- Tries until there is a result, and runs the other processes meanwhile.
 	wait: (threads: Threads.Threads, try: () -> number?) -> number,
 	moved: () -> (),
 	alone: () -> boolean,
 	-- 1 once the one asked about ended.
 	parent: (id: number) -> number,
-	-- Lets the children that are left run to their end.
 	finish: () -> (),
-	-- `spent` tells how long the process ran.
 	spends: (id: number, spent: () -> number) -> (),
-	-- The same for the children it has waited for, and theirs.
 	children: (id: number) -> number,
 	totals: { turns: number, yields: number, written: number },
 }

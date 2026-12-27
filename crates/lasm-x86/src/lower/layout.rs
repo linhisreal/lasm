@@ -16,8 +16,8 @@ use crate::parser::{Expr, GOT, Instruction, Item, ItemKind, Operand, Segment, TH
 const TLS_SIZE: u32 = 64;
 const LARGEST_TLS: i64 = 4096;
 
-// `-fsplit-stack` reads its stack's limit at `%fs:112`, which is 0 here.
 pub(crate) fn thread_size(items: &[Item]) -> u32 {
+    // `-fsplit-stack` reads its stack's limit at `%fs:112`, which is 0 here.
     let ends = items.iter().flat_map(|item| match &item.kind {
         ItemKind::Instr(i) => i.operands.as_slice(),
         _ => &[],

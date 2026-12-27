@@ -1,6 +1,5 @@
 #include "libc.h"
 
-// Functions of the program's own that take any number of arguments.
 typedef __builtin_va_list list;
 #define NOINLINE __attribute__((noinline))
 

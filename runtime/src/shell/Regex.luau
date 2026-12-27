@@ -7,9 +7,7 @@ type Captures = { [number]: number? }
 type Node = Groups.Node
 export type Options = {
 	extended: boolean?,
-	-- Whether the case of letters doesn't matter.
 	fold: boolean?,
-	-- Whether characters are UTF-8 and not bytes.
 	wide: boolean?,
 	-- Whether `^` and `$` are the ends of every line in the text.
 	lines: boolean?,
@@ -22,7 +20,6 @@ export type Options = {
 	strict: boolean?,
 }
 export type Regex = {
-	-- Where the leftmost longest match starts and ends, then the same for each group.
 	-- An end is the place after the last character.
 	find: (text: string, from: number, groups: boolean?) -> { number? }?,
 	groups: number,
@@ -121,7 +118,6 @@ const function parse(pattern: string, options: Options, groups: number): (Node, 
 	end
 
 	const function peek(mark: string): boolean
-		-- Whether an operator is next, which has a backslash in a basic expression.
 		return string.sub(pattern, at, at + #mark - 1) == mark
 	end
 	const BEGIN, END = if extended then "(" else "\\(", if extended then ")" else "\\)"
@@ -232,7 +228,6 @@ const function parse(pattern: string, options: Options, groups: number): (Node, 
 	end
 
 	const function interval(): (number?, number?)
-		-- The counts in braces, or nothing if they stand for themselves.
 		const start = at + #BRACE
 		const low, comma, high, stop = string.match(
 			pattern,
@@ -264,7 +259,6 @@ const function parse(pattern: string, options: Options, groups: number): (Node, 
 	local choice: () -> Node
 
 	const function atom(first: boolean): Node?
-		-- The next piece, or nothing where a sequence ends.
 		if at > #pattern or peek(OR) then
 			return nil
 		elseif peek(END) then
@@ -427,7 +421,6 @@ const function build(patterns: { string }, options: Options): Regex
 	-- Where among the captures a loop keeps the place its turn began.
 	const loop: { [number]: number } = {}
 	local loops = 0
-	-- The last of the groups inside each.
 	const within: { [number]: number } = {}
 	local inmost = 0
 	const wide = options.wide or false
@@ -810,7 +803,6 @@ const function build(patterns: { string }, options: Options): Regex
 end
 
 export function compile(patterns: { string }, options: Options): (Regex?, string?)
-	-- What matches any of the patterns, or what is wrong with one.
 	const ok, result: any = pcall(build, patterns, options)
 	if ok then
 		return result, nil
@@ -821,7 +813,6 @@ export function compile(patterns: { string }, options: Options): (Regex?, string
 end
 
 export function named(variables: { string }): boolean
-	-- Whether the environment asks for UTF-8.
 	const held: { [string]: string } = {}
 	for _, text in variables do
 		const name, value = string.match(text, "^([%w_]+)=(.+)$")

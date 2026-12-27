@@ -17,7 +17,6 @@ export type Command = {
 	negated: boolean,
 	text: string,
 	number: number?,
-	-- For `{`, `b`, `t` and `T`: where to go on.
 	target: number,
 	regex: Regex.Regex?,
 	pieces: { Piece },
@@ -25,7 +24,6 @@ export type Command = {
 	prints: boolean,
 	runs: boolean,
 	map: { [string]: string },
-	-- The line that ends a range that began, and whether one did.
 	open: boolean,
 	used: boolean,
 	stop: number?,
@@ -40,7 +38,6 @@ export function parse(
 	extended: boolean,
 	wide: boolean
 ): ({ Command }?, string?, number)
-	-- The commands, or what is wrong and the status for it.
 	const starts: { number } = {}
 	local script = ""
 	for _, chunk in chunks do
@@ -86,7 +83,6 @@ export function parse(
 	end
 
 	const function code(text: string, from: number): (string?, number)
-		-- The character that an escape at `from`, after its backslash, stands for, and its length.
 		const c = string.sub(text, from, from)
 		if CODES[c] then
 			return CODES[c], 1
@@ -111,7 +107,6 @@ export function parse(
 	end
 
 	const function part(mark: string, regex: boolean, what: string): string
-		-- What is up to the next delimiter, with the escaped ones plain.
 		const out: { string } = {}
 		local inside = 0
 		while true do
@@ -282,7 +277,6 @@ export function parse(
 	end
 
 	const function finish()
-		-- What may be after a command.
 		blanks()
 		const c = char()
 		if c == ";" or c == "\n" then

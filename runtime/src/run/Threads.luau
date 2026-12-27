@@ -5,26 +5,19 @@ const Errno = require("@lasm/system/Errno")
 type Thread = {
 	id: number,
 	co: thread?,
-	-- The futex it waits on, until when, and what the wait returned.
 	at: number?,
 	past: number?,
 	result: number,
 	waits: boolean,
-	-- Whether it runs elsewhere meanwhile.
 	away: boolean?,
-	-- Whether its last turn was a whole one.
 	long: boolean,
-	-- What it wants done where the engine may suspend it, and what came of that.
 	asked: (() -> ...any)?,
 	answer: { [any]: any }?,
-	-- What it had in `own` when another one got its turn.
 	kept: buffer?,
-	-- How long it has run, and whether it only waited when another one got its turn.
 	spent: number,
 	idle: boolean?,
 }
 
--- When a timer goes off, and how often after that.
 export type Bell = { at: number, every: number }
 export type Bells = { [number]: Bell }
 -- The first goes by the time that passes, the others by what the program uses of the processor.
@@ -41,28 +34,20 @@ export type Threads = {
 	-- Ends every wait with SIGNALLED, so that each thread looks at what has arrived.
 	signal: () -> (),
 	sleep: (past: number) -> number,
-	-- Calls something at a time, and every so often after it unless that is 0.
 	ring: (which: number, at: number, every: number, act: () -> ()) -> (),
 	bells: () -> Bells,
-	-- Calls them if it is time. False if waiting brings none and none came.
+	-- False if waiting brings none and none came.
 	rings: () -> boolean,
-	-- Says whether the program runs or waits, and gives what was so before.
 	running: (on: boolean) -> boolean,
-	-- How long this thread, or all of them, ran.
 	spent: (own: boolean) -> number,
-	-- Adds what this thread did elsewhere.
 	used: (seconds: number) -> (),
-	-- Gives the others a turn, and then the engine.
 	pause: () -> (),
 	switch: () -> (),
-	-- Gives the engine a turn, but no other thread.
 	hold: () -> (),
-	-- Runs something that may suspend the caller, as Roblox's own functions do.
 	outside: (act: () -> ...any) -> ...any,
 	alone: () -> boolean,
 	-- Which thread runs: 0 for the first, or the one that made this process.
 	id: () -> number,
-	-- Sets the thread aside until `back`, which `start` gets, is called.
 	away: (start: (back: () -> ()) -> ()) -> (),
 }
 
@@ -84,7 +69,6 @@ export function new(
 		expects: () -> boolean,
 		-- Memory that every thread has for itself: SME's `za`.
 		own: { base: number, size: number }?,
-		-- What the program that this one replaced used.
 		spent: number?,
 	}
 ): Threads
@@ -97,7 +81,6 @@ export function new(
 	const bells: Bells = {}
 	const acts: { [number]: () -> () } = {}
 	local spent = options.spent or 0
-	-- Since when the program runs, or nil while it waits.
 	local since: number? = clock()
 
 	const function used(seconds: number)

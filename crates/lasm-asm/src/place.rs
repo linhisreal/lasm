@@ -47,7 +47,6 @@ pub fn place<'a, I>(
     settle(&mut parts(d, items, length), start)
 }
 
-// The largest alignment in .text if there is data in it.
 fn aligned_among_data<I>(d: &Dialect, items: &[Item<I>]) -> Option<u64> {
     let mut sections = Sections::new();
     let mut most = 16;
@@ -64,8 +63,8 @@ fn aligned_among_data<I>(d: &Dialect, items: &[Item<I>]) -> Option<u64> {
     data.then_some(most)
 }
 
-// A program with data among its code has all of .text in memory, after its `image` bytes of data.
 pub fn start_in_memory<I>(d: &Dialect, items: &[Item<I>], image: usize) -> Option<Addr> {
+    // A program with data among its code has all of .text in memory, after its `image` bytes of data.
     let most = aligned_among_data(d, items)?;
     Some(align_up(u64::from(DATA_BASE) + image as u64, most) as Addr)
 }

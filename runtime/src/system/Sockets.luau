@@ -31,37 +31,30 @@ export type Socket = {
 	peerName: string,
 	at: Address?,
 	path: Node?,
-	-- What stands behind it outside, and whether that has said all it will.
 	link: Network.Connection?,
-	-- Whether what it is sent goes to the system's log.
 	logs: boolean?,
 	abstract: string?,
 	peer: Socket?,
-	-- For one that listens: the connections nobody has accepted.
 	queue: { Socket }?,
 	most: number,
-	-- The listener that has this one in its queue.
 	waiting: Socket?,
 	inbox: { Chunk },
 	size: number,
 	deaf: boolean,
 	mute: boolean,
 	failed: number,
-	-- For a connection made without waiting that `connect` hasn't confirmed, and a peer that is gone
-	-- but has not been missed.
+	-- `pending` ends when `connect` confirms a connection that was made without waiting.
 	pending: boolean,
 	missed: boolean,
 	owner: number,
 	peerOwner: number,
 	options: { [number]: string },
 	limits: { receive: number?, send: number? },
-	-- `FileTree.Own`'s moments.
 	arrived: number,
 	filled: number,
 	since: number,
 }
 
--- What processes have in common.
 export type Shared = {
 	bound: { Socket },
 	-- What is on its way in a message, so that it stays open.
@@ -69,9 +62,7 @@ export type Shared = {
 	count: number,
 	port: number,
 	log: Socket?,
-	-- The ends that connections to the outside have here.
 	links: { Socket },
-	-- The addresses made up for names out there, and the names.
 	names: { [string]: string },
 	addresses: { [string]: string },
 	named: number,
@@ -107,13 +98,11 @@ export type Sockets = {
 		flags: number,
 		quick: boolean
 	) -> (number?, string, Received?),
-	-- Turns what a message carried into descriptors, or drops it.
 	take: (carried: { number }, most: number, shuts: boolean) -> { number },
 	quick: (fd: number, flags: number) -> boolean,
 	shutdown: (socket: Socket, how: number) -> number,
 	ready: (socket: Socket, wanted: number) -> number,
 	error: (socket: Socket) -> number,
-	-- The address of a name outside, and the name of such an address, if the host has a network.
 	resolve: (name: string) -> string?,
 	named: (at: string) -> string?,
 }
@@ -411,7 +400,6 @@ export function new(host: Files.Host): Sockets
 	end
 
 	const function logger(): Socket
-		-- What reads the system's log unless a program does.
 		const log = common.log or fresh(UNIX, DATAGRAM, 0, 0)
 		log.logs, log.name = true, "\1\0/dev/log\0"
 		common.log = log

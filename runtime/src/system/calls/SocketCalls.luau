@@ -495,8 +495,8 @@ export function new(context: CallContext.Context): { [string]: Call }
 	end
 	calls.recvmmsg, calls.recvmmsg_time64 = gathers(abi.span), gathers(16)
 
-	-- The C library's own: 0 finds the address of a name, and 1 the name of an address.
 	function calls.lasm_resolve(args, mem, store)
+		-- The C library's own: 0 finds the address of a name, and 1 the name of an address.
 		if args[1] == 0 then
 			const name = context.text(mem, args[2])
 			const at = if name then sockets.resolve(name) else nil

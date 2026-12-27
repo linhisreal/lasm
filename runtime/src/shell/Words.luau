@@ -6,7 +6,6 @@ const Syntax = require("./Syntax")
 type Word = Syntax.Word
 type Part = Syntax.Part
 
--- What an expansion needs of the shell.
 export type Shell = {
 	get: (name: string) -> string?,
 	set: (name: string, value: string) -> (),
@@ -27,7 +26,6 @@ type Field = { text: string, pattern: string }
 
 export type Words = {
 	fields: (words: { Word }) -> { string },
-	-- One text, with neither splitting nor file names.
 	text: (word: Word) -> string,
 	pattern: (word: Word) -> string,
 }
@@ -35,7 +33,6 @@ export type Words = {
 const SPECIAL = "^[@*#?$!%-]$"
 
 const function remove(value: string, pattern: string, act: string): string
-	-- The shortest or longest part at the start or the end that matches.
 	const front, long = string.sub(act, 1, 1) == "#", #act == 2
 	for k = 1, #value + 1 do
 		const size = if long then #value - k + 1 else k - 1
